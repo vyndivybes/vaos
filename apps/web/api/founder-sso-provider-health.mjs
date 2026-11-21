@@ -29,7 +29,7 @@ export function createFounderSsoProviderHealthHandler({getEnv=req=>req.env}={}){
      // identity, session cookie or authorization code is ever supplied.
      const type=error instanceof TypeError?'type':error instanceof Error?'runtime':'other';
      const reason=String(error?.message||'unknown').slice(0,160)
-       .replace(/https?:\\/\\/[^\\s]+/g,'[url]').replace(/[A-Za-z0-9_-]{32,}/g,'[redacted]');
+       .replace(/https?:\/\/[^\s]+/g,'[url]').replace(/[A-Za-z0-9_-]{32,}/g,'[redacted]');
      return res.status(200).json({provider:'unavailable',phase:'discovery_transport',
        diagnosticType:type,diagnosticReason:reason});
    }

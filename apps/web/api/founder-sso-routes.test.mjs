@@ -104,3 +104,49 @@ test('session revocation uncertainty, untrusted issuer identity, or invalid prin
   assert.equal(x.st.headers['Location'],undefined);
  }
 });
+
+test('founder token and identity requests traverse trusted VYNDI Worker service binding',async()=>{
+ const {createFounderOidcServiceFetcher}=await import('../lib/founder-oidc-transport.mjs');
+ const issuer='https://vyndios.vayushastr.workers.dev/api/auth';
+ const observed=[];
+ const env={VYNDI:{async fetch(request){
+  observed.push({url:request.url,method:request.method,
+   auth:request.headers.get('authorization'),body:request.method==='POST'?await request.text():null});
+  return new Response('{"ok":true}',{status:200,headers:{'content-type':'application/json'}});
+ }}};
+ const fetcher=createFounderOidcServiceFetcher(env);
+ const discovery=await fetcher(issuer+'/.well-known/openid-configuration');
+ assert.equal(discovery.status,200);
+ const token=await fetcher(issuer+'/oauth2/token',{
+  method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',authorization:'Basic test-only'},
+  body:'grant_type=authorization_code&code_verifier=test-only',
+ });
+ assert.equal(token.status,200);
+ assert.deepEqual(observed.map(x=>x.method),['GET','POST']);
+ assert.deepEqual(observed.map(x=>new URL(x.url).pathname),['/api/auth/.well-known/openid-configuration','/api/auth/oauth2/token']);
+ assert.equal(observed[1].auth,'Basic test-only');
+ assert.match(observed[1].body,/code_verifier=test-only/);
+});
+test('SSO provider transport rejects untrusted destination, parameter injection and missing service binding',async()=>{
+ const {createFounderOidcServiceFetcher}=await import('../lib/founder-oidc-transport.mjs');
+ const issuer='https://vyndios.vayushastr.workers.dev/api/auth';
+ let called=0;
+ const fetcher=createFounderOidcServiceFetcher({VYNDI:{async fetch(){called++;return new Response('{}',{status:200});}}});
+ for(const url of [
+   'https://evil.invalid/api/auth/oauth2/token',
+   issuer+'/oauth2/token?redirect=https://evil.invalid',
+   issuer+'/oauth2/authorize',issuer+'/oauth2/revoke',
+   'http://vyndios.vayushastr.workers.dev/api/auth/jwks',
+   issuer+'/jwks#fragment',
+ ]){
+  await assert.rejects(()=>fetcher(url),/OIDC_PROVIDER_TRANSPORT_REJECTED/);
+ }
+ assert.equal(called,0);
+ await assert.rejects(()=>createFounderOidcServiceFetcher({})(issuer+'/jwks'),/OIDC_PROVIDER_TRANSPORT_UNAVAILABLE/);
+});
+test('callback uses the bound provider transport and cannot fall back to public fetch',async()=>{
+ const source=await (await import('node:fs/promises')).readFile(
+  new URL('./founder-sso-callback.mjs',import.meta.url),'utf8');
+ assert.match(source,/createFounderOidcServiceFetcher/);
+ assert.match(source,/fetcher:\s*createFounderOidcServiceFetcher\(env\)/);
+});

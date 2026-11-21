@@ -35,6 +35,10 @@ test('launcher rejects query injection, wrong origin and POST before interacting
  for(const [method,url,code] of [
   ['POST',origin+'/api/founder-sso-start',405],
   ['GET',origin+'/api/founder-sso-start?redirect_uri=https://evil.invalid',422],
+  ['GET',origin+'/api/founder-sso-start?utm_source=evil.invalid',422],
+  ['GET',origin+'/api/founder-sso-start?utm_source=chatgpt.com&utm_source=chatgpt.com',422],
+  ['GET',origin+'/api/founder-sso-start?utm_source=chatgpt.com&code=forged',422],
+  ['GET',origin+'/api/founder-sso-start?utm_source=chatgpt.com#fragment',422],
   ['GET','https://evil.invalid/api/founder-sso-start',422],
  ]){
   const x=shim();await handler(req(method,url),x.res);assert.equal(x.st.code,code);
@@ -46,6 +50,10 @@ test('launcher rejects query injection, wrong origin and POST before interacting
  assert.equal(a.st.headers['Location'],'https://vyndios.vayushastr.workers.dev/api/auth/oauth2/authorize');
  assert.equal(a.st.headers['Set-Cookie'],'session=test');
  assert.equal(called,1);
+ const tracked=shim();await handler(req('GET',origin+'/api/founder-sso-start?utm_source=chatgpt.com'),tracked.res);
+ assert.equal(tracked.st.code,302);
+ assert.equal(tracked.st.headers['Location'],'https://vyndios.vayushastr.workers.dev/api/auth/oauth2/authorize');
+ assert.equal(called,2);
 });
 test('callback never issues session after invalid issuer evidence or tampered callback',async()=>{
  let grants=0;

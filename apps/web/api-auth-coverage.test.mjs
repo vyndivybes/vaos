@@ -20,6 +20,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const EXEMPT = {
   "/api/login": { why: "issues sessions; throttled before any hashing", marker: /loginThrottle/ },
   "/api/founder-sso-start": { why: "anonymous OIDC PKCE authorization launch with exact subject commissioning gate", marker: /beginFounderOidc/ },
+  "/api/founder-sso-provider-health": { why: "read-only public OIDC metadata preflight with fixed VYNDI issuer and exact service-binding allowlist; cannot access tokens or caller data", marker: /createFounderOidcServiceFetcher/ },
   "/api/founder-sso-callback": { why: "independently verified OIDC issuer, ID JWT, nonce and fixed founder before session issuance", marker: /finishFounderOidc/ },
   "/api/logout": { why: "clears/revokes the caller's own cookie", marker: /clearSessionCookie/ },
   "/api/control-plane": { why: "authenticates inside getControlPlanePayload and returns 401", marker: /getControlPlanePayload[\s\S]*401/ },

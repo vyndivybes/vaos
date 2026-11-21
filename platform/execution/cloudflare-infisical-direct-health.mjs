@@ -27,7 +27,7 @@ export function resolveInfisicalCanaryConfig(env={}) {
     if(typeof env[key]==='string')continue;
     const candidate=Object.hasOwn(flags,key)?flags[key]:undefined;
     if(typeof candidate==='string'&&candidate.length>0&&candidate.length<=256&&
-      !/[\\x00-\\x1f]/.test(candidate))resolved[key]=candidate;
+      ![...candidate].some(ch=>ch.charCodeAt(0)<32))resolved[key]=candidate;
   }
   return resolved;
 }

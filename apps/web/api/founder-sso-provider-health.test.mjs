@@ -33,3 +33,16 @@ test('service binding transport omits unsupported cache mode from outgoing Reque
  assert.equal(response.status,200);
  assert.equal(cache,'default');
 });
+
+test('discovery transport errors are bounded and redact URL and long tokens',async()=>{
+ const r=response();
+ const env={VAOS_VYNDI_OIDC_ENABLED:'commissioned-v1',VYNDI:{async fetch(){
+  throw new TypeError('worker binding refused https://private.example/path?token='+('s'.repeat(64)));
+ }}};
+ await createFounderSsoProviderHealthHandler({getEnv:()=>env})(req,r.res);
+ assert.equal(r.s.status,200);
+ assert.equal(r.s.body.phase,'discovery_transport');
+ assert.equal(r.s.body.diagnosticType,'type');
+ assert.doesNotMatch(JSON.stringify(r.s.body),/private\.example|ssssssss/);
+ assert.ok(r.s.body.diagnosticReason.length<=160);
+});

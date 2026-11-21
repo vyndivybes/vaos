@@ -6,6 +6,32 @@ const required = ['INFISICAL_CLIENT_ID','INFISICAL_CLIENT_SECRET','INFISICAL_PRO
   'INFISICAL_DENIED_SECRET_PATH','INFISICAL_DENIED_SECRET_KEY',
   'VAOS_INFISICAL_WATCHDOG_KEY','SUPABASE_URL'];
 export const isCloudflareInfisicalHealthEnabled = env => env?.INFISICAL_DIRECT_WATCHDOG_ENABLED === 'true';
+// Only non-secret canary selectors are eligible for the existing feature bundle.
+// Explicit legacy bindings retain precedence while production migrates.
+const CANARY_KEYS = Object.freeze([
+  'INFISICAL_ALLOWED_SECRET_PATH','INFISICAL_ALLOWED_SECRET_KEY',
+  'INFISICAL_DENIED_SECRET_PATH','INFISICAL_DENIED_SECRET_KEY',
+  'INFISICAL_DENIED_PROJECT_ID',
+]);
+export function resolveInfisicalCanaryConfig(env={}) {
+  let flags={};
+  try {
+    const raw=env?.VAOS_FEATURE_FLAGS;
+    if(typeof raw==='string'&&raw.length<=4096){
+      const parsed=JSON.parse(raw);
+      if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))flags=parsed;
+    }
+  }catch{/* malformed config remains fail-closed via required checks */}
+  const resolved={...env};
+  for(const key of CANARY_KEYS){
+    if(typeof env[key]==='string')continue;
+    const candidate=Object.hasOwn(flags,key)?flags[key]:undefined;
+    if(typeof candidate==='string'&&candidate.length>0&&candidate.length<=256&&
+      !/[\\x00-\\x1f]/.test(candidate))resolved[key]=candidate;
+  }
+  return resolved;
+}
+
 function endpoint(value, hosts) {
   let u; try { u=new URL(value); } catch { throw fail('INFISICAL_DIRECT_CONFIG_INVALID'); }
   if(u.protocol!=='https:'||u.username||u.password||u.port||u.pathname!=='/'||u.search||u.hash||!hosts.test(u.hostname))
@@ -33,6 +59,7 @@ async function requestJson(url,{method='GET',headers={},body,fetchImpl}={}) {
 }
 export async function runCloudflareInfisicalHealth({env={},scheduledTime,fetchImpl=fetch,now=()=>new Date()}={}) {
   if(!isCloudflareInfisicalHealthEnabled(env))return {status:'disabled'};
+  env=resolveInfisicalCanaryConfig(env);
   if(required.some(k=>typeof env[k]!=='string'||!env[k].trim()))throw fail('INFISICAL_DIRECT_UNCONFIGURED');
   const base=endpoint(env.INFISICAL_BASE_URL||'https://us.infisical.com',/^(?:us|app)\.infisical\.com$/);
   const supabase=endpoint(env.SUPABASE_URL,/^[a-z0-9-]+\.supabase\.co$/);

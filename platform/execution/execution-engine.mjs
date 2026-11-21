@@ -59,6 +59,12 @@ function errorEnvelope(error, code = 'ADAPTER_EXECUTION_FAILED', retryable = tru
     code: resolvedCode,
     retryable: resolvedRetryable,
   };
+  // Preserve bounded transport diagnostics only; provider messages, response
+  // bodies, signing headers and source records must never enter durable errors.
+  if (Number.isInteger(error?.upstreamHttpStatus)
+      && error.upstreamHttpStatus>=400 && error.upstreamHttpStatus<=599) {
+    envelope.upstreamHttpStatus=error.upstreamHttpStatus;
+  }
   if (typeof error?.outcomeUnknown === 'boolean') envelope.outcomeUnknown = error.outcomeUnknown;
   if (
     (typeof error?.providerRunId === 'string' && error.providerRunId.trim())

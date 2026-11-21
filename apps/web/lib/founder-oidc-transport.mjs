@@ -34,7 +34,10 @@ export function createFounderOidcServiceFetcher(env) {
   // arbitrary providerJson transport properties into the Worker Request.
   const headers=new Headers(init.headers||{});
   const request=new Request(url.href,{
-    method,headers,redirect:'error',
+    // Cloudflare Workers does not implement Request.redirect='error'. Use
+    // manual so any 3xx is returned without following it; providerJson's
+    // response.ok check then rejects the redirect before token handling.
+    method,headers,redirect:'manual',
     ...(method==='POST'?{body:init.body}:{}),
     ...(init.signal?{signal:init.signal}:{}),
   });

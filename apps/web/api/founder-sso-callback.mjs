@@ -5,6 +5,7 @@
  */
 import {finishFounderOidc,FOUNDER_OIDC_CLEAR_COOKIE} from '../lib/founder-oidc.mjs';
 import {commissionedRuntimeEnv} from './founder-sso-start.mjs';
+import {createFounderOidcServiceFetcher} from '../lib/founder-oidc-transport.mjs';
 import {createSessionToken,verifySessionToken,buildSessionCookie} from '../lib/auth.mjs';
 import {revokeHardenedCookie} from '../lib/session-revocation.mjs';
 const FOUNDER='shyamsundhar1982@gmail.com';
@@ -29,7 +30,8 @@ export function createFounderSsoCallbackHandler({
   try{env=getEnv(req);}catch{return res.status(503).json({error:'oidc_not_commissioned'});}
   let attested;
   try{
-   attested=await finish({env,callbackUrl:req.url,cookieHeader:req.headers?.cookie||'',nowMs:now()});
+   attested=await finish({env,callbackUrl:req.url,cookieHeader:req.headers?.cookie||'',nowMs:now(),
+    fetcher:createFounderOidcServiceFetcher(env)});
   }catch(error){
    const name=String(error?.message||'');
    return res.status(name==='OIDC_PROVIDER_UNAVAILABLE'?503:401).json({

@@ -115,13 +115,16 @@ export function createVyndiReadBridgeClient({
         // Authoritative VYNDI source isolation gate: terminal, retrying cannot
         // repair multi-venture aggregation and must never dispatch business work.
         if(response.status===409 && payload?.error==='source_venture_scope_unverified'){
-          throw terminalError('VYNDI_BRIDGE_SOURCE_VENTURE_SCOPE_UNVERIFIED');
+          const error=terminalError('VYNDI_BRIDGE_SOURCE_VENTURE_SCOPE_UNVERIFIED');
+          error.upstreamHttpStatus=409;
+          throw error;
         }
-        const error = terminalError(
-          'VYNDI_BRIDGE_READ_FAILED',
-          `VYNDI_BRIDGE_READ_FAILED:${response.status}:${payload?.error || 'unknown'}`,
-        );
-        error.retryable = response.status >= 500;
+        // Do not persist or propagate untrusted upstream error strings. Numeric
+        // HTTP status is sufficient to distinguish temporary DB/bootstrap
+        // faults from authentication and source-authority denials.
+        const error=terminalError('VYNDI_BRIDGE_READ_FAILED');
+        error.retryable=response.status>=500 && response.status<=599;
+        error.upstreamHttpStatus=response.status;
         throw error;
       }
       if (!payload || payload.ok !== true || payload.readOnly !== true) {

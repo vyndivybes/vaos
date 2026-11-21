@@ -297,3 +297,36 @@ test('G9: a database completion conflict cannot return a successful scoped recei
  assert.equal(result.status,'CONFLICT');
  assert.equal(result.observationReceipt,undefined);
 });
+
+test('execution engine persists only safe upstream HTTP diagnostic status for WIP bridge errors', async () => {
+  const store = makeStore([{
+    id:'wip-http-job-1',intentId:'wip-http-intent-1',actionType:'QA.OPEN_CAPA',payload:{},leaseToken:'lease-http-1',
+  }]);
+  const upstreamError = new Error('do not persist secret from upstream');
+  upstreamError.code='VYNDI_BRIDGE_READ_FAILED';
+  upstreamError.retryable=true;
+  upstreamError.upstreamHttpStatus=503;
+  upstreamError.responseBody='Bearer NEVER-PERSIST';
+  const engine=createExecutionEngine({
+    store,registry:makeRegistry({async execute(){throw upstreamError;}}),
+  });
+  const result=await engine.processOne();
+  assert.equal(result.status,'RETRY_SCHEDULED');
+  assert.deepEqual(store.failed[0].error,{
+    code:'VYNDI_BRIDGE_READ_FAILED',retryable:true,upstreamHttpStatus:503,
+  });
+});
+
+test('execution engine rejects unbounded and nonnumeric HTTP error metadata', async () => {
+  const store=makeStore([{
+    id:'wip-http-job-2',intentId:'wip-http-intent-2',actionType:'QA.OPEN_CAPA',payload:{},leaseToken:'lease-http-2',
+  }]);
+  const error=new Error('invalid diagnostic');
+  error.code='VYNDI_BRIDGE_READ_FAILED';
+  error.upstreamHttpStatus='503 PRIVATE-TOKEN';
+  const engine=createExecutionEngine({
+    store,registry:makeRegistry({async execute(){throw error;}}),
+  });
+  await engine.processOne();
+  assert.equal(store.failed[0].error.upstreamHttpStatus,undefined);
+});

@@ -17,9 +17,19 @@ test('provider health route is registered, read-only, and never reveals credenti
 });
 test('provider health never follows arbitrary URLs and remains fail closed',async()=>{
  for(const item of [
-  {env:{},code:503},
-  {env:{VYNDI:{async fetch(){return new Response('{}',{status:500});}},VAOS_VYNDI_OIDC_ENABLED:'commissioned-v1'},code:503},
- ]){const r=response();await createFounderSsoProviderHealthHandler({getEnv:()=>item.env})(req,r.res);assert.equal(r.s.status,item.code);assert.equal(r.s.body.provider,'unavailable');}
+  {env:{},code:200,phase:'disabled'},
+  {env:{VYNDI:{async fetch(){return new Response('{}',{status:500});}},VAOS_VYNDI_OIDC_ENABLED:'commissioned-v1'},code:200,phase:'discovery_http'},
+ ]){const r=response();await createFounderSsoProviderHealthHandler({getEnv:()=>item.env})(req,r.res);assert.equal(r.s.status,item.code);assert.equal(r.s.body.provider,'unavailable');assert.equal(r.s.body.phase,item.phase);}
  const r=response();await createFounderSsoProviderHealthHandler({getEnv:()=>({})})({...req,url:req.url+'?code=foo'},r.res);
  assert.equal(r.s.status,422);
+});
+
+test('service binding transport omits unsupported cache mode from outgoing Request',async()=>{
+ const {createFounderOidcServiceFetcher}=await import('../lib/founder-oidc-transport.mjs');
+ let cache;
+ const service={async fetch(request){cache=request.cache;return new Response('{}',{status:200});}};
+ const response=await createFounderOidcServiceFetcher({VYNDI:service})(
+  provider+'/.well-known/openid-configuration',{cache:'no-store',redirect:'error'});
+ assert.equal(response.status,200);
+ assert.equal(cache,'default');
 });

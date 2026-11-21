@@ -28,7 +28,16 @@ export function createFounderOidcServiceFetcher(env) {
   if(!['GET','POST'].includes(method))
     throw Error('OIDC_PROVIDER_TRANSPORT_REJECTED');
   // Forward the POST form and Basic auth only to the pinned token endpoint.
-  const request=new Request(url.href,{...init,method,redirect:'error'});
+  // A service binding bypasses the public cache. Cloudflare's RequestInit
+  // does not accept all browser cache modes; remove the unused cache option.
+  // Restrict the remainder to explicit safe Request fields instead of spreading
+  // arbitrary providerJson transport properties into the Worker Request.
+  const headers=new Headers(init.headers||{});
+  const request=new Request(url.href,{
+    method,headers,redirect:'error',
+    ...(method==='POST'?{body:init.body}:{}),
+    ...(init.signal?{signal:init.signal}:{}),
+  });
   return env.VYNDI.fetch(request);
  };
 }

@@ -25,8 +25,14 @@ export function createFounderSsoStartHandler({
   if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({error:'method_not_allowed'});}
   try{
    const url=new URL(req.url);
+   // ChatGPT may add exactly one non-security referral parameter to clicked links.
+   // Continue rejecting every other query parameter, duplicate, or fragment.
+   const referral=url.search===''||(
+     [...url.searchParams.keys()].length===1&&
+     url.searchParams.get('utm_source')==='chatgpt.com'&&
+     [...url.searchParams.keys()][0]==='utm_source');
    if(url.origin!=='https://vaos.vayushastr.workers.dev'||url.pathname!=='/api/founder-sso-start'||
-      url.search||url.hash)throw Error('OIDC_REQUEST_REJECTED');
+      !referral||url.hash)throw Error('OIDC_REQUEST_REJECTED');
   }catch{return res.status(422).json({error:'oidc_request_rejected'});}
   let initiated;
   try{initiated=begin({env:getEnv(req)});}catch{

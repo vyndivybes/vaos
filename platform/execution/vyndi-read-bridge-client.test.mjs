@@ -247,3 +247,51 @@ test('signed project schedule action binds projectId and rejects source authorit
   assert.equal(request.purpose,'read-observe');
   assert.equal(request.approvalId,null);
 });
+
+test('VYNDI bridge 503 retains redacted HTTP status without leaking upstream response content or replaying', async () => {
+  let calls = 0;
+  const client = createVyndiReadBridgeClient({
+    signer: { async signVyndiBridgeRequest(){ return { keyId: VYNDI_BRIDGE_KEY_ID, signature: 'fixture-signature' }; } },
+    serviceBinding: { async fetch(){
+      calls += 1;
+      return new Response(JSON.stringify({error:'Bearer PRIVATE-UPSTREAM-TOKEN'}), {
+        status:503,headers:{'content-type':'application/json'},
+      });
+    } },
+    now:()=>1760000000000,nonce:()=> 'redacted-wip-nonce',
+  });
+  await assert.rejects(
+    () => client.execute({id:'wip-job-1',intentId:'wip-intent-1',actionType:'PRODUCTION.OBSERVE_WIP',payload:{}}),
+    error => {
+      assert.equal(error.code,'VYNDI_BRIDGE_READ_FAILED');
+      assert.equal(error.retryable,true);
+      assert.equal(error.upstreamHttpStatus,503);
+      assert.doesNotMatch(error.message,/PRIVATE-UPSTREAM-TOKEN/);
+      return true;
+    },
+  );
+  assert.equal(calls,1,'scoped observer must not auto-retry or replay');
+});
+
+test('VYNDI bridge 401 remains terminal and captures only an HTTP status', async () => {
+  let calls = 0;
+  const client = createVyndiReadBridgeClient({
+    signer: { async signVyndiBridgeRequest(){ return {keyId:VYNDI_BRIDGE_KEY_ID,signature:'fixture-signature'}; } },
+    serviceBinding: {async fetch(){
+      calls+=1;
+      return new Response(JSON.stringify({error:'sensitive-auth-detail'}),{status:401,headers:{'content-type':'application/json'}});
+    }},
+    now:()=>1760000000000,nonce:()=> 'terminal-wip-nonce',
+  });
+  await assert.rejects(
+    () => client.execute({id:'wip-job-2',intentId:'wip-intent-2',actionType:'PRODUCTION.OBSERVE_WIP',payload:{}}),
+    error => {
+      assert.equal(error.code,'VYNDI_BRIDGE_READ_FAILED');
+      assert.equal(error.retryable,false);
+      assert.equal(error.upstreamHttpStatus,401);
+      assert.doesNotMatch(error.message,/sensitive-auth-detail/);
+      return true;
+    },
+  );
+  assert.equal(calls,1);
+});

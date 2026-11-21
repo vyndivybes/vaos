@@ -150,3 +150,18 @@ test('callback uses the bound provider transport and cannot fall back to public 
  assert.match(source,/createFounderOidcServiceFetcher/);
  assert.match(source,/fetcher:\s*createFounderOidcServiceFetcher\(env\)/);
 });
+
+test('Cloudflare service fetch uses manual redirect and rejects cross-origin 302',async()=>{
+ const {createFounderOidcServiceFetcher}=await import('../lib/founder-oidc-transport.mjs');
+ let followed=false;
+ const fetcher=createFounderOidcServiceFetcher({VYNDI:{async fetch(request){
+  assert.equal(request.redirect,'manual');
+  followed=true;
+  return new Response(null,{status:302,headers:{location:'https://evil.invalid/token'}});
+ }}});
+ const response=await fetcher('https://vyndios.vayushastr.workers.dev/api/auth/.well-known/openid-configuration');
+ assert.equal(followed,true);
+ assert.equal(response.status,302);
+ assert.equal(response.ok,false);
+ assert.equal(response.headers.get('location'),'https://evil.invalid/token');
+});

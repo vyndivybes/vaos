@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {runCloudflareInfisicalHealth,isCloudflareInfisicalHealthEnabled} from './cloudflare-infisical-direct-health.mjs';
+import {runCloudflareInfisicalHealth,isCloudflareInfisicalHealthEnabled,resolveInfisicalCanaryConfig} from './cloudflare-infisical-direct-health.mjs';
 const tick=Date.parse('2026-10-09T16:30:00.000Z');
 const now=()=>new Date(tick+5000);
 const env={INFISICAL_DIRECT_WATCHDOG_ENABLED:'true',INFISICAL_BASE_URL:'https://us.infisical.com',
@@ -117,4 +117,41 @@ test('migration accepts only bounded Cloudflare health evidence and preserves fa
   assert.match(sql,/v_after:=jsonb_set\(v_before,'\{health\}'/);
   assert.match(sql,/UPDATE vaos_private\.provider_control_state/);
   assert.doesNotMatch(sql,/p_action\s*=\s*'enable'/);
+});
+
+const CANARY_SELECTORS=Object.freeze({
+  INFISICAL_ALLOWED_SECRET_PATH:'/canary',INFISICAL_ALLOWED_SECRET_KEY:'CANARY',
+  INFISICAL_DENIED_SECRET_PATH:'/private',INFISICAL_DENIED_SECRET_KEY:'DENIED',
+  INFISICAL_DENIED_PROJECT_ID:'different-project',
+});
+function bundledEnv(){
+ const result={...env,VAOS_FEATURE_FLAGS:JSON.stringify(CANARY_SELECTORS)};
+ for(const key of Object.keys(CANARY_SELECTORS))delete result[key];
+ return result;
+}
+test('existing feature bundle supports five non-secret canary selectors',async()=>{
+ const x=fake();const result=await runCloudflareInfisicalHealth({
+  env:bundledEnv(),scheduledTime:tick,fetchImpl:x.fetchImpl,now});
+ assert.equal(result.status,'healthy');assert.equal(x.calls.length,4);
+ assert.match(x.calls[2].url,/projectId=different-project/);
+ assert.equal(resolveInfisicalCanaryConfig(bundledEnv()).INFISICAL_ALLOWED_SECRET_KEY,'CANARY');
+});
+test('legacy canary selector wins until deliberately retired',()=>{
+ const mixed={...bundledEnv(),INFISICAL_ALLOWED_SECRET_PATH:'/legacy'};
+ assert.equal(resolveInfisicalCanaryConfig(mixed).INFISICAL_ALLOWED_SECRET_PATH,'/legacy');
+});
+test('corrupt or missing bundled selectors fail closed before network',async()=>{
+ for(const value of ['{not-json}',JSON.stringify({INFISICAL_ALLOWED_SECRET_KEY:'CANARY'}),
+  JSON.stringify({...CANARY_SELECTORS,INFISICAL_DENIED_SECRET_KEY:123})]){
+  const x=fake();await assert.rejects(runCloudflareInfisicalHealth({
+    env:{...bundledEnv(),VAOS_FEATURE_FLAGS:value},scheduledTime:tick,
+    fetchImpl:x.fetchImpl,now}),/INFISICAL_DIRECT_UNCONFIGURED/);
+  assert.equal(x.calls.length,0);
+ }
+});
+test('bundled canary selectors cannot override explicit empty deny control',async()=>{
+ const x=fake();await assert.rejects(runCloudflareInfisicalHealth({
+  env:{...bundledEnv(),INFISICAL_DENIED_SECRET_KEY:''},scheduledTime:tick,
+  fetchImpl:x.fetchImpl,now}),/INFISICAL_DIRECT_UNCONFIGURED/);
+ assert.equal(x.calls.length,0);
 });

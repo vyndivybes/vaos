@@ -17,22 +17,37 @@ export function createFounderSsoProviderHealthHandler({getEnv=req=>req.env}={}){
      url.pathname!=='/api/founder-sso-provider-health'||url.search||url.hash)
     return res.status(422).json(failure);
    const env=getEnv(req);
-   if(env?.VAOS_VYNDI_OIDC_ENABLED!=='commissioned-v1')throw Error('OFF');
+   if(env?.VAOS_VYNDI_OIDC_ENABLED!=='commissioned-v1')
+     return res.status(200).json({provider:'unavailable',phase:'disabled'});
+   if(!env?.VYNDI||typeof env.VYNDI.fetch!=='function')
+     return res.status(200).json({provider:'unavailable',phase:'binding'});
    const fetcher=createFounderOidcServiceFetcher(env);
-   const discovery=await fetcher(ISSUER+'/.well-known/openid-configuration');
-   if(!discovery.ok)throw Error('DISCOVERY');
-   const metadata=await discovery.json();
+   let discovery;
+   try {discovery=await fetcher(ISSUER+'/.well-known/openid-configuration');}
+   catch {return res.status(200).json({provider:'unavailable',phase:'discovery_transport'});}
+   if(!discovery.ok)
+     return res.status(200).json({provider:'unavailable',phase:'discovery_http'});
+   let metadata;
+   try {metadata=await discovery.json();}catch{
+     return res.status(200).json({provider:'unavailable',phase:'discovery_json'});
+   }
    if(metadata.issuer!==ISSUER||metadata.token_endpoint!==ISSUER+'/oauth2/token')
-     throw Error('DISCOVERY');
-   const jwks=await fetcher(ISSUER+'/jwks');
-   if(!jwks.ok)throw Error('JWKS');
-   const obj=await jwks.json();
+     return res.status(200).json({provider:'unavailable',phase:'discovery_metadata'});
+   let jwks;
+   try {jwks=await fetcher(ISSUER+'/jwks');}
+   catch {return res.status(200).json({provider:'unavailable',phase:'jwks_transport'});}
+   if(!jwks.ok)
+     return res.status(200).json({provider:'unavailable',phase:'jwks_http'});
+   let obj;
+   try {obj=await jwks.json();}catch{
+     return res.status(200).json({provider:'unavailable',phase:'jwks_json'});
+   }
    if(!Array.isArray(obj.keys)||obj.keys.length===0||
       obj.keys.length>30||!obj.keys.every(k=>k.kty==='OKP'&&k.crv==='Ed25519'&&
       typeof k.x==='string'&&typeof k.kid==='string'&&!('d'in k)))
-     throw Error('JWKS');
+     return res.status(200).json({provider:'unavailable',phase:'jwks_metadata'});
    return res.status(200).json({provider:'ready',discovery:true,jwks:true});
-  }catch{return res.status(503).json(failure);}
+  }catch{return res.status(200).json({provider:'unavailable',phase:'unexpected'});}
  };
 }
 export default createFounderSsoProviderHealthHandler();

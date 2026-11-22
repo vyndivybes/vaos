@@ -15,6 +15,6 @@ test('one-shot synthetic Windmill execution is restricted to main branch and exa
 test('synthetic qualification cannot enable production routing or arbitrary business writes',()=>{
  assert.ok(runner.includes('qualifyWindmillSyntheticExecution'));
  assert.ok(runner.includes('productionActivation'));
- assert.ok(yaml.includes('windmill-infisical'));
+ assert.ok(yaml.includes('WINDMILL_INFISICAL_CLIENT_ID'));
  assert.equal(yaml.includes('businessWritesAllowed:true'),false);
 });

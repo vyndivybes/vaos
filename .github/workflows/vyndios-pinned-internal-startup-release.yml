@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VYNDI_TARGET_SHA: c4bf793b8ca902156f592d35bb0a51f300040a36
+  VYNDI_TARGET_SHA: 4586d1e4f267df4ca2189242bb2401ae8236d03f
 
 jobs:
   verify:
@@ -29,7 +29,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vyndivybes/vyndios
-          ref: c4bf793b8ca902156f592d35bb0a51f300040a36
+          ref: 4586d1e4f267df4ca2189242bb2401ae8236d03f
           persist-credentials: false
 
       - name: Assert exact source and current VYNDI main
@@ -68,7 +68,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vyndivybes/vyndios
-          ref: c4bf793b8ca902156f592d35bb0a51f300040a36
+          ref: 4586d1e4f267df4ca2189242bb2401ae8236d03f
           persist-credentials: false
 
       - uses: actions/setup-node@v4

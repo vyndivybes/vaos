@@ -1,4 +1,6 @@
 import {FACTORY_ZONES,describeZone} from './factory-twin-model.mjs';
+import {buildFactoryHud,animatedFlowPosition} from './factory-twin-hud-model.mjs';
+import {buildIndustrialFactory} from './factory-twin-industrial-scene.mjs';
 import {starterLayout,validateFactoryLayout,calculateFactoryScenario,factoryReview,FACTORY_PROCESS,zoneAgents} from './factory-twin-planning.mjs';
 import {readFactorySourceHealth} from './factory-twin-source.mjs';
 import {FACTORY_STANDARDS,assessFactoryReadiness} from './factory-twin-standards.mjs';
@@ -10,6 +12,10 @@ const $=id=>document.getElementById(id);
 let activeId='production',teardown=()=>{},focus3d=()=>{},relocate3d=()=>{};
 let layout=starterLayout();
 let editableStages=DEFAULT_PROCESS_STAGES.map(s=>({...s}));
+let virtualFlowRunning=true;
+let simulatedClockStart=0;
+let simulatedElapsed=0;
+let requestFactoryDraw=()=>{};
 function choose(id){
  const state=describeZone(id);
  if(!state)return;
@@ -85,14 +91,28 @@ async function mountFactory3D(){
   marker.userData.zoneId=zone.id;marker.userData.deviceId=device.id;
   selectable.push(marker);
  }
- const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+ const industrial=buildIndustrialFactory({THREE,add,scene,zones:FACTORY_ZONES});
+ const marker=add(new THREE.SphereGeometry(.16,12,8),
+  new THREE.MeshBasicMaterial({color:0x8afde1}),industrial.route[0][0],.3,industrial.route[0][1]);
+ const animationAllowed=!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ simulatedClockStart=performance.now();
+  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
  function render(){
   frame=0;if(disposed||document.hidden)return;
   camera.position.set(distance*Math.sin(azimuth)*Math.cos(elevation),
    distance*Math.sin(elevation),distance*Math.cos(azimuth)*Math.cos(elevation));
+  const t=simulatedElapsed+(virtualFlowRunning&&animationAllowed?performance.now()-simulatedClockStart:0);
+  const pos=animatedFlowPosition(t),a=industrial.route[pos.segment],b=industrial.route[pos.segment+1];
+  marker.position.set(a[0]+(b[0]-a[0])*pos.progress,.38,b[1]+(b[1]-a[1])*pos.progress);
+  if($('ft-run-clock')){
+   const seconds=Math.floor(t/1000);
+   $('ft-run-clock').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+  }
   camera.lookAt(0,0,0);renderer.render(scene,camera);
+  if(virtualFlowRunning&&animationAllowed)requestDraw();
  }
  function requestDraw(){if(!frame&&!disposed)frame=requestAnimationFrame(render)}
+ requestFactoryDraw=requestDraw;
  function resize(){
   const width=Math.max(1,host.clientWidth),height=Math.max(1,host.clientHeight);
   renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();requestDraw();
@@ -133,7 +153,7 @@ async function mountFactory3D(){
   $('ft-reset').removeEventListener('click',reset);
   for(const geometry of geometries)geometry.dispose();
   for(const material of materials)material.dispose();
-  renderer.dispose();renderer.forceContextLoss?.();renderer.domElement.remove();
+  requestFactoryDraw=()=>{};renderer.dispose();renderer.forceContextLoss?.();renderer.domElement.remove();
  };
 }
 
@@ -197,6 +217,48 @@ function materialScenarioInputs(){
  brakeSets:Number($('ft-stock-brakes').value),
  packingSets:Number($('ft-stock-packing').value)};
 }
+function updateFactoryHud(state){
+ if(!$('ft-hud-finished'))return;
+ const hud=buildFactoryHud(state,{activeZone:activeId});
+ for(const [id,value] of [
+  ['ft-hud-finished',hud.completed],['ft-hud-kits',hud.released],
+  ['ft-hud-wip',hud.wip],['ft-hud-util',hud.utilization==null?null:hud.utilization+'%'],
+  ['ft-hud-constraint',hud.bottleneck],
+  ['ft-side-finished',hud.completed],['ft-side-wip',hud.wip]
+ ])$(id).textContent=value==null?'HOLD':String(value);
+ const alerts=$('ft-hud-alerts');alerts.replaceChildren();
+ for(const alert of hud.alerts){
+  const item=document.createElement('div');item.className='ft-alert ft-alert--'+alert.severity;
+  const heading=document.createElement('strong');heading.textContent=alert.title;
+  const description=document.createElement('span');description.textContent=alert.detail;
+  item.append(heading,description);alerts.append(item);
+ }
+ const bars=$('ft-hud-stages');bars.replaceChildren();
+ const max=Math.max(1,...hud.stages.map(x=>x.completed));
+ for(const stage of hud.stages){
+  const row=document.createElement('div');row.className='ft-stagebar';
+  const label=document.createElement('span');label.textContent=stage.label;
+  const track=document.createElement('div');track.className='ft-stagebar-track';
+  const bar=document.createElement('i');bar.style.width=(stage.completed/max*100).toFixed(1)+'%';
+  track.append(bar);
+  const value=document.createElement('strong');value.textContent=String(stage.completed);
+  row.append(label,track,value);bars.append(row);
+ }
+ // Stage completion is a snapshot of the deterministic model, not a time-series observation.
+ const points=hud.stages.map((stage,index)=>[15+index*78,108-stage.completed/max*85]);
+ $('ft-trend-path').setAttribute('d',points.length?points.map((p,i)=>(i?'L':'M')+p[0]+' '+p[1]).join(' '):'');
+}
+function setupFactoryHud(){
+ $('ft-play').addEventListener('click',()=>{
+  if(virtualFlowRunning){
+   simulatedElapsed+=performance.now()-simulatedClockStart;
+  }else simulatedClockStart=performance.now();
+  virtualFlowRunning=!virtualFlowRunning;
+  $('ft-play').textContent=virtualFlowRunning?'Pause flow':'Resume flow';
+  $('ft-play').setAttribute('aria-pressed',String(virtualFlowRunning));
+  requestFactoryDraw();
+ });
+}
 function renderMultiStage(){
  const inputs=scenarioValues();
  const stages=editableStages.map(stage=>stage.id==='assembly'
@@ -205,6 +267,7 @@ function renderMultiStage(){
  const rowHost=$('ft-stage-output');rowHost.replaceChildren();
  if(state.status!=='SCENARIO'){
   $('ft-flow-health').textContent='HOLD · Invalid planning inputs. '+state.reason;
+  updateFactoryHud(state);
   for(const id of ['ft-flow-completed','ft-flow-wip','ft-flow-started','ft-flow-constraint'])$(id).textContent='HOLD';
   return;
  }
@@ -240,6 +303,7 @@ function renderMultiStage(){
   throughput.textContent=String(stage.completedWithinShift);tr.append(throughput);
   rowHost.append(tr);
  }
+ updateFactoryHud(state);
 }
 function renderScenario(){
  const projection=calculateFactoryScenario(scenarioValues());
@@ -350,7 +414,7 @@ function setupStandards(){
 async function start(){
  const response=await fetch('/api/session',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
  if(!response.ok||(await response.json()).authenticated!==true)throw Error('AUTH_REQUIRED');
- $('ft-session').hidden=true;$('ft-main').hidden=false;setupDirectory();setupPlanning();setupCommissioning();setupStandards();choose(activeId);
+ $('ft-session').hidden=true;$('ft-main').hidden=false;setupDirectory();setupPlanning();setupCommissioning();setupStandards();setupFactoryHud();choose(activeId);
  try{teardown=await mountFactory3D();$('ft-graphics-status').textContent='Conceptual 3D model active · no physical telemetry connected';}
  catch{$('ft-graphics-status').textContent='3D unavailable. Accessible station directory remains operational.';}
  window.addEventListener('pagehide',()=>teardown(),{once:true});

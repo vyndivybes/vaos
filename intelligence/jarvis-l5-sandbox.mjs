@@ -1,0 +1,34 @@
+/** Pure, isolated L5 decision-cycle rehearsal. No network, storage, model, or business executor. */
+import {VYNDI_BRIDGE_ROUTES,VYNDI_BRIDGE_ROUTE_STATE} from '../packages/contracts/vyndi-write-bridge.mjs';
+import {evaluateActionPolicy,POLICY_DECISION} from '../platform/runtime/policy-engine.mjs';
+
+export function runJarvisL5Sandbox(){
+ const routes=VYNDI_BRIDGE_ROUTES;
+ const prepared=routes.filter(r=>r.state===VYNDI_BRIDGE_ROUTE_STATE.WRITE_PREPARED);
+ if(prepared.length!==15||routes.length!==30||prepared.some(r=>r.executionEnabled||r.effectClass!=='mutation'))
+  throw Error('SANDBOX_CONTRACT_DRIFT');
+ // The local journal is destroyed on return; there is no shared state or external adapter.
+ const journal=[];
+ for(const r of prepared){
+  const policy=evaluateActionPolicy({actionType:r.actionType,authority:5});
+  if(policy.decision!==POLICY_DECISION.PREPARE_ONLY)
+   throw Error('SANDBOX_UNEXPECTED_PRODUCTION_POLICY:'+r.actionType);
+  journal.push(Object.freeze({
+   actionType:r.actionType,employeeId:r.employeeId,
+   policyDecision:policy.decision,
+   simulatedDecision:'SIMULATED_IN_MEMORY',
+   productionExecutionEnabled:false,productionAuthorityGranted:false,
+   syntheticEvidence:'CONTRACT_ONLY_NO_BUSINESS_RECORDS'
+  }));
+ }
+ return Object.freeze({
+  schemaVersion:'VAOS_JARVIS_L5_SANDBOX_V1',status:'SIMULATION_COMPLETE',
+  mode:'ISOLATED_IN_MEMORY',authorityLevel:'L5_SIMULATED',
+  routeCount:routes.length,readReady:routes.length-prepared.length,
+  simulatedMutations:journal.length,productionMutations:0,
+  externalCalls:0,inferenceCalls:0,persistedRecords:0,
+  sourceAuthorityVerified:false,productionWriteAuthorized:false,
+  actions:Object.freeze(journal),
+  explanation:'All prepared write routes were rehearsed locally. No enterprise record, approval, secret, provider, model or external system was touched.'
+ });
+}

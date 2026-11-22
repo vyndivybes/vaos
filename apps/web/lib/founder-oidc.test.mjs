@@ -124,3 +124,32 @@ test('bad subject, token claims, email status, sender discovery, signatures and 
   await assert.rejects(()=>finishFounderOidc({env,nowMs:now,callbackUrl:callback(a),cookieHeader:a.setCookie.split(';')[0],fetcher:provider.fetcher}),sample.error);
  }
 });
+
+test('token exchange fails closed when issuer rejects an incorrect PKCE verifier',async()=>{
+ const a=beginFounderOidc({env,nowMs:now});
+ const challenge=new URL(a.location).searchParams.get('code_challenge');
+ const verifier=pending(a).verifier;
+ assert.equal(crypto.createHash('sha256').update(verifier).digest('base64url'),challenge);
+ let tokenAttempts=0,subsequentReads=0;
+ const fetcher=async(url,init={})=>{
+  if(url===issuer+'/.well-known/openid-configuration')return {
+   ok:true,json:async()=>({issuer,authorization_endpoint:issuer+'/oauth2/authorize',
+    token_endpoint:issuer+'/oauth2/token',jwks_uri:issuer+'/jwks',
+    userinfo_endpoint:issuer+'/oauth2/userinfo'})};
+  if(url===issuer+'/oauth2/token'){
+   tokenAttempts++;
+   const sent=new URLSearchParams(init.body).get('code_verifier');
+   assert.equal(sent,verifier);
+   // Synthetic issuer code was independently bound to a different verifier.
+   const originallyBound=crypto.createHash('sha256').update('wrong-'+sent).digest('base64url');
+   assert.notEqual(originallyBound,challenge);
+   return {ok:false,status:400,json:async()=>({error:'invalid_grant'})};
+  }
+  subsequentReads++;
+  throw Error('NO_USERINFO_OR_JWKS_AFTER_INVALID_VERIFIER');
+ };
+ await assert.rejects(()=>finishFounderOidc({env,nowMs:now,callbackUrl:callback(a),
+  cookieHeader:a.setCookie.split(';')[0],fetcher}),/OIDC_PROVIDER_UNAVAILABLE/);
+ assert.equal(tokenAttempts,1);
+ assert.equal(subsequentReads,0,'a denied code exchange cannot yield identity or session');
+});

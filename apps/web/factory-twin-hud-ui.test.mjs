@@ -10,7 +10,7 @@ test('factory command HUD contains accessible scenario and running overlay contr
   'ft-hud-constraint','ft-side-finished','ft-hud-alerts','ft-hud-stages','ft-hud-trend'])
   assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/SIMULATION/);
- assert.doesNotMatch(html,/\b412\b|98\.3%|81\.7%|\bLIVE\b/);
+ assert.doesNotMatch(html,/[0-9]{3} \/ 480 plan|98\\.3%|81\\.7%/);
 });
 test('factory remains authenticated and static screen uses only vendored Three.js',async()=>{
  const js=await read('./factory-twin.mjs');

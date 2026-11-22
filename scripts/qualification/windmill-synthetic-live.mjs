@@ -16,12 +16,8 @@ const required = key => {
   return val.trim();
 };
 async function main() {
-  const manual = process.env.GITHUB_EVENT_NAME === 'workflow_dispatch';
-  const oneShot = process.env.GITHUB_EVENT_NAME === 'push'
-    && process.env.WINDMILL_ONE_SHOT_OWNER_APPROVAL ===
-      'https://github.com/vyndivybes/vaos/issues/312#issuecomment-7084605747';
   if (process.env.GITHUB_REF !== 'refs/heads/main' ||
-      !(manual || oneShot) ||
+      process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch' ||
       process.env.WINDMILL_SYNTHETIC_CONFIRM !== 'RUN_ONE_SYNTHETIC') {
     throw Object.assign(new Error('not authorized'), { code: 'WINDMILL_SYNTHETIC_NOT_AUTHORIZED' });
   }

@@ -57,6 +57,9 @@ jobs:
       - name: Test founder-only L5 synthetic decision-cycle contract
         run: node --test apps/web/api/jarvis-l5-sandbox.test.mjs
 
+      - name: Verify hourly live autonomy watch and founder-only evidence API
+        run: node --test apps/web/api/jarvis-operational-watch.test.mjs
+
       - name: Check Founder and Workforce chart regression
         run: node --test apps/web/founder-cockpit.test.mjs apps/web/workforce-analytics.test.mjs apps/web/lib/dashboard-charts.test.mjs apps/web/lib/workforce-period-report.test.mjs
 

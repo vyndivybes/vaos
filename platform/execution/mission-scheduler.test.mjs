@@ -57,6 +57,8 @@ test('Cloudflare schedules bounded worker execution without exposing a public ru
   const worker = await readFile(new URL('../../apps/web/cloudflare-worker.mjs', import.meta.url), 'utf8');
   assert.match(worker, /async scheduled\(/);
   assert.match(worker, /runScheduledMissionSweep/);
+  assert.match(worker,/maxMissions:\s*2,\s*maxHandoffs:\s*2/,'two independent missions and handoffs in bounded hourly sweep');
+  assert.match(worker,/runHourlyJarvisWatch/,'watch runs without granting business writes');
   assert.doesNotMatch(worker, /'\/api\/run-agent'/);
 });
 

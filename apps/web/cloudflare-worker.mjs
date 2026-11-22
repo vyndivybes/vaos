@@ -57,6 +57,8 @@ import businessAdvisor from './api/business-advisor.mjs';
 import jarvisDataAgent from './api/jarvis-data-agent.mjs';
 import jarvisAutonomyInvestigate from './api/jarvis-autonomy-investigate.mjs';
 import jarvisL5Sandbox from './api/jarvis-l5-sandbox.mjs';
+import jarvisOperationalWatch from './api/jarvis-operational-watch.mjs';
+import {runHourlyJarvisWatch} from '../../platform/execution/jarvis-operational-watch.mjs';
 import {runJarvisL5Sandbox} from '../../intelligence/jarvis-l5-sandbox.mjs';
 import marketCaseStudies from './api/market-case-studies.mjs';
 import marketPublicIntelligence from './api/market-public-intelligence.mjs';
@@ -169,6 +171,7 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/jarvis-data-agent': jarvisDataAgent,
   '/api/jarvis-autonomy-investigate': jarvisAutonomyInvestigate,
   '/api/jarvis-l5-sandbox': jarvisL5Sandbox,
+  '/api/jarvis-operational-watch': jarvisOperationalWatch,
   '/api/market-case-studies': marketCaseStudies,
   '/api/market-public-intelligence': marketPublicIntelligence,
   '/api/market-case-bridge': marketCaseBridge,
@@ -343,8 +346,8 @@ export default {
     // Keep the existing mission sweep independent from Infisical health dispatch.
     const mission = Promise.resolve().then(() => runScheduledMissionSweep({
       service: getEightAgentOperatingService(env),
-      maxMissions: 1,
-      maxHandoffs: 1,
+      maxMissions: 2,
+      maxHandoffs: 2,
       readDepartment: input => readMissionDepartment({ ...input, env }),
     })).then((summary) => {
       console.log('VAOS_SAFE_MISSION_SWEEP', JSON.stringify(summary));
@@ -473,6 +476,13 @@ export default {
         inferenceCalls:run.inferenceCalls,productionWriteAuthorized:false
       }));
     }).catch(()=>console.warn('VAOS_JARVIS_L5_SANDBOX_HOURLY_HOLD'));
+    // Autonomous operational-health readback: one bounded hourly VAOS/provider
+    // snapshot; sanitized R2 evidence only, never dispatch business actions.
+    const operationalWatch=Promise.resolve().then(()=>runHourlyJarvisWatch({
+      env,cron:_controller?.cron,scheduledTime:_controller?.scheduledTime
+    })).then(result=>{
+      if(result.status!=='SKIP'&&result.status!=='DISABLED')console.log('VAOS_JARVIS_OPERATIONAL_WATCH',JSON.stringify(result));
+    }).catch(()=>console.warn('VAOS_JARVIS_OPERATIONAL_WATCH_HOLD'));
     const agentExchange=Promise.resolve().then(()=>runScheduledAgentExchange({
       env,cron:_controller?.cron,scheduledTime:_controller?.scheduledTime
     })).then(result=>{
@@ -486,7 +496,7 @@ export default {
     });
     // Keep the optional, fail-closed observer within waitUntil without changing
     // any existing mission/watchdog/synthetic/Stirling result semantics.
-    const task = Promise.allSettled([scheduledCore,productionObservation,slackAgent,githubCiAlert,incidentAlert,googleDigest,marketMonitor,agentExchange,l5Simulation]).then(results=>{
+    const task = Promise.allSettled([scheduledCore,productionObservation,slackAgent,githubCiAlert,incidentAlert,googleDigest,marketMonitor,agentExchange,l5Simulation,operationalWatch]).then(results=>{
       if(results[0].status==='rejected')throw new Error('VAOS_SCHEDULED_TASK_FAILED');
     });
 

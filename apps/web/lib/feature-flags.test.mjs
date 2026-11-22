@@ -69,5 +69,6 @@ test('A01 read-only cron and founder-controlled investigation/archive gates are 
  assert.equal(Object.hasOwn(config.vars,'VAOS_A03_ARCHIVE_CONTROL'),false);
  assert.ok(config.vars.VAOS_FEATURE_FLAGS.length<4096);
  assert.equal(featureControl(config.vars,'VAOS_L5_SIMULATION_CONTROL'),'founder-l5-simulation-v1');
+ assert.equal(featureControl(config.vars,'VAOS_OPERATIONAL_WATCH_CONTROL'),'hourly-evidence-v1');
  assert.equal(Object.hasOwn(config.vars,'VAOS_L5_SIMULATION_CONTROL'),false);
 });

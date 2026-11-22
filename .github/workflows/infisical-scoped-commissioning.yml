@@ -3,6 +3,13 @@ name: infisical-scoped-commissioning
 # Retired recurring GitHub watchdog after two independently verified Cloudflare
 # cron canaries (2026-10-09 18:15Z and 18:30Z). Manual break-glass retained.
 on:
+  # One-time founder-approved health recovery on a restricted operations branch.
+  # This is NOT a recurring trigger, and can only write health or disable routing.
+  push:
+    branches:
+      - ops/infisical-one-shot-health-20261123
+    paths:
+      - '.github/workflows/infisical-scoped-commissioning.yml'
   workflow_dispatch:
     inputs:
       action:
@@ -69,6 +76,9 @@ jobs:
           INFISICAL_COMMISSION_ACTION: disable
           INFISICAL_DISABLE_CONFIRM: DISABLE-ONLY
         run: node scripts/qualification/record-infisical-commissioning.mjs
+      - name: One-shot health failure remains a red CI result
+        if: ${{ github.event_name == 'push' && steps.live.outcome == 'failure' }}
+        run: exit 1
       - name: Manual emergency disable
         if: ${{ github.event_name == 'workflow_dispatch' && env.REQUESTED_ACTION == 'disable' }}
         env:

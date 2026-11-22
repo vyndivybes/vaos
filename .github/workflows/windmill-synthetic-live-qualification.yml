@@ -1,13 +1,20 @@
 name: windmill-synthetic-live-qualification
 
 on:
+  # Explicit founder-directed, one-off synthetic qualification: no business effects.
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/windmill-synthetic-live-qualification.yml'
   pull_request:
     paths:
       - '.github/workflows/windmill-synthetic-live-qualification.yml'
       - 'integrations/windmill/synthetic-qualification.mjs'
+      - 'integrations/windmill/synthetic-one-shot-workflow.test.mjs'
       - 'integrations/windmill/synthetic-qualification.test.mjs'
       - 'integrations/windmill/synthetic-http-transport.mjs'
-      - 'integrations/windmill/synthetic-http-transport.test.mjs'
+      - 'integrations/windmill/synthetic-http-transport.test.mjs
+          integrations/windmill/synthetic-one-shot-workflow.test.mjs'
       - 'scripts/qualification/windmill-synthetic-live.mjs'
   workflow_dispatch:
     inputs:
@@ -44,12 +51,13 @@ jobs:
 
   one-synthetic-job:
     # Secrets are never available to pull requests or unmerged branches.
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm == 'RUN_ONE_SYNTHETIC'
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.confirm == 'RUN_ONE_SYNTHETIC') || github.event_name == 'push')
     needs: contract-tests
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      WINDMILL_SYNTHETIC_CONFIRM: ${{ inputs.confirm }}
+      WINDMILL_SYNTHETIC_CONFIRM: ${{ github.event_name == 'push' && 'RUN_ONE_SYNTHETIC' || inputs.confirm }}
+      WINDMILL_ONE_SHOT_OWNER_APPROVAL: ${{ github.event_name == 'push' && 'https://github.com/vyndivybes/vaos/issues/312#issuecomment-7084605747' || '' }}
       INFISICAL_BASE_URL: ${{ vars.INFISICAL_BASE_URL }}
       INFISICAL_PROJECT_ID: ${{ vars.INFISICAL_PROJECT_ID }}
       WINDMILL_INFISICAL_PROJECT_ID: ${{ vars.WINDMILL_INFISICAL_PROJECT_ID }}

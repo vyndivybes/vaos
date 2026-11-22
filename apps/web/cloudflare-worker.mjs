@@ -56,6 +56,7 @@ import sparkBridge from './api/spark-bridge.mjs';
 import businessAdvisor from './api/business-advisor.mjs';
 import jarvisDataAgent from './api/jarvis-data-agent.mjs';
 import jarvisAutonomyInvestigate from './api/jarvis-autonomy-investigate.mjs';
+import jarvisL5Sandbox from './api/jarvis-l5-sandbox.mjs';
 import marketCaseStudies from './api/market-case-studies.mjs';
 import marketPublicIntelligence from './api/market-public-intelligence.mjs';
 import {runScheduledMarketMonitor} from '../../intelligence/market-monitoring.mjs';
@@ -166,6 +167,7 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/business-advisor': businessAdvisor,
   '/api/jarvis-data-agent': jarvisDataAgent,
   '/api/jarvis-autonomy-investigate': jarvisAutonomyInvestigate,
+  '/api/jarvis-l5-sandbox': jarvisL5Sandbox,
   '/api/market-case-studies': marketCaseStudies,
   '/api/market-public-intelligence': marketPublicIntelligence,
   '/api/market-case-bridge': marketCaseBridge,
@@ -217,7 +219,7 @@ function jsonError(status, code, message) {
 }
 
 function uncachedWorkspaceAsset(path, response) {
-  const isWorkspaceHtml = ['/workspace', '/workspace.html', '/skills', '/skills.html', '/mission-status', '/mission-status.html', '/founder-console.html', '/workforce-analytics.html', '/prelaunch-workspace.html', '/engineering-viewer.html', '/visual-command.html', '/visual-intelligence.html', '/market-intelligence.html', '/neural-knowledge.html', '/spatial-command.html', '/agent-exchange.html'].includes(path);
+  const isWorkspaceHtml = ['/workspace', '/workspace.html', '/skills', '/skills.html', '/mission-status', '/mission-status.html', '/founder-console.html', '/workforce-analytics.html', '/prelaunch-workspace.html', '/engineering-viewer.html', '/visual-command.html', '/visual-intelligence.html', '/market-intelligence.html', '/neural-knowledge.html', '/spatial-command.html', '/agent-exchange.html', '/jarvis-l5-sandbox.html'].includes(path);
   const isExecutableModule = path.endsWith('.mjs') || path.endsWith('.js');
   const isWorkspaceStylesheet = path.endsWith('.css');
   if (!isWorkspaceHtml && !isExecutableModule && !isWorkspaceStylesheet) return response;

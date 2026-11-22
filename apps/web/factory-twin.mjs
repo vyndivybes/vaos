@@ -1,0 +1,359 @@
+import {FACTORY_ZONES,describeZone} from './factory-twin-model.mjs';
+import {starterLayout,validateFactoryLayout,calculateFactoryScenario,factoryReview,FACTORY_PROCESS,zoneAgents} from './factory-twin-planning.mjs';
+import {readFactorySourceHealth} from './factory-twin-source.mjs';
+import {FACTORY_STANDARDS,assessFactoryReadiness} from './factory-twin-standards.mjs';
+import {ACTIVE_FACTORY_BASELINE} from './factory-twin-baseline.mjs';
+import {simulateMultiStageFactory,DEFAULT_PROCESS_STAGES} from './factory-twin-flow.mjs';
+import {PROPOSED_EQUIPMENT,makeSyntheticTelemetry,assessMaintenance,
+ reviewVisualInspection,evaluateRobotCommissioning,evaluateArCommissioning,simulateWorkcell} from './factory-twin-commissioning.mjs';
+const $=id=>document.getElementById(id);
+let activeId='production',teardown=()=>{},focus3d=()=>{},relocate3d=()=>{};
+let layout=starterLayout();
+let editableStages=DEFAULT_PROCESS_STAGES.map(s=>({...s}));
+function choose(id){
+ const state=describeZone(id);
+ if(!state)return;
+ activeId=id;
+ $('ft-zone-title').textContent=state.name;
+ $('ft-zone-system').textContent=state.system;
+ $('ft-zone-status').textContent=state.status;
+ $('ft-zone-detail').textContent=state.explanation;
+ $('ft-zone-source').textContent='Source: '+state.source;
+ for(const button of $('ft-zone-buttons').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.zone===id));
+ focus3d(id);
+ updatePlannerSelection();renderReview();
+}
+function setupDirectory(){
+ for(const zone of FACTORY_ZONES){
+  const button=document.createElement('button');button.type='button';button.dataset.zone=zone.id;
+  button.textContent=zone.name;button.addEventListener('click',()=>choose(zone.id));
+  $('ft-zone-buttons').append(button);
+ }
+}
+async function mountFactory3D(){
+ const THREE=await import('./vendor/three.module.min.js');
+ const host=$('ft-canvas');
+ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+ renderer.domElement.setAttribute('aria-hidden','true');
+ renderer.domElement.tabIndex=-1;host.append(renderer.domElement);
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a1830);
+ const camera=new THREE.PerspectiveCamera(42,1,.1,100);
+ let azimuth=-.72,elevation=.82,distance=29,drag=null,disposed=false,frame=0;
+ const geometries=[],materials=[],selectable=[];
+ const add=(geometry,material,x,y,z,group=scene)=>{
+  const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);group.add(mesh);
+  geometries.push(geometry);materials.push(material);return mesh;
+ };
+ scene.add(new THREE.HemisphereLight(0xc5efff,0x132235,2.4));
+ const light=new THREE.DirectionalLight(0xffffff,2.3);light.position.set(-5,18,10);scene.add(light);
+ add(new THREE.BoxGeometry(25,.18,14),new THREE.MeshStandardMaterial({color:0x182c41,roughness:1}),0,-.23,0);
+ const grid=new THREE.GridHelper(24,24,0x2a647b,0x214054);scene.add(grid);
+ geometries.push(grid.geometry);for(const m of Array.isArray(grid.material)?grid.material:[grid.material])materials.push(m);
+ for(const zone of FACTORY_ZONES){
+  const group=new THREE.Group();scene.add(group);
+  const body=add(new THREE.BoxGeometry(zone.w,.48,zone.d),
+   new THREE.MeshStandardMaterial({color:zone.color,transparent:true,opacity:.8,roughness:.48,metalness:.13}),
+   zone.x,.25,zone.z,group);
+  const line=add(new THREE.BoxGeometry(zone.w+.12,.035,zone.d+.12),
+   new THREE.MeshBasicMaterial({color:0xd8f7ff}),zone.x,.02,zone.z,group);
+  line.material.transparent=true;line.material.opacity=.28;
+  body.userData.zoneId=zone.id;selectable.push(body);
+  if(zone.id==='store01'||zone.id==='finished'){
+   for(let i=0;i<3;i++)add(new THREE.BoxGeometry(.42,.85,zone.d*.64),
+    new THREE.MeshStandardMaterial({color:0x536d84,roughness:.7}),zone.x-zone.w*.28+i*zone.w*.28,.8,zone.z,group);
+  }
+  if(zone.id==='production'){
+   for(let i=0;i<4;i++)add(new THREE.BoxGeometry(1,.4,.8),
+    new THREE.MeshStandardMaterial({color:0xc5dce9,metalness:.3,roughness:.48}),
+    zone.x-3+i*2, .72,zone.z,group);
+  }
+  zone.group=group;
+ }
+ // Symbolic asset markers: conceptual objects, never a surveyed or certified 3D machine model.
+ const perZone=new Map();
+ for(const device of PROPOSED_EQUIPMENT){
+  const zone=FACTORY_ZONES.find(z=>z.id===device.zoneId);
+  if(!zone)continue;
+  const index=perZone.get(zone.id)||0;perZone.set(zone.id,index+1);
+  const columns=Math.max(2,Math.ceil(Math.sqrt(PROPOSED_EQUIPMENT.filter(d=>d.zoneId===zone.id).length)));
+  const x=zone.x-zone.w*.34+(index%columns)*zone.w*.42;
+  const z=zone.z-zone.d*.23+Math.floor(index/columns)*zone.d*.37;
+  const marker=add(new THREE.CylinderGeometry(.16,.22,.7,8),
+   new THREE.MeshStandardMaterial({color:0xffe9a5,metalness:.5,roughness:.35}),
+   x,.97,z,zone.group);
+  marker.userData.zoneId=zone.id;marker.userData.deviceId=device.id;
+  selectable.push(marker);
+ }
+ const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+ function render(){
+  frame=0;if(disposed||document.hidden)return;
+  camera.position.set(distance*Math.sin(azimuth)*Math.cos(elevation),
+   distance*Math.sin(elevation),distance*Math.cos(azimuth)*Math.cos(elevation));
+  camera.lookAt(0,0,0);renderer.render(scene,camera);
+ }
+ function requestDraw(){if(!frame&&!disposed)frame=requestAnimationFrame(render)}
+ function resize(){
+  const width=Math.max(1,host.clientWidth),height=Math.max(1,host.clientHeight);
+  renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();requestDraw();
+ }
+ function down(e){drag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY};host.setPointerCapture?.(e.pointerId)}
+ function move(e){if(!drag)return;azimuth-=(e.clientX-drag.x)*.008;elevation=Math.max(.22,Math.min(1.4,elevation+(e.clientY-drag.y)*.007));drag.x=e.clientX;drag.y=e.clientY;requestDraw()}
+ function up(e){
+  if(!drag)return;const wasClick=Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<5;drag=null;
+  if(!wasClick)return;
+  const rect=host.getBoundingClientRect();
+  pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height*2-1));
+  raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(selectable)[0];
+  if(hit?.object.userData.zoneId){
+   choose(hit.object.userData.zoneId);
+   if(hit.object.userData.deviceId&&$('ft-device')){
+    $('ft-device').value=hit.object.userData.deviceId;
+    $('ft-device').dispatchEvent(new Event('change'));
+   }
+  }
+ }
+ function wheel(e){e.preventDefault();distance=Math.max(16,Math.min(48,distance+Math.sign(e.deltaY)*1.1));requestDraw()}
+ function reset(){azimuth=-.72;elevation=.82;distance=29;requestDraw()}
+ const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):null;
+ host.addEventListener('pointerdown',down);host.addEventListener('pointermove',move);
+ host.addEventListener('pointerup',up);host.addEventListener('pointercancel',up);
+ host.addEventListener('wheel',wheel,{passive:false});$('ft-reset').addEventListener('click',reset);
+ observer?.observe(host);window.addEventListener('resize',resize);
+ focus3d=id=>{for(const body of selectable)body.scale.y=body.userData.zoneId===id?1.45:1;requestDraw()};
+ relocate3d=next=>{for(const z of next){const original=FACTORY_ZONES.find(item=>item.id===z.id);
+  if(original?.group)original.group.position.set(z.x-original.x,0,z.z-original.z);
+ }requestDraw()};
+ resize();focus3d(activeId);
+ return ()=>{
+  disposed=true;if(frame)cancelAnimationFrame(frame);observer?.disconnect();
+  window.removeEventListener('resize',resize);host.removeEventListener('pointerdown',down);
+  host.removeEventListener('pointermove',move);host.removeEventListener('pointerup',up);
+  host.removeEventListener('pointercancel',up);host.removeEventListener('wheel',wheel);
+  $('ft-reset').removeEventListener('click',reset);
+  for(const geometry of geometries)geometry.dispose();
+  for(const material of materials)material.dispose();
+  renderer.dispose();renderer.forceContextLoss?.();renderer.domElement.remove();
+ };
+}
+
+function updatePlannerSelection(){
+ const zone=layout.find(z=>z.id===activeId);if(!zone)return;
+ $('ft-x').value=String(zone.x);$('ft-z').value=String(zone.z);
+ $('ft-x-value').textContent=String(zone.x);$('ft-z-value').textContent=String(zone.z);
+}
+function changeLayout(){
+ const candidate=layout.map(z=>z.id===activeId?{...z,x:Number($('ft-x').value),z:Number($('ft-z').value)}:z);
+ const checked=validateFactoryLayout(candidate);
+ if(!checked.ok){
+  $('ft-layout-message').textContent='Rejected: '+checked.reason+'. Preserve separation between zones.';
+  updatePlannerSelection();return;
+ }
+ layout=checked.layout;relocate3d(layout);updatePlannerSelection();
+ $('ft-layout-message').textContent='Session-only layout updated. No CAD or physical clearance validation.';
+}
+function downloadLayout(){
+ const checked=validateFactoryLayout(layout);if(!checked.ok)return;
+ const blob=new Blob([JSON.stringify({schemaVersion:'VAOS_FACTORY_LAYOUT_SCENARIO_V1',
+  readOnly:true,unit:'visual-not-meters',zones:checked.layout},null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob);const a=document.createElement('a');
+ a.href=url;a.download='vaos-factory-layout-scenario.json';a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function scenarioValues(){
+ const ids={stations:'ft-stations',cycleMinutes:'ft-cycle',shiftHours:'ft-shift',utilizationPercent:'ft-utilization',
+ materialAvailabilityPercent:'ft-material',firstPassYieldPercent:'ft-yield',demandPerMonth:'ft-demand'};
+ return Object.fromEntries(Object.entries(ids).map(([key,id])=>[key,Number($(id).value)]));
+}
+function renderReview(){
+ if(!$('ft-review-headline'))return;
+ const review=factoryReview(activeId,scenarioValues());
+ const inputs=scenarioValues();
+ const stages=editableStages.map(stage=>stage.id==='assembly'
+  ?{...stage,parallelStations:inputs.stations,cycleMinutes:inputs.cycleMinutes}:stage);
+ const flow=simulateMultiStageFactory({...inputs,stages,materialStock:materialScenarioInputs()});
+ $('ft-review-headline').textContent=flow.status==='SCENARIO'
+  ?'Hypothetical finished output: '+flow.completedPerShift+' bicycles/shift; '+
+   flow.wipAtShiftEnd+' kits still in process.'
+  :'Factory planning HOLD — correct invalid scenario inputs.';
+ const findings=$('ft-review-findings');findings.replaceChildren();
+ const messages=flow.status==='SCENARIO'
+  ?['Nominal constraint: '+flow.constraint.description+'.',
+    'Complete kits released: '+flow.releasedKits+'; modeled monthly finished: '+
+      flow.projectedMonthlyFinished+'.',
+    'Monthly demand shortfall: '+flow.monthlyShortage+'.',
+    'Scenario only; no verified inventory, MES or machine telemetry.']
+  :['No usable simulation result.'];
+ for(const item of messages){const li=document.createElement('li');li.textContent=item;findings.append(li)}
+ const agents=$('ft-agent-list');agents.replaceChildren();
+ for(const agent of zoneAgents(activeId)){
+  const li=document.createElement('li');li.textContent=agent.name+' — '+agent.scope;agents.append(li);
+ }
+}
+function materialScenarioInputs(){
+ return {frames:Number($('ft-stock-frames').value),
+ wheelsets:Number($('ft-stock-wheels').value),
+ drivetrainKits:Number($('ft-stock-drive').value),
+ brakeSets:Number($('ft-stock-brakes').value),
+ packingSets:Number($('ft-stock-packing').value)};
+}
+function renderMultiStage(){
+ const inputs=scenarioValues();
+ const stages=editableStages.map(stage=>stage.id==='assembly'
+  ?{...stage,parallelStations:inputs.stations,cycleMinutes:inputs.cycleMinutes}:stage);
+ const state=simulateMultiStageFactory({...inputs,stages,materialStock:materialScenarioInputs()});
+ const rowHost=$('ft-stage-output');rowHost.replaceChildren();
+ if(state.status!=='SCENARIO'){
+  $('ft-flow-health').textContent='HOLD · Invalid planning inputs. '+state.reason;
+  for(const id of ['ft-flow-completed','ft-flow-wip','ft-flow-started','ft-flow-constraint'])$(id).textContent='HOLD';
+  return;
+ }
+ $('ft-flow-completed').textContent=String(state.completedPerShift);
+ $('ft-flow-wip').textContent=String(state.wipAtShiftEnd);
+ $('ft-flow-started').textContent=String(state.releasedKits);
+ $('ft-flow-constraint').textContent=state.constraint.description;
+ $('ft-flow-health').textContent='SCENARIO · '+state.effectiveMinutes.toFixed(1)+
+  ' effective minutes per shift · '+state.projectedMonthlyFinished+' hypothetical finished/month · '+
+  state.monthlyShortage+' monthly demand shortfall. No live MES or stock source.';
+ for(const stage of state.stages){
+  const tr=document.createElement('tr');
+  const label=document.createElement('td');label.textContent=stage.name;tr.append(label);
+  for(const key of ['cycleMinutes','parallelStations']){
+   const td=document.createElement('td');
+   if(stage.id==='assembly'){td.textContent=String(stage[key]);tr.append(td);continue}
+   const input=document.createElement('input');input.type='number';
+   input.min='1';input.max=key==='cycleMinutes'?'1440':'60';input.step='1';
+   input.value=String(stage[key]);
+   input.setAttribute('aria-label',stage.name+' '+(key==='cycleMinutes'?'cycle minutes':'parallel stations'));
+   input.addEventListener('change',()=>{
+    const value=Number(input.value);
+    if(!Number.isSafeInteger(value)||value<1||value>(key==='cycleMinutes'?1440:60)){
+     $('ft-flow-health').textContent='HOLD · Invalid '+stage.name+' value; correct the process assumptions.';
+     return;
+    }
+    editableStages=editableStages.map(x=>x.id===stage.id?{...x,[key]:value}:x);
+    renderMultiStage();renderReview();
+   });
+   td.append(input);tr.append(td);
+  }
+  const throughput=document.createElement('td');
+  throughput.textContent=String(stage.completedWithinShift);tr.append(throughput);
+  rowHost.append(tr);
+ }
+}
+function renderScenario(){
+ const projection=calculateFactoryScenario(scenarioValues());
+ $('ft-per-shift').textContent=String(projection.goodPerShift);
+ $('ft-per-month').textContent=String(projection.goodPerMonth);
+ $('ft-shortage').textContent=String(projection.shortage);
+ $('ft-bottleneck').textContent=projection.constraint;
+ renderMultiStage();renderReview();
+}
+function setupPlanning(){
+ $('ft-x').addEventListener('change',changeLayout);
+ $('ft-z').addEventListener('change',changeLayout);
+ $('ft-layout-reset').addEventListener('click',()=>{
+  layout=starterLayout();relocate3d(layout);updatePlannerSelection();
+  $('ft-layout-message').textContent='Starter geometry restored.';
+ });
+ $('ft-layout-export').addEventListener('click',downloadLayout);
+ $('ft-source-refresh').addEventListener('click',async()=>{
+  const button=$('ft-source-refresh');button.disabled=true;
+  $('ft-enterprise-source').textContent='Checking authenticated enterprise aggregates…';
+  try{
+   const result=await readFactorySourceHealth();
+   $('ft-enterprise-source').textContent='Enterprise source: '+result.status+
+    ' · '+result.observedFamilies+'/'+result.expectedFamilies+' aggregate families observed. Dispatch: '+
+    (result.dispatchStatus==='OBSERVED'?String(result.dispatchRecords)+' source records':'HOLD')+
+    '. These do not establish live factory telemetry.';
+  }finally{button.disabled=false}
+ });
+ for(const id of ['ft-stations','ft-cycle','ft-shift','ft-utilization','ft-material','ft-yield','ft-demand'])
+  $(id).addEventListener('input',renderScenario);
+ for(const id of ['ft-stock-frames','ft-stock-wheels','ft-stock-drive','ft-stock-brakes','ft-stock-packing'])
+  $(id).addEventListener('input',()=>{renderMultiStage();renderReview()});
+ for(const [from,to,label] of FACTORY_PROCESS){
+  const li=document.createElement('li');
+  const a=FACTORY_ZONES.find(z=>z.id===from),b=FACTORY_ZONES.find(z=>z.id===to);
+  li.textContent=a.name+' → '+b.name+' · '+label;$('ft-flow').append(li);
+ }
+ updatePlannerSelection();renderScenario();
+}
+
+
+function setupCommissioning(){
+ const select=$('ft-device');
+ for(const device of PROPOSED_EQUIPMENT){
+  const option=document.createElement('option');option.value=device.id;
+  option.textContent=device.id+' · '+device.name;select.append(option);
+ }
+ function renderDevice(){
+  const device=PROPOSED_EQUIPMENT.find(d=>d.id===select.value);
+  if(!device)return;
+  $('ft-device-description').textContent=device.name+' · '+device.stage+
+   ' · '+device.zoneId+' · PROPOSED; not installed, no production authority.';
+  $('ft-device-sensors').textContent='Proposed sensors: '+device.sensorPlan.join(', ');
+  $('ft-device-hazards').textContent='Hazards for qualified integrator review: '+device.hazards.join(', ');
+  const maintenance=assessMaintenance(device.id,[]);
+  $('ft-maintenance-status').textContent=maintenance.status+' · '+maintenance.reason;
+  $('ft-device-telemetry').textContent='No physical feed for '+device.id+'. Select synthetic sample to preview telemetry schema.';
+ }
+ select.addEventListener('change',renderDevice);renderDevice();
+ $('ft-sample-telemetry').addEventListener('click',()=>{
+  const sample=makeSyntheticTelemetry(select.value);
+  $('ft-device-telemetry').textContent=JSON.stringify(sample,null,2);
+ });
+ $('ft-inspect-preview').addEventListener('click',()=>{
+  const review=reviewVisualInspection({defect:$('ft-defect').value,
+   confidence:Number($('ft-confidence').value),assetId:'ILLUSTRATIVE_ONLY'});
+  $('ft-inspect-result').textContent=review.status+
+   ' · '+review.decision+' · verified AI model: NO · physical release: DISABLED.';
+ });
+ $('ft-robot-preview').addEventListener('click',()=>{
+  const run=simulateWorkcell({reachMm:Number($('ft-reach').value),
+   targetDistanceMm:Number($('ft-distance').value)});
+  $('ft-robot-result').textContent=(run.reachFeasible?'Geometric distance may fit.':'Target outside illustrative reach.')+
+   ' Collision validation: NO · robot commands: '+run.externalCommands+'.';
+ });
+ const robot=evaluateRobotCommissioning();
+ $('ft-robot-gates').textContent='Required independent gates: '+
+  robot.evidenceChecklist.map(x=>x.key).join(', ')+'. Status: HOLD.';
+ const ar=evaluateArCommissioning();
+ $('ft-ar-gates').textContent='AR status: '+ar.status+
+  ' · Required commissioning: '+ar.evidenceChecklist.map(x=>x.key).join(', ')+'.';
+}
+
+function setupStandards(){
+ const body=$('ft-standard-register');body.replaceChildren();
+ for(const standard of FACTORY_STANDARDS){
+  const tr=document.createElement('tr');
+  for(const value of [standard.reference,standard.owner,standard.scope,'REFERENCE ONLY']){
+   const td=document.createElement('td');td.textContent=value;tr.append(td);
+  }
+  body.append(tr);
+ }
+ const readiness=assessFactoryReadiness();
+ const host=$('ft-standard-gates');host.replaceChildren();
+ for(const gate of readiness.gates){
+  const item=document.createElement('div');item.className='ft-gate-item';
+  const heading=document.createElement('strong');heading.textContent=gate.id+' · HOLD';
+  const description=document.createElement('p');description.textContent=gate.evidence;
+  const related=document.createElement('small');related.textContent=gate.standardIds.join(' · ');
+  item.append(heading,description,related);host.append(item);
+ }
+ $('ft-standards-status').textContent='HOLD · No certified machinery, independent safety acceptance, or bicycle product release evidence exists in this simulation.';
+ $('ft-baseline-status').textContent='Vāyú Shastr standard '+ACTIVE_FACTORY_BASELINE.version+
+ ' · '+ACTIVE_FACTORY_BASELINE.status+' · '+ACTIVE_FACTORY_BASELINE.architecture+
+ ' · equipment not commissioned; physical control disabled.';
+}
+
+async function start(){
+ const response=await fetch('/api/session',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
+ if(!response.ok||(await response.json()).authenticated!==true)throw Error('AUTH_REQUIRED');
+ $('ft-session').hidden=true;$('ft-main').hidden=false;setupDirectory();setupPlanning();setupCommissioning();setupStandards();choose(activeId);
+ try{teardown=await mountFactory3D();$('ft-graphics-status').textContent='Conceptual 3D model active · no physical telemetry connected';}
+ catch{$('ft-graphics-status').textContent='3D unavailable. Accessible station directory remains operational.';}
+ window.addEventListener('pagehide',()=>teardown(),{once:true});
+}
+start().catch(()=>{$('ft-session').textContent='VAOS authentication required. Sign in to access the factory workspace.';
+ const link=document.createElement('a');link.href='/login';link.textContent='Sign in';$('ft-session').append(' ',link);});

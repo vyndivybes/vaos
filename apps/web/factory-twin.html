@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#091324">
+ <meta name="description" content="VAOS JARVIS conceptual factory digital twin — evidence-first read-only workspace.">
+ <title>VAOS · Factory Twin</title>
+ <link rel="icon" type="image/webp" href="/assets/vayu-shastr-original.webp">
+ <link rel="stylesheet" href="/vaos-global-theme.css">
+ <link rel="stylesheet" href="/factory-twin.css">
+ <link rel="stylesheet" href="/vaos-shell.css">
+ <script type="module" src="/vaos-shell.mjs"></script>
+</head>
+<body class="vaos-shell" data-vaos-view="factory-twin">
+ <header data-vaos-header class="ft-header"><a href="/workspace" class="ft-brand">VAOS <span>JARVIS</span></a><nav aria-label="Primary"><a href="/workspace">Workspace</a></nav></header>
+ <p id="ft-session" class="ft-session" role="status">Checking authenticated VAOS session…</p>
+ <main id="ft-main" hidden>
+  <section class="ft-heading" data-jarvis-scene><div><p class="ft-overline">VAOS / DIGITAL OPERATIONS / FACTORY TWIN</p><h1>VYNDI Factory <em>Digital Twin</em></h1>
+   <p>Explore the proposed bicycle factory. Geometry is illustrative, not a surveyed floor plan. No real production data or equipment connectivity is asserted.</p></div>
+   <strong class="ft-badge">STANDARD v1.0.0 ACTIVE · SIMULATION ONLY</strong></section>
+  <section class="ft-layout">
+   <div class="ft-view"><div class="ft-view-top"><span>FACTORY OVERVIEW / SIX ZONES</span><button id="ft-reset" type="button">Reset camera</button></div>
+    <div id="ft-canvas" class="ft-canvas" role="img" aria-label="Interactive conceptual factory with six selectable stations"></div>
+    <p id="ft-graphics-status" class="ft-status" role="status">Preparing 3D graphics…</p>
+    <p class="ft-hint">Select a zone in the model or using the accessible station buttons. Drag to rotate; wheel to zoom.</p></div>
+   <aside class="ft-side"><div class="ft-card"><p class="ft-overline">INSPECT / FACTORY AREA</p><h2 id="ft-zone-title">Select a factory zone</h2>
+     <p id="ft-zone-system">VYNDI OS operational source</p><strong id="ft-zone-status" class="ft-badge">HOLD</strong>
+     <p id="ft-zone-detail">No verified physical factory data is connected.</p>
+     <p id="ft-zone-source" class="ft-source">Source: unavailable</p></div>
+    <div class="ft-card"><p class="ft-overline">AREA DIRECTORY</p><div id="ft-zone-buttons" class="ft-zones"></div></div>
+    <div class="ft-card"><p class="ft-overline">JARVIS AUTHORITY</p><p>3D inspection and interpretation only. Purchasing, production changes and external communication are not executable from this view.</p>
+     <a href="/spatial-command.html">Open Spatial Command</a></div></aside>
+  </section>
+  <section class="ft-tools" aria-label="Factory planning and digital operations">
+   <article class="ft-card"><p class="ft-overline">01 / VIRTUAL COMMISSIONING</p><h2>Factory floor planner</h2>
+    <p>Change the selected zone's X/Z placement in visual units. Layouts are unsurveyed, session-only and cannot be used for physical clearance or safety certification.</p>
+    <div class="ft-controls"><label for="ft-x">Zone X <output id="ft-x-value"></output></label><input type="range" id="ft-x" min="-12" max="12" step="0.5">
+    <label for="ft-z">Zone Z <output id="ft-z-value"></output></label><input type="range" id="ft-z" min="-7" max="7" step="0.5"></div>
+    <p id="ft-layout-message" role="status">Select a factory area to position it.</p>
+    <div class="ft-actions"><button type="button" id="ft-layout-export">Export layout JSON</button><button type="button" id="ft-layout-reset">Restore layout</button></div>
+   </article>
+   <article class="ft-card"><p class="ft-overline">02 / BASELINE ASSUMPTIONS</p><h2>Simplified assembly estimate</h2>
+    <div class="ft-controls">
+     <label for="ft-stations">Assembly stations</label><input id="ft-stations" type="number" min="1" max="60" step="1" value="4">
+     <label for="ft-shift">Shift hours</label><input id="ft-shift" type="number" min="1" max="24" step="1" value="8">
+     <label for="ft-cycle">Cycle time (minutes)</label><input id="ft-cycle" type="number" min="5" max="1440" step="5" value="90">
+     <label for="ft-utilization">Utilization (%)</label><input id="ft-utilization" type="number" min="1" max="100" value="75">
+     <label for="ft-material">Material availability (%)</label><input id="ft-material" type="number" min="0" max="100" value="90">
+     <label for="ft-yield">First-pass yield (%)</label><input id="ft-yield" type="number" min="0" max="100" value="95">
+     <label for="ft-demand">Monthly demand (bicycles)</label><input id="ft-demand" type="number" min="0" max="100000" value="90">
+    </div>
+    <div class="ft-metrics"><div><small>Good bicycles / shift</small><strong id="ft-per-shift">—</strong></div><div><small>Good bicycles / month</small><strong id="ft-per-month">—</strong></div><div><small>Monthly shortage</small><strong id="ft-shortage">—</strong></div><div><small>Modeled constraint</small><strong id="ft-bottleneck">—</strong></div></div>
+    <p class="ft-source">Single-stage comparison only; use the multi-stage results below for shift-finish estimates. Utilization is net of downtime. No live manufacturing data.</p>
+   </article>
+   <article class="ft-card ft-flow-panel"><p class="ft-overline">02A / MULTI-STAGE CAPACITY MODEL</p><h2>Bicycle production flow</h2>
+    <p>Deterministic cold-start simulation of six linked production stages, station queues and complete material kits. Edit non-assembly stage cycle times and resources in the table; assembly uses the controls above. These are unsurveyed planning assumptions.</p>
+    <div class="ft-controls">
+     <label for="ft-stock-frames">Frames available per shift</label><input id="ft-stock-frames" type="number" value="20" min="0" max="100000" step="1">
+     <label for="ft-stock-wheels">Wheelsets available</label><input id="ft-stock-wheels" type="number" value="20" min="0" max="100000" step="1">
+     <label for="ft-stock-drive">Drivetrain kits available</label><input id="ft-stock-drive" type="number" value="20" min="0" max="100000" step="1">
+     <label for="ft-stock-brakes">Brake sets available</label><input id="ft-stock-brakes" type="number" value="20" min="0" max="100000" step="1">
+     <label for="ft-stock-packing">Packaging sets available</label><input id="ft-stock-packing" type="number" value="20" min="0" max="100000" step="1">
+    </div>
+    <div class="ft-metrics">
+      <div><small>Finished within shift</small><strong id="ft-flow-completed">—</strong></div>
+      <div><small>WIP at shift end</small><strong id="ft-flow-wip">—</strong></div>
+      <div><small>Full kits released</small><strong id="ft-flow-started">—</strong></div>
+      <div><small>Governing constraint</small><strong id="ft-flow-constraint">—</strong></div>
+    </div>
+    <p id="ft-flow-health" class="ft-source" role="status">Illustrative multi-stage simulation pending.</p>
+    <div class="ft-table-wrap"><table class="ft-data-table"><thead><tr><th>Stage</th><th>Minutes</th><th>Stations</th><th>Finished in shift</th></tr></thead><tbody id="ft-stage-output"></tbody></table></div>
+    <p class="ft-source">Monthly projection repeats the same cold-start shift; it is deliberately conservative and does not yet model overnight WIP continuation.</p>
+   </article>
+   <article class="ft-card"><p class="ft-overline">03 / DIGITAL THREAD</p><h2>Manufacturing process and engineering</h2>
+    <ol class="ft-flow" id="ft-flow"></ol>
+    <p>VIBPE / VEDM product configuration, BOM revisions, inspection records and lot-to-serial lineage require independently verified read adapters.</p>
+    <a href="/engineering-viewer.html">Open engineering viewer</a>
+   </article>
+   <article class="ft-card"><p class="ft-overline">04 / JARVIS FACTORY ANALYST</p><h2>Evidence-aware scenario review</h2>
+    <p id="ft-review-headline">No scenario has been reviewed.</p><ul id="ft-review-findings"></ul>
+    <p class="ft-overline">Relevant VAOS specialist agents</p><ul id="ft-agent-list"></ul>
+    <p class="ft-source">Agent mapping is a planning registry, not proof of live agent invocation or operational authority.</p>
+   </article>
+   <article class="ft-card"><p class="ft-overline">05 / INTEGRATION & TELEMETRY</p><h2>Physical source qualification</h2>
+    <p id="ft-source-state">HOLD · No authenticated, source-verified equipment telemetry or MES factory records have been bound to this workspace.</p><p id="ft-enterprise-source" role="status">Enterprise BI source: not checked</p><button type="button" id="ft-source-refresh">Check governed source health</button>
+    <p>Future source channels: governed VYNDI OS MES, inventory, QA, engineering, asset maintenance and PLC/IoT observation gateways. All equipment commands remain disabled.</p>
+    <a href="/spatial-command.html">Explore signed source intelligence</a>
+   </article>
+   <article class="ft-card"><p class="ft-overline">06 / ADVANCED WORKCELLS</p><h2>Roadmap and authority</h2>
+    <p>Robot work-cell envelopes, camera-assisted inspection, energy meters, maintenance AR instructions, and immersive walkthroughs are future integration modules. The current factory geometry does not certify collision avoidance, machinery safety or quality decisions.</p>
+    <p><strong>External communication and purchasing:</strong> approval required. <strong>Machine actuation:</strong> disabled until separately commissioned and safety-qualified.</p>
+   </article>
+  </section>
+  <section class="ft-tools" aria-label="Carbon manufacturing hardware commissioning models">
+   <article class="ft-card">
+    <p class="ft-overline">07 / PROPOSED INDUSTRIAL EQUIPMENT</p><h2>Carbon bicycle factory equipment registry</h2>
+    <p>Proposed equipment only. No machine has been purchased, installed or commissioned in this twin.</p>
+    <label for="ft-device">Equipment / workstation</label><select id="ft-device"></select>
+    <p id="ft-device-description" role="status">Select equipment.</p>
+    <p id="ft-device-sensors" class="ft-source"></p>
+    <p id="ft-device-hazards" class="ft-source"></p>
+    <p class="ft-badge">PROPOSED · PHYSICAL CONTROL DISABLED</p>
+   </article>
+   <article class="ft-card">
+    <p class="ft-overline">08 / LIVE IoT READINESS</p><h2>Edge gateway and device telemetry</h2>
+    <p>Generate a synthetic sample using the proposed instrument list. This never opens an OPC UA or MQTT connection and is not a live reading.</p>
+    <button type="button" id="ft-sample-telemetry">Generate synthetic sample</button>
+    <pre id="ft-device-telemetry" class="ft-json" aria-live="polite">No physical telemetry. Device integration HOLD.</pre>
+    <p>Proposed future topology: sensor / PLC → segregated read-only edge gateway → authenticated VAOS ingestion → VYNDI OS evidence references.</p>
+   </article>
+   <article class="ft-card">
+    <p class="ft-overline">09 / PREDICTIVE MAINTENANCE</p><h2>Baseline calibration status</h2>
+    <p id="ft-maintenance-status" role="status">UNCALIBRATED · No physical time-series or approved maintenance threshold.</p>
+    <p>Calibrate per asset using sufficient validated sensor history, environmental context, maintenance outcomes and independent acceptance tests. Alerting is advisory until approved.</p>
+   </article>
+   <article class="ft-card">
+    <p class="ft-overline">10 / AI VISUAL INSPECTION</p><h2>Carbon composite defect review</h2>
+    <label for="ft-defect">Illustrative defect candidate</label>
+    <select id="ft-defect"><option value="void">Void</option><option value="delamination">Delamination</option><option value="wrinkle">Wrinkle</option><option value="porosity">Porosity</option><option value="crack">Crack</option><option value="fiber_misalignment">Fibre misalignment</option></select>
+    <label for="ft-confidence">Illustrative model confidence (0–1)</label><input id="ft-confidence" type="number" value="0.75" min="0" max="1" step=".05">
+    <button type="button" id="ft-inspect-preview">Preview QA triage</button>
+    <p id="ft-inspect-result" role="status">No AI image model, training data or camera connected; human QA decision mandatory.</p>
+   </article>
+   <article class="ft-card">
+    <p class="ft-overline">11 / ROBOTICS DIGITAL WORKCELL</p><h2>Reach-only virtual feasibility</h2>
+    <p>Numerical reach preview only; not a robot program, collision simulation or validated safeguard.</p>
+    <label for="ft-reach">Proposed reach (mm)</label><input id="ft-reach" type="number" min="0" max="10000" value="600">
+    <label for="ft-distance">Target distance (mm)</label><input id="ft-distance" type="number" min="0" max="10000" value="500">
+    <button type="button" id="ft-robot-preview">Run virtual reach check</button>
+    <p id="ft-robot-result" role="status">Not qualified. No external robot commands.</p>
+    <p id="ft-robot-gates" class="ft-source"></p>
+   </article>
+   <article class="ft-card">
+    <p class="ft-overline">12 / PHYSICAL AR COMMISSIONING</p><h2>AR procedure qualification</h2>
+    <p>Proposed AR maintenance overlay with hardware registration, approved SOP, spatial alignment and human review.</p>
+    <p id="ft-ar-gates" role="status">HOLD · AR device not installed, registered or validated.</p>
+    <p>No AR instruction can authorize a physical adjustment or override a machine interlock.</p>
+   </article>
+  </section>
+  <section class="ft-tools" aria-label="Manufacturing international standards qualification">
+   <article class="ft-card ft-flow-panel">
+    <p class="ft-overline">13 / INDUSTRY STANDARDS</p><h2>Manufacturing standards and qualification gates</h2>
+    <p>Reference framework only. No standards certification, machinery acceptance or product release is implied.</p>
+    <div class="ft-table-wrap"><table class="ft-data-table"><thead><tr><th>Reference standard</th><th>Responsibility</th><th>Scope</th><th>Status</th></tr></thead><tbody id="ft-standard-register"></tbody></table></div>
+   </article>
+   <article class="ft-card ft-flow-panel">
+    <p class="ft-overline">14 / INDEPENDENT COMMISSIONING</p><h2>Readiness gates</h2>
+    <div id="ft-standard-gates" class="ft-gate-register"></div>
+    <p id="ft-standards-status" role="status">HOLD · Physical installation, calibration and independent verification outstanding.</p>
+    <p id="ft-baseline-status" class="ft-source" role="status">Industry reference standard v1.0.0 · enabled for factory simulation only.</p>
+    <p>Future equipment, supplier, process and sensor changes are managed as reviewed engineering revisions; baseline safety controls cannot be disabled by a configuration change.</p>
+   </article>
+  </section>
+ </main>
+ <script type="module" src="/factory-twin.mjs"></script>
+</body></html>

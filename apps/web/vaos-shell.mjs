@@ -22,6 +22,7 @@ const workspaces = [
   ]],
   ['Explore', [
     ['Spatial Command', '/spatial-command.html', 'spatial-command'],
+    ['Factory Twin', '/factory-twin.html', 'factory-twin'],
     ['Visual Command', '/visual-command.html', 'visual-command'],
     ['Market intelligence', '/market-intelligence.html', 'market-intelligence'],
     ['Engineering viewer', '/engineering-viewer.html', 'engineering-viewer'],

@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VYNDI_TARGET_SHA: 4586d1e4f267df4ca2189242bb2401ae8236d03f
+  VYNDI_TARGET_SHA: 3e72edbefc0fa02ba582ffbee5d27bafa4ae3146
 
 jobs:
   verify:
@@ -29,7 +29,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vyndivybes/vyndios
-          ref: 4586d1e4f267df4ca2189242bb2401ae8236d03f
+          ref: 3e72edbefc0fa02ba582ffbee5d27bafa4ae3146
           persist-credentials: false
 
       - name: Assert exact source and current VYNDI main
@@ -52,6 +52,11 @@ jobs:
 
       - name: Verify VIBPE Co-Pilot fail-closed authority and revision evidence
         run: node --experimental-strip-types --test src/lib/vibpe-authority-reasoning.test.ts src/lib/vedm-authority-graph.test.ts
+      - name: Verify P0 Inventory source HOLD and cancelled WIP provenance
+        run: |
+          npm run test:inventory:venture-scope
+          npm run test:production:route-hold
+          npm run test:vaos:wip-provenance
 
       - name: Exact source deployment readiness and migration syntax regressions
         run: |
@@ -71,7 +76,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vyndivybes/vyndios
-          ref: 4586d1e4f267df4ca2189242bb2401ae8236d03f
+          ref: 3e72edbefc0fa02ba582ffbee5d27bafa4ae3146
           persist-credentials: false
 
       - uses: actions/setup-node@v4

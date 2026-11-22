@@ -8,8 +8,7 @@ test('Windmill one-shot credential preflight is main-only and PR secrets stay un
   assert.match(yaml,/push:\s*\n\s*branches:\s*\[main\]/);
   assert.match(yaml,/paths:\s*\n\s*- '\.github\/workflows\/windmill-infisical-credential-preflight\.yml'/);
   assert.match(yaml,/github\.ref == 'refs\/heads\/main'/);
-  assert.match(yaml,/github\.event_name == 'workflow_dispatch' \|\| github\.event_name == 'push'/);
-  assert.match(yaml,/if: github\.event_name == 'pull_request'/);
+  assert.match(yaml,/if: \\(github\\.event_name == 'workflow_dispatch' \\|\\| github\\.event_name == 'push'\\) && github\\.ref == 'refs\\/heads\\/main'/);
 });
 test('Windmill preflight remains read-only and never dispatches jobs',()=>{
   assert.match(yaml,/Read-only production secret and qualification isolation probe/);

@@ -1,0 +1,145 @@
+# One-time, exact-source VYNDI OS internal startup production release.
+# Scoped to the existing VAOS production-deploy environment because that
+# environment already owns the authorized Cloudflare deployment credential.
+name: VYNDI OS Pinned Internal Startup Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/vyndios-pinned-internal-startup-release.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vyndios-pinned-startup-release
+  cancel-in-progress: false
+
+env:
+  VYNDI_TARGET_SHA: b388872fbe0712a5b70c285e81dbd15198983a72
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout exact merged VYNDI OS commit
+        uses: actions/checkout@v4
+        with:
+          repository: vyndivybes/vyndios
+          ref: b388872fbe0712a5b70c285e81dbd15198983a72
+          persist-credentials: false
+
+      - name: Assert exact source and current VYNDI main
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$VYNDI_TARGET_SHA"
+          test "$(git ls-remote https://github.com/vyndivybes/vyndios.git refs/heads/main | cut -f1)" = "$VYNDI_TARGET_SHA"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install pinned dependencies with reviewed security patch
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify founder policy and internal/external boundary regressions
+        run: npm run test:startup:internal
+
+      - name: Exact source deployment readiness and migration syntax regressions
+        run: |
+          node --test scripts/production-deployment-readiness.test.mjs
+          npm run db:validate
+
+      - name: Qualify Cloudflare Vite bundle without production secrets
+        run: npm run build:bundle
+
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: production-deploy
+    steps:
+      - name: Checkout exact merged VYNDI OS commit
+        uses: actions/checkout@v4
+        with:
+          repository: vyndivybes/vyndios
+          ref: b388872fbe0712a5b70c285e81dbd15198983a72
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Recheck exact VYNDI main before deploy
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$VYNDI_TARGET_SHA"
+          test "$(git ls-remote https://github.com/vyndivybes/vyndios.git refs/heads/main | cut -f1)" = "$VYNDI_TARGET_SHA"
+
+      - name: Install pinned VYNDI build dependencies (no deployment token)
+        run: npm ci --no-audit --no-fund
+
+      - name: Pin source SHA in existing keep-vars Worker config
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          const path='wrangler.jsonc';
+          const config=JSON.parse(readFileSync(path,'utf8'));
+          if(config.name!=='vyndios'||config.keep_vars!==true
+             ||config.hyperdrive?.find(x=>x.binding==='HYPERDRIVE')?.id!=='5111123a562d469b9a812f8378c1862e'
+             ||config.vars?.VYNDI_SSO_PROVIDER_ENABLED!=='commissioned-v1'
+             ||!/^\x5b0-9a-f\x5d{40}$/.test(process.env.VYNDI_TARGET_SHA||'')){
+            throw Error('VYNDI_DEPLOYMENT_CONFIG_INVALID');
+          }
+          config.vars={...config.vars,VYNDI_SOURCE_SHA:process.env.VYNDI_TARGET_SHA};
+          writeFileSync(path,JSON.stringify(config,null,2)+'\n');
+          console.log('Pinned VYNDI source SHA with keep_vars and Hyperdrive binding retained');
+          NODE
+
+      - name: Build reviewed Cloudflare Vite output with exact SHA config
+        run: |
+          npm run build:bundle
+          test -s .wrangler/deploy/config.json
+
+      - name: Deploy only existing VYNDI Worker using protected credential
+        env:
+          CLOUDFLARE_ACCOUNT_ID: e20ce7032f6475caaf1197b09d3fe164
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          npx --no-install wrangler deploy
+
+      - name: Read back exact production source, DB health and schema
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          const wanted=process.env.VYNDI_TARGET_SHA;
+          let reason='NOT_CHECKED';
+          for(let i=0;i<8;i++){
+            try {
+              const response=await fetch('https://vyndios.vayushastr.workers.dev/api/runtime/health',{
+                headers:{'cache-control':'no-cache'},signal:AbortSignal.timeout(10000)});
+              const h=await response.json();
+              if(response.status===200&&h?.ok===true&&h?.sourceSha===wanted
+                 &&h?.checks?.database==='ok'&&h?.checks?.schema==='current'
+                 &&h?.pendingMigrationCount===0){
+                console.log('VYNDI EXACT_SHA_RUNTIME_PASS',wanted,'migration_count',h?.pendingMigrationCount);
+                process.exit(0);
+              }
+              reason='HEALTH_OR_SHA_OR_SCHEMA_MISMATCH';
+            }catch{reason='HEALTH_READBACK_UNAVAILABLE';}
+            await new Promise(r=>setTimeout(r,10000));
+          }
+          throw Error('VYNDI_RELEASE_UNVERIFIED_'+reason);
+          NODE

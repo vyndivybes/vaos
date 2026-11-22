@@ -4,14 +4,15 @@ import fs from 'node:fs';
 
 const yaml=fs.readFileSync('.github/workflows/windmill-infisical-credential-preflight.yml','utf8');
 
-test('Windmill one-shot credential preflight is main-only and PR secrets stay unavailable',()=>{
-  assert.match(yaml,/push:\s*\n\s*branches:\s*\[main\]/);
-  assert.match(yaml,/paths:\s*\n\s*- '\.github\/workflows\/windmill-infisical-credential-preflight\.yml'/);
-  assert.match(yaml,/github\.ref == 'refs\/heads\/main'/);
-  assert.match(yaml,/if: \\(github\\.event_name == 'workflow_dispatch' \\|\\| github\\.event_name == 'push'\\) && github\\.ref == 'refs\\/heads\\/main'/);
+test('one-shot Windmill credential preflight executes only from main; PR never gets credentials',()=>{
+  assert.ok(yaml.includes("  push:\n    branches: [main]"));
+  assert.ok(yaml.includes("      - '.github/workflows/windmill-infisical-credential-preflight.yml'"));
+  assert.ok(yaml.includes("if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref == 'refs/heads/main'"));
+  assert.ok(yaml.includes("needs: contract-tests"));
 });
-test('Windmill preflight remains read-only and never dispatches jobs',()=>{
-  assert.match(yaml,/Read-only production secret and qualification isolation probe/);
-  assert.match(yaml,/node scripts\/qualification\/windmill-infisical-credential-preflight\.mjs/);
-  assert.doesNotMatch(yaml,/windmill-synthetic-live\.mjs|jobs\/run\/p\//);
+test('preflight does not dispatch Windmill jobs or grant routing',()=>{
+  assert.ok(yaml.includes('Read-only production secret and qualification isolation probe'));
+  assert.ok(yaml.includes('node scripts/qualification/windmill-infisical-credential-preflight.mjs'));
+  assert.equal(yaml.includes('windmill-synthetic-live.mjs'),false);
+  assert.equal(yaml.includes('jobs/run/p/'),false);
 });

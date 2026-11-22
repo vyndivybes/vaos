@@ -31,6 +31,11 @@ test('real autonomy watch reports 16 persisted roles and the exact 30 bridge con
  assert.equal(out.productionWriteAuthorized,false);
  assert.equal(out.fullyAutonomous,false);
  assert.equal(out.autonomousReadMonitoring,'ENABLED_IN_CONTRACT');
+ assert.equal(out.startupSupport.mode,'INTERNAL_PREOPERATIONAL');
+ assert.equal(out.startupSupport.company,'Vāyú Shastr Pvt Ltd');
+ assert.equal(out.startupSupport.externalActionAuthorized,false);
+ assert.equal(out.startupSupport.productionWriteAuthorized,false);
+ assert.ok(out.startupSupport.nextActions.length>=3);
  assert.equal(out.operationalRuntimeCertified,false);
  assert.equal(out.status,'OPERATING_WITH_HOLDS');
  assert.ok(out.holds.includes('UNQUALIFIED_PRODUCTION_WRITE_EXECUTORS'));

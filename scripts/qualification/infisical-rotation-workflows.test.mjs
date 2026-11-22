@@ -23,8 +23,11 @@ test('production run uses NEXT as current, original repository secret as revoked
 test('push-driven evidence ingestion pins verified runs and never qualifies Infisical',()=>{
   const workflow=read('../../.github/workflows/provider-wave2-infisical-evidence-ingest.yml');
   assert.match(workflow,/provider-wave2-infisical-evidence-ingest\.trigger/);
-  assert.match(workflow,/37786884419/);
-  assert.match(workflow,/37785525495/);
+  assert.match(workflow,/45053820463/);
+  assert.match(workflow,/INFISICAL_PRODUCTION_RUN_ID:\s*\$\{\{\s*github\.event_name == 'workflow_dispatch' && inputs\.production_run_id \|\| ''\s*\}\}/);
+  assert.match(workflow,/Production evidence is required only for qualification/);
+  assert.match(workflow,/if:\s*\$\{\{\s*env\.INFISICAL_PRODUCTION_RUN_ID != ''\s*\}\}/);
+  assert.doesNotMatch(workflow,/github\.event_name == 'push' && '37785525495'/);
   assert.match(workflow,/github\.event_name == 'workflow_dispatch' && inputs\.qualify \|\| false/);
   assert.match(workflow,/github\.event_name == 'workflow_dispatch' && inputs\.owner_approval_ref \|\| ''/);
   assert.match(workflow,/Unsafe push-driven qualification attempt/);

@@ -166,9 +166,23 @@ function scenarioValues(){
 function renderReview(){
  if(!$('ft-review-headline'))return;
  const review=factoryReview(activeId,scenarioValues());
- $('ft-review-headline').textContent=review.headline;
+ const inputs=scenarioValues();
+ const stages=editableStages.map(stage=>stage.id==='assembly'
+  ?{...stage,parallelStations:inputs.stations,cycleMinutes:inputs.cycleMinutes}:stage);
+ const flow=simulateMultiStageFactory({...inputs,stages,materialStock:materialScenarioInputs()});
+ $('ft-review-headline').textContent=flow.status==='SCENARIO'
+  ?'Hypothetical finished output: '+flow.completedPerShift+' bicycles/shift; '+
+   flow.wipAtShiftEnd+' kits still in process.'
+  :'Factory planning HOLD — correct invalid scenario inputs.';
  const findings=$('ft-review-findings');findings.replaceChildren();
- for(const item of review.findings){const li=document.createElement('li');li.textContent=item;findings.append(li)}
+ const messages=flow.status==='SCENARIO'
+  ?['Nominal constraint: '+flow.constraint.description+'.',
+    'Complete kits released: '+flow.releasedKits+'; modeled monthly finished: '+
+      flow.projectedMonthlyFinished+'.',
+    'Monthly demand shortfall: '+flow.monthlyShortage+'.',
+    'Scenario only; no verified inventory, MES or machine telemetry.']
+  :['No usable simulation result.'];
+ for(const item of messages){const li=document.createElement('li');li.textContent=item;findings.append(li)}
  const agents=$('ft-agent-list');agents.replaceChildren();
  for(const agent of zoneAgents(activeId)){
   const li=document.createElement('li');li.textContent=agent.name+' — '+agent.scope;agents.append(li);

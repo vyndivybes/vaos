@@ -21,19 +21,23 @@ export function setupFactoryOperationsV2({scenarioValues,materialScenarioInputs,
   $('ft-v2-z').value=String(current.z);
  }
  select.addEventListener('change',populate);populate();
- $('ft-v2-place').addEventListener('click',()=>{
-  const move=proposeEquipmentMove(equipmentLayout,select.value,{
-   x:number('ft-v2-x'),z:number('ft-v2-z')});
+ function moveAsset(id,{x,z}){
+  const move=proposeEquipmentMove(equipmentLayout,id,{x,z});
   if(move.status!=='SCENARIO'){
    $('ft-v2-layout-result').textContent='HOLD · '+move.reason+'; no location changed.';
-   populate();return;
+   populate();return move;
   }
   equipmentLayout=move.layout;
+  if(select.value===id)populate();
   const comparison=compareEquipmentLayouts(baseline,equipmentLayout);
   $('ft-v2-layout-result').textContent='SCENARIO · Virtual layout updated. '+
-   comparison.changeCount+' changed equipment positions; indicated travel '+comparison.newTravelUnits+
-   ' visual units. Physical aisle and clearance approval NOT established.';
+   comparison.changeCount+' changed equipment positions; indicated travel '+
+   comparison.newTravelUnits+' visual units. Physical aisle and clearance approval NOT established.';
   onLayoutChanged(equipmentLayout);
+  return move;
+ }
+ $('ft-v2-place').addEventListener('click',()=>{
+  moveAsset(select.value,{x:number('ft-v2-x'),z:number('ft-v2-z')});
  });
  function revision(){
   return createLayoutRevision(equipmentLayout,{revision:'V2-'+(++revIndex),note:'Founder virtual factory design alternative'});
@@ -94,5 +98,5 @@ export function setupFactoryOperationsV2({scenarioValues,materialScenarioInputs,
  for(const id of ['ft-v2-batch','ft-v2-cure','ft-v2-operators','ft-v2-qa'])
   $(id).addEventListener('change',renderCarbon);
  renderCarbon();
- return {refresh:renderCarbon};
+ return {refresh:renderCarbon,moveAsset,getEquipmentLayout:()=>equipmentLayout.map(x=>({...x}))};
 }

@@ -31,6 +31,46 @@
     <div class="ft-card"><p class="ft-overline">JARVIS AUTHORITY</p><p>3D inspection and interpretation only. Purchasing, production changes and external communication are not executable from this view.</p>
      <a href="/spatial-command.html">Open Spatial Command</a></div></aside>
   </section>
+  <section class="ft-tools" aria-label="Factory planning and digital operations">
+   <article class="ft-card"><p class="ft-overline">01 / VIRTUAL COMMISSIONING</p><h2>Factory floor planner</h2>
+    <p>Change the selected zone's X/Z placement in visual units. Layouts are unsurveyed, session-only and cannot be used for physical clearance or safety certification.</p>
+    <div class="ft-controls"><label for="ft-x">Zone X <output id="ft-x-value"></output></label><input type="range" id="ft-x" min="-12" max="12" step="0.5">
+    <label for="ft-z">Zone Z <output id="ft-z-value"></output></label><input type="range" id="ft-z" min="-7" max="7" step="0.5"></div>
+    <p id="ft-layout-message" role="status">Select a factory area to position it.</p>
+    <div class="ft-actions"><button type="button" id="ft-layout-export">Export layout JSON</button><button type="button" id="ft-layout-reset">Restore layout</button></div>
+   </article>
+   <article class="ft-card"><p class="ft-overline">02 / PLANNING SIMULATOR</p><h2>Production scenario</h2>
+    <div class="ft-controls">
+     <label for="ft-stations">Assembly stations</label><input id="ft-stations" type="number" min="1" max="60" step="1" value="4">
+     <label for="ft-cycle">Cycle time (minutes)</label><input id="ft-cycle" type="number" min="5" max="1440" step="5" value="90">
+     <label for="ft-utilization">Utilization (%)</label><input id="ft-utilization" type="number" min="1" max="100" value="75">
+     <label for="ft-material">Material availability (%)</label><input id="ft-material" type="number" min="0" max="100" value="90">
+     <label for="ft-yield">First-pass yield (%)</label><input id="ft-yield" type="number" min="0" max="100" value="95">
+     <label for="ft-demand">Monthly demand (bicycles)</label><input id="ft-demand" type="number" min="0" max="100000" value="90">
+    </div>
+    <div class="ft-metrics"><div><small>Good bicycles / shift</small><strong id="ft-per-shift">—</strong></div><div><small>Good bicycles / month</small><strong id="ft-per-month">—</strong></div><div><small>Monthly shortage</small><strong id="ft-shortage">—</strong></div><div><small>Modeled constraint</small><strong id="ft-bottleneck">—</strong></div></div>
+    <p class="ft-source">Illustrative inputs only. Estimates ignore queueing, labor allocation, process-specific routing and lead-time distributions.</p>
+   </article>
+   <article class="ft-card"><p class="ft-overline">03 / DIGITAL THREAD</p><h2>Manufacturing process and engineering</h2>
+    <ol class="ft-flow" id="ft-flow"></ol>
+    <p>VIBPE / VEDM product configuration, BOM revisions, inspection records and lot-to-serial lineage require independently verified read adapters.</p>
+    <a href="/engineering-viewer.html">Open engineering viewer</a>
+   </article>
+   <article class="ft-card"><p class="ft-overline">04 / JARVIS FACTORY ANALYST</p><h2>Evidence-aware scenario review</h2>
+    <p id="ft-review-headline">No scenario has been reviewed.</p><ul id="ft-review-findings"></ul>
+    <p class="ft-overline">Relevant VAOS specialist agents</p><ul id="ft-agent-list"></ul>
+    <p class="ft-source">Agent mapping is a planning registry, not proof of live agent invocation or operational authority.</p>
+   </article>
+   <article class="ft-card"><p class="ft-overline">05 / INTEGRATION & TELEMETRY</p><h2>Physical source qualification</h2>
+    <p id="ft-source-state">HOLD · No authenticated, source-verified equipment telemetry or MES factory records have been bound to this workspace.</p>
+    <p>Future source channels: governed VYNDI OS MES, inventory, QA, engineering, asset maintenance and PLC/IoT observation gateways. All equipment commands remain disabled.</p>
+    <a href="/spatial-command.html">Explore signed source intelligence</a>
+   </article>
+   <article class="ft-card"><p class="ft-overline">06 / ADVANCED WORKCELLS</p><h2>Roadmap and authority</h2>
+    <p>Robot work-cell envelopes, camera-assisted inspection, energy meters, maintenance AR instructions, and immersive walkthroughs are future integration modules. The current factory geometry does not certify collision avoidance, machinery safety or quality decisions.</p>
+    <p><strong>External communication and purchasing:</strong> approval required. <strong>Machine actuation:</strong> disabled until separately commissioned and safety-qualified.</p>
+   </article>
+  </section>
  </main>
  <script type="module" src="/factory-twin.mjs"></script>
 </body></html>

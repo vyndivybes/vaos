@@ -1,0 +1,32 @@
+name: Windmill Production Health Qualification
+
+on:
+  pull_request:
+    paths:
+      - 'platform/execution/windmill-production-health*'
+      - 'apps/web/cloudflare-worker.mjs'
+      - 'apps/web/lib/feature-flags.mjs'
+      - '.github/workflows/windmill-production-health-qualification.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'platform/execution/windmill-production-health*'
+      - 'apps/web/cloudflare-worker.mjs'
+      - 'apps/web/lib/feature-flags.mjs'
+permissions:
+  contents: read
+jobs:
+  windmill-health-safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Verify live-health admission proof and rejection controls
+        run: node --test platform/execution/windmill-production-health.test.mjs
+      - name: Worker bundle syntax
+        run: >-
+          node --check platform/execution/windmill-production-health.mjs
+          && node --check apps/web/cloudflare-worker.mjs

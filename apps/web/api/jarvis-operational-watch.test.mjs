@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {VAOS_WORKFORCE_AGENT_IDS,VAOS_WORKFORCE_QUALIFICATION_FLOOR} from '../../../platform/runtime/vaos-eight-operating-model.mjs';
 import {buildJarvisOperationalWatch} from '../../../intelligence/jarvis-operational-watch.mjs';
 import {runHourlyJarvisWatch,watchHistoryKey,WATCH_LATEST_KEY} from '../../../platform/execution/jarvis-operational-watch.mjs';
+import {STARTUP_DRAFT_LATEST_KEY,startupDraftHistoryKey,buildStartupInternalDraft} from '../../../intelligence/startup-internal-draft.mjs';
 import {createJarvisOperationalWatchHandler} from './jarvis-operational-watch.mjs';
 import {DEFAULT_API_HANDLERS,createCloudflareApp} from '../cloudflare-worker.mjs';
 import {createSessionToken,SESSION_COOKIE} from '../lib/auth.mjs';
@@ -64,9 +65,14 @@ test('hourly watch archives sanitized evidence once and never calls a business e
  const run=()=>runHourlyJarvisWatch({cron:'0 * * * *',scheduledTime:date,
   control:()=> 'hourly-evidence-v1',bucket,readInputs:async()=>inputs});
  const a=await run();assert.equal(a.status,'ARCHIVED');
- assert.deepEqual(calls,[watchHistoryKey(stamp),WATCH_LATEST_KEY]);
+ assert.deepEqual(calls,[startupDraftHistoryKey(stamp),STARTUP_DRAFT_LATEST_KEY,watchHistoryKey(stamp),WATCH_LATEST_KEY]);
  assert.equal((await run()).status,'ALREADY_ARCHIVED');
- assert.equal(calls.length,2);
+ assert.equal(calls.length,4);
+ const draft=JSON.parse(objects.get(STARTUP_DRAFT_LATEST_KEY));
+ assert.equal(draft.autonomousInternalWritePolicyApproved,true);
+ assert.equal(draft.purchaseCommitted,false);
+ assert.ok(draft.drafts.some(x=>x.state==='AWAITING_FOUNDER_APPROVAL'));
+ assert.equal(JSON.stringify(draft).includes('NEVER_EXPOSE'),false);
  const stored=JSON.parse(objects.get(WATCH_LATEST_KEY));
  assert.equal(stored.productionWriteAuthorized,false);
  assert.equal(JSON.stringify(stored).includes('NEVER_EXPOSE'),false);
@@ -90,7 +96,7 @@ test('founder-only watch API reads one archived snapshot with no mutation route'
  const handler=createJarvisOperationalWatchHandler();
  const app=createCloudflareApp({apiHandlers:{'/api/jarvis-operational-watch':handler},
   assetFetcher:async()=>new Response('',{status:404}),
-  runtimeEnv:{VAOS_ARTIFACTS:{get:async()=>({text:async()=>JSON.stringify(report)})}}});
+  runtimeEnv:{VAOS_ARTIFACTS:{get:async key=>({text:async()=>JSON.stringify(key===WATCH_LATEST_KEY?report:buildStartupInternalDraft(report))})}}});
  const req=({email='shyamsundhar1982@gmail.com',method='GET',query=''}={})=>
   new Request('https://vaos.example/api/jarvis-operational-watch'+query,{method,
    headers:{...(email?{cookie:SESSION_COOKIE+'='+createSessionToken(email)}:{})}});
@@ -99,5 +105,8 @@ test('founder-only watch API reads one archived snapshot with no mutation route'
  assert.equal((await app.fetch(req({method:'POST'}))).status,405);
  assert.equal((await app.fetch(req({query:'?force=true'}))).status,422);
  const res=await app.fetch(req());assert.equal(res.status,200);
- assert.equal((await res.json()).data.employeeCount,16);
+ const payload=(await res.json()).data;
+ assert.equal(payload.employeeCount,16);
+ assert.equal(payload.startupInternalDraft.schemaVersion,'VAOS_INTERNAL_STARTUP_DRAFT_V1');
+ assert.equal(payload.startupInternalDraft.externalDispatchExecuted,false);
 });

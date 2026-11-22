@@ -18,20 +18,43 @@
   <section class="ft-heading" data-jarvis-scene><div><p class="ft-overline">VAOS / DIGITAL OPERATIONS / FACTORY TWIN</p><h1>VYNDI Factory <em>Digital Twin</em></h1>
    <p>Explore the proposed bicycle factory. Geometry is illustrative, not a surveyed floor plan. No real production data or equipment connectivity is asserted.</p></div>
    <strong class="ft-badge">STANDARD v1.0.0 ACTIVE · SIMULATION ONLY</strong></section>
+  <section class="ft-command-bar" aria-label="Simulation operating overview">
+   <div class="ft-command-title"><span class="ft-signal-icon" aria-hidden="true">◈</span><div><strong>CARBON BICYCLE MANUFACTURING</strong><span>ISO 23247 digital twin / proposed factory / VAOS v1.0</span></div></div>
+   <div class="ft-command-actions"><span class="ft-sim-pill"><span aria-hidden="true">●</span> SIMULATION</span><button type="button" id="ft-play" aria-pressed="true">Pause flow</button><span id="ft-run-clock" aria-label="Simulation elapsed time">00:00</span></div>
+  </section>
+  <section class="ft-hud-kpis" aria-label="Hypothetical factory KPIs">
+   <div><span>Finished / shift</span><strong id="ft-hud-finished">—</strong><small>Modeled, not observed</small></div>
+   <div><span>Released kits</span><strong id="ft-hud-kits">—</strong><small>Material limited</small></div>
+   <div><span>Work in progress</span><strong id="ft-hud-wip">—</strong><small>Shift-end projection</small></div>
+   <div><span>Utilization input</span><strong id="ft-hud-util">75%</strong><small>User assumption</small></div>
+   <div class="ft-hud-bottleneck"><span>Current modeled constraint</span><strong id="ft-hud-constraint">—</strong><small>Scenario calculation only</small></div>
+  </section>
   <section class="ft-layout">
    <div class="ft-view"><div class="ft-view-top"><span>FACTORY OVERVIEW / SIX ZONES</span><button id="ft-reset" type="button">Reset camera</button></div>
-    <div id="ft-canvas" class="ft-canvas" role="img" aria-label="Interactive conceptual factory with six selectable stations"></div>
+    <div class="ft-stage">
+     <div id="ft-canvas" class="ft-canvas" role="img" aria-label="Interactive conceptual factory with six selectable stations"></div>
+     <div class="ft-viewport-label">VIRTUAL PLANT <span>◌</span> NO PHYSICAL FEED</div>
+     <div class="ft-viewport-overlay" aria-label="Simulated workcell status"><span>CARBON CUTTING / LAYUP</span><span>CURING & INSPECTION</span><span>BICYCLE ASSEMBLY</span><span>PACKING / DISPATCH</span></div>
+    </div>
     <p id="ft-graphics-status" class="ft-status" role="status">Preparing 3D graphics…</p>
     <p class="ft-hint">Select a zone in the model or using the accessible station buttons. Drag to rotate; wheel to zoom.</p></div>
    <aside class="ft-side"><div class="ft-card"><p class="ft-overline">INSPECT / FACTORY AREA</p><h2 id="ft-zone-title">Select a factory zone</h2>
      <p id="ft-zone-system">VYNDI OS operational source</p><strong id="ft-zone-status" class="ft-badge">HOLD</strong>
      <p id="ft-zone-detail">No verified physical factory data is connected.</p>
      <p id="ft-zone-source" class="ft-source">Source: unavailable</p></div>
+    <div class="ft-card ft-operations-card"><p class="ft-overline">FACTORY OPERATIONS</p><h2>Virtual command center</h2>
+     <p class="ft-hud-label">Read-only · user-supplied assumptions</p><div class="ft-operations-metrics"><div><small>Finished</small><strong id="ft-side-finished">—</strong></div><div><small>WIP</small><strong id="ft-side-wip">—</strong></div></div></div>
     <div class="ft-card"><p class="ft-overline">AREA DIRECTORY</p><div id="ft-zone-buttons" class="ft-zones"></div></div>
+    <div class="ft-card ft-alert-card"><p class="ft-overline">SCENARIO ALERTS & ANALYSIS</p><div id="ft-hud-alerts" aria-live="polite"></div></div>
     <div class="ft-card"><p class="ft-overline">JARVIS AUTHORITY</p><p>3D inspection and interpretation only. Purchasing, production changes and external communication are not executable from this view.</p>
      <a href="/spatial-command.html">Open Spatial Command</a></div></aside>
   </section>
-  <section class="ft-tools" aria-label="Factory planning and digital operations">
+  <section class="ft-command-summary" aria-label="Simulated manufacturing process analytics">
+   <article class="ft-analytics"><h2>STAGE THROUGHPUT</h2><div id="ft-hud-stages" class="ft-hud-stagebars"></div></article>
+   <article class="ft-analytics"><h2>FLOW TIMELINE <span>SIMULATED</span></h2><svg id="ft-hud-trend" viewBox="0 0 420 124" role="img" aria-label="Illustrative stage-completion trend based on model output"><path d="M0 110H420M0 70H420M0 30H420" stroke="#335368" stroke-width="1" fill="none"/><path id="ft-trend-path" d="" stroke="#67ead2" stroke-width="3" fill="none" stroke-linecap="round"/></svg></article>
+   <article class="ft-analytics"><h2>MODEL INTEGRITY</h2><p>PLANT MODE <strong>SIMULATED</strong></p><p>MES EVIDENCE <strong>UNVERIFIED</strong></p><p>ACTUATION <strong>DISABLED</strong></p><p>SAFETY <strong>COMMISSIONING HOLD</strong></p></article>
+  </section>
+    <section class="ft-tools" aria-label="Factory planning and digital operations">
    <article class="ft-card"><p class="ft-overline">01 / VIRTUAL COMMISSIONING</p><h2>Factory floor planner</h2>
     <p>Change the selected zone's X/Z placement in visual units. Layouts are unsurveyed, session-only and cannot be used for physical clearance or safety certification.</p>
     <div class="ft-controls"><label for="ft-x">Zone X <output id="ft-x-value"></output></label><input type="range" id="ft-x" min="-12" max="12" step="0.5">

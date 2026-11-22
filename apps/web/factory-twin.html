@@ -54,7 +54,38 @@
    <article class="ft-analytics"><h2>FLOW TIMELINE <span>SIMULATED</span></h2><svg id="ft-hud-trend" viewBox="0 0 420 124" role="img" aria-label="Illustrative stage-completion trend based on model output"><path d="M0 110H420M0 70H420M0 30H420" stroke="#335368" stroke-width="1" fill="none"/><path id="ft-trend-path" d="" stroke="#67ead2" stroke-width="3" fill="none" stroke-linecap="round"/></svg></article>
    <article class="ft-analytics"><h2>MODEL INTEGRITY</h2><p>PLANT MODE <strong>SIMULATED</strong></p><p>MES EVIDENCE <strong>UNVERIFIED</strong></p><p>ACTUATION <strong>DISABLED</strong></p><p>SAFETY <strong>COMMISSIONING HOLD</strong></p></article>
   </section>
-    <section class="ft-tools" aria-label="Factory planning and digital operations">
+    <section class="ft-v2-grid" aria-label="Digital Factory Operations V2">
+   <article class="ft-card"><p class="ft-overline">15 / ENGINEERING LAYOUT CONFIGURATION</p><h2>Equipment floor planner · V2</h2>
+    <p>Select a proposed machine and adjust its visual coordinates. Check virtual collisions, record alternatives, compare travel distance and export revision JSON. These units are not surveyed metres.</p>
+    <label for="ft-v2-equipment">Proposed equipment</label><select id="ft-v2-equipment"></select>
+    <div class="ft-controls"><label for="ft-v2-x">X coordinate</label><input id="ft-v2-x" type="number" min="-60" max="60" step=".1">
+    <label for="ft-v2-z">Z coordinate</label><input id="ft-v2-z" type="number" min="-60" max="60" step=".1"></div>
+    <div class="ft-actions"><button type="button" id="ft-v2-place">Test placement</button><button type="button" id="ft-v2-save">Save scenario revision</button><button type="button" id="ft-v2-export">Export revision</button></div>
+    <p id="ft-v2-layout-result" role="status">No physical clearance certification. Saved layout is a planning scenario.</p>
+   </article>
+   <article class="ft-card"><p class="ft-overline">16 / VYNDI OS DIGITAL THREAD</p><h2>Engineering, stores, MES and QA</h2>
+    <p>Canonical authority map for signed sources. The existing VAOS enterprise BI read check remains separate from verified factory-level genealogy.</p>
+    <div id="ft-v2-source-list"></div><p id="ft-v2-source-status" role="status">SOURCE_UNVERIFIED · No signed factory records qualified.</p>
+    <a href="/engineering-viewer.html">Engineering baseline viewer</a>
+   </article>
+   <article class="ft-card"><p class="ft-overline">17 / JARVIS FACTORY INVESTIGATIONS</p><h2>Ask JARVIS about your factory</h2>
+    <label for="ft-v2-question">Question</label>
+    <textarea id="ft-v2-question" rows="3" maxlength="700" placeholder="Why is production delayed? Which material is short? Show serial X history."></textarea>
+    <div class="ft-actions"><button id="ft-v2-investigate" type="button">Investigate scenario</button><button id="ft-v2-draft" type="button">Prepare founder-gated draft</button></div>
+    <p id="ft-v2-answer" role="status">Select a zone, then investigate. Answers are scenario-only until verified VYNDI OS records exist.</p>
+   </article>
+   <article class="ft-card"><p class="ft-overline">18 / ADVANCED CARBON MANUFACTURING</p><h2>Batch curing, QA, operators and energy</h2>
+    <div class="ft-controls">
+     <label for="ft-v2-batch">Frames per cure batch</label><input id="ft-v2-batch" type="number" value="6" min="1" max="100">
+     <label for="ft-v2-cure">Cure cycle (min)</label><input id="ft-v2-cure" type="number" value="180" min="1" max="1440">
+     <label for="ft-v2-operators">Available operators</label><input id="ft-v2-operators" type="number" value="10" min="0" max="1000">
+     <label for="ft-v2-qa">First-pass QA yield (%)</label><input id="ft-v2-qa" type="number" value="95" min="0" max="100">
+    </div>
+    <div class="ft-metrics"><div><small>Good bicycles / shift</small><strong id="ft-v2-good">—</strong></div><div><small>Carbon frames cured</small><strong id="ft-v2-cured">—</strong></div><div><small>QA holds</small><strong id="ft-v2-quality">—</strong></div><div><small>Indicative cost / bicycle (₹)</small><strong id="ft-v2-cost">—</strong></div></div>
+    <p id="ft-v2-sim-result" role="status">All manufacturing cycle times, costs and quality yields are assumptions pending real process validation.</p>
+   </article>
+  </section>
+  <section class="ft-tools" aria-label="Factory planning and digital operations">
    <article class="ft-card"><p class="ft-overline">01 / VIRTUAL COMMISSIONING</p><h2>Factory floor planner</h2>
     <p>Change the selected zone's X/Z placement in visual units. Layouts are unsurveyed, session-only and cannot be used for physical clearance or safety certification.</p>
     <div class="ft-controls"><label for="ft-x">Zone X <output id="ft-x-value"></output></label><input type="range" id="ft-x" min="-12" max="12" step="0.5">

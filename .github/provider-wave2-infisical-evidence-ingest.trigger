@@ -13,3 +13,5 @@ Guard: record-only, qualify=false, activate=false.
 Attempt 2: optional-production-artifact repair after regression test PASS, source live evidence unchanged; record-only, no qualification or activation.
 
 Attempt 3: restore-archival-audit filter qualification completed, PR #576 merged; record-only current live evidence from 45053820463.
+
+2026-11-22 production evidence refresh: append signed run 45060642738 rotation/rollback evidence, artifact 14769247612, while preserving disabled provider and qualify=false. No health or production activation.

@@ -1,6 +1,13 @@
 name: provider-wave2-infisical-evidence-ingest
 
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/provider-wave2-infisical-evidence-ingest.yml'
+      - 'scripts/qualification/infisical-rotation-workflows.test.mjs'
+      - 'platform/execution/provider-qualification-engine*'
+      - 'scripts/qualification/ingest-infisical-wave2.mjs'
+      - 'scripts/qualification/activate-infisical.mjs'
   push:
     branches:
       - qualify/infisical-live
@@ -35,7 +42,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  offline-contracts:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Prevent expired production artifacts from blocking record-only ingestion
+        run: node --test scripts/qualification/infisical-rotation-workflows.test.mjs platform/execution/provider-qualification-engine.test.mjs platform/qualification/infisical-wave2-ingestion.test.mjs
+
   ingest:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

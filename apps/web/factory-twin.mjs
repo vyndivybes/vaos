@@ -230,7 +230,7 @@ function renderMultiStage(){
      return;
     }
     editableStages=editableStages.map(x=>x.id===stage.id?{...x,[key]:value}:x);
-    renderMultiStage();
+    renderMultiStage();renderReview();
    });
    td.append(input);tr.append(td);
   }
@@ -269,7 +269,7 @@ function setupPlanning(){
  for(const id of ['ft-stations','ft-cycle','ft-shift','ft-utilization','ft-material','ft-yield','ft-demand'])
   $(id).addEventListener('input',renderScenario);
  for(const id of ['ft-stock-frames','ft-stock-wheels','ft-stock-drive','ft-stock-brakes','ft-stock-packing'])
-  $(id).addEventListener('input',renderMultiStage);
+  $(id).addEventListener('input',()=>{renderMultiStage();renderReview()});
  for(const [from,to,label] of FACTORY_PROCESS){
   const li=document.createElement('li');
   const a=FACTORY_ZONES.find(z=>z.id===from),b=FACTORY_ZONES.find(z=>z.id===to);

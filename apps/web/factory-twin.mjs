@@ -1,6 +1,7 @@
 import {FACTORY_ZONES,describeZone} from './factory-twin-model.mjs';
 import {starterLayout,validateFactoryLayout,calculateFactoryScenario,factoryReview,FACTORY_PROCESS,zoneAgents} from './factory-twin-planning.mjs';
 import {readFactorySourceHealth} from './factory-twin-source.mjs';
+import {simulateMultiStageFactory} from './factory-twin-flow.mjs';
 import {PROPOSED_EQUIPMENT,makeSyntheticTelemetry,assessMaintenance,
  reviewVisualInspection,evaluateRobotCommissioning,evaluateArCommissioning,simulateWorkcell} from './factory-twin-commissioning.mjs';
 const $=id=>document.getElementById(id);
@@ -172,13 +173,43 @@ function renderReview(){
   const li=document.createElement('li');li.textContent=agent.name+' — '+agent.scope;agents.append(li);
  }
 }
+function materialScenarioInputs(){
+ return {frames:Number($('ft-stock-frames').value),
+ wheelsets:Number($('ft-stock-wheels').value),
+ drivetrainKits:Number($('ft-stock-drive').value),
+ brakeSets:Number($('ft-stock-brakes').value),
+ packingSets:Number($('ft-stock-packing').value)};
+}
+function renderMultiStage(){
+ const state=simulateMultiStageFactory({...scenarioValues(),materialStock:materialScenarioInputs()});
+ const rowHost=$('ft-stage-output');rowHost.replaceChildren();
+ if(state.status!=='SCENARIO'){
+  $('ft-flow-health').textContent='HOLD · Invalid planning inputs. '+state.reason;
+  for(const id of ['ft-flow-completed','ft-flow-wip','ft-flow-started','ft-flow-constraint'])$(id).textContent='HOLD';
+  return;
+ }
+ $('ft-flow-completed').textContent=String(state.completedPerShift);
+ $('ft-flow-wip').textContent=String(state.wipAtShiftEnd);
+ $('ft-flow-started').textContent=String(state.releasedKits);
+ $('ft-flow-constraint').textContent=state.constraint.description;
+ $('ft-flow-health').textContent='SCENARIO · '+state.effectiveMinutes.toFixed(1)+
+  ' effective minutes per shift · '+state.projectedMonthlyFinished+' hypothetical finished/month · '+
+  state.monthlyShortage+' monthly demand shortfall. No live MES or stock source.';
+ for(const stage of state.stages){
+  const tr=document.createElement('tr');
+  for(const item of [stage.name,stage.cycleMinutes,stage.parallelStations,stage.completedWithinShift]){
+   const td=document.createElement('td');td.textContent=String(item);tr.append(td);
+  }
+  rowHost.append(tr);
+ }
+}
 function renderScenario(){
  const projection=calculateFactoryScenario(scenarioValues());
  $('ft-per-shift').textContent=String(projection.goodPerShift);
  $('ft-per-month').textContent=String(projection.goodPerMonth);
  $('ft-shortage').textContent=String(projection.shortage);
  $('ft-bottleneck').textContent=projection.constraint;
- renderReview();
+ renderMultiStage();renderReview();
 }
 function setupPlanning(){
  $('ft-x').addEventListener('change',changeLayout);
@@ -201,6 +232,8 @@ function setupPlanning(){
  });
  for(const id of ['ft-stations','ft-cycle','ft-utilization','ft-material','ft-yield','ft-demand'])
   $(id).addEventListener('input',renderScenario);
+ for(const id of ['ft-stock-frames','ft-stock-wheels','ft-stock-drive','ft-stock-brakes','ft-stock-packing'])
+  $(id).addEventListener('input',renderMultiStage);
  for(const [from,to,label] of FACTORY_PROCESS){
   const li=document.createElement('li');
   const a=FACTORY_ZONES.find(z=>z.id===from),b=FACTORY_ZONES.find(z=>z.id===to);

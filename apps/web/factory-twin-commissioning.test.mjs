@@ -30,7 +30,7 @@ test('reject stale, wrong-device, unsigned, non-allowlisted or replayed frames',
  assert.equal(validateDeviceEnvelope({...raw,deviceId:'unknown'},{now,trust:{verifiedTransport:true,deviceId:'unknown',qualifiedGateway:true}}).status,'HOLD');
 });
 test('maintenance requires independently calibrated healthy baseline',()=>{
- const d=PROPOSED_EQUIPMENT.find(e=>e.stage==='curing');
+ const d=PROPOSED_EQUIPMENT.find(e=>e.stage==='trim' && e.sensorPlan.includes('vibrationMmS'));
  assert.equal(assessMaintenance(d.id,[10,11,12]).status,'UNCALIBRATED');
  const baseline={calibrated:true,deviceId:d.id,metric:'vibrationMmS',mean:1.5,stdDev:0.3,approvedEvidenceId:'QA-BASELINE-001',n:60};
  const out=assessMaintenance(d.id,[1.6,1.7,1.8],baseline);

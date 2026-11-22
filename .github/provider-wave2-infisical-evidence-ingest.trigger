@@ -9,3 +9,5 @@ Qualification transition: false
 Production routing activation: forbidden
 Purpose: persist November live/staging evidence with source lineage, not renew qualification or enable routing.
 Guard: record-only, qualify=false, activate=false.
+
+Attempt 2: optional-production-artifact repair after regression test PASS, source live evidence unchanged; record-only, no qualification or activation.

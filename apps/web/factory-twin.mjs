@@ -1,6 +1,8 @@
 import {FACTORY_ZONES,describeZone} from './factory-twin-model.mjs';
+import {starterLayout,validateFactoryLayout,calculateFactoryScenario,factoryReview,FACTORY_PROCESS,zoneAgents} from './factory-twin-planning.mjs';
 const $=id=>document.getElementById(id);
-let activeId='production',teardown=()=>{},focus3d=()=>{};
+let activeId='production',teardown=()=>{},focus3d=()=>{},relocate3d=()=>{};
+let layout=starterLayout();
 function choose(id){
  const state=describeZone(id);
  if(!state)return;
@@ -12,6 +14,7 @@ function choose(id){
  $('ft-zone-source').textContent='Source: '+state.source;
  for(const button of $('ft-zone-buttons').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.zone===id));
  focus3d(id);
+ updatePlannerSelection();renderReview();
 }
 function setupDirectory(){
  for(const zone of FACTORY_ZONES){
@@ -90,6 +93,9 @@ async function mountFactory3D(){
  host.addEventListener('wheel',wheel,{passive:false});$('ft-reset').addEventListener('click',reset);
  observer?.observe(host);window.addEventListener('resize',resize);
  focus3d=id=>{for(const body of selectable)body.scale.y=body.userData.zoneId===id?1.45:1;requestDraw()};
+ relocate3d=next=>{for(const z of next){const original=FACTORY_ZONES.find(item=>item.id===z.id);
+  if(original?.group)original.group.position.set(z.x-original.x,0,z.z-original.z);
+ }requestDraw()};
  resize();focus3d(activeId);
  return ()=>{
   disposed=true;if(frame)cancelAnimationFrame(frame);observer?.disconnect();
@@ -102,10 +108,76 @@ async function mountFactory3D(){
   renderer.dispose();renderer.forceContextLoss?.();renderer.domElement.remove();
  };
 }
+
+function updatePlannerSelection(){
+ const zone=layout.find(z=>z.id===activeId);if(!zone)return;
+ $('ft-x').value=String(zone.x);$('ft-z').value=String(zone.z);
+ $('ft-x-value').textContent=String(zone.x);$('ft-z-value').textContent=String(zone.z);
+}
+function changeLayout(){
+ const candidate=layout.map(z=>z.id===activeId?{...z,x:Number($('ft-x').value),z:Number($('ft-z').value)}:z);
+ const checked=validateFactoryLayout(candidate);
+ if(!checked.ok){
+  $('ft-layout-message').textContent='Rejected: '+checked.reason+'. Preserve separation between zones.';
+  updatePlannerSelection();return;
+ }
+ layout=checked.layout;relocate3d(layout);updatePlannerSelection();
+ $('ft-layout-message').textContent='Session-only layout updated. No CAD or physical clearance validation.';
+}
+function downloadLayout(){
+ const checked=validateFactoryLayout(layout);if(!checked.ok)return;
+ const blob=new Blob([JSON.stringify({schemaVersion:'VAOS_FACTORY_LAYOUT_SCENARIO_V1',
+  readOnly:true,unit:'visual-not-meters',zones:checked.layout},null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob);const a=document.createElement('a');
+ a.href=url;a.download='vaos-factory-layout-scenario.json';a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function scenarioValues(){
+ const ids={stations:'ft-stations',cycleMinutes:'ft-cycle',utilizationPercent:'ft-utilization',
+ materialAvailabilityPercent:'ft-material',firstPassYieldPercent:'ft-yield',demandPerMonth:'ft-demand'};
+ return Object.fromEntries(Object.entries(ids).map(([key,id])=>[key,Number($(id).value)]));
+}
+function renderReview(){
+ if(!$('ft-review-headline'))return;
+ const review=factoryReview(activeId,scenarioValues());
+ $('ft-review-headline').textContent=review.headline;
+ const findings=$('ft-review-findings');findings.replaceChildren();
+ for(const item of review.findings){const li=document.createElement('li');li.textContent=item;findings.append(li)}
+ const agents=$('ft-agent-list');agents.replaceChildren();
+ for(const agent of zoneAgents(activeId)){
+  const li=document.createElement('li');li.textContent=agent.name+' — '+agent.scope;agents.append(li);
+ }
+}
+function renderScenario(){
+ const projection=calculateFactoryScenario(scenarioValues());
+ $('ft-per-shift').textContent=String(projection.goodPerShift);
+ $('ft-per-month').textContent=String(projection.goodPerMonth);
+ $('ft-shortage').textContent=String(projection.shortage);
+ $('ft-bottleneck').textContent=projection.constraint;
+ renderReview();
+}
+function setupPlanning(){
+ $('ft-x').addEventListener('change',changeLayout);
+ $('ft-z').addEventListener('change',changeLayout);
+ $('ft-layout-reset').addEventListener('click',()=>{
+  layout=starterLayout();relocate3d(layout);updatePlannerSelection();
+  $('ft-layout-message').textContent='Starter geometry restored.';
+ });
+ $('ft-layout-export').addEventListener('click',downloadLayout);
+ for(const id of ['ft-stations','ft-cycle','ft-utilization','ft-material','ft-yield','ft-demand'])
+  $(id).addEventListener('input',renderScenario);
+ for(const [from,to,label] of FACTORY_PROCESS){
+  const li=document.createElement('li');
+  const a=FACTORY_ZONES.find(z=>z.id===from),b=FACTORY_ZONES.find(z=>z.id===to);
+  li.textContent=a.name+' → '+b.name+' · '+label;$('ft-flow').append(li);
+ }
+ updatePlannerSelection();renderScenario();
+}
+
 async function start(){
  const response=await fetch('/api/session',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
  if(!response.ok||(await response.json()).authenticated!==true)throw Error('AUTH_REQUIRED');
- $('ft-session').hidden=true;$('ft-main').hidden=false;setupDirectory();choose(activeId);
+ $('ft-session').hidden=true;$('ft-main').hidden=false;setupDirectory();setupPlanning();choose(activeId);
  try{teardown=await mountFactory3D();$('ft-graphics-status').textContent='Conceptual 3D model active · no physical telemetry connected';}
  catch{$('ft-graphics-status').textContent='3D unavailable. Accessible station directory remains operational.';}
  window.addEventListener('pagehide',()=>teardown(),{once:true});

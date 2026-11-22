@@ -96,7 +96,7 @@ jobs:
           if(config.name!=='vyndios'||config.keep_vars!==true
              ||config.hyperdrive?.find(x=>x.binding==='HYPERDRIVE')?.id!=='5111123a562d469b9a812f8378c1862e'
              ||config.vars?.VYNDI_SSO_PROVIDER_ENABLED!=='commissioned-v1'
-             ||!/^\x5b0-9a-f\x5d{40}$/.test(process.env.VYNDI_TARGET_SHA||'')){
+             ||!/^[0-9a-f]{40}$/.test(process.env.VYNDI_TARGET_SHA||'')){
             throw Error('VYNDI_DEPLOYMENT_CONFIG_INVALID');
           }
           config.vars={...config.vars,VYNDI_SOURCE_SHA:process.env.VYNDI_TARGET_SHA};

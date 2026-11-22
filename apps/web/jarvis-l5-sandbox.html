@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101318"><title>JARVIS · L5 Autonomy Lab</title>
+<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/vaos-global-theme.css"><link rel="stylesheet" href="/vaos-shell.css">
+<script type="module" src="/vaos-shell.mjs"></script>
+<style>
+.lab{max-width:1140px;margin:0 auto;padding:clamp(20px,4vw,48px);display:grid;gap:24px}
+.lab h1{font-size:clamp(32px,5vw,56px);line-height:1.06;margin:0}.lab .intro{max-width:740px}
+.lab article{border:1px solid var(--border,#4b5563);border-radius:18px;padding:22px;background:rgba(24,31,45,.48)}
+.lab .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}.lab .metrics>div{border:1px solid #566178;border-radius:12px;padding:12px}
+.lab .metrics strong{display:block;font-size:26px;margin-top:5px}.lab button{padding:12px 24px;border-radius:12px;cursor:pointer}
+.lab table{width:100%;border-collapse:collapse}.lab th,.lab td{border-bottom:1px solid #566178;padding:10px;text-align:left}
+.lab .table-scroll{overflow-x:auto}.lab small{opacity:.75}.lab .safety{max-width:740px;line-height:1.5}
+</style>
+</head>
+<body data-vaos-view="jarvis-l5-sandbox" class="vaos-shell">
+<header data-vaos-header class="va-app-header"><a class="va-app-brand" href="/workspace">VAOS <small>VĀYŪ SHASTR</small></a>
+<nav class="va-product-nav"><a href="/founder-console.html">Founder Command</a><a href="/agent-supervision.html">Agents</a><a href="/mission-status.html">Missions</a></nav></header>
+<main class="lab">
+<div><p>JARVIS · FOUNDER AUTONOMY CONTROL</p><h1>L5 Autonomy Lab</h1>
+<p class="intro">Rehearse every business-mutation route using isolated synthetic decisions. The production execution controls remain unchanged. Results are simulated and are not evidence of real-world capability certification.</p></div>
+<article><h2>Run the full decision cycle</h2>
+<p class="safety">This operation evaluates all 15 prepared business mutation routes against the production policy, then records synthetic in-memory decisions. It does not invoke AI providers, use business data, call external systems, spend money, or save simulated transactions.</p>
+<label><input id="l5-consent" type="checkbox"> I authorize an isolated simulation only, not real business execution.</label>
+<p><button id="l5-run" type="button" disabled>Simulate all 15 business actions</button></p>
+<p id="l5-status" role="status" aria-live="polite">Not yet run.</p></article>
+<section id="l5-output" hidden aria-label="Simulation result">
+<div class="metrics"><div><small>Prepared routes simulated</small><strong id="l5-simulated">—</strong></div><div><small>Production mutations</small><strong id="l5-production">—</strong></div><div><small>External / model calls</small><strong id="l5-external">—</strong></div><div><small>Production write authorized</small><strong id="l5-authority">—</strong></div></div>
+<article><h2>Per-agent decision trace</h2><div class="table-scroll"><table><thead><tr><th>Digital employee</th><th>Action</th><th>Production policy</th><th>Simulation outcome</th></tr></thead><tbody id="l5-results"></tbody></table></div></article>
+</section>
+<p><a href="/founder-console.html">Return to Founder Command</a></p>
+</main><script type="module" src="/jarvis-l5-sandbox.mjs"></script>
+</body></html>

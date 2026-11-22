@@ -1,6 +1,10 @@
 name: provider-wave2-infisical-evidence-ingest
 
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/provider-wave2-infisical-evidence-ingest.yml'
+      - 'scripts/qualification/infisical-rotation-workflows.test.mjs'
   push:
     branches:
       - qualify/infisical-live
@@ -35,7 +39,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  offline-contracts:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Prevent expired production artifacts from blocking record-only ingestion
+        run: node --test scripts/qualification/infisical-rotation-workflows.test.mjs
+
   ingest:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -45,8 +62,9 @@ jobs:
       # separate explicit workflow_dispatch and owner approval ref.
       INFISICAL_OWNER_APPROVAL_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.owner_approval_ref || '' }}
       VAOS_QUALIFY_INFISICAL: ${{ github.event_name == 'workflow_dispatch' && inputs.qualify || false }}
-      INFISICAL_LIVE_RUN_ID: ${{ github.event_name == 'push' && '37786884419' || inputs.live_run_id }}
-      INFISICAL_PRODUCTION_RUN_ID: ${{ github.event_name == 'push' && '37785525495' || inputs.production_run_id }}
+      INFISICAL_LIVE_RUN_ID: ${{ github.event_name == 'push' && '45053820463' || inputs.live_run_id }}
+      # Production evidence is required only for qualification, not record-only ingestion.
+      INFISICAL_PRODUCTION_RUN_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.production_run_id || '' }}
       INFISICAL_LIVE_EVIDENCE_FILE: qualification-evidence/provider-wave-2/infisical.json
       INFISICAL_PRODUCTION_EVIDENCE_FILE: qualification-evidence/provider-wave-2/infisical-production.json
 
@@ -65,8 +83,12 @@ jobs:
             echo "::error::Missing required repository secret: VAOS_DB_RPC_SECRET"
             exit 1
           fi
-          if [[ ! "${INFISICAL_LIVE_RUN_ID:-}" =~ ^[0-9]+$ ]] || [[ ! "${INFISICAL_PRODUCTION_RUN_ID:-}" =~ ^[0-9]+$ ]]; then
-            echo "::error::Invalid or missing Infisical evidence run IDs"
+          if [[ ! "${INFISICAL_LIVE_RUN_ID:-}" =~ ^[0-9]+$ ]] || { [ -n "${INFISICAL_PRODUCTION_RUN_ID:-}" ] && [[ ! "${INFISICAL_PRODUCTION_RUN_ID}" =~ ^[0-9]+$ ]]; }; then
+            echo "::error::Invalid Infisical evidence run ID"
+            exit 1
+          fi
+          if [ "${VAOS_QUALIFY_INFISICAL:-false}" = "true" ] && [ -z "${INFISICAL_PRODUCTION_RUN_ID:-}" ]; then
+            echo "::error::Production run evidence required before qualification"
             exit 1
           fi
           # A push must not carry owner approval or transition qualification state.
@@ -82,7 +104,10 @@ jobs:
         run: |
           set -euo pipefail
           live_ok=$(gh run view "${INFISICAL_LIVE_RUN_ID}" --repo "${GITHUB_REPOSITORY}" --json conclusion,workflowName --jq '.conclusion == "success" and .workflowName == "provider-wave2-infisical-live-qualification"')
-          production_ok=$(gh run view "${INFISICAL_PRODUCTION_RUN_ID}" --repo "${GITHUB_REPOSITORY}" --json conclusion,workflowName --jq '.conclusion == "success" and .workflowName == "provider-wave2-infisical-production-qualification"')
+          production_ok=true
+          if [ -n "${INFISICAL_PRODUCTION_RUN_ID:-}" ]; then
+            production_ok=$(gh run view "${INFISICAL_PRODUCTION_RUN_ID}" --repo "${GITHUB_REPOSITORY}" --json conclusion,workflowName --jq '.conclusion == "success" and .workflowName == "provider-wave2-infisical-production-qualification"')
+          fi
           if [ "${live_ok}" != "true" ] || [ "${production_ok}" != "true" ]; then
             echo "::error::Infisical source workflow evidence must be successful and type-matched"
             exit 1
@@ -99,6 +124,7 @@ jobs:
             --dir qualification-evidence/provider-wave-2
 
       - name: Download production evidence
+        if: ${{ env.INFISICAL_PRODUCTION_RUN_ID != '' }}
         shell: bash
         run: |
           set -euo pipefail

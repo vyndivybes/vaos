@@ -58,3 +58,16 @@ test('every Infisical evidence SQL function is terminated before the next statem
   assert.equal(ends,starts);
   assert.doesNotMatch(sql,/end;\r?\n\$function\$\r?\n/i);
 });
+
+
+test('Infisical scripts explicitly exclude archival-only evidence without auto-enabling routing',()=>{
+  for(const path of ['ingest-infisical-wave2.mjs','activate-infisical.mjs']){
+    const script=read('./'+path);
+    assert.match(script,/archivalOnlyCheckIds:\s*\[/);
+    assert.match(script,/owner-production-activation/);
+    assert.match(script,/recurring-cloudflare-health-reconciliation/);
+  }
+  const ingestion=read('./ingest-infisical-wave2.mjs');
+  assert.match(ingestion,/String\(process\.env\.VAOS_QUALIFY_INFISICAL\|\|'false'\)/);
+  assert.doesNotMatch(ingestion,/engine\.activate\(/);
+});

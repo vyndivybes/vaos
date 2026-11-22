@@ -30,6 +30,16 @@ export function parseVedmAuthority(markdown){
   if(!cells[0]||!cells[1]||cells[0].length>160||cells[1].length>240)continue;
   records.push({object:cells[0],status:cells[1]});
  }
+ // A duplicated configuration object with contradictory states cannot establish authority.
+ // Distinct objects may legitimately have different controlling scopes.
+ const statesByObject=new Map();
+ for(const record of records){
+  const object=record.object.normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase();
+  const status=record.status.normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase();
+  const previous=statesByObject.get(object);
+  if(previous!==undefined&&previous!==status)throw Error('VEDM_AUTHORITY_CONFLICT');
+  statesByObject.set(object,status);
+ }
  if(!records.length||!records.some(x=>/controlling/i.test(x.status)))throw Error('VEDM_AUTHORITY_UNVERIFIED');
  const gateLine=lines.find(x=>/open decisive gates remain/i.test(x))||'';
  return {records:records.slice(0,18),openGates:gateLine.replace(/\*\*/g,'').slice(0,440),

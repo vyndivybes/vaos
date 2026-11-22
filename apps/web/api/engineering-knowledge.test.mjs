@@ -73,3 +73,37 @@ test('provider auth or missing token fails closed without leaking GitHub token o
  assert.equal(state.body.data.status,'HOLD');
  assert.ok(!JSON.stringify(state.body).includes('fake-test-token'));
 });
+
+test('conflicting duplicate VEDM authority entries fail closed before an engineering finding',async()=>{
+ const inconsistent=current.replace(
+  '| Rev 5.4 FK75 | **DEVELOPMENT — NOT RELEASED** |',
+  '| Rev 5.4 FK75 | **DEVELOPMENT — NOT RELEASED** |\n| Rev 5.4 FK75 | **CONTROLLING FRAME-GEOMETRY AUTHORITY** |');
+ const h=createEngineeringKnowledgeHandler({fetchImpl:async url=>{
+  if(String(url).includes('/contents/CURRENT_CONFIGURATION_STATUS.md')){
+   return {ok:true,json:async()=>({encoding:'base64',
+    content:Buffer.from(inconsistent).toString('base64'),size:Buffer.byteLength(inconsistent)})};
+  }
+  return mockFetch(url);
+ },getReader});
+ const {res,state}=response();await h(req(),res);
+ assert.equal(state.code,200);
+ assert.equal(state.body.data.status,'HOLD');
+ assert.equal(state.body.data.actionAuthorized,false);
+ assert.equal(state.body.data.sources.length,0);
+ assert.doesNotMatch(state.body.data.answer,/CONTROLLING FRAME-GEOMETRY AUTHORITY/);
+});
+test('matching duplicate VEDM rows do not invent a conflict',async()=>{
+ const consistent=current.replace(
+  '| Rev 5.4 FK75 | **DEVELOPMENT — NOT RELEASED** |',
+  '| Rev 5.4 FK75 | **DEVELOPMENT — NOT RELEASED** |\n| Rev 5.4 FK75 | **DEVELOPMENT — NOT RELEASED** |');
+ const h=createEngineeringKnowledgeHandler({fetchImpl:async url=>{
+  if(String(url).includes('/contents/CURRENT_CONFIGURATION_STATUS.md')){
+   return {ok:true,json:async()=>({encoding:'base64',
+    content:Buffer.from(consistent).toString('base64'),size:Buffer.byteLength(consistent)})};
+  }
+  return mockFetch(url);
+ },getReader});
+ const {res,state}=response();await h(req(),res);
+ assert.equal(state.code,200);
+ assert.equal(state.body.data.status,'OBSERVED');
+});

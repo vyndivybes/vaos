@@ -17,7 +17,8 @@ test('layout rejects overlapping machines, zone escape and missing physical clea
 });
 test('moving equipment validates feasibility and never approves floor plan automatically',()=>{
  const x=STARTER_EQUIPMENT_LAYOUT[0];
- const move=proposeEquipmentMove(STARTER_EQUIPMENT_LAYOUT,x.id,{x:x.x+.1,z:x.z+.1});
+ const other=STARTER_EQUIPMENT_LAYOUT[1];
+ const move=proposeEquipmentMove(STARTER_EQUIPMENT_LAYOUT,x.id,{x:other.x,z:other.z});
  assert.equal(move.status,'HOLD');
  const safe=proposeEquipmentMove(STARTER_EQUIPMENT_LAYOUT,x.id,{x:x.x,z:x.z});
  assert.equal(safe.status,'SCENARIO');

@@ -1,6 +1,7 @@
 import {FACTORY_ZONES,describeZone} from './factory-twin-model.mjs';
 import {buildFactoryHud,animatedFlowPosition} from './factory-twin-hud-model.mjs';
 import {buildIndustrialFactory} from './factory-twin-industrial-scene.mjs';
+import {setupFactoryOperationsV2} from './factory-twin-operations-v2.mjs';
 import {starterLayout,validateFactoryLayout,calculateFactoryScenario,factoryReview,FACTORY_PROCESS,zoneAgents} from './factory-twin-planning.mjs';
 import {readFactorySourceHealth} from './factory-twin-source.mjs';
 import {FACTORY_STANDARDS,assessFactoryReadiness} from './factory-twin-standards.mjs';
@@ -16,6 +17,7 @@ let virtualFlowRunning=true;
 let simulatedClockStart=0;
 let simulatedElapsed=0;
 let requestFactoryDraw=()=>{};
+let factoryOperationsV2=null;
 function choose(id){
  const state=describeZone(id);
  if(!state)return;
@@ -311,7 +313,7 @@ function renderScenario(){
  $('ft-per-month').textContent=String(projection.goodPerMonth);
  $('ft-shortage').textContent=String(projection.shortage);
  $('ft-bottleneck').textContent=projection.constraint;
- renderMultiStage();renderReview();
+ renderMultiStage();renderReview();factoryOperationsV2?.refresh();
 }
 function setupPlanning(){
  $('ft-x').addEventListener('change',changeLayout);
@@ -414,7 +416,7 @@ function setupStandards(){
 async function start(){
  const response=await fetch('/api/session',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
  if(!response.ok||(await response.json()).authenticated!==true)throw Error('AUTH_REQUIRED');
- $('ft-session').hidden=true;$('ft-main').hidden=false;setupDirectory();setupPlanning();setupCommissioning();setupStandards();setupFactoryHud();choose(activeId);
+ $('ft-session').hidden=true;$('ft-main').hidden=false;setupDirectory();setupPlanning();setupCommissioning();setupStandards();setupFactoryHud();factoryOperationsV2=setupFactoryOperationsV2({scenarioValues,materialScenarioInputs,getFlow:()=>{const inputs=scenarioValues();return simulateMultiStageFactory({...inputs,stages:editableStages.map(x=>x.id==='assembly'?{...x,parallelStations:inputs.stations,cycleMinutes:inputs.cycleMinutes}:x),materialStock:materialScenarioInputs()})},getZoneId:()=>activeId});choose(activeId);
  try{teardown=await mountFactory3D();$('ft-graphics-status').textContent='Conceptual 3D model active · no physical telemetry connected';}
  catch{$('ft-graphics-status').textContent='3D unavailable. Accessible station directory remains operational.';}
  window.addEventListener('pagehide',()=>teardown(),{once:true});

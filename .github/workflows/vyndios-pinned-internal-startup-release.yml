@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VYNDI_TARGET_SHA: 3e72edbefc0fa02ba582ffbee5d27bafa4ae3146
+  VYNDI_TARGET_SHA: 56724c73de443379728c7821f78c849c24099177
 
 jobs:
   verify:
@@ -29,7 +29,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vyndivybes/vyndios
-          ref: 3e72edbefc0fa02ba582ffbee5d27bafa4ae3146
+          ref: 56724c73de443379728c7821f78c849c24099177
           persist-credentials: false
 
       - name: Assert exact source and current VYNDI main
@@ -57,6 +57,7 @@ jobs:
           npm run test:inventory:venture-scope
           npm run test:production:route-hold
           npm run test:vaos:wip-provenance
+          npm run test:procurement:source-hold
 
       - name: Exact source deployment readiness and migration syntax regressions
         run: |
@@ -76,7 +77,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vyndivybes/vyndios
-          ref: 3e72edbefc0fa02ba582ffbee5d27bafa4ae3146
+          ref: 56724c73de443379728c7821f78c849c24099177
           persist-credentials: false
 
       - uses: actions/setup-node@v4

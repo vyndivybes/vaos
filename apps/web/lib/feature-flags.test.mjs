@@ -54,13 +54,18 @@ test('Daily market monitor uses the consolidated feature flag with no new text b
  assert.equal(featureControl({VAOS_FEATURE_FLAGS:'{}'},'VAOS_MARKET_MONITOR_CONTROL'),undefined);
 });
 
-test('A01 dedicated read-only mission control and source crons are scoped in production config',async()=>{
+test('A01 read-only cron and founder-controlled investigation/archive gates are scoped in production config',async()=>{
  const config=JSON.parse(await readFile(new URL('../../../wrangler.jsonc',import.meta.url),'utf8'));
  assert.equal(featureControl(config.vars,'VAOS_A01_MISSION_CONTROL'),'signed-readonly-v1');
  assert.equal(featureControl({VAOS_FEATURE_FLAGS:'{}'},'VAOS_A01_MISSION_CONTROL'),undefined);
  assert.deepEqual(config.triggers.crons,[
   '0 * * * *','5,15,25,35,45,55 * * * *','7,22,37,52 * * * *'
  ]);
- assert.equal(featureControl(config.vars,'VAOS_AUTONOMOUS_INVESTIGATION_CONTROL'),'off');
- assert.equal(featureControl(config.vars,'VAOS_A01_ARCHIVE_CONTROL'),'off');
+ assert.equal(featureControl(config.vars,'VAOS_AUTONOMOUS_INVESTIGATION_CONTROL'),'founder-manual-readonly-v1');
+ assert.equal(featureControl(config.vars,'VAOS_A01_ARCHIVE_CONTROL'),'founder-manual-archive-v1');
+ assert.equal(featureControl(config.vars,'VAOS_A03_ARCHIVE_CONTROL'),'founder-manual-archive-v1');
+ assert.equal(Object.hasOwn(config.vars,'VAOS_AUTONOMOUS_INVESTIGATION_CONTROL'),false);
+ assert.equal(Object.hasOwn(config.vars,'VAOS_A01_ARCHIVE_CONTROL'),false);
+ assert.equal(Object.hasOwn(config.vars,'VAOS_A03_ARCHIVE_CONTROL'),false);
+ assert.ok(config.vars.VAOS_FEATURE_FLAGS.length<4096);
 });

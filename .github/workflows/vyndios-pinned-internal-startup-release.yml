@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VYNDI_TARGET_SHA: a49c579f82149e5b7e52d0d3b49514b6049c8e5d
+  VYNDI_TARGET_SHA: 4586d1e4f267df4ca2189242bb2401ae8236d03f
 
 jobs:
   verify:
@@ -29,7 +29,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vyndivybes/vyndios
-          ref: a49c579f82149e5b7e52d0d3b49514b6049c8e5d
+          ref: 4586d1e4f267df4ca2189242bb2401ae8236d03f
           persist-credentials: false
 
       - name: Assert exact source and current VYNDI main
@@ -50,6 +50,9 @@ jobs:
       - name: Verify founder policy and internal/external boundary regressions
         run: npm run test:startup:internal
 
+      - name: Verify VIBPE Co-Pilot fail-closed authority and revision evidence
+        run: node --experimental-strip-types --test src/lib/vibpe-authority-reasoning.test.ts src/lib/vedm-authority-graph.test.ts
+
       - name: Exact source deployment readiness and migration syntax regressions
         run: |
           node --test scripts/production-deployment-readiness.test.mjs
@@ -68,7 +71,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vyndivybes/vyndios
-          ref: a49c579f82149e5b7e52d0d3b49514b6049c8e5d
+          ref: 4586d1e4f267df4ca2189242bb2401ae8236d03f
           persist-credentials: false
 
       - uses: actions/setup-node@v4

@@ -71,6 +71,52 @@
     <p><strong>External communication and purchasing:</strong> approval required. <strong>Machine actuation:</strong> disabled until separately commissioned and safety-qualified.</p>
    </article>
   </section>
+  <section class="ft-tools" aria-label="Carbon manufacturing hardware commissioning models">
+   <article class="ft-card">
+    <p class="ft-overline">07 / PROPOSED INDUSTRIAL EQUIPMENT</p><h2>Carbon bicycle factory equipment registry</h2>
+    <p>Proposed equipment only. No machine has been purchased, installed or commissioned in this twin.</p>
+    <label for="ft-device">Equipment / workstation</label><select id="ft-device"></select>
+    <p id="ft-device-description" role="status">Select equipment.</p>
+    <p id="ft-device-sensors" class="ft-source"></p>
+    <p id="ft-device-hazards" class="ft-source"></p>
+    <p class="ft-badge">PROPOSED · PHYSICAL CONTROL DISABLED</p>
+   </article>
+   <article class="ft-card">
+    <p class="ft-overline">08 / LIVE IoT READINESS</p><h2>Edge gateway and device telemetry</h2>
+    <p>Generate a synthetic sample using the proposed instrument list. This never opens an OPC UA or MQTT connection and is not a live reading.</p>
+    <button type="button" id="ft-sample-telemetry">Generate synthetic sample</button>
+    <pre id="ft-device-telemetry" class="ft-json" aria-live="polite">No physical telemetry. Device integration HOLD.</pre>
+    <p>Proposed future topology: sensor / PLC → segregated read-only edge gateway → authenticated VAOS ingestion → VYNDI OS evidence references.</p>
+   </article>
+   <article class="ft-card">
+    <p class="ft-overline">09 / PREDICTIVE MAINTENANCE</p><h2>Baseline calibration status</h2>
+    <p id="ft-maintenance-status" role="status">UNCALIBRATED · No physical time-series or approved maintenance threshold.</p>
+    <p>Calibrate per asset using sufficient validated sensor history, environmental context, maintenance outcomes and independent acceptance tests. Alerting is advisory until approved.</p>
+   </article>
+   <article class="ft-card">
+    <p class="ft-overline">10 / AI VISUAL INSPECTION</p><h2>Carbon composite defect review</h2>
+    <label for="ft-defect">Illustrative defect candidate</label>
+    <select id="ft-defect"><option value="void">Void</option><option value="delamination">Delamination</option><option value="wrinkle">Wrinkle</option><option value="porosity">Porosity</option><option value="crack">Crack</option><option value="fiber_misalignment">Fibre misalignment</option></select>
+    <label for="ft-confidence">Illustrative model confidence (0–1)</label><input id="ft-confidence" type="number" value="0.75" min="0" max="1" step=".05">
+    <button type="button" id="ft-inspect-preview">Preview QA triage</button>
+    <p id="ft-inspect-result" role="status">No AI image model, training data or camera connected; human QA decision mandatory.</p>
+   </article>
+   <article class="ft-card">
+    <p class="ft-overline">11 / ROBOTICS DIGITAL WORKCELL</p><h2>Reach-only virtual feasibility</h2>
+    <p>Numerical reach preview only; not a robot program, collision simulation or validated safeguard.</p>
+    <label for="ft-reach">Proposed reach (mm)</label><input id="ft-reach" type="number" min="0" max="10000" value="600">
+    <label for="ft-distance">Target distance (mm)</label><input id="ft-distance" type="number" min="0" max="10000" value="500">
+    <button type="button" id="ft-robot-preview">Run virtual reach check</button>
+    <p id="ft-robot-result" role="status">Not qualified. No external robot commands.</p>
+    <p id="ft-robot-gates" class="ft-source"></p>
+   </article>
+   <article class="ft-card">
+    <p class="ft-overline">12 / PHYSICAL AR COMMISSIONING</p><h2>AR procedure qualification</h2>
+    <p>Proposed AR maintenance overlay with hardware registration, approved SOP, spatial alignment and human review.</p>
+    <p id="ft-ar-gates" role="status">HOLD · AR device not installed, registered or validated.</p>
+    <p>No AR instruction can authorize a physical adjustment or override a machine interlock.</p>
+   </article>
+  </section>
  </main>
  <script type="module" src="/factory-twin.mjs"></script>
 </body></html>

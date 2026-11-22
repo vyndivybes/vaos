@@ -3,6 +3,7 @@ import {createSupabaseControlStore} from '../persistence/supabase-store.mjs';
 import {createAutomationFabricSupabaseStores} from '../persistence/automation-fabric-supabase-stores.mjs';
 import {resolveDurableControlConfig} from '../../apps/web/lib/durable-control-provider.mjs';
 import {buildJarvisOperationalWatch} from '../../intelligence/jarvis-operational-watch.mjs';
+import {buildStartupInternalDraft,STARTUP_DRAFT_LATEST_KEY,startupDraftHistoryKey} from '../../intelligence/startup-internal-draft.mjs';
 import {featureControl} from '../../apps/web/lib/feature-flags.mjs';
 
 export const WATCH_LATEST_KEY='runtime/jarvis-autonomy-watch/latest.json';
@@ -53,6 +54,19 @@ export async function runHourlyJarvisWatch({
   const report=buildJarvisOperationalWatch({...sources,observedAt});
   const bytes=JSON.stringify(report);
   if(bytes.length>16000)throw Error('WATCH_REPORT_OVERSIZE');
+  // Persist immutable hourly internal drafts before publishing the report.
+  // This is not an authorization to commit any production business record.
+  const draft=buildStartupInternalDraft(report);
+  const draftBytes=JSON.stringify(draft);
+  if(draftBytes.length>16000)throw Error('STARTUP_DRAFT_OVERSIZE');
+  const draftHistory=startupDraftHistoryKey(observedAt);
+  const existingDraft=await bucket.get(draftHistory);
+  if(existingDraft){
+   if(await existingDraft.text()!==draftBytes)throw Error('STARTUP_DRAFT_HISTORY_CONFLICT');
+  }else{
+   await bucket.put(draftHistory,draftBytes,{httpMetadata:{contentType:'application/json'}});
+  }
+  await bucket.put(STARTUP_DRAFT_LATEST_KEY,draftBytes,{httpMetadata:{contentType:'application/json'}});
   const previous=await bucket.get(history);
   if(previous){
    const existing=JSON.parse(await previous.text());
@@ -64,7 +78,7 @@ export async function runHourlyJarvisWatch({
   await bucket.put(WATCH_LATEST_KEY,bytes,{httpMetadata:{contentType:'application/json'}});
   return {status:'ARCHIVED',observedAt,registeredEmployees:report.employeeCount,
    holds:report.holds.length,providers:report.providers.map(x=>({providerId:x.providerId,status:x.status})),
-   productionWriteAuthorized:false};
+   startupDraftPersisted:true,externalDispatchExecuted:false,productionWriteAuthorized:false};
  }catch{
   return {status:'HOLD',reason:'WATCH_SOURCE_OR_ARCHIVE_UNVERIFIED'};
  }

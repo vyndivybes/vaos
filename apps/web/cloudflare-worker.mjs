@@ -57,6 +57,7 @@ import businessAdvisor from './api/business-advisor.mjs';
 import jarvisDataAgent from './api/jarvis-data-agent.mjs';
 import jarvisAutonomyInvestigate from './api/jarvis-autonomy-investigate.mjs';
 import jarvisL5Sandbox from './api/jarvis-l5-sandbox.mjs';
+import {runJarvisL5Sandbox} from '../../intelligence/jarvis-l5-sandbox.mjs';
 import marketCaseStudies from './api/market-case-studies.mjs';
 import marketPublicIntelligence from './api/market-public-intelligence.mjs';
 import {runScheduledMarketMonitor} from '../../intelligence/market-monitoring.mjs';
@@ -461,6 +462,17 @@ export default {
     }))).catch(()=>console.warn('VAOS_DAILY_MARKET_MONITOR_HOLD'));
     // JIX reuses the existing ten-minute trigger at 08:05 daily,
     // 08:15 Monday and 08:35 on the 1st (IST). Never block mission execution.
+    // Founder-commissioned zero-provider-cost L5 policy rehearsal. It never imports an
+    // execution adapter, reads company data, writes storage or claims live source authority.
+    const l5Simulation=Promise.resolve().then(()=>{
+      if(_controller?.cron!=='0 * * * *'||featureControl(env,'VAOS_L5_SIMULATION_CONTROL')!=='founder-l5-simulation-v1')return;
+      const run=runJarvisL5Sandbox();
+      console.log('VAOS_JARVIS_L5_SANDBOX_HOURLY',JSON.stringify({
+        status:run.status,simulatedMutations:run.simulatedMutations,
+        productionMutations:run.productionMutations,externalCalls:run.externalCalls,
+        inferenceCalls:run.inferenceCalls,productionWriteAuthorized:false
+      }));
+    }).catch(()=>console.warn('VAOS_JARVIS_L5_SANDBOX_HOURLY_HOLD'));
     const agentExchange=Promise.resolve().then(()=>runScheduledAgentExchange({
       env,cron:_controller?.cron,scheduledTime:_controller?.scheduledTime
     })).then(result=>{
@@ -474,7 +486,7 @@ export default {
     });
     // Keep the optional, fail-closed observer within waitUntil without changing
     // any existing mission/watchdog/synthetic/Stirling result semantics.
-    const task = Promise.allSettled([scheduledCore,productionObservation,slackAgent,githubCiAlert,incidentAlert,googleDigest,marketMonitor,agentExchange]).then(results=>{
+    const task = Promise.allSettled([scheduledCore,productionObservation,slackAgent,githubCiAlert,incidentAlert,googleDigest,marketMonitor,agentExchange,l5Simulation]).then(results=>{
       if(results[0].status==='rejected')throw new Error('VAOS_SCHEDULED_TASK_FAILED');
     });
 

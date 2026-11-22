@@ -59,6 +59,7 @@ import jarvisAutonomyInvestigate from './api/jarvis-autonomy-investigate.mjs';
 import jarvisL5Sandbox from './api/jarvis-l5-sandbox.mjs';
 import jarvisOperationalWatch from './api/jarvis-operational-watch.mjs';
 import {runHourlyJarvisWatch} from '../../platform/execution/jarvis-operational-watch.mjs';
+import {runWindmillProviderHealth} from '../../platform/execution/windmill-production-health.mjs';
 import {runHourlyVyndiInternalDraftSync} from '../../platform/execution/jarvis-internal-draft-sync.mjs';
 import {runJarvisL5Sandbox} from '../../intelligence/jarvis-l5-sandbox.mjs';
 import marketCaseStudies from './api/market-case-studies.mjs';
@@ -310,6 +311,19 @@ export function createCloudflareApp({
 
 export default {
   async scheduled(_controller, env, ctx) {
+    // Dedicated Windmill GET-only production health, with no code or business job dispatch.
+    if(_controller?.cron === '*/5 * * * *') {
+      const task=runWindmillProviderHealth({env,scheduledTime:_controller.scheduledTime})
+       .then(result=>{
+         console.log('VAOS_WINDMILL_PRODUCTION_HEALTH',JSON.stringify({
+           status:result.status,reason:result.reason||null,
+           providerEnabled:result.providerEnabled===true,
+           productionActivation:false,businessWritesAllowed:false,
+         }));
+       });
+      if(ctx?.waitUntil)ctx.waitUntil(task);else await task;
+      return;
+    }
     // Isolated founder-commissioned A01 read-only mission tick; never invokes watchdog,
     // AI inference, generic enterprise tasks or any production domain mutation.
     if (_controller?.cron === A01_MISSION_CRON) {

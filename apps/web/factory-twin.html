@@ -39,7 +39,7 @@
     <p id="ft-layout-message" role="status">Select a factory area to position it.</p>
     <div class="ft-actions"><button type="button" id="ft-layout-export">Export layout JSON</button><button type="button" id="ft-layout-reset">Restore layout</button></div>
    </article>
-   <article class="ft-card"><p class="ft-overline">02 / PLANNING SIMULATOR</p><h2>Production scenario</h2>
+   <article class="ft-card"><p class="ft-overline">02 / BASELINE ASSUMPTIONS</p><h2>Simplified assembly estimate</h2>
     <div class="ft-controls">
      <label for="ft-stations">Assembly stations</label><input id="ft-stations" type="number" min="1" max="60" step="1" value="4">
      <label for="ft-shift">Shift hours</label><input id="ft-shift" type="number" min="1" max="24" step="1" value="8">
@@ -50,7 +50,7 @@
      <label for="ft-demand">Monthly demand (bicycles)</label><input id="ft-demand" type="number" min="0" max="100000" value="90">
     </div>
     <div class="ft-metrics"><div><small>Good bicycles / shift</small><strong id="ft-per-shift">—</strong></div><div><small>Good bicycles / month</small><strong id="ft-per-month">—</strong></div><div><small>Monthly shortage</small><strong id="ft-shortage">—</strong></div><div><small>Modeled constraint</small><strong id="ft-bottleneck">—</strong></div></div>
-    <p class="ft-source">Illustrative inputs only. Estimates ignore queueing, labor allocation, process-specific routing and lead-time distributions.</p>
+    <p class="ft-source">Single-stage comparison only; use the multi-stage results below for shift-finish estimates. Utilization is net of downtime. No live manufacturing data.</p>
    </article>
    <article class="ft-card ft-flow-panel"><p class="ft-overline">02A / MULTI-STAGE CAPACITY MODEL</p><h2>Bicycle production flow</h2>
     <p>Deterministic cold-start simulation of six linked production stages, station queues and complete material kits. Edit non-assembly stage cycle times and resources in the table; assembly uses the controls above. These are unsurveyed planning assumptions.</p>

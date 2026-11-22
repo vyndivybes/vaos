@@ -28,7 +28,12 @@ const wave=readJson('platform/qualification/provider-wave-2-profiles.json');
 const controlPlane=createProviderControlPlane({providers:[manifest],stateStore:stores.providerState});
 await controlPlane.restore();
 const engine=createProviderQualificationEngine({controlPlane,profiles:wave.profiles,evidenceStore:stores.qualificationEvidence});
-await engine.restoreEvidence();
+// Historical Infisical activation and recurring-health attestations remain in
+// the audit ledger but do not satisfy any current profile qualification check.
+await engine.restoreEvidence({archivalOnlyCheckIds:[
+  'owner-production-activation',
+  'recurring-cloudflare-health-reconciliation',
+]});
 
 const origin=new URL(baseUrl).origin;
 const httpTransport=createGovernedHttpTransport({allowedOrigins:[origin]});

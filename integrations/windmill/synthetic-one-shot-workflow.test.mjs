@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const yaml=fs.readFileSync('.github/workflows/windmill-synthetic-live-qualification.yml','utf8');
 const runner=fs.readFileSync('scripts/qualification/windmill-synthetic-live.mjs','utf8');
+const qualification=fs.readFileSync('integrations/windmill/synthetic-qualification.mjs','utf8');
 
 test('one-shot synthetic Windmill execution is restricted to main branch and exact reviewed workflow',()=>{
  assert.ok(yaml.includes('  push:\n    branches: [main]\n    paths:\n      - \'.github/workflows/windmill-synthetic-live-qualification.yml\''));

@@ -51,6 +51,25 @@
     <div class="ft-metrics"><div><small>Good bicycles / shift</small><strong id="ft-per-shift">—</strong></div><div><small>Good bicycles / month</small><strong id="ft-per-month">—</strong></div><div><small>Monthly shortage</small><strong id="ft-shortage">—</strong></div><div><small>Modeled constraint</small><strong id="ft-bottleneck">—</strong></div></div>
     <p class="ft-source">Illustrative inputs only. Estimates ignore queueing, labor allocation, process-specific routing and lead-time distributions.</p>
    </article>
+   <article class="ft-card ft-flow-panel"><p class="ft-overline">02A / MULTI-STAGE CAPACITY MODEL</p><h2>Bicycle production flow</h2>
+    <p>Deterministic cold-start simulation of six linked production stages, station queues and complete material kits. Uses the scenario values above; actual factory routing is not yet validated.</p>
+    <div class="ft-controls">
+     <label for="ft-stock-frames">Frames available per shift</label><input id="ft-stock-frames" type="number" value="20" min="0" max="100000" step="1">
+     <label for="ft-stock-wheels">Wheelsets available</label><input id="ft-stock-wheels" type="number" value="20" min="0" max="100000" step="1">
+     <label for="ft-stock-drive">Drivetrain kits available</label><input id="ft-stock-drive" type="number" value="20" min="0" max="100000" step="1">
+     <label for="ft-stock-brakes">Brake sets available</label><input id="ft-stock-brakes" type="number" value="20" min="0" max="100000" step="1">
+     <label for="ft-stock-packing">Packaging sets available</label><input id="ft-stock-packing" type="number" value="20" min="0" max="100000" step="1">
+    </div>
+    <div class="ft-metrics">
+      <div><small>Finished within shift</small><strong id="ft-flow-completed">—</strong></div>
+      <div><small>WIP at shift end</small><strong id="ft-flow-wip">—</strong></div>
+      <div><small>Full kits released</small><strong id="ft-flow-started">—</strong></div>
+      <div><small>Governing constraint</small><strong id="ft-flow-constraint">—</strong></div>
+    </div>
+    <p id="ft-flow-health" class="ft-source" role="status">Illustrative multi-stage simulation pending.</p>
+    <div class="ft-table-wrap"><table class="ft-data-table"><thead><tr><th>Stage</th><th>Minutes</th><th>Stations</th><th>Finished in shift</th></tr></thead><tbody id="ft-stage-output"></tbody></table></div>
+    <p class="ft-source">Monthly projection repeats the same cold-start shift; it is deliberately conservative and does not yet model overnight WIP continuation.</p>
+   </article>
    <article class="ft-card"><p class="ft-overline">03 / DIGITAL THREAD</p><h2>Manufacturing process and engineering</h2>
     <ol class="ft-flow" id="ft-flow"></ol>
     <p>VIBPE / VEDM product configuration, BOM revisions, inspection records and lot-to-serial lineage require independently verified read adapters.</p>

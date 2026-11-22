@@ -1,5 +1,6 @@
 import {FACTORY_ZONES,describeZone} from './factory-twin-model.mjs';
 import {starterLayout,validateFactoryLayout,calculateFactoryScenario,factoryReview,FACTORY_PROCESS,zoneAgents} from './factory-twin-planning.mjs';
+import {readFactorySourceHealth} from './factory-twin-source.mjs';
 const $=id=>document.getElementById(id);
 let activeId='production',teardown=()=>{},focus3d=()=>{},relocate3d=()=>{};
 let layout=starterLayout();
@@ -164,6 +165,17 @@ function setupPlanning(){
   $('ft-layout-message').textContent='Starter geometry restored.';
  });
  $('ft-layout-export').addEventListener('click',downloadLayout);
+ $('ft-source-refresh').addEventListener('click',async()=>{
+  const button=$('ft-source-refresh');button.disabled=true;
+  $('ft-enterprise-source').textContent='Checking authenticated enterprise aggregates…';
+  try{
+   const result=await readFactorySourceHealth();
+   $('ft-enterprise-source').textContent='Enterprise source: '+result.status+
+    ' · '+result.observedFamilies+'/'+result.expectedFamilies+' aggregate families observed. Dispatch: '+
+    (result.dispatchStatus==='OBSERVED'?String(result.dispatchRecords)+' source records':'HOLD')+
+    '. These do not establish live factory telemetry.';
+  }finally{button.disabled=false}
+ });
  for(const id of ['ft-stations','ft-cycle','ft-utilization','ft-material','ft-yield','ft-demand'])
   $(id).addEventListener('input',renderScenario);
  for(const [from,to,label] of FACTORY_PROCESS){

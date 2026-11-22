@@ -50,10 +50,10 @@ test('internal draft synchronizer refuses wrong classification and aborts on fir
  let sent=0;
  const binding={fetch:async()=>{sent++;return new Response('{}',{status:503})}};
  await assert.rejects(syncVyndiInternalDrafts({
-   draft:{...draft,productionBusinessWriteExecuted:true},signer,serviceBinding:binding
+   draft:{...draft,productionBusinessWriteExecuted:true},signer,serviceBinding:binding,now:()=>Date.parse(time)
  }),/INTERNAL_DRAFT_SOURCE_INVALID/);
  assert.equal(sent,0);
- await assert.rejects(syncVyndiInternalDrafts({draft,signer,serviceBinding:binding}),
+ await assert.rejects(syncVyndiInternalDrafts({draft,signer,serviceBinding:binding,now:()=>Date.parse(time)}),
    /VYNDI_INTERNAL_DRAFT_SOURCE_UNVERIFIED/);
  assert.equal(sent,1,'ambiguous remote outcome must stop batch and never retry');
 });

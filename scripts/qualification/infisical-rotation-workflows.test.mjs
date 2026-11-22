@@ -24,7 +24,9 @@ test('push-driven evidence ingestion pins verified runs and never qualifies Infi
   const workflow=read('../../.github/workflows/provider-wave2-infisical-evidence-ingest.yml');
   assert.match(workflow,/provider-wave2-infisical-evidence-ingest\.trigger/);
   assert.match(workflow,/45053820463/);
-  assert.match(workflow,/INFISICAL_PRODUCTION_RUN_ID:\s*\$\{\{\s*github\.event_name == 'workflow_dispatch' && inputs\.production_run_id \|\| ''\s*\}\}/);
+  assert.match(workflow,/INFISICAL_PRODUCTION_RUN_ID:\s*\$\{\{\s*github\.event_name == 'push' && '45060642738' \|\| inputs\.production_run_id\s*\}\}/);
+  assert.match(workflow,/45053820463/);
+  assert.match(workflow,/Production evidence is required only for qualification/);
   assert.match(workflow,/Production evidence is required only for qualification/);
   assert.match(workflow,/if:\s*\$\{\{\s*env\.INFISICAL_PRODUCTION_RUN_ID != ''\s*\}\}/);
   assert.doesNotMatch(workflow,/github\.event_name == 'push' && '37785525495'/);

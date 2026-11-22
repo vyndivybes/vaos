@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {runHourlyVyndiInternalDraftSync,STARTUP_DRAFT_SYNC_LATEST_KEY}
+  from './jarvis-internal-draft-sync.mjs';
+import {STARTUP_DRAFT_LATEST_KEY} from '../../intelligence/startup-internal-draft.mjs';
+const at=Date.parse('2026-11-23T01:00:00.000Z');
+const draft={generatedAt:'2026-11-23T01:00:00.000Z'};
+function storage(){
+ const data=new Map([[STARTUP_DRAFT_LATEST_KEY,JSON.stringify(draft)]]);
+ return {data,get:async key=>data.has(key)?{text:async()=>data.get(key)}:null,
+  put:async(k,v)=>data.set(k,v)};
+}
+test('hourly founder-authorized sync archives real canonical receipts exactly once',async()=>{
+ const bucket=storage(),calls=[];
+ const input={cron:'0 * * * *',scheduledTime:at,bucket,control:()=> 'founder-signed-internal-v1',
+   serviceBinding:{fetch:()=>{}},signer:()=>({}),
+   sync:async opts=>{
+     calls.push(opts.draft.generatedAt);
+     return{status:'PASS',persistedCount:6,
+       recordIds:['a','b','c','d','e','f'],externalDispatchExecuted:false,
+       purchaseCommitted:false,operationalErpWritesEnabled:false};
+   }};
+ const first=await runHourlyVyndiInternalDraftSync(input);
+ assert.equal(first.status,'PASS');assert.equal(first.persistedCount,6);
+ const saved=JSON.parse(bucket.data.get(STARTUP_DRAFT_SYNC_LATEST_KEY));
+ assert.equal(saved.status,'PASS');assert.equal(saved.persistedCount,6);
+ assert.equal(saved.purchaseCommitted,false);
+ const second=await runHourlyVyndiInternalDraftSync(input);
+ assert.equal(second.status,'ALREADY_SYNCED');
+ assert.equal(calls.length,1);
+});
+test('disabled or missing sources never issue remote writes',async()=>{
+ const bucket=storage();let called=0;
+ const input={cron:'0 * * * *',scheduledTime:at,bucket,
+   serviceBinding:{fetch:()=>{}},signer:()=>({}),
+   sync:async()=>{called++;throw Error('must not be called');}};
+ assert.equal((await runHourlyVyndiInternalDraftSync({...input,control:()=>undefined})).status,'DISABLED');
+ assert.equal((await runHourlyVyndiInternalDraftSync({...input,control:()=> 'founder-signed-internal-v1',
+   bucket:{...bucket,get:async()=>null}})).status,'HOLD');
+ assert.equal(called,0);
+});
+test('uncertain remote outcomes never get a PASS receipt or automatic replay',async()=>{
+ const bucket=storage();let count=0;
+ const opts={cron:'0 * * * *',scheduledTime:at,bucket,control:()=> 'founder-signed-internal-v1',
+   serviceBinding:{fetch:()=>{}},signer:()=>({}),
+   sync:async()=>{count++;throw Error('remote source unknown');}};
+ assert.equal((await runHourlyVyndiInternalDraftSync(opts)).status,'HOLD');
+ assert.equal(JSON.parse(bucket.data.get(STARTUP_DRAFT_SYNC_LATEST_KEY)).status,'HOLD');
+ assert.equal(count,1);
+});

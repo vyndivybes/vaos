@@ -59,6 +59,7 @@ import jarvisAutonomyInvestigate from './api/jarvis-autonomy-investigate.mjs';
 import jarvisL5Sandbox from './api/jarvis-l5-sandbox.mjs';
 import jarvisOperationalWatch from './api/jarvis-operational-watch.mjs';
 import {runHourlyJarvisWatch} from '../../platform/execution/jarvis-operational-watch.mjs';
+import {runHourlyVyndiInternalDraftSync} from '../../platform/execution/jarvis-internal-draft-sync.mjs';
 import {runJarvisL5Sandbox} from '../../intelligence/jarvis-l5-sandbox.mjs';
 import marketCaseStudies from './api/market-case-studies.mjs';
 import marketPublicIntelligence from './api/market-public-intelligence.mjs';
@@ -478,10 +479,21 @@ export default {
     }).catch(()=>console.warn('VAOS_JARVIS_L5_SANDBOX_HOURLY_HOLD'));
     // Autonomous operational-health readback: one bounded hourly VAOS/provider
     // snapshot; sanitized R2 evidence only, never dispatch business actions.
-    const operationalWatch=Promise.resolve().then(()=>runHourlyJarvisWatch({
-      env,cron:_controller?.cron,scheduledTime:_controller?.scheduledTime
-    })).then(result=>{
-      if(result.status!=='SKIP'&&result.status!=='DISABLED')console.log('VAOS_JARVIS_OPERATIONAL_WATCH',JSON.stringify(result));
+    const operationalWatch=Promise.resolve().then(async()=>{
+      const result=await runHourlyJarvisWatch({
+        env,cron:_controller?.cron,scheduledTime:_controller?.scheduledTime
+      });
+      if(result.status!=='SKIP'&&result.status!=='DISABLED')
+        console.log('VAOS_JARVIS_OPERATIONAL_WATCH',JSON.stringify(result));
+      // Signed VYNDI internal drafts are strictly sequenced AFTER a verified R2
+      // hourly archive. Source/test data never become operational ERP truth.
+      if(result.status==='ARCHIVED'||result.status==='ALREADY_ARCHIVED'){
+        const sync=await runHourlyVyndiInternalDraftSync({
+          env,cron:_controller?.cron,scheduledTime:_controller?.scheduledTime,
+        });
+        if(sync.status!=='DISABLED'&&sync.status!=='SKIP')
+          console.log('VAOS_VYNDI_INTERNAL_DRAFT_SYNC',JSON.stringify(sync));
+      }
     }).catch(()=>console.warn('VAOS_JARVIS_OPERATIONAL_WATCH_HOLD'));
     const agentExchange=Promise.resolve().then(()=>runScheduledAgentExchange({
       env,cron:_controller?.cron,scheduledTime:_controller?.scheduledTime

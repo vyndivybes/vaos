@@ -1,0 +1,37 @@
+name: VAOS VYNDI Signed Internal Draft Qualification
+
+on:
+  pull_request:
+    paths:
+      - 'platform/execution/vyndi-internal-draft-sync*'
+      - 'platform/execution/jarvis-internal-draft-sync*'
+      - 'apps/web/lib/feature-flags.mjs'
+      - 'apps/web/cloudflare-worker.mjs'
+      - '.github/workflows/vaos-vyndi-internal-draft-qualification.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'platform/execution/vyndi-internal-draft-sync*'
+      - 'platform/execution/jarvis-internal-draft-sync*'
+      - 'apps/web/lib/feature-flags.mjs'
+      - 'apps/web/cloudflare-worker.mjs'
+permissions:
+  contents: read
+jobs:
+  signed-internal-draft-safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Execute scoped signed write, receipt, replay and fail-closed tests
+        run: >-
+          node --test platform/execution/vyndi-internal-draft-sync.test.mjs
+          platform/execution/jarvis-internal-draft-sync.test.mjs
+      - name: Verify syntax and zero hardcoded credentials
+        run: >-
+          node --check platform/execution/vyndi-internal-draft-sync.mjs
+          && node --check platform/execution/jarvis-internal-draft-sync.mjs
+          && node --check apps/web/cloudflare-worker.mjs

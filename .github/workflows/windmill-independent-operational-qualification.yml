@@ -1,10 +1,16 @@
 name: windmill-independent-operational-qualification
 
 on:
+  # One-time founder-commissioned separate readback of verified live synthetic run.
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/windmill-independent-operational-qualification.yml'
   pull_request:
     paths:
       - '.github/workflows/windmill-independent-operational-qualification.yml'
       - 'integrations/windmill/independent-verifier*'
+      - 'integrations/windmill/independent-one-shot-workflow.test.mjs'
       - 'integrations/windmill/operational-gates*'
       - 'scripts/qualification/windmill-independent-live.mjs'
       - 'docs/provider-qualification/windmill-independent-gates.md'
@@ -37,16 +43,18 @@ jobs:
           node --test
           integrations/windmill/independent-verifier.test.mjs
           integrations/windmill/operational-gates.test.mjs
+          integrations/windmill/independent-one-shot-workflow.test.mjs
       - name: Verify independent runner syntax
         run: node --check scripts/qualification/windmill-independent-live.mjs
 
   independent-readback:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref == 'refs/heads/main'
     needs: offline-safety-tests
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      WINDMILL_SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+      WINDMILL_SOURCE_RUN_ID: ${{ github.event_name == 'push' && '45067331479' || inputs.source_run_id }}
+      WINDMILL_INDEPENDENT_OWNER_REF: ${{ github.event_name == 'push' && 'https://github.com/vyndivybes/vaos/issues/312#issuecomment-7084605747' || '' }}
       WINDMILL_VERIFIER_READ_TOKEN: ${{ secrets.WINDMILL_VERIFIER_READ_TOKEN }}
     steps:
       - uses: actions/checkout@v6

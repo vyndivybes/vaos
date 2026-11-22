@@ -208,3 +208,33 @@ test('restoreEvidence rejects durable rows that violate the profile evidence con
   });
   await assert.rejects(()=>engine.restoreEvidence(),/PROVIDER_QUALIFICATION_PERSISTED_EVIDENCE_INVALID/);
 });
+
+
+test('restoreEvidence explicitly excludes old audit-only checks without counting them as qualifications', async()=>{
+  const providerId='playwright',capability='browser.automate';
+  const stored=[
+    {providerId,capability,stage:'contract',checkId:'manifest-v2',outcome:'pass',evidenceClass:'automated',evidenceRefs:['legit:contract'],authorityRef:'ci:legit',recordedAt:'2026-10-08T00:00:00.000Z'},
+    {providerId,capability,stage:'production',checkId:'historical-activation-audit',outcome:'pass',evidenceClass:'manual',evidenceRefs:['historical:old'],authorityRef:'ci:history',recordedAt:'2026-10-09T00:00:00.000Z'},
+  ];
+  const engine=createProviderQualificationEngine({controlPlane:makeControlPlane(),profiles:[profile()],evidenceStore:{async append(){throw Error('must-not-write')},async list(){return stored}}});
+  await assert.rejects(()=>engine.restoreEvidence(),/PROVIDER_QUALIFICATION_CHECK_NOT_FOUND/);
+  const restored=await engine.restoreEvidence({archivalOnlyCheckIds:['historical-activation-audit']});
+  assert.equal(restored.length,1);
+  assert.equal(restored[0].checkId,'manifest-v2');
+  const assessment=engine.assess(providerId,capability);
+  assert.equal(assessment.checks['manifest-v2'].status,'PASSED');
+  assert.equal(assessment.readyForQualification,false);
+  assert.equal(Object.hasOwn(assessment.checks,'historical-activation-audit'),false);
+  assert.equal(stored.length,2,'durable audit history must remain unchanged');
+});
+test('archival-only exclusions cannot hide a required qualification check or a corrupted record',async()=>{
+  const providerId='playwright',capability='browser.automate';
+  const engine=createProviderQualificationEngine({controlPlane:makeControlPlane(),profiles:[profile()],evidenceStore:{
+    async append(){},async list(){return[{providerId,capability,stage:'production',checkId:'historical-audit',outcome:'pass',evidenceClass:'manual',evidenceRefs:['a'],authorityRef:'a',recordedAt:'2026-10-09T00:00:00.000Z'}]}
+  }});
+  await assert.rejects(()=>engine.restoreEvidence({archivalOnlyCheckIds:['manifest-v2']}),/PROVIDER_QUALIFICATION_ARCHIVAL_CHECK_CONFLICT/);
+  const another=createProviderQualificationEngine({controlPlane:makeControlPlane(),profiles:[profile()],evidenceStore:{
+    async append(){},async list(){return[{providerId:'other',capability,stage:'production',checkId:'historical-audit',outcome:'pass',evidenceClass:'manual',evidenceRefs:['a'],authorityRef:'a',recordedAt:'2026-10-09T00:00:00.000Z'}]}
+  }});
+  await assert.rejects(()=>another.restoreEvidence({archivalOnlyCheckIds:['historical-audit']}),/PROVIDER_QUALIFICATION_PERSISTED_EVIDENCE_INVALID/);
+});

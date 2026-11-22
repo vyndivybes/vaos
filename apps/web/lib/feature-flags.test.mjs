@@ -59,7 +59,7 @@ test('A01 read-only cron and founder-controlled investigation/archive gates are 
  assert.equal(featureControl(config.vars,'VAOS_A01_MISSION_CONTROL'),'signed-readonly-v1');
  assert.equal(featureControl({VAOS_FEATURE_FLAGS:'{}'},'VAOS_A01_MISSION_CONTROL'),undefined);
  assert.deepEqual(config.triggers.crons,[
-  '0 * * * *','5,15,25,35,45,55 * * * *','7,22,37,52 * * * *'
+  '0 * * * *','5,15,25,35,45,55 * * * *','7,22,37,52 * * * *','*/5 * * * *'
  ]);
  assert.equal(featureControl(config.vars,'VAOS_AUTONOMOUS_INVESTIGATION_CONTROL'),'founder-manual-readonly-v1');
  assert.equal(featureControl(config.vars,'VAOS_A01_ARCHIVE_CONTROL'),'founder-manual-archive-v1');

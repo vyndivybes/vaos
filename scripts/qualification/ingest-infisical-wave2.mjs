@@ -26,7 +26,12 @@ await controlPlane.restore();
 const engine=createProviderQualificationEngine({
   controlPlane,profiles:wave.profiles,evidenceStore:stores.qualificationEvidence,
 });
-await engine.restoreEvidence();
+// Historical Infisical activation and recurring-health attestations remain in
+// the audit ledger but do not satisfy any current profile qualification check.
+await engine.restoreEvidence({archivalOnlyCheckIds:[
+  'owner-production-activation',
+  'recurring-cloudflare-health-reconciliation',
+]});
 
 const liveBundle=readJson(liveFile);
 const productionBundle=productionFile&&fs.existsSync(productionFile)?readJson(productionFile):null;

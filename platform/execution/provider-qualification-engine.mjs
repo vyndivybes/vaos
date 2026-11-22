@@ -98,17 +98,34 @@ export function createProviderQualificationEngine({
     });
   }
 
-  async function restoreEvidence(){
+  async function restoreEvidence({archivalOnlyCheckIds=[]}={}){
+    // A formerly modelled check may remain in the immutable provider audit ledger
+    // after a profile revision. Its original row is retained in durable storage,
+    // but it must never satisfy any current qualification gate.
+    if(!Array.isArray(archivalOnlyCheckIds)
+      || archivalOnlyCheckIds.some(id=>typeof id!=='string'||!id.trim()||id.length>128))
+      throw fail('PROVIDER_QUALIFICATION_ARCHIVAL_CHECKS_INVALID');
+    const archivalOnly=new Set(archivalOnlyCheckIds);
     if(!evidenceStore)return [];
     const restored=[];
     for(const [key,profile] of normalizedProfiles.entries()){
+      const required=new Set(profile.stages.flatMap(stage=>stage.checks.map(check=>check.id)));
+      if([...archivalOnly].some(checkId=>required.has(checkId)))
+        throw fail('PROVIDER_QUALIFICATION_ARCHIVAL_CHECK_CONFLICT');
       let rows;
       try{rows=await evidenceStore.list(profile.providerId,profile.capability)}
       catch{throw fail('PROVIDER_QUALIFICATION_EVIDENCE_RESTORE_FAILED')}
       if(!Array.isArray(rows))throw fail('PROVIDER_QUALIFICATION_PERSISTED_EVIDENCE_INVALID');
       const target=evidence.get(key);
       target.clear();
-      const normalized=rows.map(row=>normalizeEvidenceRow(profile,row))
+      const modeled=rows.filter(row=>{
+        if(!archivalOnly.has(row?.checkId))return true;
+        // A mismatched row cannot be silently ignored based only on its check ID.
+        if(row.providerId!==profile.providerId||row.capability!==profile.capability)
+          throw fail('PROVIDER_QUALIFICATION_PERSISTED_EVIDENCE_INVALID');
+        return false;
+      });
+      const normalized=modeled.map(row=>normalizeEvidenceRow(profile,row))
         .sort((a,b)=>a.recordedAt.localeCompare(b.recordedAt));
       for(const row of normalized)target.set(row.checkId,row);
       restored.push(...normalized);

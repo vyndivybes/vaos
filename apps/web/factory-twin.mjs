@@ -2,6 +2,7 @@ import {FACTORY_ZONES,describeZone} from './factory-twin-model.mjs';
 import {starterLayout,validateFactoryLayout,calculateFactoryScenario,factoryReview,FACTORY_PROCESS,zoneAgents} from './factory-twin-planning.mjs';
 import {readFactorySourceHealth} from './factory-twin-source.mjs';
 import {FACTORY_STANDARDS,assessFactoryReadiness} from './factory-twin-standards.mjs';
+import {ACTIVE_FACTORY_BASELINE} from './factory-twin-baseline.mjs';
 import {simulateMultiStageFactory,DEFAULT_PROCESS_STAGES} from './factory-twin-flow.mjs';
 import {PROPOSED_EQUIPMENT,makeSyntheticTelemetry,assessMaintenance,
  reviewVisualInspection,evaluateRobotCommissioning,evaluateArCommissioning,simulateWorkcell} from './factory-twin-commissioning.mjs';
@@ -341,6 +342,9 @@ function setupStandards(){
   item.append(heading,description,related);host.append(item);
  }
  $('ft-standards-status').textContent='HOLD · No certified machinery, independent safety acceptance, or bicycle product release evidence exists in this simulation.';
+ $('ft-baseline-status').textContent='Vāyú Shastr standard '+ACTIVE_FACTORY_BASELINE.version+
+ ' · '+ACTIVE_FACTORY_BASELINE.status+' · '+ACTIVE_FACTORY_BASELINE.architecture+
+ ' · equipment not commissioned; physical control disabled.';
 }
 
 async function start(){

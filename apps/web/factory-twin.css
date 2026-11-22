@@ -42,3 +42,12 @@ button{cursor:pointer;font:inherit}.ft-view-top button,.ft-zones button{border:1
 .ft-tools button:hover{background:#236379}
 .ft-tools button:focus-visible,.ft-tools select:focus-visible,.ft-tools input:focus-visible{outline:3px solid #9af7df;outline-offset:2px}
 .ft-json{font-size:.75rem;line-height:1.55;background:#071220;border:1px solid #27495d;color:#bbefd9;border-radius:12px;padding:12px;overflow:auto;max-height:290px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.ft-flow-panel{grid-column:span 2}
+.ft-table-wrap{width:100%;overflow-x:auto;margin-top:18px;border:1px solid #304f66;border-radius:12px}
+.ft-data-table{border-collapse:collapse;width:100%;font-size:.86rem}
+.ft-data-table th,.ft-data-table td{padding:11px;text-align:left;border-bottom:1px solid #304f66}
+.ft-data-table th{color:#a5d9df;font-weight:650;background:#132c41}
+.ft-data-table td{color:#e1edf3;font-variant-numeric:tabular-nums}
+.ft-data-table tbody tr:last-child td{border-bottom:0}
+@media(max-width:800px){.ft-flow-panel{grid-column:span 1}}

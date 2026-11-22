@@ -50,6 +50,9 @@ jobs:
       - name: Verify founder policy and internal/external boundary regressions
         run: npm run test:startup:internal
 
+      - name: Verify VIBPE Co-Pilot fail-closed authority and revision evidence
+        run: node --experimental-strip-types --test src/lib/vibpe-authority-reasoning.test.ts src/lib/vedm-authority-graph.test.ts
+
       - name: Exact source deployment readiness and migration syntax regressions
         run: |
           node --test scripts/production-deployment-readiness.test.mjs

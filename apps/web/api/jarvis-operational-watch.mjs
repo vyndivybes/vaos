@@ -1,0 +1,31 @@
+/** Founder-only readback of the latest immutable operational watch snapshot. */
+import {parseCookies,SESSION_COOKIE,verifySessionToken} from '../lib/auth.mjs';
+import {apiError} from '../lib/api-contracts.mjs';
+import {WATCH_LATEST_KEY} from '../../../platform/execution/jarvis-operational-watch.mjs';
+const FOUNDER='shyamsundhar1982@gmail.com';
+export function createJarvisOperationalWatchHandler(){
+ return async(req,res)=>{
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json(apiError('METHOD_NOT_ALLOWED','GET required'));}
+  const session=verifySessionToken(parseCookies(req.headers?.cookie||'')[SESSION_COOKIE]);
+  if(!session)return res.status(401).json(apiError('UNAUTHENTICATED','Sign in required'));
+  if(session.email!==FOUNDER)return res.status(403).json(apiError('FOUNDER_ONLY','Founder identity required'));
+  try{if(new URL(req.url).search)return res.status(422).json(apiError('WATCH_REQUEST_INVALID','Query parameters not allowed'));}
+  catch{return res.status(422).json(apiError('WATCH_REQUEST_INVALID','Invalid URL'));}
+  const bucket=req.env?.VAOS_ARTIFACTS;
+  if(typeof bucket?.get!=='function')return res.status(503).json(apiError('WATCH_ARCHIVE_UNAVAILABLE','Operational watch archive unavailable'));
+  try{
+   const obj=await bucket.get(WATCH_LATEST_KEY);
+   if(!obj)return res.status(404).json(apiError('WATCH_NOT_YET_RECORDED','First hourly watch not yet recorded'));
+   const report=JSON.parse(await obj.text());
+   if(report?.schemaVersion!=='VAOS_JARVIS_OPERATIONAL_WATCH_V1'
+     ||report.employeeCount!==16||!Array.isArray(report.agents)||report.agents.length!==16
+     ||report.bridge?.routeCount!==30||!Array.isArray(report.providers)||report.providers.length!==2
+     ||report.productionWriteAuthorized!==false||report.fullyAutonomous!==false)
+    throw Error('WATCH_RECORD_INVALID');
+   return res.status(200).json({data:report});
+  }catch{return res.status(503).json(apiError('WATCH_ARCHIVE_UNVERIFIED','Operational evidence did not pass readback checks'));}
+ };
+}
+export default createJarvisOperationalWatchHandler();

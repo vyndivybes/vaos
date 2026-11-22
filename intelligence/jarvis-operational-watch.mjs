@@ -1,6 +1,7 @@
 /** Bounded operational truth report from persisted VAOS state. No business action dispatch. */
 import {VAOS_WORKFORCE_AGENT_IDS,VAOS_WORKFORCE_QUALIFICATION_FLOOR} from '../platform/runtime/vaos-eight-operating-model.mjs';
 import {VYNDI_BRIDGE_ROUTES} from '../packages/contracts/vyndi-write-bridge.mjs';
+import {buildStartupSupportBrief} from './startup-support-brief.mjs';
 
 const HOUR=3600000;
 const validTime=value=>typeof value==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/.test(value)
@@ -79,6 +80,7 @@ export function buildJarvisOperationalWatch({snapshot,providers={},observedAt}={
   recentRecordedHeartbeats:agents.filter(x=>x.heartbeatEvidence==='RECENT_RECORDED').length,
   bridge:{routeCount:VYNDI_BRIDGE_ROUTES.length,readReady,writePrepared,productionWriteRoutesEnabled},
   providers:providerSummaries,holds,
+  startupSupport:buildStartupSupportBrief({holds,agents,observedAt}),
   autonomousReadMonitoring:'ENABLED_IN_CONTRACT',
   operationalRuntimeCertified:false,productionWriteAuthorized:false,fullyAutonomous:false,
   evidenceType:'PERSISTED_CONTROL_RECORDS_NOT_EXECUTION_CERTIFICATION',

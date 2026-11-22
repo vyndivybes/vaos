@@ -11,3 +11,5 @@ Purpose: persist November live/staging evidence with source lineage, not renew q
 Guard: record-only, qualify=false, activate=false.
 
 Attempt 2: optional-production-artifact repair after regression test PASS, source live evidence unchanged; record-only, no qualification or activation.
+
+Attempt 3: restore-archival-audit filter qualification completed, PR #576 merged; record-only current live evidence from 45053820463.

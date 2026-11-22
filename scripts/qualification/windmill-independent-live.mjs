@@ -8,8 +8,13 @@ const requireText = key => {
   return value.trim();
 };
 async function main() {
-  if (process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch' ||
-      process.env.GITHUB_REF !== 'refs/heads/main') throw new Error('NOT_MAIN_MANUAL_RUN');
+  const manual = process.env.GITHUB_EVENT_NAME === 'workflow_dispatch';
+  const oneShot = process.env.GITHUB_EVENT_NAME === 'push'
+    && process.env.WINDMILL_SOURCE_RUN_ID === '45067331479'
+    && process.env.WINDMILL_INDEPENDENT_OWNER_REF ===
+       'https://github.com/vyndivybes/vaos/issues/312#issuecomment-7084605747';
+  if (!(manual || oneShot) ||
+      process.env.GITHUB_REF !== 'refs/heads/main') throw new Error('NOT_MAIN_AUTHORIZED_RUN');
   const sourceRunId = requireText('WINDMILL_SOURCE_RUN_ID');
   const sourceEvidence = JSON.parse(fs.readFileSync(
     'source-evidence/qualification-evidence/windmill/synthetic-live.json', 'utf8'

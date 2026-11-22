@@ -66,6 +66,21 @@ async function mountFactory3D(){
   }
   zone.group=group;
  }
+ // Symbolic asset markers: conceptual objects, never a surveyed or certified 3D machine model.
+ const perZone=new Map();
+ for(const device of PROPOSED_EQUIPMENT){
+  const zone=FACTORY_ZONES.find(z=>z.id===device.zoneId);
+  if(!zone)continue;
+  const index=perZone.get(zone.id)||0;perZone.set(zone.id,index+1);
+  const columns=Math.max(2,Math.ceil(Math.sqrt(PROPOSED_EQUIPMENT.filter(d=>d.zoneId===zone.id).length)));
+  const x=zone.x-zone.w*.34+(index%columns)*zone.w*.42;
+  const z=zone.z-zone.d*.23+Math.floor(index/columns)*zone.d*.37;
+  const marker=add(new THREE.CylinderGeometry(.16,.22,.7,8),
+   new THREE.MeshStandardMaterial({color:0xffe9a5,metalness:.5,roughness:.35}),
+   x,.97,z,zone.group);
+  marker.userData.zoneId=zone.id;marker.userData.deviceId=device.id;
+  selectable.push(marker);
+ }
  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
  function render(){
   frame=0;if(disposed||document.hidden)return;
@@ -86,7 +101,13 @@ async function mountFactory3D(){
   const rect=host.getBoundingClientRect();
   pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height*2-1));
   raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(selectable)[0];
-  if(hit?.object.userData.zoneId)choose(hit.object.userData.zoneId);
+  if(hit?.object.userData.zoneId){
+   choose(hit.object.userData.zoneId);
+   if(hit.object.userData.deviceId&&$('ft-device')){
+    $('ft-device').value=hit.object.userData.deviceId;
+    $('ft-device').dispatchEvent(new Event('change'));
+   }
+  }
  }
  function wheel(e){e.preventDefault();distance=Math.max(16,Math.min(48,distance+Math.sign(e.deltaY)*1.1));requestDraw()}
  function reset(){azimuth=-.72;elevation=.82;distance=29;requestDraw()}

@@ -7,6 +7,9 @@ on:
       - 'apps/web/api/jarvis-autonomy-investigate*'
       - 'apps/web/api/jarvis-l5-sandbox*'
       - 'intelligence/jarvis-l5-sandbox*'
+      - 'intelligence/jarvis-operational-watch*'
+      - 'platform/execution/jarvis-operational-watch*'
+      - 'apps/web/api/jarvis-operational-watch*'
       - 'apps/web/api/jarvis-a01.mjs'
       - 'apps/web/api/jarvis-a01.test.mjs'
       - 'apps/web/api/jarvis-a01-venture-hold.test.mjs apps/web/api/jarvis-a01-isolation-diagnostics.test.mjs'
@@ -40,7 +43,7 @@ jobs:
           node-version: '22'
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: 'Phase 1 - governed orchestration and read-only observer'
-        run: node --test intelligence/jarvis-coordination.test.mjs intelligence/jarvis-readonly-autonomy.test.mjs apps/web/api/jarvis-autonomy-investigate.test.mjs apps/web/api/jarvis-l5-sandbox.test.mjs platform/execution/production-l5-observer.test.mjs
+        run: node --test intelligence/jarvis-coordination.test.mjs intelligence/jarvis-readonly-autonomy.test.mjs apps/web/api/jarvis-autonomy-investigate.test.mjs apps/web/api/jarvis-l5-sandbox.test.mjs apps/web/api/jarvis-operational-watch.test.mjs platform/execution/production-l5-observer.test.mjs
       - name: 'Phase 2 - BI evidence and knowledge graph boundaries'
         run: node --test apps/web/api/enterprise-bi.test.mjs apps/web/api/neural-knowledge.test.mjs apps/web/api/jarvis-a01.test.mjs intelligence/jarvis-a01-specialists.test.mjs apps/web/api/jarvis-a01-venture-hold.test.mjs apps/web/api/founder-md-identity.test.mjs apps/web/lib/founder-oidc.test.mjs apps/web/api/founder-sso-routes.test.mjs
       - name: 'Phase 3 - rolling-out forecast error'

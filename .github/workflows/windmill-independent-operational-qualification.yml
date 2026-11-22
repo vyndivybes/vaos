@@ -76,7 +76,7 @@ jobs:
         with:
           name: windmill-synthetic-live-evidence
           repository: vyndivybes/vaos
-          run-id: ${{ inputs.source_run_id }}
+          run-id: ${{ github.event_name == 'push' && '45067331479' || inputs.source_run_id }}
           github-token: ${{ github.token }}
           path: source-evidence/qualification-evidence/windmill
       - name: Independently verify Windmill job using GET only

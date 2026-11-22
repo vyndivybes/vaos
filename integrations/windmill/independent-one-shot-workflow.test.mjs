@@ -7,6 +7,7 @@ test('independent one-shot check is main only and source-run-pinned',()=>{
  assert.ok(workflow.includes("  push:\n    branches: [main]"));
  assert.ok(workflow.includes("      - '.github/workflows/windmill-independent-operational-qualification.yml'"));
  assert.ok(workflow.includes('45067331479'));
+ assert.ok(workflow.includes("run-id: ${{ github.event_name == 'push' && '45067331479' || inputs.source_run_id }}"));
  assert.ok(workflow.includes("github.ref == 'refs/heads/main'"));
  assert.ok(script.includes('WINDMILL_INDEPENDENT_OWNER_REF'));
 });

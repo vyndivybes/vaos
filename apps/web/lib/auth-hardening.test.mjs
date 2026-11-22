@@ -68,3 +68,71 @@ test('hardened sessions also reject legacy digest reused as checker credential',
    assert.throws(()=>createSessionToken(founder,60,1000000),/HARDENED_AUTH_CONFIG/);
  });
 });
+
+test('hardened R2 revocation blocks replay while preserving distinct sessions and hashes only',async()=>{
+ const {checkHardenedRevocation,revokeHardenedCookie,tokenFingerprint}=await import('./session-revocation.mjs');
+ const {SESSION_COOKIE}=await import('./auth.mjs');
+ const saved=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
+ try{
+  process.env.VAOS_AUTH_HARDENED_CONTROL=control;
+  process.env.VAOS_SESSION_HMAC_KEY=hmac;
+  process.env.VAOS_DEV_LOGIN_PASSWORD_SHA256=sha256('qualification-only-login-password');
+  process.env.VAOS_DEV_CHECKER_PASSWORD_SHA256=sha256('qualification-only-independent-checker');
+  const token=createSessionToken(founder,120);
+  const other=createSessionToken(founder,120);
+  const cookie=SESSION_COOKIE+'='+token;
+  const otherCookie=SESSION_COOKIE+'='+other;
+  const stored=new Map();
+  const bucket={
+   async put(key,value,options){stored.set(key,{value,options});},
+   async get(key){return stored.get(key)||null;},
+  };
+  assert.equal((await checkHardenedRevocation(cookie,bucket)).revoked,false);
+  assert.equal((await checkHardenedRevocation(otherCookie,bucket)).revoked,false);
+  assert.equal((await revokeHardenedCookie(cookie,bucket)).revoked,true);
+  assert.equal((await checkHardenedRevocation(cookie,bucket)).revoked,true);
+  assert.equal((await checkHardenedRevocation(otherCookie,bucket)).revoked,false);
+  assert.equal(stored.size,1);
+  const [key]=stored.keys();
+  assert.equal(key,'security/stage8/revoked/'+tokenFingerprint(token));
+  assert.equal(stored.get(key).value,'revoked');
+  assert.equal(JSON.stringify([...stored]).includes(token),false,'raw session token must never persist');
+  await assert.rejects(()=>revokeHardenedCookie(otherCookie,{put:async()=>{},get:async()=>null}),/REVOCATION_READBACK_FAILED/);
+  await assert.rejects(()=>checkHardenedRevocation(cookie,{get:async()=>{throw Error('R2 offline');}}),/R2 offline/);
+ }finally{
+  for(const k of keys)if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];
+ }
+});
+
+test('logout requires durable revocation before clearing a hardened session',async()=>{
+ const {default:logout}=await import('../api/logout.mjs');
+ const {checkHardenedRevocation}=await import('./session-revocation.mjs');
+ const {SESSION_COOKIE}=await import('./auth.mjs');
+ const saved=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
+ try{
+  process.env.VAOS_AUTH_HARDENED_CONTROL=control;
+  process.env.VAOS_SESSION_HMAC_KEY=hmac;
+  process.env.VAOS_DEV_LOGIN_PASSWORD_SHA256=sha256('qualification-only-login-password');
+  process.env.VAOS_DEV_CHECKER_PASSWORD_SHA256=sha256('qualification-only-independent-checker');
+  const token=createSessionToken(founder,120);
+  const cookie=SESSION_COOKIE+'='+token;
+  const records=new Map();
+  const bucket={async put(k,v){records.set(k,v);},async get(k){return records.has(k)?{value:records.get(k)}:null;}};
+  const run=async b=>{
+   const result={status:null,headers:{},body:null};
+   const res={setHeader(k,v){result.headers[k]=v;return this;},status(n){result.status=n;return this;},json(data){result.body=data;return this;}};
+   await logout({method:'POST',headers:{cookie},env:{VAOS_AUTH_HARDENED_CONTROL:control,VAOS_ARTIFACTS:b}},res);
+   return result;
+  };
+  const fail=await run({put:async()=>{},get:async()=>null});
+  assert.equal(fail.status,503);
+  assert.equal(fail.headers['Set-Cookie'],undefined,'must not claim logout if revoke readback fails');
+  const ok=await run(bucket);
+  assert.equal(ok.status,200);
+  assert.equal(ok.body.authenticated,false);
+  assert.match(String(ok.headers['Set-Cookie']),/Max-Age=0/);
+  assert.equal((await checkHardenedRevocation(cookie,bucket)).revoked,true,'old cookie must remain denied');
+ }finally{
+  for(const k of keys)if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];
+ }
+});

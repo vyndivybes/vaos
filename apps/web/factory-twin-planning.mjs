@@ -7,7 +7,7 @@ import {FACTORY_ZONES} from './factory-twin-model.mjs';
 const bounded=(value,min,max,fallback)=>Number.isFinite(Number(value))?Math.min(max,Math.max(min,Number(value))):fallback;
 export const STARTER_SCENARIO=Object.freeze({
  stations:4,shiftHours:8,cycleMinutes:90,utilizationPercent:75,workingDays:22,
- materialAvailabilityPercent:90,firstPassYieldPercent:95,downtimePercent:5,
+ materialAvailabilityPercent:90,firstPassYieldPercent:95,downtimePercent:0,
  demandPerMonth:90,unitMaterialCost:18000,unitLaborCost:2500,energyCostPerShift:1200,
 });
 export function normalizeScenario(raw={}){

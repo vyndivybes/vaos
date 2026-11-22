@@ -42,6 +42,7 @@
    <article class="ft-card"><p class="ft-overline">02 / PLANNING SIMULATOR</p><h2>Production scenario</h2>
     <div class="ft-controls">
      <label for="ft-stations">Assembly stations</label><input id="ft-stations" type="number" min="1" max="60" step="1" value="4">
+     <label for="ft-shift">Shift hours</label><input id="ft-shift" type="number" min="1" max="24" step="1" value="8">
      <label for="ft-cycle">Cycle time (minutes)</label><input id="ft-cycle" type="number" min="5" max="1440" step="5" value="90">
      <label for="ft-utilization">Utilization (%)</label><input id="ft-utilization" type="number" min="1" max="100" value="75">
      <label for="ft-material">Material availability (%)</label><input id="ft-material" type="number" min="0" max="100" value="90">
@@ -52,7 +53,7 @@
     <p class="ft-source">Illustrative inputs only. Estimates ignore queueing, labor allocation, process-specific routing and lead-time distributions.</p>
    </article>
    <article class="ft-card ft-flow-panel"><p class="ft-overline">02A / MULTI-STAGE CAPACITY MODEL</p><h2>Bicycle production flow</h2>
-    <p>Deterministic cold-start simulation of six linked production stages, station queues and complete material kits. Uses the scenario values above; actual factory routing is not yet validated.</p>
+    <p>Deterministic cold-start simulation of six linked production stages, station queues and complete material kits. Edit non-assembly stage cycle times and resources in the table; assembly uses the controls above. These are unsurveyed planning assumptions.</p>
     <div class="ft-controls">
      <label for="ft-stock-frames">Frames available per shift</label><input id="ft-stock-frames" type="number" value="20" min="0" max="100000" step="1">
      <label for="ft-stock-wheels">Wheelsets available</label><input id="ft-stock-wheels" type="number" value="20" min="0" max="100000" step="1">

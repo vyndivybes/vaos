@@ -1,6 +1,8 @@
 import {FACTORY_ZONES,describeZone} from './factory-twin-model.mjs';
 import {starterLayout,validateFactoryLayout,calculateFactoryScenario,factoryReview,FACTORY_PROCESS,zoneAgents} from './factory-twin-planning.mjs';
 import {readFactorySourceHealth} from './factory-twin-source.mjs';
+import {PROPOSED_EQUIPMENT,makeSyntheticTelemetry,assessMaintenance,
+ reviewVisualInspection,evaluateRobotCommissioning,evaluateArCommissioning,simulateWorkcell} from './factory-twin-commissioning.mjs';
 const $=id=>document.getElementById(id);
 let activeId='production',teardown=()=>{},focus3d=()=>{},relocate3d=()=>{};
 let layout=starterLayout();
@@ -186,10 +188,53 @@ function setupPlanning(){
  updatePlannerSelection();renderScenario();
 }
 
+
+function setupCommissioning(){
+ const select=$('ft-device');
+ for(const device of PROPOSED_EQUIPMENT){
+  const option=document.createElement('option');option.value=device.id;
+  option.textContent=device.id+' · '+device.name;select.append(option);
+ }
+ function renderDevice(){
+  const device=PROPOSED_EQUIPMENT.find(d=>d.id===select.value);
+  if(!device)return;
+  $('ft-device-description').textContent=device.name+' · '+device.stage+
+   ' · '+device.zoneId+' · PROPOSED; not installed, no production authority.';
+  $('ft-device-sensors').textContent='Proposed sensors: '+device.sensorPlan.join(', ');
+  $('ft-device-hazards').textContent='Hazards for qualified integrator review: '+device.hazards.join(', ');
+  const maintenance=assessMaintenance(device.id,[]);
+  $('ft-maintenance-status').textContent=maintenance.status+' · '+maintenance.reason;
+  $('ft-device-telemetry').textContent='No physical feed for '+device.id+'. Select synthetic sample to preview telemetry schema.';
+ }
+ select.addEventListener('change',renderDevice);renderDevice();
+ $('ft-sample-telemetry').addEventListener('click',()=>{
+  const sample=makeSyntheticTelemetry(select.value);
+  $('ft-device-telemetry').textContent=JSON.stringify(sample,null,2);
+ });
+ $('ft-inspect-preview').addEventListener('click',()=>{
+  const review=reviewVisualInspection({defect:$('ft-defect').value,
+   confidence:Number($('ft-confidence').value),assetId:'ILLUSTRATIVE_ONLY'});
+  $('ft-inspect-result').textContent=review.status+
+   ' · '+review.decision+' · verified AI model: NO · physical release: DISABLED.';
+ });
+ $('ft-robot-preview').addEventListener('click',()=>{
+  const run=simulateWorkcell({reachMm:Number($('ft-reach').value),
+   targetDistanceMm:Number($('ft-distance').value)});
+  $('ft-robot-result').textContent=(run.reachFeasible?'Geometric distance may fit.':'Target outside illustrative reach.')+
+   ' Collision validation: NO · robot commands: '+run.externalCommands+'.';
+ });
+ const robot=evaluateRobotCommissioning();
+ $('ft-robot-gates').textContent='Required independent gates: '+
+  robot.evidenceChecklist.map(x=>x.key).join(', ')+'. Status: HOLD.';
+ const ar=evaluateArCommissioning();
+ $('ft-ar-gates').textContent='AR status: '+ar.status+
+  ' · Required commissioning: '+ar.evidenceChecklist.map(x=>x.key).join(', ')+'.';
+}
+
 async function start(){
  const response=await fetch('/api/session',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
  if(!response.ok||(await response.json()).authenticated!==true)throw Error('AUTH_REQUIRED');
- $('ft-session').hidden=true;$('ft-main').hidden=false;setupDirectory();setupPlanning();choose(activeId);
+ $('ft-session').hidden=true;$('ft-main').hidden=false;setupDirectory();setupPlanning();setupCommissioning();choose(activeId);
  try{teardown=await mountFactory3D();$('ft-graphics-status').textContent='Conceptual 3D model active · no physical telemetry connected';}
  catch{$('ft-graphics-status').textContent='3D unavailable. Accessible station directory remains operational.';}
  window.addEventListener('pagehide',()=>teardown(),{once:true});

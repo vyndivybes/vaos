@@ -123,3 +123,32 @@ body[data-vaos-view="factory-twin"] .ft-badge{white-space:normal;line-height:1.2
 @media(max-width:760px){.ft-command-bar{align-items:flex-start;flex-direction:column}.ft-hud-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ft-hud-bottleneck{grid-column:span 2}.ft-command-summary{grid-template-columns:1fr}.ft-analytics:last-child{grid-column:auto}.ft-side{grid-template-columns:1fr}}
 @media(max-width:450px){.ft-hud-kpis{gap:6px}.ft-hud-kpis>div{padding:9px}.ft-hud-kpis strong{font-size:1.17rem}body[data-vaos-view="factory-twin"] .ft-view{min-height:450px}body[data-vaos-view="factory-twin"] .ft-canvas{min-height:310px}.ft-viewport-overlay>span{font-size:.55rem}}
 @media(prefers-reduced-motion:reduce){.ft-viewport-overlay{transition:none}.ft-sim-pill{animation:none}}
+
+/* Scoped dark shell override: shared vaos-shell.css loads after this file. */
+html:has(body[data-vaos-view="factory-twin"]){background:#06111c!important;color-scheme:dark}
+body.vaos-shell[data-vaos-view="factory-twin"]{
+ --shell-canvas:#06111c;--shell-surface:#0b2030;--shell-raised:#133044;
+ --shell-line:#294d5a;--shell-text:#eaf8f8;--shell-muted:#aac4cb;
+ --shell-accent:#5fe7d2;--shell-accent-bg:#17444b;
+ --bg:#06111c;--surface:#0b2030;--text:#eaf8f8;
+ background:#06111c!important;color:#eaf8f8!important;color-scheme:dark!important
+}
+body.vaos-shell[data-vaos-view="factory-twin"] [data-vaos-header][data-vaos-ready]{
+ background:#091b2a!important;color:#ebfafa!important;border-color:#27505a!important
+}
+body.vaos-shell[data-vaos-view="factory-twin"] [data-vaos-header] :is(.ft-brand,.ft-brand span){
+ color:#eafffb!important
+}
+body.vaos-shell[data-vaos-view="factory-twin"] [data-vaos-header] .ft-brand span{
+ color:#64e9d3!important
+}
+body.vaos-shell[data-vaos-view="factory-twin"] [data-vaos-header] .vaos-primary-nav :is(a,summary){
+ color:#b8d6d8!important;background:transparent!important
+}
+body.vaos-shell[data-vaos-view="factory-twin"] [data-vaos-header] .vaos-primary-nav :is(a:hover,a[aria-current="page"],summary:hover,details[open]>summary){
+ color:#8efce2!important;background:#17414b!important
+}
+body.vaos-shell[data-vaos-view="factory-twin"] .vaos-workspace-directory{
+ background:#0c2534;color:#e6f7f9;border-color:#345765
+}
+body.vaos-shell[data-vaos-view="factory-twin"] .vaos-workspace-directory .vaos-workspace-group{color:#9bc0c8}

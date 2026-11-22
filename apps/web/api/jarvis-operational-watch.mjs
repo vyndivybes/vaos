@@ -2,6 +2,7 @@
 import {parseCookies,SESSION_COOKIE,verifySessionToken} from '../lib/auth.mjs';
 import {apiError} from '../lib/api-contracts.mjs';
 import {WATCH_LATEST_KEY} from '../../../platform/execution/jarvis-operational-watch.mjs';
+import {STARTUP_DRAFT_LATEST_KEY} from '../../../intelligence/startup-internal-draft.mjs';
 const FOUNDER='shyamsundhar1982@gmail.com';
 export function createJarvisOperationalWatchHandler(){
  return async(req,res)=>{
@@ -24,7 +25,20 @@ export function createJarvisOperationalWatchHandler(){
      ||report.bridge?.routeCount!==30||!Array.isArray(report.providers)||report.providers.length!==2
      ||report.productionWriteAuthorized!==false||report.fullyAutonomous!==false)
     throw Error('WATCH_RECORD_INVALID');
-   return res.status(200).json({data:report});
+   const draftObj=await bucket.get(STARTUP_DRAFT_LATEST_KEY);
+   let startupInternalDraft=null;
+   if(draftObj){
+    const draft=JSON.parse(await draftObj.text());
+    if(draft?.schemaVersion!=='VAOS_INTERNAL_STARTUP_DRAFT_V1'
+      ||draft.mode!=='INTERNAL_PREOPERATIONAL'||draft.classification!=='INTERNAL_DRAFT'
+      ||draft.autonomousInternalWritePolicyApproved!==true||draft.externalDispatchExecuted!==false
+      ||draft.purchaseCommitted!==false||draft.productionBusinessWriteExecuted!==false
+      ||!Array.isArray(draft.drafts)||draft.drafts.length!==6
+      ||typeof draft.generatedAt!=='string'||!Number.isFinite(Date.parse(draft.generatedAt))
+      ||Date.parse(draft.generatedAt)>Date.now()+60000)throw Error('STARTUP_DRAFT_ARCHIVE_INVALID');
+    startupInternalDraft=draft;
+   }
+   return res.status(200).json({data:{...report,startupInternalDraft}});
   }catch{return res.status(503).json(apiError('WATCH_ARCHIVE_UNVERIFIED','Operational evidence did not pass readback checks'));}
  };
 }

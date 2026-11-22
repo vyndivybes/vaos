@@ -35,3 +35,10 @@ button{cursor:pointer;font:inherit}.ft-view-top button,.ft-zones button{border:1
 .ft-flow{padding-left:22px;color:#d9e8ee;line-height:1.9}.ft-tools ul{color:#cbddea;line-height:1.75;padding-left:22px}
 .ft-tools .ft-card a{display:inline-block;margin-top:10px}
 @media(max-width:800px){.ft-tools{grid-template-columns:1fr}}
+
+.ft-tools select,.ft-tools input[type=number]{background:#0a1b30;border:1px solid #4c6f84;border-radius:8px;color:#e8f5ff;padding:10px;max-width:100%;margin:8px 0 12px}
+.ft-tools label{display:block;color:#d0e0ec;font-size:.85rem;margin-top:9px}
+.ft-tools button{background:#17415a;color:#ebfffd;border:1px solid #408a96;border-radius:10px;padding:10px 14px;cursor:pointer}
+.ft-tools button:hover{background:#236379}
+.ft-tools button:focus-visible,.ft-tools select:focus-visible,.ft-tools input:focus-visible{outline:3px solid #9af7df;outline-offset:2px}
+.ft-json{font-size:.75rem;line-height:1.55;background:#071220;border:1px solid #27495d;color:#bbefd9;border-radius:12px;padding:12px;overflow:auto;max-height:290px;white-space:pre-wrap;overflow-wrap:anywhere}

@@ -21,6 +21,7 @@ const hold=reason=>({kind:'SIMULATED_FLOW',status:'HOLD',reason,completedPerShif
  productionWriteAuthorized:false,actionAuthorized:false,physicalFactoryVerified:false});
 const validInt=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 function stagesFrom(raw,scenario){
+ if(raw!=null&&!Array.isArray(raw))return null;
  const stages=(raw??DEFAULT_PROCESS_STAGES).map(x=>({...x}));
  // Baseline assembly inputs remain adjustable in the existing scenario panel.
  if(raw==null){
@@ -40,7 +41,8 @@ export function simulateMultiStageFactory(raw={}){
  const stock={...DEFAULT_MATERIAL_STOCK,...raw.materialStock};
  if(Object.keys(stock).some(k=>!Object.hasOwn(DEFAULT_MATERIAL_STOCK,k))||
  Object.keys(DEFAULT_MATERIAL_STOCK).some(k=>!validInt(stock[k],0,100000)))return hold('INVALID_MATERIAL_STOCK');
- const effectiveMinutes=input.shiftHours*60*input.utilizationPercent/100*(1-input.downtimePercent/100);
+ // The founder's 75% utilization is the total net-effective shift factor; do not deduct downtime twice.
+ const effectiveMinutes=input.shiftHours*60*input.utilizationPercent/100;
  const stageCapacities=stages.map(s=>({...s,
   theoreticalPerShift:Math.floor(effectiveMinutes*s.parallelStations/s.cycleMinutes)}));
  const assembly=stageCapacities.find(s=>s.id==='assembly');
@@ -88,5 +90,5 @@ export function simulateMultiStageFactory(raw={}){
  releasedKits,completedPerShift,wipAtShiftEnd:releasedKits-completedPerShift,
  firstCompletionMinute,lastCompletionMinute,remainingStock,constraint,
  projectedMonthlyFinished,monthlyShortage:Math.max(0,input.demandPerMonth-projectedMonthlyFinished),
- caveat:'Cold-start deterministic FIFO flow with separate station pools, full BOM kit issued at release, no replenishment, changeovers, stochastic failures, rework, shift-to-shift WIP carryover, resource sharing or validated factory timings. Intermediate queues are modeled without physical buffer capacity limits.'};
+ caveat:'Cold-start deterministic FIFO flow with separate station pools, full BOM kit issued at release, no replenishment, changeovers, separate downtime losses, stochastic failures, rework, shift-to-shift WIP carryover, resource sharing or validated factory timings. Intermediate queues are modeled without physical buffer capacity limits.'};
 }

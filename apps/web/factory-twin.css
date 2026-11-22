@@ -152,3 +152,18 @@ body.vaos-shell[data-vaos-view="factory-twin"] .vaos-workspace-directory{
  background:#0c2534;color:#e6f7f9;border-color:#345765
 }
 body.vaos-shell[data-vaos-view="factory-twin"] .vaos-workspace-directory .vaos-workspace-group{color:#9bc0c8}
+
+/* V2 industrial command extensions: layout, governed sources, and advisory analysis */
+.ft-v2-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.ft-v2-grid .ft-card{min-width:0}
+.ft-v2-grid label{display:block;font-weight:650;font-size:.78rem;color:#c6e7e6;margin-top:12px}
+.ft-v2-grid select,.ft-v2-grid input,.ft-v2-grid textarea{background:#081d2b;color:#effcff;border:1px solid #426879;border-radius:8px;padding:10px;max-width:100%;box-sizing:border-box}
+.ft-v2-grid select{width:100%}
+.ft-v2-grid textarea{width:100%;resize:vertical;line-height:1.5}
+.ft-v2-grid button{background:#153e4d;color:#f3fffc;border:1px solid #3d8a89;border-radius:8px;padding:9px 12px}
+.ft-v2-grid button:hover{background:#1d5760}
+.ft-v2-grid [role=status]{color:#b8dce2;font-size:.81rem;line-height:1.6}
+.ft-v2-source{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #294d5a;padding:8px 0;margin:0;font-size:.75rem}
+.ft-v2-source strong{color:#e1f2ef}
+.ft-v2-source span{color:#c4a76a;text-align:right}
+@media(max-width:860px){.ft-v2-grid{grid-template-columns:1fr}}

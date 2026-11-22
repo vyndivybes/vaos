@@ -1,6 +1,7 @@
 import {FACTORY_ZONES,describeZone} from './factory-twin-model.mjs';
 import {starterLayout,validateFactoryLayout,calculateFactoryScenario,factoryReview,FACTORY_PROCESS,zoneAgents} from './factory-twin-planning.mjs';
 import {readFactorySourceHealth} from './factory-twin-source.mjs';
+import {FACTORY_STANDARDS,assessFactoryReadiness} from './factory-twin-standards.mjs';
 import {simulateMultiStageFactory,DEFAULT_PROCESS_STAGES} from './factory-twin-flow.mjs';
 import {PROPOSED_EQUIPMENT,makeSyntheticTelemetry,assessMaintenance,
  reviewVisualInspection,evaluateRobotCommissioning,evaluateArCommissioning,simulateWorkcell} from './factory-twin-commissioning.mjs';
@@ -321,10 +322,31 @@ function setupCommissioning(){
   ' · Required commissioning: '+ar.evidenceChecklist.map(x=>x.key).join(', ')+'.';
 }
 
+function setupStandards(){
+ const body=$('ft-standard-register');body.replaceChildren();
+ for(const standard of FACTORY_STANDARDS){
+  const tr=document.createElement('tr');
+  for(const value of [standard.reference,standard.owner,standard.scope,'REFERENCE ONLY']){
+   const td=document.createElement('td');td.textContent=value;tr.append(td);
+  }
+  body.append(tr);
+ }
+ const readiness=assessFactoryReadiness();
+ const host=$('ft-standard-gates');host.replaceChildren();
+ for(const gate of readiness.gates){
+  const item=document.createElement('div');item.className='ft-gate-item';
+  const heading=document.createElement('strong');heading.textContent=gate.id+' · HOLD';
+  const description=document.createElement('p');description.textContent=gate.evidence;
+  const related=document.createElement('small');related.textContent=gate.standardIds.join(' · ');
+  item.append(heading,description,related);host.append(item);
+ }
+ $('ft-standards-status').textContent='HOLD · No certified machinery, independent safety acceptance, or bicycle product release evidence exists in this simulation.';
+}
+
 async function start(){
  const response=await fetch('/api/session',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
  if(!response.ok||(await response.json()).authenticated!==true)throw Error('AUTH_REQUIRED');
- $('ft-session').hidden=true;$('ft-main').hidden=false;setupDirectory();setupPlanning();setupCommissioning();choose(activeId);
+ $('ft-session').hidden=true;$('ft-main').hidden=false;setupDirectory();setupPlanning();setupCommissioning();setupStandards();choose(activeId);
  try{teardown=await mountFactory3D();$('ft-graphics-status').textContent='Conceptual 3D model active · no physical telemetry connected';}
  catch{$('ft-graphics-status').textContent='3D unavailable. Accessible station directory remains operational.';}
  window.addEventListener('pagehide',()=>teardown(),{once:true});

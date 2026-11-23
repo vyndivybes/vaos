@@ -43,6 +43,7 @@
      <p>VYNDI digital plant <i></i> Proposed Vāyú Shastr factory <i></i> Conceptual workcell line</p>
     </div>
     <div class="command-title-actions">
+     <button id="command-bi-jump" class="command-bi-nav" type="button" aria-label="Open source-backed VYNDI OS business intelligence">VYNDI OS BI</button>
      <span class="command-scenario" title="Demo numbers and simulated 3D models, not live machine readings"><span></span> SCENARIO</span>
      <time id="command-time" datetime="">— IST</time>
      <button id="command-pause" class="command-icon-button" type="button" title="Pause virtual material movement" aria-label="Pause virtual flow" aria-pressed="false"><svg><use href="#icon-pause"/></svg></button>
@@ -148,6 +149,34 @@
     <button id="command-source-refresh" type="button">Check authenticated enterprise source</button>
     <span>Factory operations, machine health and AI status remain unverified.</span>
    </div>
+   <section id="command-business-bi" class="command-business-bi" aria-labelledby="command-bi-heading">
+    <div class="command-bi-heading">
+     <div>
+      <p class="command-bi-eyebrow">VYNDI OS × VAOS · SIGNED ENTERPRISE INTELLIGENCE</p>
+      <h2 id="command-bi-heading">Operational business evidence</h2>
+      <p>Read-only, founder-authenticated business records from VYNDI OS. The 3D factory and simulated KPI ribbon are not physical telemetry or certified production.</p>
+     </div>
+     <div class="command-bi-toolbar">
+      <label for="command-bi-window">Reporting window</label>
+      <select id="command-bi-window" aria-label="Business intelligence reporting period">
+       <option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option>
+      </select>
+      <button id="command-bi-refresh" type="button">Refresh signed BI</button>
+      <a href="/workforce-analytics.html" aria-label="Open detailed VAOS enterprise business analytics">Full BI workspace</a>
+     </div>
+    </div>
+    <div id="command-bi-status" role="status" aria-live="polite" class="command-bi-status">Not checked. VYNDI OS business source availability remains unknown.</div>
+    <div id="command-bi-summary" class="command-bi-summary" aria-label="Signed enterprise BI source coverage"></div>
+    <h3 class="command-bi-subheading">Eight factory departments · business evidence</h3>
+    <p class="command-bi-note">Business-source observations do not certify equipment, location-specific stock, product release or personnel activity. Contextual sources are not direct department measurements.</p>
+    <div id="command-bi-dept-grid" class="command-bi-dept-grid" aria-label="Factory department to business source mapping"></div>
+    <h3 class="command-bi-subheading">Sixteen VYNDI OS business domains</h3>
+    <div id="command-bi-domain-grid" class="command-bi-domain-grid" role="group" aria-label="Select an authoritative business data domain"></div>
+    <section id="command-bi-detail" class="command-bi-detail" aria-label="Selected business domain source evidence">
+     Select a business source to inspect available source aggregates and recorded statuses.
+    </section>
+    <p class="command-bi-footnote">Actuals represent per-table business records in the selected period; related sources overlap. No cross-table totals, physical flow, machine uptime, staff productivity, autonomous execution or forecast are inferred. Absent and failed source reads are unknown, not zero. Explicit training data is excluded by the authoritative VYNDI OS reader.</p>
+   </section>
   </main>
  </div>
  <script type="module" src="/factory-command-v5.mjs"></script>

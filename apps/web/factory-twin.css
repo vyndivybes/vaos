@@ -179,3 +179,58 @@ body.vaos-shell[data-vaos-view="factory-twin"] .vaos-workspace-directory .vaos-w
 .ft-future-grid .ft-actions button{background:#164d59;border:1px solid #3d8a8a;color:#e6fffa;padding:10px 12px;border-radius:9px}
 .ft-future-grid .ft-actions button:focus-visible,.ft-future-grid-controls select:focus-visible{outline:3px solid #9cf8dd;outline-offset:2px}
 @media(max-width:850px){.ft-future-grid{grid-template-columns:1fr}}
+
+/* Impeccable-inspired information hierarchy and motion-system polish.
+ * Distinguish real source status from animated, hypothetical machinery. */
+body.vaos-shell[data-vaos-view="factory-twin"] .ft-camera-toolbar{
+ display:flex;align-items:center;flex-wrap:wrap;gap:8px;
+ padding:9px 14px;background:linear-gradient(110deg,#071b2b,#0e2835);
+ border-top:1px solid #214b5b;border-bottom:1px solid #27566a;
+}
+body.vaos-shell[data-vaos-view="factory-twin"] .ft-camera-toolbar>span{
+ font-size:.71rem;letter-spacing:.09em;text-transform:uppercase;color:#9dc4cd;
+ font-weight:750;margin-right:4px
+}
+body.vaos-shell[data-vaos-view="factory-twin"] .ft-camera-toolbar button{
+ border:1px solid #326272;border-radius:8px;background:#102b3b;color:#c3dce4;
+ padding:8px 12px;min-height:36px;font-size:.77rem;transition:background-color .18s ease,border-color .18s ease,color .18s ease
+}
+body.vaos-shell[data-vaos-view="factory-twin"] .ft-camera-toolbar button:hover,
+body.vaos-shell[data-vaos-view="factory-twin"] .ft-camera-toolbar button[aria-pressed="true"]{
+ border-color:#54ddc4;background:#17565e;color:#edfffb
+}
+body.vaos-shell[data-vaos-view="factory-twin"] .ft-camera-toolbar label{
+ font-size:.74rem;color:#a7c6d1;margin-left:auto
+}
+body.vaos-shell[data-vaos-view="factory-twin"] .ft-camera-toolbar select{
+ padding:7px 11px;border-radius:8px;background:#092332;color:#e4f8f8;
+ border:1px solid #38697a;font-size:.78rem
+}
+body.vaos-shell[data-vaos-view="factory-twin"] .ft-camera-toolbar :is(button,select):focus-visible{
+ outline:2px solid #7af5dd;outline-offset:3px
+}
+.ft-scene-legend{position:absolute;right:14px;top:13px;z-index:1;
+ pointer-events:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:66%;
+ justify-content:flex-end
+}
+.ft-scene-legend>span{display:flex;gap:6px;align-items:center;border:1px solid rgba(115,198,202,.26);
+ border-radius:7px;background:rgba(5,23,36,.84);color:#d0e8ee;padding:6px 8px;
+ font-size:.66rem;letter-spacing:.025em
+}
+.ft-led{width:6px;height:6px;border-radius:100%;display:inline-block;flex:none}
+.ft-led--mint{background:#65ead1}.ft-led--amber{background:#f1b65f}.ft-led--blue{background:#71bce6}
+body.vaos-shell[data-vaos-view="factory-twin"] .ft-stage{
+ background:radial-gradient(ellipse at 40% 37%,#123b4b 0%,#08182b 62%,#061323 100%);
+}
+@media(max-width:900px){
+ .ft-scene-legend{top:auto;bottom:51px;left:12px;right:12px;max-width:none;justify-content:flex-start}
+ body.vaos-shell[data-vaos-view="factory-twin"] .ft-camera-toolbar label{margin-left:0}
+}
+@media(max-width:520px){
+ .ft-scene-legend>span{font-size:.59rem;padding:4px 6px}
+ .ft-camera-toolbar>span{width:100%}
+ body.vaos-shell[data-vaos-view="factory-twin"] .ft-camera-toolbar button{flex:1;min-width:72px;padding:9px 5px}
+}
+@media(prefers-reduced-motion:reduce){
+ body.vaos-shell[data-vaos-view="factory-twin"] .ft-camera-toolbar button{transition:none!important}
+}

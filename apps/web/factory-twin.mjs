@@ -116,6 +116,7 @@ async function mountFactory3D(){
    $('ft-run-clock').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
   }
   camera.lookAt(0,0,0);renderer.render(scene,camera);
+  $('ft-print-plan')?.classList.remove('ft-screen-fallback');
   if(virtualFlowRunning&&animationAllowed)requestDraw();
  }
  function requestDraw(){if(!frame&&!disposed)frame=requestAnimationFrame(render)}
@@ -456,11 +457,28 @@ function setupStandards(){
 async function start(){
  const response=await fetch('/api/session',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
  if(!response.ok||(await response.json()).authenticated!==true)throw Error('AUTH_REQUIRED');
- $('ft-session').hidden=true;$('ft-main').hidden=false;setupDirectory();setupPlanning();setupCommissioning();setupStandards();setupFactoryHud();setupFutureFactorySystems();factoryOperationsV2=setupFactoryOperationsV2({scenarioValues,materialScenarioInputs,getFlow:()=>{const inputs=scenarioValues();return simulateMultiStageFactory({...inputs,stages:editableStages.map(x=>x.id==='assembly'?{...x,parallelStations:inputs.stations,cycleMinutes:inputs.cycleMinutes}:x),materialStock:materialScenarioInputs()})},getZoneId:()=>activeId,onLayoutChanged:entries=>relocateFactoryEquipment(entries)});choose(activeId);
- try{teardown=await mountFactory3D();$('ft-graphics-status').textContent='Conceptual 3D model active · no physical telemetry connected';}
- catch(error){console.error('Factory Twin 3D initialization failed',error);
-  $('ft-graphics-status').textContent='3D unavailable. Displaying the illustrated floor plan instead. Check browser WebGL support.';
-  $('ft-print-plan')?.classList.add('ft-screen-fallback');}
+ $('ft-session').hidden=true;$('ft-main').hidden=false;
+ setupDirectory();setupPlanning();setupCommissioning();setupStandards();setupFactoryHud();choose(activeId);
+ try{
+  teardown=await mountFactory3D();
+  $('ft-graphics-status').textContent='Conceptual 3D model active · no physical telemetry connected';
+ }catch(error){
+  console.error('Factory Twin 3D initialization failed',error);
+  $('ft-graphics-status').textContent='3D unavailable: '+String(error?.message||'renderer initialization failed').slice(0,160)+
+   '. Illustrative floor plan remains visible; no physical telemetry connected.';
+  $('ft-print-plan')?.classList.add('ft-screen-fallback');
+ }
+ // Optional business panels must not prevent the main 3D factory from mounting.
+ try{setupFutureFactorySystems()}
+ catch(error){console.error('Factory Twin future-system panel failed',error)}
+ try{
+  factoryOperationsV2=setupFactoryOperationsV2({scenarioValues,materialScenarioInputs,
+   getFlow:()=>{const inputs=scenarioValues();return simulateMultiStageFactory({...inputs,
+    stages:editableStages.map(x=>x.id==='assembly'?
+     {...x,parallelStations:inputs.stations,cycleMinutes:inputs.cycleMinutes}:x),
+    materialStock:materialScenarioInputs()})},
+   getZoneId:()=>activeId,onLayoutChanged:entries=>relocateFactoryEquipment(entries)});
+ }catch(error){console.error('Factory Twin operations panel failed',error)}
  window.addEventListener('pagehide',()=>teardown(),{once:true});
 }
 start().catch(()=>{$('ft-session').textContent='VAOS authentication required. Sign in to access the factory workspace.';

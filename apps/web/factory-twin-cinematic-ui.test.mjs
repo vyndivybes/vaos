@@ -18,7 +18,7 @@ test('renderer integrates motion primitives and keeps fallback, WebGL context ha
  assert.match(s,/ft-screen-fallback/);
 });
 test('scene uses discernible curing, manufacturing and safety elements without remote 3D assets',async()=>{
- const s=await read('./factory-twin-industrial-scene.mjs');
+ const s=(await read('./factory-twin-industrial-scene.mjs'))+(await read('./factory-twin-scene-details.mjs'));
  for(const fragment of ['addBicycle','CNC','cure vessel','workcell','safety','floor'])
   assert.match(s,new RegExp(fragment,'i'));
  assert.doesNotMatch(s,/fetch\(|https:\/\//);

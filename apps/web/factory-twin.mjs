@@ -14,6 +14,9 @@ import {simulateMultiStageFactory,DEFAULT_PROCESS_STAGES} from './factory-twin-f
 import {PROPOSED_EQUIPMENT,makeSyntheticTelemetry,assessMaintenance,
  reviewVisualInspection,evaluateRobotCommissioning,evaluateArCommissioning,simulateWorkcell} from './factory-twin-commissioning.mjs';
 const $=id=>document.getElementById(id);
+const reportGraphicsStatus=message=>{
+ for(const id of ['ft-graphics-status','ft-viewport-diagnostic']){const node=$(id);if(node)node.textContent=message}
+};
 let activeId='production',teardown=()=>{},focus3d=()=>{},relocate3d=()=>{};
 let layout=starterLayout();
 let editableStages=DEFAULT_PROCESS_STAGES.map(s=>({...s}));
@@ -67,8 +70,8 @@ async function mountFactory3D(){
  const markFrameFailed=error=>{
   console.error('Factory Twin frame failed',error);
   $('ft-print-plan')?.classList.add('ft-screen-fallback');
-  $('ft-graphics-status').textContent='3D failed: '+String(error?.message||error).slice(0,140)+
-   '. Factory floor diagram shown instead; open browser Console for error details.';
+  reportGraphicsStatus('3D failed: '+String(error?.message||error).slice(0,140)+
+   '. Factory floor diagram shown instead; open browser Console for error details.');
   if(!firstFrameSettled){firstFrameSettled=true;rejectFirstFrame(error)}
   if(frame){cancelAnimationFrame(frame);frame=0}
  };
@@ -148,7 +151,7 @@ async function mountFactory3D(){
     throw new Error('WebGL initialization did not produce a usable first frame');
    animationFrameSeen=true;
    $('ft-print-plan')?.classList.remove('ft-screen-fallback');
-   $('ft-graphics-status').textContent='3D frame verified · Three.js scene rendered · simulation only';
+   reportGraphicsStatus('3D frame verified · Three.js scene rendered · simulation only');
    if(!firstFrameSettled){firstFrameSettled=true;resolveFirstFrame()}
   }
   const moving=Object.keys(cameraState).some(k=>Math.abs(cameraState[k]-cameraTarget[k])>.003);
@@ -231,10 +234,10 @@ async function mountFactory3D(){
  });
  function onContextLost(e){e.preventDefault();contextLost=true;if(frame)cancelAnimationFrame(frame);frame=0;
   $('ft-print-plan')?.classList.add('ft-screen-fallback');
-  $('ft-graphics-status').textContent='Graphics device lost; showing factory plan while WebGL recovers.';
+  reportGraphicsStatus('Graphics device lost; showing factory plan while WebGL recovers.');
  }
  function onContextRestored(){contextLost=false;animationFrameSeen=false;
-  $('ft-graphics-status').textContent='Recovering Three.js factory scene…';requestDraw();}
+  reportGraphicsStatus('Recovering Three.js factory scene…');requestDraw();}
  renderer.domElement.addEventListener('webglcontextlost',onContextLost);
  renderer.domElement.addEventListener('webglcontextrestored',onContextRestored);
  const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):null;
@@ -529,8 +532,8 @@ async function start(){
   teardown=await mountFactory3D();
  }catch(error){
   console.error('Factory Twin 3D initialization failed',error);
-  $('ft-graphics-status').textContent='3D unavailable: '+String(error?.message||'renderer initialization failed').slice(0,160)+
-   '. Illustrative floor plan remains visible; no physical telemetry connected.';
+  reportGraphicsStatus('3D unavailable: '+String(error?.message||'renderer initialization failed').slice(0,160)+
+   '. Illustrative floor plan remains visible; no physical telemetry connected.');
   $('ft-print-plan')?.classList.add('ft-screen-fallback');
  }
  // Optional business panels must not prevent the main 3D factory from mounting.

@@ -49,6 +49,7 @@ async function mountFactory3D(){
  renderer.domElement.setAttribute('aria-hidden','true');
  renderer.domElement.tabIndex=-1;host.append(renderer.domElement);
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a1830);
+ const sceneZones=FACTORY_ZONES.map(zone=>({...zone,group:new THREE.Group()}));
  const camera=new THREE.PerspectiveCamera(42,1,.1,100);
  let azimuth=-.72,elevation=.82,distance=29,drag=null,disposed=false,frame=0;
  const geometries=[],materials=[],selectable=[];
@@ -61,8 +62,8 @@ async function mountFactory3D(){
  add(new THREE.BoxGeometry(25,.18,14),new THREE.MeshStandardMaterial({color:0x182c41,roughness:1}),0,-.23,0);
  const grid=new THREE.GridHelper(24,24,0x2a647b,0x214054);scene.add(grid);
  geometries.push(grid.geometry);for(const m of Array.isArray(grid.material)?grid.material:[grid.material])materials.push(m);
- for(const zone of FACTORY_ZONES){
-  const group=new THREE.Group();scene.add(group);
+ for(const zone of sceneZones){
+  const group=zone.group;scene.add(group);
   const body=add(new THREE.BoxGeometry(zone.w,.48,zone.d),
    new THREE.MeshStandardMaterial({color:zone.color,transparent:true,opacity:.8,roughness:.48,metalness:.13}),
    zone.x,.25,zone.z,group);
@@ -79,12 +80,11 @@ async function mountFactory3D(){
     new THREE.MeshStandardMaterial({color:0xc5dce9,metalness:.3,roughness:.48}),
     zone.x-3+i*2, .72,zone.z,group);
   }
-  zone.group=group;
  }
  // Symbolic asset markers: conceptual objects, never a surveyed or certified 3D machine model.
  const perZone=new Map(),equipmentMarkers=new Map();
  for(const device of PROPOSED_EQUIPMENT){
-  const zone=FACTORY_ZONES.find(z=>z.id===device.zoneId);
+  const zone=sceneZones.find(z=>z.id===device.zoneId);
   if(!zone)continue;
   const index=perZone.get(zone.id)||0;perZone.set(zone.id,index+1);
   const columns=Math.max(2,Math.ceil(Math.sqrt(PROPOSED_EQUIPMENT.filter(d=>d.zoneId===zone.id).length)));
@@ -98,7 +98,7 @@ async function mountFactory3D(){
   equipmentMarkers.set(device.id,marker);
   selectable.push(marker);
  }
- const industrial=buildIndustrialFactory({THREE,add,scene,zones:FACTORY_ZONES});
+ const industrial=buildIndustrialFactory({THREE,add,scene,zones:sceneZones});
  const marker=add(new THREE.SphereGeometry(.16,12,8),
   new THREE.MeshBasicMaterial({color:0x8afde1}),industrial.route[0][0],.3,industrial.route[0][1]);
  const animationAllowed=!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -182,7 +182,7 @@ async function mountFactory3D(){
  host.addEventListener('wheel',wheel,{passive:false});$('ft-reset').addEventListener('click',reset);
  observer?.observe(host);window.addEventListener('resize',resize);
  focus3d=id=>{for(const body of selectable)body.scale.y=body.userData.zoneId===id?1.45:1;requestDraw()};
- relocate3d=next=>{for(const z of next){const original=FACTORY_ZONES.find(item=>item.id===z.id);
+ relocate3d=next=>{for(const z of next){const original=sceneZones.find(item=>item.id===z.id);
   if(original?.group)original.group.position.set(z.x-original.x,0,z.z-original.z);
  }requestDraw()};
  resize();focus3d(activeId);
@@ -458,7 +458,9 @@ async function start(){
  if(!response.ok||(await response.json()).authenticated!==true)throw Error('AUTH_REQUIRED');
  $('ft-session').hidden=true;$('ft-main').hidden=false;setupDirectory();setupPlanning();setupCommissioning();setupStandards();setupFactoryHud();setupFutureFactorySystems();factoryOperationsV2=setupFactoryOperationsV2({scenarioValues,materialScenarioInputs,getFlow:()=>{const inputs=scenarioValues();return simulateMultiStageFactory({...inputs,stages:editableStages.map(x=>x.id==='assembly'?{...x,parallelStations:inputs.stations,cycleMinutes:inputs.cycleMinutes}:x),materialStock:materialScenarioInputs()})},getZoneId:()=>activeId,onLayoutChanged:entries=>relocateFactoryEquipment(entries)});choose(activeId);
  try{teardown=await mountFactory3D();$('ft-graphics-status').textContent='Conceptual 3D model active · no physical telemetry connected';}
- catch{$('ft-graphics-status').textContent='3D unavailable. Accessible station directory remains operational.';}
+ catch(error){console.error('Factory Twin 3D initialization failed',error);
+  $('ft-graphics-status').textContent='3D unavailable. Displaying the illustrated floor plan instead. Check browser WebGL support.';
+  $('ft-print-plan')?.classList.add('ft-screen-fallback');}
  window.addEventListener('pagehide',()=>teardown(),{once:true});
 }
 start().catch(()=>{$('ft-session').textContent='VAOS authentication required. Sign in to access the factory workspace.';

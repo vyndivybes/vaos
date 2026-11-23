@@ -238,6 +238,7 @@ async function init(){
  let refreshClock=null;
  $('command-pause').addEventListener('click',togglePause);
  $('command-immersive').addEventListener('click',toggleImmersive);
+ $('command-exit-immersive').addEventListener('click',toggleImmersive);
  $('command-camera-reset').addEventListener('click',()=>{scene?.reset();selected='overview';
   for(const b of deptButtons.values())b.setAttribute('aria-pressed','false')});
  $('command-quality').addEventListener('change',e=>scene?.setQuality(e.target.value));

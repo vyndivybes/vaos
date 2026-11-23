@@ -1,4 +1,4 @@
-# Founder-authorized exact-source VYNDI OS Command Centre P0 reliability release.
+# Founder-authorized exact-source VYNDI OS Operations viewport-source HOLD qualification release.
 # Mixed-venture stock remains HOLD; no source scope, purchase or external send bypass.
 # Release contains only signed internal ledger; all business operational writes stay blocked.
 # Scoped to the existing VAOS production-deploy environment because that
@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VYNDI_TARGET_SHA: dcd5c08386afd237fdb7151c22d99d1afe0b323d
+  VYNDI_TARGET_SHA: c9f5563a7f76b809f14dafe40ce6a987c07cca9b
 
 jobs:
   verify:
@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vyndivybes/vyndios
-          ref: dcd5c08386afd237fdb7151c22d99d1afe0b323d
+          ref: c9f5563a7f76b809f14dafe40ce6a987c07cca9b
           persist-credentials: false
 
       - name: Assert exact source and current VYNDI main
@@ -78,7 +78,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vyndivybes/vyndios
-          ref: dcd5c08386afd237fdb7151c22d99d1afe0b323d
+          ref: c9f5563a7f76b809f14dafe40ce6a987c07cca9b
           persist-credentials: false
 
       - uses: actions/setup-node@v4

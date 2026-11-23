@@ -234,3 +234,11 @@ body.vaos-shell[data-vaos-view="factory-twin"] .ft-stage{
 @media(prefers-reduced-motion:reduce){
  body.vaos-shell[data-vaos-view="factory-twin"] .ft-camera-toolbar button{transition:none!important}
 }
+
+/* First-frame diagnostics must be legible even when WebGL fails entirely. */
+.ft-viewport-diagnostic{position:absolute;left:14px;bottom:57px;z-index:5;
+ max-width:min(90%,640px);pointer-events:none;
+ background:rgba(4,20,30,.92);border:1px solid #5d8695;
+ border-radius:8px;padding:8px 12px;color:#e6f8f9;
+ font-size:.77rem;line-height:1.4}
+@media print{.ft-viewport-diagnostic{display:none!important}}

@@ -14,6 +14,9 @@ import {simulateMultiStageFactory,DEFAULT_PROCESS_STAGES} from './factory-twin-f
 import {PROPOSED_EQUIPMENT,makeSyntheticTelemetry,assessMaintenance,
  reviewVisualInspection,evaluateRobotCommissioning,evaluateArCommissioning,simulateWorkcell} from './factory-twin-commissioning.mjs';
 const $=id=>document.getElementById(id);
+const reportGraphicsStatus=message=>{
+ for(const id of ['ft-graphics-status','ft-viewport-diagnostic']){const node=$(id);if(node)node.textContent=message}
+};
 let activeId='production',teardown=()=>{},focus3d=()=>{},relocate3d=()=>{};
 let layout=starterLayout();
 let editableStages=DEFAULT_PROCESS_STAGES.map(s=>({...s}));
@@ -62,6 +65,17 @@ async function mountFactory3D(){
  const camera=new THREE.PerspectiveCamera(42,1,.1,100);
  let cameraState={...CAMERA_PRESETS.overview},cameraTarget={...CAMERA_PRESETS.overview};
  let drag=null,disposed=false,frame=0,lastFrameTime=0,animationFrameSeen=false,contextLost=false;
+ let resolveFirstFrame,rejectFirstFrame,firstFrameTimeout=null,firstFrameSettled=false;
+ const firstFrame=new Promise((resolve,reject)=>{resolveFirstFrame=resolve;rejectFirstFrame=reject});
+ const markFrameFailed=error=>{
+  console.error('Factory Twin frame failed',error);
+  $('ft-print-plan')?.classList.add('ft-screen-fallback');
+  reportGraphicsStatus('3D failed: '+String(error?.message||error).slice(0,140)+
+   '. Factory floor diagram shown instead; open browser Console for error details.');
+  if(!firstFrameSettled){firstFrameSettled=true;rejectFirstFrame(error)}
+  if(frame){cancelAnimationFrame(frame);frame=0}
+ };
+
  const geometries=[],materials=[],selectable=[];
  const add=(geometry,material,x,y,z,group=scene)=>{
   const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);group.add(mesh);
@@ -117,6 +131,7 @@ async function mountFactory3D(){
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
  function render(){
   frame=0;if(disposed||document.hidden||contextLost)return;
+  try{
   const now=performance.now(),dt=lastFrameTime?Math.min(.05,(now-lastFrameTime)/1000):.016;
   lastFrameTime=now;
   cameraState=stepFactoryCamera(cameraState,cameraTarget,dt,prefersReducedMotion);
@@ -131,9 +146,17 @@ async function mountFactory3D(){
    $('ft-run-clock').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
   }
   camera.lookAt(targetX,0,targetZ);renderer.render(scene,camera);
-  if(!animationFrameSeen){animationFrameSeen=true;$('ft-print-plan')?.classList.remove('ft-screen-fallback')}
+  if(!animationFrameSeen){
+   if(renderer.info.render.calls<1||!renderer.getContext()||renderer.domElement.width<2||renderer.domElement.height<2)
+    throw new Error('WebGL initialization did not produce a usable first frame');
+   animationFrameSeen=true;
+   $('ft-print-plan')?.classList.remove('ft-screen-fallback');
+   reportGraphicsStatus('3D frame verified · Three.js scene rendered · simulation only');
+   if(!firstFrameSettled){firstFrameSettled=true;resolveFirstFrame()}
+  }
   const moving=Object.keys(cameraState).some(k=>Math.abs(cameraState[k]-cameraTarget[k])>.003);
   if(moving||(virtualFlowRunning&&animationAllowed&&RENDER_QUALITY[renderProfile].animatedIndicators))requestDraw();
+  }catch(error){markFrameFailed(error)}
  }
  function requestDraw(){if(!frame&&!disposed&&!contextLost)frame=requestAnimationFrame(render)}
  requestFactoryDraw=requestDraw;
@@ -211,10 +234,10 @@ async function mountFactory3D(){
  });
  function onContextLost(e){e.preventDefault();contextLost=true;if(frame)cancelAnimationFrame(frame);frame=0;
   $('ft-print-plan')?.classList.add('ft-screen-fallback');
-  $('ft-graphics-status').textContent='Graphics device lost; showing factory plan while WebGL recovers.';
+  reportGraphicsStatus('Graphics device lost; showing factory plan while WebGL recovers.');
  }
  function onContextRestored(){contextLost=false;animationFrameSeen=false;
-  $('ft-graphics-status').textContent='Recovering Three.js factory scene…';requestDraw();}
+  reportGraphicsStatus('Recovering Three.js factory scene…');requestDraw();}
  renderer.domElement.addEventListener('webglcontextlost',onContextLost);
  renderer.domElement.addEventListener('webglcontextrestored',onContextRestored);
  const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):null;
@@ -228,6 +251,8 @@ async function mountFactory3D(){
   if(original?.group)original.group.position.set(z.x-original.x,0,z.z-original.z);
  }requestDraw()};
  resize();focus3d(activeId);
+ firstFrameTimeout=setTimeout(()=>markFrameFailed(new Error('WebGL first frame timed out')),8000);
+ try{await firstFrame}finally{clearTimeout(firstFrameTimeout)}
  return ()=>{
   disposed=true;if(frame)cancelAnimationFrame(frame);observer?.disconnect();
   window.removeEventListener('resize',resize);host.removeEventListener('pointerdown',down);
@@ -505,11 +530,10 @@ async function start(){
  setupDirectory();setupPlanning();setupCommissioning();setupStandards();setupFactoryHud();choose(activeId);
  try{
   teardown=await mountFactory3D();
-  $('ft-graphics-status').textContent='Conceptual 3D model active · no physical telemetry connected';
  }catch(error){
   console.error('Factory Twin 3D initialization failed',error);
-  $('ft-graphics-status').textContent='3D unavailable: '+String(error?.message||'renderer initialization failed').slice(0,160)+
-   '. Illustrative floor plan remains visible; no physical telemetry connected.';
+  reportGraphicsStatus('3D unavailable: '+String(error?.message||'renderer initialization failed').slice(0,160)+
+   '. Illustrative floor plan remains visible; no physical telemetry connected.');
   $('ft-print-plan')?.classList.add('ft-screen-fallback');
  }
  // Optional business panels must not prevent the main 3D factory from mounting.

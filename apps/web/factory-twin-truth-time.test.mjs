@@ -57,3 +57,11 @@ test('3D immersive controls, evidence strip and reduced-motion support remain ac
  assert.match(camera,/walkthrough:\s*Object\.freeze/);
  assert.match(html,/SIMULATION ONLY/);
 });
+
+test('renderer releases GPU and input handlers when initial WebGL frame fails',async()=>{
+ const script=await read('./factory-twin.mjs');
+ assert.match(script,/const cleanup=\(\)=>\{/);
+ assert.match(script,/catch\(error\)\{cleanup\(\);throw error\}/);
+ assert.match(script,/renderer\.forceContextLoss\?\.\(\)/);
+ assert.match(script,/ft-screen-fallback/);
+});

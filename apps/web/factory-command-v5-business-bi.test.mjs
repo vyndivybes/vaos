@@ -91,17 +91,19 @@ test('enterprise BI reader uses authenticated, date-bounded GET and never mutate
  assert.equal(args.options.method,'GET');
 });
 test('factory dashboard renders connected eight-department source states and all 16 BI domains',async()=>{
- const [html,js,css,pkg]=await Promise.all([
+ const [html,js,ui,css,pkg]=await Promise.all([
   read('./factory-command-v5.html'),read('./factory-command-v5.mjs'),
+  read('./factory-command-v5-business-ui.mjs'),
   read('./factory-command-v5.css'),read('../../package.json')
  ]);
  for(const id of ['command-business-bi','command-bi-status','command-bi-dept-grid','command-bi-domain-grid',
   'command-bi-detail','command-bi-refresh','command-bi-jump'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.match(js,/readFactoryEnterpriseBi\(/);
- assert.match(js,/makeFactoryBiProjection\(/);
- assert.match(js,/renderBusinessBi\(/);
- assert.match(js,/selectedBusinessDomain/);
+ assert.match(js,/setupFactoryBusinessBi\(/);
+ assert.match(ui,/readFactoryEnterpriseBi\(/);
+ assert.match(ui,/makeFactoryBiProjection\(/);
+ assert.match(ui,/renderBusinessBi\(/);
+ assert.match(ui,/selectedBusinessDomain/);
  assert.match(css,/\.command-business-bi/);
  assert.ok(JSON.parse(pkg).scripts['test:web'].includes('factory-command-v5-business-bi.test.mjs'));
 });

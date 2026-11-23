@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'package-lock.json'
       - 'integrations/insight-providers/**'
       - 'intelligence/financial-scorecard.mjs'
       - 'intelligence/financial-intelligence.test.mjs'

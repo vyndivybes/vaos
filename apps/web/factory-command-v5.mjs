@@ -4,6 +4,7 @@ import {
 } from './factory-command-v5-model.mjs';
 import {readFactorySourceHealth} from './factory-twin-source.mjs';
 import {mountCommandScene} from './factory-command-v5-scene.mjs';
+import {setupFactoryBusinessBi} from './factory-command-v5-business-ui.mjs';
 
 const $=id=>document.getElementById(id);
 const el=(name,className,value)=>{
@@ -20,7 +21,7 @@ const icon=name=>{
  return svg;
 };
 let scene=null,paused=false,selected='overview',disposed=false,sourceBusy=false;
-let lastSource=null,lastSourceCheck=null,sceneStarting=false;
+let lastSource=null,lastSourceCheck=null,sceneStarting=false,businessBI=null;
 const markerButtons=new Map(),deptButtons=new Map();
 const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
 
@@ -86,6 +87,7 @@ function selectDepartment(id){
  }
  if(d.zoneId)scene?.select(d.zoneId);
  else $('command-focus').textContent=d.name+' · No modeled zone; physical equipment unverified';
+ businessBI?.selectFactory(id);
 }
 function renderTrend(host){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -260,6 +262,7 @@ async function init(){
  }
  $('command-auth').hidden=true;$('command-main').hidden=false;
  renderKPIs();renderDepartments();renderMarkers();renderBottom();renderAI();setTime();
+ businessBI=setupFactoryBusinessBi({onSelectFactory:selectDepartment});
  const clock=setInterval(setTime,1000);
  let refreshClock=null;
  $('command-pause').addEventListener('click',togglePause);
@@ -278,7 +281,7 @@ async function init(){
  refreshClock=setInterval(()=>{if(!document.hidden)void refreshSource()},120000);
  window.addEventListener('pagehide',()=>{
   disposed=true;clearInterval(clock);if(refreshClock)clearInterval(refreshClock);
-  document.removeEventListener('keydown',onKey);scene?.dispose();
+  document.removeEventListener('keydown',onKey);scene?.dispose();businessBI?.dispose();
  },{once:true});
 }
 init().catch(error=>{

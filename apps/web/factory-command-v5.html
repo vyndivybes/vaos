@@ -8,6 +8,8 @@
  <title>VAOS · Factory Command V5 — Carbon Bicycle Manufacturing</title>
  <link rel="icon" href="/assets/vayu-shastr-original.webp" type="image/webp">
  <link rel="stylesheet" href="/factory-command-v5.css">
+ <link rel="stylesheet" href="/vaos-shell.css">
+ <script type="module" src="/vaos-shell.mjs"></script>
 </head>
 <body>
  <svg class="icon-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -32,7 +34,7 @@
   <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
  </svg>
  <div class="command-app">
-  <header class="command-header">
+  <header class="command-header" data-vaos-header>
    <a class="command-brand" href="/workspace" aria-label="VAOS JARVIS workspace"><strong>VAOS</strong><span>JARVIS</span></a>
    <div class="command-titlebar">
     <div class="command-factory-icon"><svg><use href="#icon-factory"/></svg></div>
@@ -68,7 +70,7 @@
   <main id="command-main" class="command-main" hidden>
    <section id="command-kpis" class="command-kpis" aria-label="Scenario KPI ribbon"></section>
    <div class="command-content">
-    <section class="command-center" aria-label="Interactive factory and analytical charts">
+    <section class="command-center" data-jarvis-scene aria-label="Interactive factory and analytical charts">
      <div class="command-scene" id="command-stage" aria-label="3D factory scene with selectable hypothetical departments">
       <div id="command-render-host" class="command-render-host"></div>
       <svg id="command-fallback" class="ft-screen-fallback" viewBox="0 0 1100 540" preserveAspectRatio="xMidYMid slice" aria-label="Conceptual factory floor plan; shown while WebGL is unavailable" role="img">

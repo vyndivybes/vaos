@@ -8,6 +8,7 @@ import {STARTER_EQUIPMENT_LAYOUT} from './factory-twin-layout-v2.mjs';
 import {CAMERA_PRESETS,RENDER_QUALITY,stepFactoryCamera,clampFactoryCamera,resolveCameraTarget} from './factory-twin-cinematic.mjs';
 import {starterLayout,validateFactoryLayout,calculateFactoryScenario,factoryReview,FACTORY_PROCESS,zoneAgents} from './factory-twin-planning.mjs';
 import {readFactorySourceHealth} from './factory-twin-source.mjs';
+import {setupFactoryCommandV4} from './factory-twin-command-v4.mjs';
 import {FACTORY_STANDARDS,assessFactoryReadiness} from './factory-twin-standards.mjs';
 import {ACTIVE_FACTORY_BASELINE} from './factory-twin-baseline.mjs';
 import {simulateMultiStageFactory,DEFAULT_PROCESS_STAGES} from './factory-twin-flow.mjs';
@@ -528,6 +529,8 @@ async function start(){
  if(!response.ok||(await response.json()).authenticated!==true)throw Error('AUTH_REQUIRED');
  $('ft-session').hidden=true;$('ft-main').hidden=false;
  setupDirectory();setupPlanning();setupCommissioning();setupStandards();setupFactoryHud();choose(activeId);
+ try{setupFactoryCommandV4({onSelectZone:choose,readSourceHealth:readFactorySourceHealth})}
+ catch(error){console.error('Factory Twin V4 command navigation failed',error)}
  try{
   teardown=await mountFactory3D();
  }catch(error){

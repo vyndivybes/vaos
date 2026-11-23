@@ -29,6 +29,7 @@
   background:#0d2737!important;color:#e8f8f9!important;border-color:#335b6c!important;
  }
  #ft-print-plan{display:none!important}
+ #ft-print-plan.ft-screen-fallback{display:block!important;max-width:100%;height:auto;min-height:300px;border-radius:12px;background:#102738}
  #ft-print{border:1px solid #4b858f;background:#123844;color:#e9fffa;
   border-radius:8px;padding:8px 12px;cursor:pointer}
  #ft-print:hover{background:#20515d}

@@ -146,3 +146,8 @@ body.command-immersive .command-stage-head{top:72px}
 body.command-immersive #command-exit-immersive{display:block}
 body.command-immersive .command-stage-head{top:70px}
 body.command-immersive .command-stage-controls{margin-top:0}
+
+/* The VAOS shell contract is loaded, but V5 owns its one-screen navigation.
+   Do not let the shell's appended header nav displace the factory cockpit. */
+html:has(body .command-app){background:#020c1d;color-scheme:dark}
+body .command-header>.vaos-primary-nav{display:none!important}

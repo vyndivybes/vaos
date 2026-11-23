@@ -52,7 +52,7 @@ test('reference cockpit HTML exposes actual controls, accessible scene and promi
  for(const id of ['command-main','command-stage','command-render-host','command-fallback',
   'command-departments','command-kpis','command-bottom-cards','command-ai',
   'command-pause','command-immersive','command-quality','command-evidence',
-  'command-render-diagnostic','command-time','command-focus','command-source-refresh'])
+  'command-render-diagnostic','command-time','command-focus','command-source-refresh','command-retry-render','command-exit-immersive'])
   assert.ok(html.includes('id="'+id+'"'),id);
  assert.match(html,/SCENARIO ONLY/);
  assert.match(html,/NOT LIVE TELEMETRY/);
@@ -62,6 +62,7 @@ test('reference cockpit HTML exposes actual controls, accessible scene and promi
  assert.match(client,/\/api\/session/);
  assert.match(client,/readFactorySourceHealth\(/);
  assert.match(client,/mountCommandScene\(/);
+ assert.match(client,/restartScene\(/);
  assert.match(scene,/buildIndustrialFactory\(/);
  assert.match(scene,/buildSceneDetails\(/);
  assert.match(scene,/assessFactoryFirstFrame\(/);

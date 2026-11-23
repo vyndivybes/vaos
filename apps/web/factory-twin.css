@@ -432,3 +432,36 @@ body.ft-immersive-mode #ft-immersive{background:#f6d4a3;color:#1e2830;border-col
  #ft-ttt-refresh,.ft-ttt-details,.ft-scene-focus-label{display:none!important}
  body.ft-immersive-mode .ft-view{position:static!important;height:auto!important;max-height:none!important}
 }
+
+
+/* 2026-11-23 first-frame incident: the SVG fallback is an overlay,
+   never a second flex child competing with the WebGL canvas.
+   Keep it visible while initializing and when WebGL is unavailable. */
+@media screen {
+ body.vaos-shell[data-vaos-view="factory-twin"] .ft-stage {
+  overflow:hidden;
+  isolation:isolate;
+ }
+ body.vaos-shell[data-vaos-view="factory-twin"] .ft-stage > #ft-canvas {
+  flex:1 1 0;
+  min-width:0;
+  width:100%;
+ }
+ body.vaos-shell[data-vaos-view="factory-twin"] .ft-stage > #ft-print-plan {
+  position:absolute!important;
+  left:0!important;top:0!important;right:0!important;bottom:0!important;
+  width:100%!important;height:100%!important;
+  max-width:none!important;min-width:0!important;min-height:0!important;
+  box-sizing:border-box;
+  object-fit:contain;
+  pointer-events:none;
+  z-index:2;
+  background:#102738;
+ }
+ body.vaos-shell[data-vaos-view="factory-twin"] .ft-stage > #ft-print-plan.ft-screen-fallback {
+  display:block!important;
+ }
+ body.vaos-shell[data-vaos-view="factory-twin"] .ft-stage > #ft-print-plan:not(.ft-screen-fallback) {
+  display:none!important;
+ }
+}

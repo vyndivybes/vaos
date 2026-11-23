@@ -289,6 +289,7 @@ function updateFactoryHud(state){
  $('ft-trend-path').setAttribute('d',points.length?points.map((p,i)=>(i?'L':'M')+p[0]+' '+p[1]).join(' '):'');
 }
 function setupFactoryHud(){
+ $('ft-print').addEventListener('click',()=>window.print());
  $('ft-play').addEventListener('click',()=>{
   if(virtualFlowRunning){
    simulatedElapsed+=performance.now()-simulatedClockStart;

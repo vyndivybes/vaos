@@ -1,4 +1,4 @@
-# Founder-authorized exact-source VYNDI OS Command Centre P0 reliability release.
+# Founder-authorized exact-source VYNDI OS digital employee eligibility release.
 # Mixed-venture stock remains HOLD; no source scope, purchase or external send bypass.
 # Release contains only signed internal ledger; all business operational writes stay blocked.
 # Scoped to the existing VAOS production-deploy environment because that
@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VYNDI_TARGET_SHA: c9f5563a7f76b809f14dafe40ce6a987c07cca9b
+  VYNDI_TARGET_SHA: f5bbfd6bc2c187c11241765c6c6de409deb4b2c0
 
 jobs:
   verify:
@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vyndivybes/vyndios
-          ref: c9f5563a7f76b809f14dafe40ce6a987c07cca9b
+          ref: f5bbfd6bc2c187c11241765c6c6de409deb4b2c0
           persist-credentials: false
 
       - name: Assert exact source and current VYNDI main
@@ -47,6 +47,9 @@ jobs:
 
       - name: Install pinned dependencies with reviewed security patch
         run: npm ci --no-audit --no-fund
+
+      - name: Verify digital employee eligibility gates
+        run: npm run test:digital-employees
 
       - name: Verify founder policy and internal/external boundary regressions
         run: npm run test:startup:internal
@@ -78,7 +81,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vyndivybes/vyndios
-          ref: c9f5563a7f76b809f14dafe40ce6a987c07cca9b
+          ref: f5bbfd6bc2c187c11241765c6c6de409deb4b2c0
           persist-credentials: false
 
       - uses: actions/setup-node@v4

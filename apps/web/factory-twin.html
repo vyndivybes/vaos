@@ -84,7 +84,14 @@
     </div>
     <p id="ft-graphics-status" class="ft-status" role="status">Preparing 3D graphics…</p>
     <p class="ft-hint">Select a zone in the model or using the accessible station buttons. Drag to rotate; wheel to zoom. Hold Shift or Alt and drag an equipment marker to test placement.</p></div>
-   <aside class="ft-side"><div class="ft-card"><p class="ft-overline">INSPECT / FACTORY AREA</p><h2 id="ft-zone-title">Select a factory zone</h2>
+   <aside class="ft-side"><section class="ft-card ft-v4-ai-panel" aria-labelledby="ft-v4-ai-heading">
+ <p class="ft-overline">JARVIS / COGNITIVE OPERATIONS</p>
+ <h2 id="ft-v4-ai-heading">AI health & evidence</h2>
+ <p class="ft-v4-honesty">No live agent health is asserted without an authenticated, independently qualified source.</p>
+ <div id="ft-v4-ai-signals" class="ft-v4-ai-signals" aria-label="Eight AI capability status indicators"></div>
+ <button type="button" id="ft-v4-source-refresh" class="ft-v4-refresh">Check enterprise source health</button>
+ <p id="ft-v4-source-summary" class="ft-source" role="status">Not checked. Physical plant and JARVIS live state unverified.</p>
+</section><div class="ft-card"><p class="ft-overline">INSPECT / FACTORY AREA</p><h2 id="ft-zone-title">Select a factory zone</h2>
      <p id="ft-zone-system">VYNDI OS operational source</p><strong id="ft-zone-status" class="ft-badge">HOLD</strong>
      <p id="ft-zone-detail">No verified physical factory data is connected.</p>
      <p id="ft-zone-source" class="ft-source">Source: unavailable</p></div>
@@ -95,6 +102,15 @@
     <div class="ft-card"><p class="ft-overline">JARVIS AUTHORITY</p><p>3D inspection and interpretation only. Purchasing, production changes and external communication are not executable from this view.</p>
      <a href="/spatial-command.html">Open Spatial Command</a></div></aside>
   </section>
+<section class="ft-v4-command" aria-label="Factory Command Center V4 department and workspace navigation">
+ <div class="ft-v4-command-heading"><div><p class="ft-overline">V4 / EIGHT FACTORY DEPARTMENTS</p><h2>Explore factory operations</h2><p>Choose a department to focus the conceptual 3D scene and inspect its proposed VYNDI OS authority. Simulation only; no certified machinery or live MES source.</p></div><span class="ft-v4-sim-tag">SIMULATION / SOURCE-AWARE</span></div>
+ <div id="ft-v4-departments" class="ft-v4-department-grid" role="group" aria-label="Eight departments"></div>
+ <div id="ft-v4-department-detail" class="ft-v4-department-detail" role="status" aria-live="polite">Select a department to inspect its business context.</div>
+ <div class="ft-v4-command-heading"><div><p class="ft-overline">V4 / FIVE CONNECTED WORKSPACES</p><h2>18 command views</h2><p>Open related tools where implemented. Other entries are explicit roadmap views, not functioning external integrations.</p></div></div>
+ <nav id="ft-v4-workspaces" class="ft-v4-workspace-tabs" aria-label="Factory command workspaces"></nav>
+ <div id="ft-v4-view-list" class="ft-v4-view-list" role="group" aria-label="Views in selected workspace"></div>
+ <div id="ft-v4-view-detail" class="ft-v4-view-detail" role="status" aria-live="polite"></div>
+</section>
   <section class="ft-command-summary" aria-label="Simulated manufacturing process analytics">
    <article class="ft-analytics"><h2>STAGE THROUGHPUT</h2><div id="ft-hud-stages" class="ft-hud-stagebars"></div></article>
    <article class="ft-analytics"><h2>FLOW TIMELINE <span>SIMULATED</span></h2><svg id="ft-hud-trend" viewBox="0 0 420 124" role="img" aria-label="Illustrative stage-completion trend based on model output"><path d="M0 110H420M0 70H420M0 30H420" stroke="#335368" stroke-width="1" fill="none"/><path id="ft-trend-path" d="" stroke="#67ead2" stroke-width="3" fill="none" stroke-linecap="round"/></svg></article>

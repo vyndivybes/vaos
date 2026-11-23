@@ -15,7 +15,7 @@ test('RFQ specification is draft-only, supplier-agnostic and has functional and 
 });
 test('user-supplied claims cannot commission a physical device',()=>{
  const r=assessInstallationReadiness('ROBOT-01',{bought:true,installed:true,riskAssessment:true,integratorAcceptance:true,estopTest:true});
- assert.equal(r.status,'HOLD');assert.equal(r.physicalQualified,false);assert.equal(r.actuationEnabled,false);
+ assert.equal(r.status,'HOLD');assert.equal(r.physicallyQualified,false);assert.equal(r.actuationEnabled,false);
  assert.ok(r.missing.length);
 });
 test('virtual integration provides synthetic contract results without signing real telemetry',()=>{

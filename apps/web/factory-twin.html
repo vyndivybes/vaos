@@ -225,6 +225,33 @@
     <p>No AR instruction can authorize a physical adjustment or override a machine interlock.</p>
    </article>
   </section>
+  <section class="ft-future-grid" aria-label="Future equipment acquisition and virtual integration">
+   <article class="ft-card ft-future-intro">
+    <p class="ft-overline">19 / FUTURE-READY INDUSTRIAL INTEGRATIONS</p>
+    <h2>Machine procurement and commissioning workbench</h2>
+    <p>Industry-reference profiles for future purchase and installation. This workspace can prepare specifications and run synthetic contract checks, but cannot buy equipment, accept real safety evidence, operate machinery or send suppliers messages.</p>
+    <div class="ft-future-grid-controls">
+     <label for="ft-future-phase">Acquisition stage</label>
+     <select id="ft-future-phase"><option value="pilot">Pilot · first equipment</option><option value="expand">Expand · manufacturing cells</option><option value="advanced">Advanced · robotic and AR systems</option></select>
+     <label for="ft-future-device">Equipment or integration</label>
+     <select id="ft-future-device"></select>
+    </div>
+    <p id="ft-future-selection" role="status">Proposed equipment · no purchase order or physical acceptance.</p>
+    <div class="ft-actions">
+     <button type="button" id="ft-future-rfq">Prepare supplier specification</button>
+     <button type="button" id="ft-future-virtual">Run synthetic device qualification</button>
+    </div>
+    <p id="ft-future-virtual-status" class="ft-source" role="status">Synthetic integration test has not been run in this browser.</p>
+   </article>
+   <article class="ft-card">
+    <p class="ft-overline">20 / PROCUREMENT &amp; INDEPENDENT ACCEPTANCE</p>
+    <h2>Technical requirements and installation gates</h2>
+    <p id="ft-future-quote-status" role="status">Draft-only supplier-neutral specification. Price, purchase and delivery: not established.</p>
+    <h3>RFQ technical requirements</h3><ul id="ft-future-requirements"></ul>
+    <h3>Installation qualification evidence</h3><ul id="ft-future-evidence"></ul>
+    <p class="ft-source">Physical status: NOT INSTALLED · Real equipment, machine safety, calibration, OT security and product conformance: HOLD until independently verified.</p>
+   </article>
+  </section>
   <section class="ft-tools" aria-label="Manufacturing international standards qualification">
    <article class="ft-card ft-flow-panel">
     <p class="ft-overline">13 / INDUSTRY STANDARDS</p><h2>Manufacturing standards and qualification gates</h2>

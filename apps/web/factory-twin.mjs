@@ -2,6 +2,7 @@ import {FACTORY_ZONES,describeZone} from './factory-twin-model.mjs';
 import {buildFactoryHud,animatedFlowPosition} from './factory-twin-hud-model.mjs';
 import {buildIndustrialFactory} from './factory-twin-industrial-scene.mjs';
 import {setupFactoryOperationsV2} from './factory-twin-operations-v2.mjs';
+import {setupFutureFactorySystems} from './factory-twin-future-ui.mjs';
 import {STARTER_EQUIPMENT_LAYOUT} from './factory-twin-layout-v2.mjs';
 import {starterLayout,validateFactoryLayout,calculateFactoryScenario,factoryReview,FACTORY_PROCESS,zoneAgents} from './factory-twin-planning.mjs';
 import {readFactorySourceHealth} from './factory-twin-source.mjs';
@@ -455,7 +456,7 @@ function setupStandards(){
 async function start(){
  const response=await fetch('/api/session',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
  if(!response.ok||(await response.json()).authenticated!==true)throw Error('AUTH_REQUIRED');
- $('ft-session').hidden=true;$('ft-main').hidden=false;setupDirectory();setupPlanning();setupCommissioning();setupStandards();setupFactoryHud();factoryOperationsV2=setupFactoryOperationsV2({scenarioValues,materialScenarioInputs,getFlow:()=>{const inputs=scenarioValues();return simulateMultiStageFactory({...inputs,stages:editableStages.map(x=>x.id==='assembly'?{...x,parallelStations:inputs.stations,cycleMinutes:inputs.cycleMinutes}:x),materialStock:materialScenarioInputs()})},getZoneId:()=>activeId,onLayoutChanged:entries=>relocateFactoryEquipment(entries)});choose(activeId);
+ $('ft-session').hidden=true;$('ft-main').hidden=false;setupDirectory();setupPlanning();setupCommissioning();setupStandards();setupFactoryHud();setupFutureFactorySystems();factoryOperationsV2=setupFactoryOperationsV2({scenarioValues,materialScenarioInputs,getFlow:()=>{const inputs=scenarioValues();return simulateMultiStageFactory({...inputs,stages:editableStages.map(x=>x.id==='assembly'?{...x,parallelStations:inputs.stations,cycleMinutes:inputs.cycleMinutes}:x),materialStock:materialScenarioInputs()})},getZoneId:()=>activeId,onLayoutChanged:entries=>relocateFactoryEquipment(entries)});choose(activeId);
  try{teardown=await mountFactory3D();$('ft-graphics-status').textContent='Conceptual 3D model active · no physical telemetry connected';}
  catch{$('ft-graphics-status').textContent='3D unavailable. Accessible station directory remains operational.';}
  window.addEventListener('pagehide',()=>teardown(),{once:true});

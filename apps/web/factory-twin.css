@@ -167,3 +167,15 @@ body.vaos-shell[data-vaos-view="factory-twin"] .vaos-workspace-directory .vaos-w
 .ft-v2-source strong{color:#e1f2ef}
 .ft-v2-source span{color:#c4a76a;text-align:right}
 @media(max-width:860px){.ft-v2-grid{grid-template-columns:1fr}}
+
+/* Future equipment planning: vendor-neutral, simulated, read-only. */
+.ft-future-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:16px 0}
+.ft-future-grid>.ft-card{min-width:0}
+.ft-future-grid h3{font-size:.88rem;color:#bdeee5;margin-top:18px}
+.ft-future-grid .ft-card li{font-size:.8rem;line-height:1.6;color:#cee5e7;margin:7px 0}
+.ft-future-grid-controls{display:grid;gap:10px;margin:15px 0}
+.ft-future-grid-controls label{font-size:.81rem;color:#c6e6ea}
+.ft-future-grid-controls select{background:#0b2537;border:1px solid #447685;border-radius:9px;color:#f1fffd;padding:10px;width:100%}
+.ft-future-grid .ft-actions button{background:#164d59;border:1px solid #3d8a8a;color:#e6fffa;padding:10px 12px;border-radius:9px}
+.ft-future-grid .ft-actions button:focus-visible,.ft-future-grid-controls select:focus-visible{outline:3px solid #9cf8dd;outline-offset:2px}
+@media(max-width:850px){.ft-future-grid{grid-template-columns:1fr}}

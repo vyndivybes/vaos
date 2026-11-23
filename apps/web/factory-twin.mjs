@@ -266,12 +266,18 @@ async function mountFactory3D(){
   requestDraw();
  }
  lightingButton?.addEventListener('click',toggleLighting);
- for(const name of Object.keys(CAMERA_PRESETS))$('ft-camera-'+name)?.addEventListener('click',()=>setCameraPreset(name));
- quality?.addEventListener('change',()=>{
+ const cameraHandlers=new Map();
+ for(const name of Object.keys(CAMERA_PRESETS)){
+  const handler=()=>setCameraPreset(name);
+  cameraHandlers.set(name,handler);
+  $('ft-camera-'+name)?.addEventListener('click',handler);
+ }
+ function onQualityChange(){
   renderProfile=quality.value==='eco'?'eco':'balanced';
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,RENDER_QUALITY[renderProfile].pixelRatio));
   resize();
- });
+ }
+ quality?.addEventListener('change',onQualityChange);
  function onContextLost(e){e.preventDefault();contextLost=true;if(frame)cancelAnimationFrame(frame);frame=0;
   $('ft-print-plan')?.classList.add('ft-screen-fallback');
   reportGraphicsStatus('Graphics device lost; showing factory plan while WebGL recovers.');
@@ -294,22 +300,29 @@ async function mountFactory3D(){
   if(original?.group)original.group.position.set(z.x-original.x,0,z.z-original.z);
  }focus3d(activeId);requestDraw()};
  resize();focus3d(activeId);
- firstFrameTimeout=setTimeout(()=>markFrameFailed(new Error('WebGL first frame timed out')),8000);
- try{await firstFrame}finally{clearTimeout(firstFrameTimeout)}
- return ()=>{
+ const cleanup=()=>{
+  if(disposed)return;
   disposed=true;if(frame)cancelAnimationFrame(frame);observer?.disconnect();
   window.removeEventListener('resize',resize);host.removeEventListener('pointerdown',down);
   host.removeEventListener('pointermove',move);host.removeEventListener('pointerup',up);
   host.removeEventListener('pointercancel',up);host.removeEventListener('wheel',wheel);
   $('ft-reset').removeEventListener('click',reset);
+  for(const [name,handler] of cameraHandlers)
+   $('ft-camera-'+name)?.removeEventListener('click',handler);
+  quality?.removeEventListener('change',onQualityChange);
   lightingButton?.removeEventListener('click',toggleLighting);
   for(const geometry of geometries)geometry.dispose();
   for(const material of materials)material.dispose();
   requestFactoryDraw=()=>{};relocateFactoryEquipment=()=>{};
+  focus3d=()=>{};relocate3d=()=>{};
   renderer.domElement.removeEventListener('webglcontextlost',onContextLost);
   renderer.domElement.removeEventListener('webglcontextrestored',onContextRestored);
   renderer.dispose();renderer.forceContextLoss?.();renderer.domElement.remove();
  };
+ firstFrameTimeout=setTimeout(()=>markFrameFailed(new Error('WebGL first frame timed out')),8000);
+ try{await firstFrame}catch(error){cleanup();throw error}
+ finally{clearTimeout(firstFrameTimeout)}
+ return cleanup;
 }
 
 function updatePlannerSelection(){

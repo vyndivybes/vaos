@@ -9,6 +9,8 @@ test('3D readiness is determined after first successful WebGL frame, never immed
  assert.match(src,/firstFrameReady/);
  assert.match(src,/firstFrameTimeout/);
  assert.match(src,/3D frame verified/);
+ assert.match(src,/ft-viewport-diagnostic/);
+ assert.match(src,/reportGraphicsStatus/);
  assert.doesNotMatch(src,/Conceptual 3D model active · no physical telemetry connected/);
 });
 test('frame exceptions surface a diagnostic with an illustrated fallback',async()=>{

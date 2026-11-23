@@ -20,7 +20,7 @@ const icon=name=>{
  return svg;
 };
 let scene=null,paused=false,selected='overview',disposed=false,sourceBusy=false;
-let lastSource=null,lastSourceCheck=null;
+let lastSource=null,lastSourceCheck=null,sceneStarting=false;
 const markerButtons=new Map(),deptButtons=new Map();
 const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
 
@@ -226,6 +226,27 @@ async function authenticate(){
  const session=await response.json();
  if(session.authenticated!==true)throw new Error('AUTH_REQUIRED');
 }
+async function restartScene(){
+ if(sceneStarting||disposed)return;
+ sceneStarting=true;
+ const btn=$('command-retry-render');
+ btn.disabled=true;
+ try{
+  scene?.dispose();scene=null;
+  $('command-fallback').classList.add('ft-screen-fallback');
+  $('command-render-diagnostic').textContent='Initializing new Three.js renderer · Blueprint remains available';
+  const result=await mountCommandScene({
+   host:$('command-render-host'),fallback:$('command-fallback'),
+   diagnostic:$('command-render-diagnostic'),focus:$('command-focus'),
+   markers:markerButtons,reducedMotion
+  });
+  if(disposed){result.dispose();return}
+  scene=result;
+  selectDepartment(selected);
+  scene.setPlaying(!paused);
+  scene.setQuality($('command-quality').value);
+ }finally{sceneStarting=false;btn.disabled=false}
+}
 async function init(){
  try{await authenticate()}
  catch{
@@ -239,6 +260,7 @@ async function init(){
  $('command-pause').addEventListener('click',togglePause);
  $('command-immersive').addEventListener('click',toggleImmersive);
  $('command-exit-immersive').addEventListener('click',toggleImmersive);
+ $('command-retry-render').addEventListener('click',()=>{void restartScene()});
  $('command-camera-reset').addEventListener('click',()=>{scene?.reset();selected='overview';
   for(const b of deptButtons.values())b.setAttribute('aria-pressed','false')});
  $('command-quality').addEventListener('change',e=>scene?.setQuality(e.target.value));
@@ -246,12 +268,7 @@ async function init(){
  const onKey=e=>{if(e.key==='Escape'&&document.body.classList.contains('command-immersive'))toggleImmersive()};
  document.addEventListener('keydown',onKey);
  selectDepartment('assembly');
- scene=await mountCommandScene({
-  host:$('command-render-host'),fallback:$('command-fallback'),
-  diagnostic:$('command-render-diagnostic'),focus:$('command-focus'),
-  markers:markerButtons,reducedMotion
- });
- selectDepartment('assembly');
+ await restartScene();
  await refreshSource();
  refreshClock=setInterval(()=>{if(!document.hidden)void refreshSource()},120000);
  window.addEventListener('pagehide',()=>{

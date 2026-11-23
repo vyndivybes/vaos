@@ -2,6 +2,7 @@ import {FACTORY_ZONES,describeZone} from './factory-twin-model.mjs';
 import {buildFactoryHud,animatedFlowPosition} from './factory-twin-hud-model.mjs';
 import {buildIndustrialFactory} from './factory-twin-industrial-scene.mjs';
 import {buildSceneDetails} from './factory-twin-scene-details.mjs';
+import {assessFactoryFirstFrame,describeFactoryFirstFrame} from './factory-twin-frame-health.mjs';
 import {makeFactoryAtmosphere} from './factory-twin-atmosphere.mjs';
 import {setupTruthTrustTime} from './factory-twin-truth-time.mjs';
 import {setupFactoryOperationsV2} from './factory-twin-operations-v2.mjs';
@@ -92,6 +93,7 @@ async function mountFactory3D(){
  let cameraState={...CAMERA_PRESETS.overview},cameraTarget={...CAMERA_PRESETS.overview};
  let drag=null,disposed=false,frame=0,lastFrameTime=0,animationFrameSeen=false,contextLost=false;
  let resolveFirstFrame,rejectFirstFrame,firstFrameTimeout=null,firstFrameSettled=false;
+ let firstFrameStartedAt=performance.now();
  const firstFrame=new Promise((resolve,reject)=>{resolveFirstFrame=resolve;rejectFirstFrame=reject});
  const markFrameFailed=error=>{
   console.error('Factory Twin frame failed',error);
@@ -178,8 +180,22 @@ async function mountFactory3D(){
   }
   camera.lookAt(targetX,0,targetZ);renderer.render(scene,camera);
   if(!animationFrameSeen){
-   if(renderer.info.render.calls<1||!renderer.getContext()||renderer.domElement.width<2||renderer.domElement.height<2)
-    throw new Error('WebGL initialization did not produce a usable first frame');
+   const gl=renderer.getContext();
+   const verdict=assessFactoryFirstFrame({
+    contextAvailable:!!gl,contextLost:contextLost||!!gl?.isContextLost?.(),
+    viewportWidth:host.clientWidth,viewportHeight:host.clientHeight,
+    canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,
+    drawCalls:renderer.info.render.calls,elapsedMs:performance.now()-firstFrameStartedAt
+   });
+   if(verdict.status==='WAIT'){
+    reportGraphicsStatus('3D preparing · '+describeFactoryFirstFrame(verdict)+
+     ' · schematic visible until the first real draw.');
+    requestDraw();
+    return;
+   }
+   if(verdict.status==='FAIL')
+    throw new Error('WebGL initialization did not produce a usable first frame: '+
+     describeFactoryFirstFrame(verdict));
    animationFrameSeen=true;
    if(lightingButton)lightingButton.disabled=false;
    $('ft-print-plan')?.classList.remove('ft-screen-fallback');
@@ -283,6 +299,8 @@ async function mountFactory3D(){
   reportGraphicsStatus('Graphics device lost; showing factory plan while WebGL recovers.');
  }
  function onContextRestored(){contextLost=false;animationFrameSeen=false;
+  firstFrameStartedAt=performance.now();
+  $('ft-print-plan')?.classList.add('ft-screen-fallback');
   reportGraphicsStatus('Recovering Three.js factory scene…');requestDraw();}
  renderer.domElement.addEventListener('webglcontextlost',onContextLost);
  renderer.domElement.addEventListener('webglcontextrestored',onContextRestored);

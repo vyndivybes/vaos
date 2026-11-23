@@ -16,9 +16,23 @@
  <header data-vaos-header class="ft-header"><a href="/workspace" class="ft-brand">VAOS <span>JARVIS</span></a><nav aria-label="Primary"><a href="/workspace">Workspace</a></nav></header>
  <p id="ft-session" class="ft-session" role="status">Checking authenticated VAOS session…</p>
  <main id="ft-main" hidden>
-  <section class="ft-heading" data-jarvis-scene><div><p class="ft-overline">VAOS / DIGITAL OPERATIONS / FACTORY TWIN</p><h1>VYNDI Factory <em>Digital Twin</em></h1>
+  <section class="ft-heading" data-jarvis-scene><div><p class="ft-overline">VAOS / DIGITAL OPERATIONS / IMMERSIVE FACTORY TWIN</p><h1>VYNDI Factory <em>Digital Twin</em></h1>
    <p>Explore the proposed bicycle factory. Geometry is illustrative, not a surveyed floor plan. No real production data or equipment connectivity is asserted.</p></div>
    <strong class="ft-badge">STANDARD v1.0.0 ACTIVE · SIMULATION ONLY</strong></section>
+  <section class="ft-ttt-grid" aria-label="Truth, trust and time: factory source integrity">
+   <article class="ft-ttt-card ft-ttt-truth"><span class="ft-ttt-index">01 / TRUTH</span>
+    <strong id="ft-ttt-truth">SCENARIO</strong><p>Every 3D workcell, flow and production KPI remains an engineering simulation.</p></article>
+   <article class="ft-ttt-card ft-ttt-trust"><span class="ft-ttt-index">02 / TRUST</span>
+    <strong id="ft-ttt-trust">UNVERIFIED</strong><p>No authenticated, signed factory-level MES or physical equipment observation is certified.</p></article>
+   <article class="ft-ttt-card ft-ttt-time"><span class="ft-ttt-index">03 / TIME</span>
+    <strong id="ft-ttt-time">NOT CHECKED</strong><span id="ft-ttt-clock" class="ft-ttt-clock">Device clock initializing</span>
+    <p>Actual source checks have separate timestamps from simulated motion.</p></article>
+  </section>
+  <div class="ft-ttt-provenance"><span id="ft-ttt-source" role="status">Enterprise source: not checked · 3D SIMULATION ONLY</span>
+   <button type="button" id="ft-ttt-refresh">Refresh source evidence</button>
+   <details class="ft-ttt-details"><summary>Inspect provenance and authority</summary>
+    <p id="ft-ttt-evidence">No source check made. No physical factory or AI agent state is verified.</p></details>
+  </div>
   <section class="ft-command-bar" aria-label="Simulation operating overview">
    <div class="ft-command-title"><span class="ft-signal-icon" aria-hidden="true">◈</span><div><strong>CARBON BICYCLE MANUFACTURING</strong><span>ISO 23247 digital twin / proposed factory / VAOS v1.0</span></div></div>
    <div class="ft-command-actions"><span class="ft-sim-pill"><span aria-hidden="true">●</span> SIMULATION</span><button type="button" id="ft-play" aria-pressed="true">Pause flow</button><span id="ft-run-clock" aria-label="Simulation elapsed time">00:00</span><button type="button" id="ft-print" aria-label="Print a PDF-ready factory report">Print / PDF</button></div>
@@ -38,6 +52,10 @@
      <button type="button" id="ft-camera-top" aria-pressed="false">Top plan</button>
      <button type="button" id="ft-camera-production" aria-pressed="false">Production</button>
      <button type="button" id="ft-camera-quality" aria-pressed="false">Quality</button>
+     <button type="button" id="ft-camera-walkthrough" aria-pressed="false">Walkthrough</button>
+     <button type="button" id="ft-scene-lighting" aria-pressed="false" disabled>Night preview</button>
+     <span id="ft-light-status" class="ft-light-status">Studio lighting</span>
+     <button type="button" id="ft-immersive" aria-pressed="false">Enter immersive</button>
      <label for="ft-render-quality">Render quality</label>
      <select id="ft-render-quality" aria-label="Render quality">
       <option value="balanced">Balanced</option><option value="eco">Eco</option>
@@ -79,12 +97,20 @@
       <text x="28" y="497" fill="#afd7da" font-size="13" font-family="Arial">Print-safe vector schematic; actual interactive Three.js machinery view is available in the authenticated browser.</text>
      </svg>
      <div class="ft-viewport-label">VIRTUAL PLANT <span>◌</span> NO PHYSICAL FEED</div>
+     <div id="ft-scene-focus-label" class="ft-scene-focus-label" aria-live="polite">Viewing production · hypothetical layout</div>
      <div id="ft-viewport-diagnostic" class="ft-viewport-diagnostic" role="status" aria-live="polite">3D initializing · checking first WebGL frame…</div><div class="ft-scene-legend" aria-label="Factory simulation legend"><span><i class="ft-led ft-led--mint"></i> Provisional workcells</span><span><i class="ft-led ft-led--amber"></i> Proposed machinery</span><span><i class="ft-led ft-led--blue"></i> Simulated material route</span></div>
      <div class="ft-viewport-overlay" aria-label="Simulated workcell status"><span>CARBON CUTTING / LAYUP</span><span>CURING & INSPECTION</span><span>BICYCLE ASSEMBLY</span><span>PACKING / DISPATCH</span></div>
     </div>
     <p id="ft-graphics-status" class="ft-status" role="status">Preparing 3D graphics…</p>
     <p class="ft-hint">Select a zone in the model or using the accessible station buttons. Drag to rotate; wheel to zoom. Hold Shift or Alt and drag an equipment marker to test placement.</p></div>
-   <aside class="ft-side"><div class="ft-card"><p class="ft-overline">INSPECT / FACTORY AREA</p><h2 id="ft-zone-title">Select a factory zone</h2>
+   <aside class="ft-side"><section class="ft-card ft-v4-ai-panel" aria-labelledby="ft-v4-ai-heading">
+ <p class="ft-overline">JARVIS / COGNITIVE OPERATIONS</p>
+ <h2 id="ft-v4-ai-heading">AI health & evidence</h2>
+ <p class="ft-v4-honesty">No live agent health is asserted without an authenticated, independently qualified source.</p>
+ <div id="ft-v4-ai-signals" class="ft-v4-ai-signals" aria-label="Eight AI capability status indicators"></div>
+ <button type="button" id="ft-v4-source-refresh" class="ft-v4-refresh">Check enterprise source health</button>
+ <p id="ft-v4-source-summary" class="ft-source" role="status">Not checked. Physical plant and JARVIS live state unverified.</p>
+</section><div class="ft-card"><p class="ft-overline">INSPECT / FACTORY AREA</p><h2 id="ft-zone-title">Select a factory zone</h2>
      <p id="ft-zone-system">VYNDI OS operational source</p><strong id="ft-zone-status" class="ft-badge">HOLD</strong>
      <p id="ft-zone-detail">No verified physical factory data is connected.</p>
      <p id="ft-zone-source" class="ft-source">Source: unavailable</p></div>
@@ -95,6 +121,15 @@
     <div class="ft-card"><p class="ft-overline">JARVIS AUTHORITY</p><p>3D inspection and interpretation only. Purchasing, production changes and external communication are not executable from this view.</p>
      <a href="/spatial-command.html">Open Spatial Command</a></div></aside>
   </section>
+<section class="ft-v4-command" aria-label="Factory Command Center V4 department and workspace navigation">
+ <div class="ft-v4-command-heading"><div><p class="ft-overline">V4 / EIGHT FACTORY DEPARTMENTS</p><h2>Explore factory operations</h2><p>Choose a department to focus the conceptual 3D scene and inspect its proposed VYNDI OS authority. Simulation only; no certified machinery or live MES source.</p></div><span class="ft-v4-sim-tag">SIMULATION / SOURCE-AWARE</span></div>
+ <div id="ft-v4-departments" class="ft-v4-department-grid" role="group" aria-label="Eight departments"></div>
+ <div id="ft-v4-department-detail" class="ft-v4-department-detail" role="status" aria-live="polite">Select a department to inspect its business context.</div>
+ <div class="ft-v4-command-heading"><div><p class="ft-overline">V4 / FIVE CONNECTED WORKSPACES</p><h2>18 command views</h2><p>Open related tools where implemented. Other entries are explicit roadmap views, not functioning external integrations.</p></div></div>
+ <nav id="ft-v4-workspaces" class="ft-v4-workspace-tabs" aria-label="Factory command workspaces"></nav>
+ <div id="ft-v4-view-list" class="ft-v4-view-list" role="group" aria-label="Views in selected workspace"></div>
+ <div id="ft-v4-view-detail" class="ft-v4-view-detail" role="status" aria-live="polite"></div>
+</section>
   <section class="ft-command-summary" aria-label="Simulated manufacturing process analytics">
    <article class="ft-analytics"><h2>STAGE THROUGHPUT</h2><div id="ft-hud-stages" class="ft-hud-stagebars"></div></article>
    <article class="ft-analytics"><h2>FLOW TIMELINE <span>SIMULATED</span></h2><svg id="ft-hud-trend" viewBox="0 0 420 124" role="img" aria-label="Illustrative stage-completion trend based on model output"><path d="M0 110H420M0 70H420M0 30H420" stroke="#335368" stroke-width="1" fill="none"/><path id="ft-trend-path" d="" stroke="#67ead2" stroke-width="3" fill="none" stroke-linecap="round"/></svg></article>

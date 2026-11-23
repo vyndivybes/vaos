@@ -3,7 +3,8 @@ export const CAMERA_PRESETS=Object.freeze({
  overview:Object.freeze({azimuth:-.72,elevation:.82,distance:29,targetX:0,targetZ:0}),
  top:Object.freeze({azimuth:-.65,elevation:1.47,distance:32,targetX:0,targetZ:0}),
  production:Object.freeze({azimuth:-.95,elevation:.66,distance:21,targetX:-4,targetZ:2}),
- quality:Object.freeze({azimuth:-.43,elevation:.64,distance:21,targetX:4,targetZ:-3})
+ quality:Object.freeze({azimuth:-.43,elevation:.64,distance:21,targetX:4,targetZ:-3}),
+ walkthrough:Object.freeze({azimuth:-.36,elevation:.26,distance:15.5,targetX:-1.2,targetZ:-.6})
 });
 export const RENDER_QUALITY=Object.freeze({
  eco:Object.freeze({pixelRatio:1,shadows:false,animatedIndicators:false}),

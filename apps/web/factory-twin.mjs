@@ -2,12 +2,15 @@ import {FACTORY_ZONES,describeZone} from './factory-twin-model.mjs';
 import {buildFactoryHud,animatedFlowPosition} from './factory-twin-hud-model.mjs';
 import {buildIndustrialFactory} from './factory-twin-industrial-scene.mjs';
 import {buildSceneDetails} from './factory-twin-scene-details.mjs';
+import {makeFactoryAtmosphere} from './factory-twin-atmosphere.mjs';
+import {setupTruthTrustTime} from './factory-twin-truth-time.mjs';
 import {setupFactoryOperationsV2} from './factory-twin-operations-v2.mjs';
 import {setupFutureFactorySystems} from './factory-twin-future-ui.mjs';
 import {STARTER_EQUIPMENT_LAYOUT} from './factory-twin-layout-v2.mjs';
 import {CAMERA_PRESETS,RENDER_QUALITY,stepFactoryCamera,clampFactoryCamera,resolveCameraTarget} from './factory-twin-cinematic.mjs';
 import {starterLayout,validateFactoryLayout,calculateFactoryScenario,factoryReview,FACTORY_PROCESS,zoneAgents} from './factory-twin-planning.mjs';
 import {readFactorySourceHealth} from './factory-twin-source.mjs';
+import {setupFactoryCommandV4} from './factory-twin-command-v4.mjs';
 import {FACTORY_STANDARDS,assessFactoryReadiness} from './factory-twin-standards.mjs';
 import {ACTIVE_FACTORY_BASELINE} from './factory-twin-baseline.mjs';
 import {simulateMultiStageFactory,DEFAULT_PROCESS_STAGES} from './factory-twin-flow.mjs';
@@ -26,6 +29,7 @@ let simulatedElapsed=0;
 let requestFactoryDraw=()=>{};
 let factoryOperationsV2=null;
 let relocateFactoryEquipment=()=>{};
+let teardownTruthTime=()=>{},teardownImmersive=()=>{};
 function choose(id){
  const state=describeZone(id);
  if(!state)return;
@@ -35,6 +39,8 @@ function choose(id){
  $('ft-zone-status').textContent=state.status;
  $('ft-zone-detail').textContent=state.explanation;
  $('ft-zone-source').textContent='Source: '+state.source;
+ const focusLabel=$('ft-scene-focus-label');
+ if(focusLabel)focusLabel.textContent='FOCUS / '+state.name+' · hypothetical layout';
  for(const button of $('ft-zone-buttons').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.zone===id));
  focus3d(id);
  updatePlannerSelection();renderReview();
@@ -46,11 +52,31 @@ function setupDirectory(){
   $('ft-zone-buttons').append(button);
  }
 }
+function setupImmersiveView(){
+ const button=$('ft-immersive');if(!button)return ()=>{};
+ const open=value=>{
+  document.body.classList.toggle('ft-immersive-mode',value);
+  button.setAttribute('aria-pressed',String(value));
+  button.textContent=value?'Exit immersive':'Enter immersive';
+  // ResizeObserver and viewport listeners both recalibrate canvas aspect ratio.
+  window.dispatchEvent(new Event('resize'));
+  requestFactoryDraw();
+ };
+ const onClick=()=>open(!document.body.classList.contains('ft-immersive-mode'));
+ const onKey=e=>{if(e.key==='Escape'&&document.body.classList.contains('ft-immersive-mode')){
+  open(false);button.focus();
+ }};
+ button.addEventListener('click',onClick);
+ document.addEventListener('keydown',onKey);
+ return ()=>{document.body.classList.remove('ft-immersive-mode');
+  button.removeEventListener('click',onClick);document.removeEventListener('keydown',onKey)};
+}
 async function mountFactory3D(){
  const THREE=await import('./vendor/three.module.min.js');
  const host=$('ft-canvas');
  const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});
  const quality=$('ft-render-quality');
+ const lightingButton=$('ft-scene-lighting'),lightingStatus=$('ft-light-status');
  const prefersReducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
  let renderProfile=window.matchMedia?.('(max-width: 700px)').matches?'eco':'balanced';
  if(quality)quality.value=renderProfile;
@@ -81,7 +107,7 @@ async function mountFactory3D(){
   const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);group.add(mesh);
   geometries.push(geometry);materials.push(material);return mesh;
  };
- scene.add(new THREE.HemisphereLight(0xc5efff,0x132235,2.4));
+ const hemi=new THREE.HemisphereLight(0xc5efff,0x132235,1.8);scene.add(hemi);
  const light=new THREE.DirectionalLight(0xffffff,2.3);light.position.set(-5,18,10);scene.add(light);
  add(new THREE.BoxGeometry(25,.18,14),new THREE.MeshStandardMaterial({color:0x182c41,roughness:1}),0,-.23,0);
  const grid=new THREE.GridHelper(24,24,0x2a647b,0x214054);scene.add(grid);
@@ -124,6 +150,11 @@ async function mountFactory3D(){
  }
  const industrial=buildIndustrialFactory({THREE,add,scene,zones:sceneZones});
  buildSceneDetails({THREE,add,scene,zones:sceneZones});
+ const atmosphere=makeFactoryAtmosphere({THREE,scene,add,hemi,key:light});
+ const focusRing=add(new THREE.TorusGeometry(.85,.038,8,56),
+  new THREE.MeshBasicMaterial({color:0x95ffeb,transparent:true,opacity:.83}),
+  0,.67,0);
+ focusRing.rotation.x=-Math.PI/2;
  const marker=add(new THREE.SphereGeometry(.16,12,8),
   new THREE.MeshBasicMaterial({color:0x8afde1}),industrial.route[0][0],.3,industrial.route[0][1]);
  const animationAllowed=!prefersReducedMotion;
@@ -150,6 +181,7 @@ async function mountFactory3D(){
    if(renderer.info.render.calls<1||!renderer.getContext()||renderer.domElement.width<2||renderer.domElement.height<2)
     throw new Error('WebGL initialization did not produce a usable first frame');
    animationFrameSeen=true;
+   if(lightingButton)lightingButton.disabled=false;
    $('ft-print-plan')?.classList.remove('ft-screen-fallback');
    reportGraphicsStatus('3D frame verified · Three.js scene rendered · simulation only');
    if(!firstFrameSettled){firstFrameSettled=true;resolveFirstFrame()}
@@ -226,12 +258,26 @@ async function mountFactory3D(){
   requestDraw();
  }
  function reset(){setCameraPreset('overview')}
- for(const name of Object.keys(CAMERA_PRESETS))$('ft-camera-'+name)?.addEventListener('click',()=>setCameraPreset(name));
- quality?.addEventListener('change',()=>{
+ function toggleLighting(){
+  const next=atmosphere.setLighting(atmosphere.mode==='studio'?'night':'studio');
+  renderer.toneMappingExposure=next.exposure;
+  if(lightingButton)lightingButton.setAttribute('aria-pressed',String(next.mode==='night'));
+  if(lightingStatus)lightingStatus.textContent=next.mode==='night'?'Night simulation':'Studio lighting';
+  requestDraw();
+ }
+ lightingButton?.addEventListener('click',toggleLighting);
+ const cameraHandlers=new Map();
+ for(const name of Object.keys(CAMERA_PRESETS)){
+  const handler=()=>setCameraPreset(name);
+  cameraHandlers.set(name,handler);
+  $('ft-camera-'+name)?.addEventListener('click',handler);
+ }
+ function onQualityChange(){
   renderProfile=quality.value==='eco'?'eco':'balanced';
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,RENDER_QUALITY[renderProfile].pixelRatio));
   resize();
- });
+ }
+ quality?.addEventListener('change',onQualityChange);
  function onContextLost(e){e.preventDefault();contextLost=true;if(frame)cancelAnimationFrame(frame);frame=0;
   $('ft-print-plan')?.classList.add('ft-screen-fallback');
   reportGraphicsStatus('Graphics device lost; showing factory plan while WebGL recovers.');
@@ -246,26 +292,37 @@ async function mountFactory3D(){
  host.addEventListener('wheel',wheel,{passive:false});$('ft-reset').addEventListener('click',reset);
  observer?.observe(host);window.addEventListener('resize',resize);
  focus3d=id=>{for(const body of selectable)body.scale.y=body.userData.zoneId===id?1.45:1;
-  const target=resolveCameraTarget(id);cameraTarget={...cameraTarget,...target};requestDraw()};
+  const selected=layout.find(zone=>zone.id===id);
+  if(selected)focusRing.position.set(selected.x,.67,selected.z);
+  const target=selected?{targetX:selected.x,targetZ:selected.z}:resolveCameraTarget(id);
+  cameraTarget={...cameraTarget,...target};requestDraw()};
  relocate3d=next=>{for(const z of next){const original=sceneZones.find(item=>item.id===z.id);
   if(original?.group)original.group.position.set(z.x-original.x,0,z.z-original.z);
- }requestDraw()};
+ }focus3d(activeId);requestDraw()};
  resize();focus3d(activeId);
- firstFrameTimeout=setTimeout(()=>markFrameFailed(new Error('WebGL first frame timed out')),8000);
- try{await firstFrame}finally{clearTimeout(firstFrameTimeout)}
- return ()=>{
+ const cleanup=()=>{
+  if(disposed)return;
   disposed=true;if(frame)cancelAnimationFrame(frame);observer?.disconnect();
   window.removeEventListener('resize',resize);host.removeEventListener('pointerdown',down);
   host.removeEventListener('pointermove',move);host.removeEventListener('pointerup',up);
   host.removeEventListener('pointercancel',up);host.removeEventListener('wheel',wheel);
   $('ft-reset').removeEventListener('click',reset);
+  for(const [name,handler] of cameraHandlers)
+   $('ft-camera-'+name)?.removeEventListener('click',handler);
+  quality?.removeEventListener('change',onQualityChange);
+  lightingButton?.removeEventListener('click',toggleLighting);
   for(const geometry of geometries)geometry.dispose();
   for(const material of materials)material.dispose();
   requestFactoryDraw=()=>{};relocateFactoryEquipment=()=>{};
+  focus3d=()=>{};relocate3d=()=>{};
   renderer.domElement.removeEventListener('webglcontextlost',onContextLost);
   renderer.domElement.removeEventListener('webglcontextrestored',onContextRestored);
   renderer.dispose();renderer.forceContextLoss?.();renderer.domElement.remove();
  };
+ firstFrameTimeout=setTimeout(()=>markFrameFailed(new Error('WebGL first frame timed out')),8000);
+ try{await firstFrame}catch(error){cleanup();throw error}
+ finally{clearTimeout(firstFrameTimeout)}
+ return cleanup;
 }
 
 function updatePlannerSelection(){
@@ -528,6 +585,10 @@ async function start(){
  if(!response.ok||(await response.json()).authenticated!==true)throw Error('AUTH_REQUIRED');
  $('ft-session').hidden=true;$('ft-main').hidden=false;
  setupDirectory();setupPlanning();setupCommissioning();setupStandards();setupFactoryHud();choose(activeId);
+ teardownImmersive=setupImmersiveView();
+ teardownTruthTime=setupTruthTrustTime({readSourceHealth:readFactorySourceHealth});
+ try{setupFactoryCommandV4({onSelectZone:choose,readSourceHealth:readFactorySourceHealth})}
+ catch(error){console.error('Factory Twin V4 command navigation failed',error)}
  try{
   teardown=await mountFactory3D();
  }catch(error){
@@ -547,7 +608,9 @@ async function start(){
     materialStock:materialScenarioInputs()})},
    getZoneId:()=>activeId,onLayoutChanged:entries=>relocateFactoryEquipment(entries)});
  }catch(error){console.error('Factory Twin operations panel failed',error)}
- window.addEventListener('pagehide',()=>teardown(),{once:true});
+ window.addEventListener('pagehide',()=>{
+  teardown();teardownTruthTime();teardownImmersive();
+ },{once:true});
 }
 start().catch(()=>{$('ft-session').textContent='VAOS authentication required. Sign in to access the factory workspace.';
  const link=document.createElement('a');link.href='/login';link.textContent='Sign in';$('ft-session').append(' ',link);});

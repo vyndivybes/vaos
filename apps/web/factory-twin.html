@@ -9,6 +9,7 @@
  <link rel="stylesheet" href="/vaos-global-theme.css">
  <link rel="stylesheet" href="/factory-twin.css">
  <link rel="stylesheet" href="/vaos-shell.css">
+ <link rel="stylesheet" href="/factory-twin-print.css">
  <script type="module" src="/vaos-shell.mjs"></script>
 </head>
 <body class="vaos-shell" data-vaos-view="factory-twin">
@@ -20,7 +21,7 @@
    <strong class="ft-badge">STANDARD v1.0.0 ACTIVE · SIMULATION ONLY</strong></section>
   <section class="ft-command-bar" aria-label="Simulation operating overview">
    <div class="ft-command-title"><span class="ft-signal-icon" aria-hidden="true">◈</span><div><strong>CARBON BICYCLE MANUFACTURING</strong><span>ISO 23247 digital twin / proposed factory / VAOS v1.0</span></div></div>
-   <div class="ft-command-actions"><span class="ft-sim-pill"><span aria-hidden="true">●</span> SIMULATION</span><button type="button" id="ft-play" aria-pressed="true">Pause flow</button><span id="ft-run-clock" aria-label="Simulation elapsed time">00:00</span></div>
+   <div class="ft-command-actions"><span class="ft-sim-pill"><span aria-hidden="true">●</span> SIMULATION</span><button type="button" id="ft-play" aria-pressed="true">Pause flow</button><span id="ft-run-clock" aria-label="Simulation elapsed time">00:00</span><button type="button" id="ft-print" aria-label="Print a PDF-ready factory report">Print / PDF</button></div>
   </section>
   <section class="ft-hud-kpis" aria-label="Hypothetical factory KPIs">
    <div><span>Finished / shift</span><strong id="ft-hud-finished">—</strong><small>Modeled, not observed</small></div>
@@ -33,6 +34,39 @@
    <div class="ft-view"><div class="ft-view-top"><span>FACTORY OVERVIEW / SIX ZONES</span><button id="ft-reset" type="button">Reset camera</button></div>
     <div class="ft-stage">
      <div id="ft-canvas" class="ft-canvas" role="img" aria-label="Interactive conceptual factory with six selectable stations"></div>
+     <svg id="ft-print-plan" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 520" role="img" aria-label="Illustrative factory floor plan for printing">
+      <rect width="860" height="520" rx="10" fill="#102738"/>
+      <text x="28" y="34" fill="#ccf7ec" font-size="23" font-weight="700" font-family="Arial">CARBON BICYCLE FACTORY · CONCEPTUAL LAYOUT</text>
+      <text x="28" y="56" fill="#9dc7cc" font-size="14" font-family="Arial">Six zones · synthetic process flow · not surveyed or commissioned</text>
+      <g font-family="Arial" stroke="#173444" stroke-width="4">
+       <rect x="30" y="82" width="250" height="174" rx="9" fill="#3c95ad"/>
+       <rect x="305" y="82" width="250" height="174" rx="9" fill="#6d9e95"/>
+       <rect x="580" y="82" width="250" height="174" rx="9" fill="#b67b9f"/>
+       <rect x="30" y="286" width="250" height="174" rx="9" fill="#cca55a"/>
+       <rect x="305" y="286" width="250" height="174" rx="9" fill="#569fbc"/>
+       <rect x="580" y="286" width="250" height="174" rx="9" fill="#5b88b7"/>
+      </g>
+      <g fill="#0a2634" font-family="Arial" font-size="18" font-weight="700">
+       <text x="49" y="113">Receiving &amp; GRN</text>
+       <text x="324" y="113">Store 01 · raw materials</text>
+       <text x="599" y="113">Inspection &amp; quarantine</text>
+       <text x="49" y="317">Bicycle assembly</text>
+       <text x="324" y="317">Finished goods</text>
+       <text x="599" y="317">Packing &amp; dispatch</text>
+      </g>
+      <g fill="#112e40" opacity=".8">
+       <rect x="55" y="143" width="58" height="65" rx="5"/><rect x="128" y="143" width="58" height="65" rx="5"/><rect x="201" y="143" width="45" height="65" rx="5"/>
+       <rect x="325" y="140" width="54" height="98" rx="3"/><rect x="388" y="140" width="54" height="98" rx="3"/><rect x="451" y="140" width="54" height="98" rx="3"/>
+       <rect x="603" y="143" width="90" height="46" rx="5"/><rect x="709" y="143" width="90" height="46" rx="5"/>
+       <rect x="54" y="345" width="82" height="60" rx="5"/><rect x="148" y="345" width="82" height="60" rx="5"/><rect x="54" y="417" width="176" height="18" rx="4"/>
+       <rect x="328" y="347" width="55" height="84" rx="4"/><rect x="399" y="347" width="55" height="84" rx="4"/><rect x="470" y="347" width="55" height="84" rx="4"/>
+       <rect x="610" y="350" width="170" height="36" rx="5"/><rect x="610" y="399" width="170" height="36" rx="5"/>
+      </g>
+      <g stroke="#e4f6e9" stroke-width="5" fill="none" stroke-linecap="round">
+       <path d="M280 170H305 M555 170H580 M708 256V278H150V286 M280 365H305 M555 365H580" stroke-dasharray="8 9"/>
+      </g>
+      <text x="28" y="497" fill="#afd7da" font-size="13" font-family="Arial">Print-safe vector schematic; actual interactive Three.js machinery view is available in the authenticated browser.</text>
+     </svg>
      <div class="ft-viewport-label">VIRTUAL PLANT <span>◌</span> NO PHYSICAL FEED</div>
      <div class="ft-viewport-overlay" aria-label="Simulated workcell status"><span>CARBON CUTTING / LAYUP</span><span>CURING & INSPECTION</span><span>BICYCLE ASSEMBLY</span><span>PACKING / DISPATCH</span></div>
     </div>

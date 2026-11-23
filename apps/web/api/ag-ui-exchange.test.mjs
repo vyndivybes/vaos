@@ -7,7 +7,7 @@ import {createCloudflareApp,DEFAULT_API_HANDLERS} from '../cloudflare-worker.mjs
 const origin='https://vaos.example';
 const url=origin+'/api/ag-ui/agent-exchange';
 const founder=SESSION_COOKIE+'='+createSessionToken('shyamsundhar1982@gmail.com');
-const other=SESSION_COOKIE+'='+createSessionToken('other@example.com');
+const other=SESSION_COOKIE+'='+createSessionToken('kaaviyam1519@gmail.com');
 const input={threadId:'thread-123',runId:'run-123',messages:[],tools:[],context:[],state:{},forwardedProps:{period:'daily'}};
 const report={schemaVersion:'VAOS_AGENT_EXCHANGE_V1',period:{kind:'daily'},
   readOnly:true,productionWriteAuthorized:false,

@@ -245,6 +245,11 @@ async function restartScene(){
   selectDepartment(selected);
   scene.setPlaying(!paused);
   scene.setQuality($('command-quality').value);
+ }catch(error){
+  $('command-fallback').classList.add('ft-screen-fallback');
+  $('command-render-diagnostic').dataset.render='FAIL';
+  $('command-render-diagnostic').textContent='3D unavailable · '+
+   String(error?.message||error).slice(0,140)+' · Interactive blueprint mode';
  }finally{sceneStarting=false;btn.disabled=false}
 }
 async function init(){

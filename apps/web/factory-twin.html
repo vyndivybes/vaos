@@ -16,9 +16,23 @@
  <header data-vaos-header class="ft-header"><a href="/workspace" class="ft-brand">VAOS <span>JARVIS</span></a><nav aria-label="Primary"><a href="/workspace">Workspace</a></nav></header>
  <p id="ft-session" class="ft-session" role="status">Checking authenticated VAOS session…</p>
  <main id="ft-main" hidden>
-  <section class="ft-heading" data-jarvis-scene><div><p class="ft-overline">VAOS / DIGITAL OPERATIONS / FACTORY TWIN</p><h1>VYNDI Factory <em>Digital Twin</em></h1>
+  <section class="ft-heading" data-jarvis-scene><div><p class="ft-overline">VAOS / DIGITAL OPERATIONS / IMMERSIVE FACTORY TWIN</p><h1>VYNDI Factory <em>Digital Twin</em></h1>
    <p>Explore the proposed bicycle factory. Geometry is illustrative, not a surveyed floor plan. No real production data or equipment connectivity is asserted.</p></div>
    <strong class="ft-badge">STANDARD v1.0.0 ACTIVE · SIMULATION ONLY</strong></section>
+  <section class="ft-ttt-grid" aria-label="Truth, trust and time: factory source integrity">
+   <article class="ft-ttt-card ft-ttt-truth"><span class="ft-ttt-index">01 / TRUTH</span>
+    <strong id="ft-ttt-truth">SCENARIO</strong><p>Every 3D workcell, flow and production KPI remains an engineering simulation.</p></article>
+   <article class="ft-ttt-card ft-ttt-trust"><span class="ft-ttt-index">02 / TRUST</span>
+    <strong id="ft-ttt-trust">UNVERIFIED</strong><p>No authenticated, signed factory-level MES or physical equipment observation is certified.</p></article>
+   <article class="ft-ttt-card ft-ttt-time"><span class="ft-ttt-index">03 / TIME</span>
+    <strong id="ft-ttt-time">NOT CHECKED</strong><span id="ft-ttt-clock" class="ft-ttt-clock">Device clock initializing</span>
+    <p>Actual source checks have separate timestamps from simulated motion.</p></article>
+  </section>
+  <div class="ft-ttt-provenance"><span id="ft-ttt-source" role="status">Enterprise source: not checked · 3D SIMULATION ONLY</span>
+   <button type="button" id="ft-ttt-refresh">Refresh source evidence</button>
+   <details class="ft-ttt-details"><summary>Inspect provenance and authority</summary>
+    <p id="ft-ttt-evidence">No source check made. No physical factory or AI agent state is verified.</p></details>
+  </div>
   <section class="ft-command-bar" aria-label="Simulation operating overview">
    <div class="ft-command-title"><span class="ft-signal-icon" aria-hidden="true">◈</span><div><strong>CARBON BICYCLE MANUFACTURING</strong><span>ISO 23247 digital twin / proposed factory / VAOS v1.0</span></div></div>
    <div class="ft-command-actions"><span class="ft-sim-pill"><span aria-hidden="true">●</span> SIMULATION</span><button type="button" id="ft-play" aria-pressed="true">Pause flow</button><span id="ft-run-clock" aria-label="Simulation elapsed time">00:00</span><button type="button" id="ft-print" aria-label="Print a PDF-ready factory report">Print / PDF</button></div>
@@ -38,6 +52,10 @@
      <button type="button" id="ft-camera-top" aria-pressed="false">Top plan</button>
      <button type="button" id="ft-camera-production" aria-pressed="false">Production</button>
      <button type="button" id="ft-camera-quality" aria-pressed="false">Quality</button>
+     <button type="button" id="ft-camera-walkthrough" aria-pressed="false">Walkthrough</button>
+     <button type="button" id="ft-scene-lighting" aria-pressed="false" disabled>Night preview</button>
+     <span id="ft-light-status" class="ft-light-status">Studio lighting</span>
+     <button type="button" id="ft-immersive" aria-pressed="false">Enter immersive</button>
      <label for="ft-render-quality">Render quality</label>
      <select id="ft-render-quality" aria-label="Render quality">
       <option value="balanced">Balanced</option><option value="eco">Eco</option>
@@ -79,6 +97,7 @@
       <text x="28" y="497" fill="#afd7da" font-size="13" font-family="Arial">Print-safe vector schematic; actual interactive Three.js machinery view is available in the authenticated browser.</text>
      </svg>
      <div class="ft-viewport-label">VIRTUAL PLANT <span>◌</span> NO PHYSICAL FEED</div>
+     <div id="ft-scene-focus-label" class="ft-scene-focus-label" aria-live="polite">Viewing production · hypothetical layout</div>
      <div id="ft-viewport-diagnostic" class="ft-viewport-diagnostic" role="status" aria-live="polite">3D initializing · checking first WebGL frame…</div><div class="ft-scene-legend" aria-label="Factory simulation legend"><span><i class="ft-led ft-led--mint"></i> Provisional workcells</span><span><i class="ft-led ft-led--amber"></i> Proposed machinery</span><span><i class="ft-led ft-led--blue"></i> Simulated material route</span></div>
      <div class="ft-viewport-overlay" aria-label="Simulated workcell status"><span>CARBON CUTTING / LAYUP</span><span>CURING & INSPECTION</span><span>BICYCLE ASSEMBLY</span><span>PACKING / DISPATCH</span></div>
     </div>

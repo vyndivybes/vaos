@@ -6,7 +6,7 @@ test('3D readiness is determined after first successful WebGL frame, never immed
  const src=await read('./factory-twin.mjs');
  assert.match(src,/await firstFrame/);
  assert.match(src,/renderer\.info\.render\.calls/);
- assert.match(src,/firstFrameReady/);
+ assert.match(src,/firstFrameSettled/);
  assert.match(src,/firstFrameTimeout/);
  assert.match(src,/3D frame verified/);
  assert.match(src,/ft-viewport-diagnostic/);

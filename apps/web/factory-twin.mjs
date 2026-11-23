@@ -1,6 +1,7 @@
 import {FACTORY_ZONES,describeZone} from './factory-twin-model.mjs';
 import {buildFactoryHud,animatedFlowPosition} from './factory-twin-hud-model.mjs';
 import {buildIndustrialFactory} from './factory-twin-industrial-scene.mjs';
+import {buildSceneDetails} from './factory-twin-scene-details.mjs';
 import {setupFactoryOperationsV2} from './factory-twin-operations-v2.mjs';
 import {setupFutureFactorySystems} from './factory-twin-future-ui.mjs';
 import {STARTER_EQUIPMENT_LAYOUT} from './factory-twin-layout-v2.mjs';
@@ -108,6 +109,7 @@ async function mountFactory3D(){
   selectable.push(marker);
  }
  const industrial=buildIndustrialFactory({THREE,add,scene,zones:sceneZones});
+ buildSceneDetails({THREE,add,scene,zones:sceneZones});
  const marker=add(new THREE.SphereGeometry(.16,12,8),
   new THREE.MeshBasicMaterial({color:0x8afde1}),industrial.route[0][0],.3,industrial.route[0][1]);
  const animationAllowed=!prefersReducedMotion;
@@ -221,7 +223,7 @@ async function mountFactory3D(){
  host.addEventListener('wheel',wheel,{passive:false});$('ft-reset').addEventListener('click',reset);
  observer?.observe(host);window.addEventListener('resize',resize);
  focus3d=id=>{for(const body of selectable)body.scale.y=body.userData.zoneId===id?1.45:1;
-  requestDraw()};
+  const target=resolveCameraTarget(id);cameraTarget={...cameraTarget,...target};requestDraw()};
  relocate3d=next=>{for(const z of next){const original=sceneZones.find(item=>item.id===z.id);
   if(original?.group)original.group.position.set(z.x-original.x,0,z.z-original.z);
  }requestDraw()};

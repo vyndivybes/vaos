@@ -465,3 +465,16 @@ body.ft-immersive-mode #ft-immersive{background:#f6d4a3;color:#1e2830;border-col
   display:none!important;
  }
 }
+
+/* Opt-in V5 command cockpit keeps the existing engineering Twin available. */
+.ft-v5-launch{display:flex;align-items:center;flex-wrap:wrap;gap:12px;
+ padding:12px 16px;margin:-8px 0 18px;
+ border:1px solid rgba(38,200,250,.6);border-radius:13px;
+ background:linear-gradient(115deg,rgba(4,61,102,.9),rgba(6,28,48,.96))}
+.ft-v5-launch>a{display:grid;gap:5px;min-width:240px;color:#e5fbff;
+ font-weight:850;letter-spacing:-.02em;background:#0a6596;border:1px solid #28d8f3;
+ border-radius:8px;padding:10px 14px;text-decoration:none;
+ box-shadow:0 0 18px rgba(22,194,240,.14)}
+.ft-v5-launch>a span{font-size:.66rem;color:#b5f0ed;font-weight:650;letter-spacing:0}
+.ft-v5-launch>p{margin:0;flex:1;color:#b9d6e4;font-size:.78rem;line-height:1.45}
+.ft-v5-launch>a:focus-visible{outline:3px solid #aaf7e6;outline-offset:3px}

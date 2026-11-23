@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {
+ FACTORY_COMMAND_V5_DEPARTMENTS,FACTORY_COMMAND_V5_KPIS,
+ FACTORY_COMMAND_V5_CHARTS,resolveCommandDepartment,makeCommandEvidence,
+ makeTrendPath
+} from './factory-command-v5-model.mjs';
+const read=path=>readFile(new URL(path,import.meta.url),'utf8');
+
+test('reference-inspired operational view has eight distinct, actionable departments',()=>{
+ assert.equal(FACTORY_COMMAND_V5_DEPARTMENTS.length,8);
+ assert.deepEqual(FACTORY_COMMAND_V5_DEPARTMENTS.map(x=>x.name),[
+  'Receiving & GRN','Store 01 · Raw Materials','Inspection & QA','Bicycle Assembly',
+  'Finished Goods','Packing & Dispatch','Maintenance','Utilities & Energy']);
+ assert.equal(new Set(FACTORY_COMMAND_V5_DEPARTMENTS.map(x=>x.id)).size,8);
+ assert.ok(FACTORY_COMMAND_V5_DEPARTMENTS.every(x=>x.sourceStatus==='UNVERIFIED'&&x.demo===true));
+ assert.equal(resolveCommandDepartment('quality').zoneId,'quality');
+ assert.equal(resolveCommandDepartment('maintenance').zoneId,null);
+ assert.equal(resolveCommandDepartment('unknown'),null);
+});
+test('sample throughput, OEE, WIP and quality metrics are never represented as actual measurements',()=>{
+ assert.equal(FACTORY_COMMAND_V5_KPIS.length,6);
+ assert.ok(FACTORY_COMMAND_V5_KPIS.every(x=>x.evidence==='DEMO'));
+ assert.ok(FACTORY_COMMAND_V5_KPIS.some(x=>x.id==='throughput'&&x.value==='412'));
+ assert.ok(FACTORY_COMMAND_V5_KPIS.some(x=>x.id==='bottleneck'));
+ assert.equal(FACTORY_COMMAND_V5_CHARTS.length,5);
+});
+test('enterprise reads cannot upgrade the concept factory or AI status into LIVE',()=>{
+ for(const packet of [null,{status:'OBSERVED',observedAt:'2026-11-23T10:00:00Z',
+  observedFamilies:7,expectedFamilies:8,physicalFactoryVerified:true,agentHealthVerified:true}]){
+  const x=makeCommandEvidence(packet,{time:'2026-11-23T11:00:00Z'});
+  assert.equal(x.mode,'SCENARIO');
+  assert.equal(x.factoryLive,false);
+  assert.equal(x.aiVerified,false);
+  assert.equal(x.writesAuthorized,false);
+  assert.equal(x.status,'UNVERIFIED');
+ }
+});
+test('chart paths are bounded, deterministic, free of NaN and do not expose raw HTML',()=>{
+ assert.equal(makeTrendPath([],100,45),'');
+ const d=makeTrendPath([20,75,40,100],120,50);
+ assert.match(d,/^M/);
+ assert.doesNotMatch(d,/NaN|Infinity|<|>/);
+ assert.equal(makeTrendPath([5],120,50),'M0.00 25.00');
+});
+test('reference cockpit HTML exposes actual controls, accessible scene and prominent demo provenance',async()=>{
+ const [html,css,client,scene]=await Promise.all([
+  read('./factory-command-v5.html'),read('./factory-command-v5.css'),
+  read('./factory-command-v5.mjs'),read('./factory-command-v5-scene.mjs')
+ ]);
+ for(const id of ['command-main','command-stage','command-render-host','command-fallback',
+  'command-departments','command-kpis','command-bottom-cards','command-ai',
+  'command-pause','command-immersive','command-quality','command-evidence',
+  'command-render-diagnostic','command-time','command-focus','command-source-refresh','command-retry-render','command-exit-immersive'])
+  assert.ok(html.includes('id="'+id+'"'),id);
+ assert.match(html,/SCENARIO ONLY/);
+ assert.match(html,/NOT LIVE TELEMETRY/);
+ assert.match(css,/\.command-scene/);
+ assert.match(css,/\.command-department/);
+ assert.match(css,/prefers-reduced-motion:\s*reduce/);
+ assert.match(client,/\/api\/session/);
+ assert.match(client,/readFactorySourceHealth\(/);
+ assert.match(client,/mountCommandScene\(/);
+ assert.match(client,/restartScene\(/);
+ assert.match(scene,/buildIndustrialFactory\(/);
+ assert.match(scene,/buildSceneDetails\(/);
+ assert.match(scene,/assessFactoryFirstFrame\(/);
+ assert.match(scene,/ft-screen-fallback/);
+ assert.doesNotMatch(client,/productionWriteAuthorized:\s*true/);
+});
+test('original Factory Twin provides one-click access to the new command webpage',async()=>{
+ const html=await read('./factory-twin.html');
+ assert.match(html,/\/factory-command-v5\.html/);
+});

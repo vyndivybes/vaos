@@ -1,9 +1,11 @@
 import {FACTORY_ZONES,describeZone} from './factory-twin-model.mjs';
 import {buildFactoryHud,animatedFlowPosition} from './factory-twin-hud-model.mjs';
 import {buildIndustrialFactory} from './factory-twin-industrial-scene.mjs';
+import {buildSceneDetails} from './factory-twin-scene-details.mjs';
 import {setupFactoryOperationsV2} from './factory-twin-operations-v2.mjs';
 import {setupFutureFactorySystems} from './factory-twin-future-ui.mjs';
 import {STARTER_EQUIPMENT_LAYOUT} from './factory-twin-layout-v2.mjs';
+import {CAMERA_PRESETS,RENDER_QUALITY,stepFactoryCamera,clampFactoryCamera,resolveCameraTarget} from './factory-twin-cinematic.mjs';
 import {starterLayout,validateFactoryLayout,calculateFactoryScenario,factoryReview,FACTORY_PROCESS,zoneAgents} from './factory-twin-planning.mjs';
 import {readFactorySourceHealth} from './factory-twin-source.mjs';
 import {FACTORY_STANDARDS,assessFactoryReadiness} from './factory-twin-standards.mjs';
@@ -45,13 +47,21 @@ async function mountFactory3D(){
  const THREE=await import('./vendor/three.module.min.js');
  const host=$('ft-canvas');
  const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+ const quality=$('ft-render-quality');
+ const prefersReducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
+ let renderProfile=window.matchMedia?.('(max-width: 700px)').matches?'eco':'balanced';
+ if(quality)quality.value=renderProfile;
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,RENDER_QUALITY[renderProfile].pixelRatio));
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ renderer.toneMappingExposure=1.2;
  renderer.domElement.setAttribute('aria-hidden','true');
  renderer.domElement.tabIndex=-1;host.append(renderer.domElement);
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a1830);
  const sceneZones=FACTORY_ZONES.map(zone=>({...zone,group:new THREE.Group()}));
  const camera=new THREE.PerspectiveCamera(42,1,.1,100);
- let azimuth=-.72,elevation=.82,distance=29,drag=null,disposed=false,frame=0;
+ let cameraState={...CAMERA_PRESETS.overview},cameraTarget={...CAMERA_PRESETS.overview};
+ let drag=null,disposed=false,frame=0,lastFrameTime=0,animationFrameSeen=false,contextLost=false;
  const geometries=[],materials=[],selectable=[];
  const add=(geometry,material,x,y,z,group=scene)=>{
   const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);group.add(mesh);
@@ -99,15 +109,20 @@ async function mountFactory3D(){
   selectable.push(marker);
  }
  const industrial=buildIndustrialFactory({THREE,add,scene,zones:sceneZones});
+ buildSceneDetails({THREE,add,scene,zones:sceneZones});
  const marker=add(new THREE.SphereGeometry(.16,12,8),
   new THREE.MeshBasicMaterial({color:0x8afde1}),industrial.route[0][0],.3,industrial.route[0][1]);
- const animationAllowed=!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const animationAllowed=!prefersReducedMotion;
  simulatedClockStart=performance.now();
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
  function render(){
-  frame=0;if(disposed||document.hidden)return;
-  camera.position.set(distance*Math.sin(azimuth)*Math.cos(elevation),
-   distance*Math.sin(elevation),distance*Math.cos(azimuth)*Math.cos(elevation));
+  frame=0;if(disposed||document.hidden||contextLost)return;
+  const now=performance.now(),dt=lastFrameTime?Math.min(.05,(now-lastFrameTime)/1000):.016;
+  lastFrameTime=now;
+  cameraState=stepFactoryCamera(cameraState,cameraTarget,dt,prefersReducedMotion);
+  const {azimuth,elevation,distance,targetX,targetZ}=cameraState;
+  camera.position.set(targetX+distance*Math.sin(azimuth)*Math.cos(elevation),
+   distance*Math.sin(elevation),targetZ+distance*Math.cos(azimuth)*Math.cos(elevation));
   const t=simulatedElapsed+(virtualFlowRunning&&animationAllowed?performance.now()-simulatedClockStart:0);
   const pos=animatedFlowPosition(t),a=industrial.route[pos.segment],b=industrial.route[pos.segment+1];
   marker.position.set(a[0]+(b[0]-a[0])*pos.progress,.38,b[1]+(b[1]-a[1])*pos.progress);
@@ -115,11 +130,12 @@ async function mountFactory3D(){
    const seconds=Math.floor(t/1000);
    $('ft-run-clock').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
   }
-  camera.lookAt(0,0,0);renderer.render(scene,camera);
-  $('ft-print-plan')?.classList.remove('ft-screen-fallback');
-  if(virtualFlowRunning&&animationAllowed)requestDraw();
+  camera.lookAt(targetX,0,targetZ);renderer.render(scene,camera);
+  if(!animationFrameSeen){animationFrameSeen=true;$('ft-print-plan')?.classList.remove('ft-screen-fallback')}
+  const moving=Object.keys(cameraState).some(k=>Math.abs(cameraState[k]-cameraTarget[k])>.003);
+  if(moving||(virtualFlowRunning&&animationAllowed&&RENDER_QUALITY[renderProfile].animatedIndicators))requestDraw();
  }
- function requestDraw(){if(!frame&&!disposed)frame=requestAnimationFrame(render)}
+ function requestDraw(){if(!frame&&!disposed&&!contextLost)frame=requestAnimationFrame(render)}
  requestFactoryDraw=requestDraw;
  relocateFactoryEquipment=entries=>{for(const item of entries){const marker=equipmentMarkers.get(item.id);if(marker)marker.position.set(item.x,.97,item.z)}requestDraw()};
  function resize(){
@@ -156,8 +172,9 @@ async function mountFactory3D(){
    return;
   }
   if(!drag)return;
-  azimuth-=(e.clientX-drag.x)*.008;
-  elevation=Math.max(.22,Math.min(1.4,elevation+(e.clientY-drag.y)*.007));
+  cameraTarget=clampFactoryCamera({...cameraTarget,
+   azimuth:cameraTarget.azimuth-(e.clientX-drag.x)*.008,
+   elevation:cameraTarget.elevation+(e.clientY-drag.y)*.007});
   drag.x=e.clientX;drag.y=e.clientY;requestDraw();
  }
  function up(e){
@@ -175,14 +192,38 @@ async function mountFactory3D(){
    }
   }
  }
- function wheel(e){e.preventDefault();distance=Math.max(16,Math.min(48,distance+Math.sign(e.deltaY)*1.1));requestDraw()}
- function reset(){azimuth=-.72;elevation=.82;distance=29;requestDraw()}
+ function wheel(e){e.preventDefault();cameraTarget=clampFactoryCamera({...cameraTarget,
+  distance:cameraTarget.distance+Math.sign(e.deltaY)*1.1});requestDraw()}
+ function setCameraPreset(name){
+  const preset=CAMERA_PRESETS[name];if(!preset)return;
+  cameraTarget={...preset};
+  for(const key of Object.keys(CAMERA_PRESETS)){
+   const button=$('ft-camera-'+key);if(button)button.setAttribute('aria-pressed',String(key===name));
+  }
+  requestDraw();
+ }
+ function reset(){setCameraPreset('overview')}
+ for(const name of Object.keys(CAMERA_PRESETS))$('ft-camera-'+name)?.addEventListener('click',()=>setCameraPreset(name));
+ quality?.addEventListener('change',()=>{
+  renderProfile=quality.value==='eco'?'eco':'balanced';
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,RENDER_QUALITY[renderProfile].pixelRatio));
+  resize();
+ });
+ function onContextLost(e){e.preventDefault();contextLost=true;if(frame)cancelAnimationFrame(frame);frame=0;
+  $('ft-print-plan')?.classList.add('ft-screen-fallback');
+  $('ft-graphics-status').textContent='Graphics device lost; showing factory plan while WebGL recovers.';
+ }
+ function onContextRestored(){contextLost=false;animationFrameSeen=false;
+  $('ft-graphics-status').textContent='Recovering Three.js factory scene…';requestDraw();}
+ renderer.domElement.addEventListener('webglcontextlost',onContextLost);
+ renderer.domElement.addEventListener('webglcontextrestored',onContextRestored);
  const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):null;
  host.addEventListener('pointerdown',down);host.addEventListener('pointermove',move);
  host.addEventListener('pointerup',up);host.addEventListener('pointercancel',up);
  host.addEventListener('wheel',wheel,{passive:false});$('ft-reset').addEventListener('click',reset);
  observer?.observe(host);window.addEventListener('resize',resize);
- focus3d=id=>{for(const body of selectable)body.scale.y=body.userData.zoneId===id?1.45:1;requestDraw()};
+ focus3d=id=>{for(const body of selectable)body.scale.y=body.userData.zoneId===id?1.45:1;
+  const target=resolveCameraTarget(id);cameraTarget={...cameraTarget,...target};requestDraw()};
  relocate3d=next=>{for(const z of next){const original=sceneZones.find(item=>item.id===z.id);
   if(original?.group)original.group.position.set(z.x-original.x,0,z.z-original.z);
  }requestDraw()};
@@ -195,7 +236,10 @@ async function mountFactory3D(){
   $('ft-reset').removeEventListener('click',reset);
   for(const geometry of geometries)geometry.dispose();
   for(const material of materials)material.dispose();
-  requestFactoryDraw=()=>{};relocateFactoryEquipment=()=>{};renderer.dispose();renderer.forceContextLoss?.();renderer.domElement.remove();
+  requestFactoryDraw=()=>{};relocateFactoryEquipment=()=>{};
+  renderer.domElement.removeEventListener('webglcontextlost',onContextLost);
+  renderer.domElement.removeEventListener('webglcontextrestored',onContextRestored);
+  renderer.dispose();renderer.forceContextLoss?.();renderer.domElement.remove();
  };
 }
 

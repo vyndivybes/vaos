@@ -170,4 +170,4 @@ jobs:
           set -euo pipefail
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$EXPECTED_SHA"
       - name: Deploy existing Worker with governance controls retained
-        run: npx --no-install wrangler deploy --config wrangler.jsonc
+        run: npx --no-install wrangler deploy --config wrangler.jsonc --tag "$EXPECTED_SHA" --message "VAOS release $EXPECTED_SHA"

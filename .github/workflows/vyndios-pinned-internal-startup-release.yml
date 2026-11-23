@@ -1,4 +1,4 @@
-# Founder-authorized exact-source VYNDI OS digital employee eligibility release.
+# Founder-authorized exact-source VYNDI OS session deadline release.
 # Mixed-venture stock remains HOLD; no source scope, purchase or external send bypass.
 # Release contains only signed internal ledger; all business operational writes stay blocked.
 # Scoped to the existing VAOS production-deploy environment because that
@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VYNDI_TARGET_SHA: f5bbfd6bc2c187c11241765c6c6de409deb4b2c0
+  VYNDI_TARGET_SHA: 934e680ab9902a968487c933ee541ec17a861c84
 
 jobs:
   verify:
@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vyndivybes/vyndios
-          ref: f5bbfd6bc2c187c11241765c6c6de409deb4b2c0
+          ref: 934e680ab9902a968487c933ee541ec17a861c84
           persist-credentials: false
 
       - name: Assert exact source and current VYNDI main
@@ -47,6 +47,9 @@ jobs:
 
       - name: Install pinned dependencies with reviewed security patch
         run: npm ci --no-audit --no-fund
+
+      - name: Verify the bounded session lookup and existing SSR request scope
+        run: node --experimental-strip-types --test scripts/session-deadline.test.mjs scripts/auth-ssr-request-scope.test.mjs
 
       - name: Verify digital employee eligibility gates
         run: npm run test:digital-employees
@@ -81,7 +84,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vyndivybes/vyndios
-          ref: f5bbfd6bc2c187c11241765c6c6de409deb4b2c0
+          ref: 934e680ab9902a968487c933ee541ec17a861c84
           persist-credentials: false
 
       - uses: actions/setup-node@v4

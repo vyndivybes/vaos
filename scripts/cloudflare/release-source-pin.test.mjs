@@ -14,6 +14,7 @@ test('controlled Cloudflare release resolves the exact locally installed locked 
   assert.equal(lock.packages?.['']?.devDependencies?.wrangler,declared);
   assert.equal(lock.packages?.['node_modules/wrangler']?.version,declared);
   assert.match(workflow,/run: npx --no-install wrangler deploy --config wrangler\.jsonc/);
+  assert.match(workflow,/--tag "\$EXPECTED_SHA" --message "VAOS release \$EXPECTED_SHA"/);
   assert.doesNotMatch(workflow,/npx\s+(?:--yes\s+)?wrangler@/,'Avoid a second, unreviewed Wrangler download');
 });
 

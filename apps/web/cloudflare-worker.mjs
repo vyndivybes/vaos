@@ -73,6 +73,7 @@ import jarvisG3Readiness from './api/jarvis-g3-readiness.mjs';
 import jarvisCoordination from './api/jarvis-coordination.mjs';
 import jarvisLearningReview from './api/jarvis-learning-review.mjs';
 import agentExchange from './api/agent-exchange.mjs';
+import agUiExchange from './api/ag-ui-exchange.mjs';
 import {runScheduledAgentExchange} from '../../platform/execution/jarvis-agent-exchange.mjs';
 import engineeringKnowledge from './api/engineering-knowledge.mjs';
 import groupPortfolio from './api/group-portfolio.mjs';
@@ -184,6 +185,7 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/jarvis-coordination': jarvisCoordination,
   '/api/jarvis-learning-review': jarvisLearningReview,
   '/api/agent-exchange': agentExchange,
+  '/api/ag-ui/agent-exchange': agUiExchange,
   '/api/engineering-knowledge': engineeringKnowledge,
   '/api/group-portfolio': groupPortfolio,
   '/api/voice-evidence-ai': voiceEvidenceAi,

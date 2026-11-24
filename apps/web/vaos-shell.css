@@ -9,6 +9,7 @@
   --shell-accent: #205b45;
   --shell-accent-bg: #e4eee4;
   --shell-width: 1440px;
+  --shell-rail-width: 205px;
   --shell-radius: 12px;
   --shell-stage: #111b17;
   --shell-amber: #ffd693;
@@ -587,7 +588,7 @@ body.vaos-shell.workspace-body[data-jarvis-home] .control-sidebar .nav-item {
 
 @media (min-width: 1024px) {
   body.vaos-shell.workspace-body[data-jarvis-home] #control-shell:not([hidden]) {
-    grid-template-columns: 205px minmax(0, 1fr) !important;
+    grid-template-columns: var(--shell-rail-width) minmax(0, 1fr) !important;
     grid-template-rows: 1fr auto;
     align-items: start;
   }
@@ -633,7 +634,7 @@ body.vaos-shell.workspace-body[data-jarvis-home] .control-sidebar .nav-item {
     z-index: 101;
     bottom: 16px;
     left: 12px;
-    width: 181px;
+    width: calc(var(--shell-rail-width) - 24px);
     min-height: 40px;
     margin: 0;
     padding: 9px;
@@ -893,12 +894,12 @@ body.vaos-shell .login-status[data-state=error] {
 }
 /* All authenticated pages share the home navigation rail. */
 @media (min-width:1024px) {
-  body.vaos-shell:has([data-vaos-header]) { padding-left: 205px !important; }
+  body.vaos-shell:has([data-vaos-header][data-vaos-ready]) { padding-left: var(--shell-rail-width) !important; }
   body.vaos-shell.workspace-body #control-shell:not([hidden]) { display: block !important; }
   body.vaos-shell [data-vaos-header][data-vaos-ready] {
     position: fixed !important;
     inset: 0 auto 0 0;
-    width: 205px;
+    width: var(--shell-rail-width);
     height: 100dvh;
     padding: 22px 14px 80px !important;
     display: flex;
@@ -943,7 +944,7 @@ body.vaos-shell .login-status[data-state=error] {
     z-index: 101;
     bottom: 16px;
     left: 12px;
-    width: 181px;
+    width: calc(var(--shell-rail-width) - 24px);
     min-height: 40px;
     margin: 0;
     padding: 9px;
@@ -1458,4 +1459,25 @@ body.vaos-shell.workspace-body[data-jarvis-home] #vaos-voice-ask {
  body.vaos-shell.workspace-body[data-jarvis-home] .vaos-action-rail a {
   transition:none;
  }
+}
+
+
+/* Keep the navigation rail compact on laptop screens. */
+@media (1024px <= width <= 1440px) {
+  body.vaos-shell {
+    --shell-rail-width: 168px;
+  }
+
+  body.vaos-shell [data-vaos-header][data-vaos-ready] {
+    gap: 12px;
+    padding: 16px 10px 65px !important;
+  }
+
+  body.vaos-shell [data-vaos-header] .vaos-primary-nav {
+    gap: 2px;
+  }
+
+  body.vaos-shell [data-vaos-header] .vaos-primary-nav :is(a, summary) {
+    padding: 8px 9px;
+  }
 }

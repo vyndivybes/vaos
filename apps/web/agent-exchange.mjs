@@ -33,7 +33,7 @@ function renderReport(report){
   const p=report.period||{};
   const periodLabel=String(p.from||'unknown')+' to '+String(p.to||'unknown');
   byId('exchange-status').dataset.state='';
-  setText('exchange-status','Archived '+current+' observer brief · '+periodLabel+' · '+String(report.generatedAt||'timestamp unavailable'));
+  setText('exchange-status',(current==='live'?'On-demand':'Archived '+current)+' observer brief · '+periodLabel+' · '+String(report.generatedAt||'timestamp unavailable'));
   setText('jix-observed',report.summary?.observedAgents);
   setText('jix-holds',report.summary?.heldAgents);
   setText('jix-bi',report.summary?.businessKpisCertified===true?'Qualified':'Not qualified');
@@ -67,7 +67,7 @@ function renderReport(report){
   if(!report.agents.length)appendText(timeline,'p','No agent evidence was archived.','jix-muted');
 }
 async function loadPeriod(period){
-  if(!['daily','weekly','monthly'].includes(period))return;
+  if(!['live','daily','weekly','monthly'].includes(period))return;
   current=period;
   const thisSequence=++sequence;
   periodButtons.forEach(button=>{
@@ -75,7 +75,7 @@ async function loadPeriod(period){
     button.classList.toggle('is-current',selected);
     button.setAttribute('aria-pressed',selected?'true':'false');
   });
-  setText('exchange-status','Reading '+period+' evidence from the VAOS private archive…');
+  setText('exchange-status',period==='live'?'Collecting live VAOS and VyndiOS evidence…':'Reading '+period+' evidence from the VAOS private archive…');
   try{
     const response=await fetch('/api/agent-exchange?period='+encodeURIComponent(period),{
       credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}

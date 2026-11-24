@@ -28,6 +28,19 @@ export async function readAgentExchangeVyndi(env,period){
   return data;
 }
 
+export async function collectAgentExchange({
+  env,period,observedAt,live=false,readVaos=readAgentExchangeVaos,readVyndi=readAgentExchangeVyndi
+}){
+  const [vaos,vyndi]=await Promise.allSettled([
+    readVaos(env,period),readVyndi(env,period),
+  ]);
+  return buildExchangeReport({
+    period,live,observedAt:new Date(observedAt).toISOString(),
+    vaos:vaos.status==='fulfilled'?vaos.value:null,
+    vyndi:vyndi.status==='fulfilled'?vyndi.value:null,
+  });
+}
+
 /** A dedicated cron. Never runs missions, procurement or any delegated business write. */
 export async function runScheduledAgentExchange({
   env,cron,scheduledTime,readVaos=readAgentExchangeVaos,readVyndi=readAgentExchangeVyndi
@@ -48,15 +61,7 @@ export async function runScheduledAgentExchange({
     if(recorded.period.date>=period.date)return {status:'ALREADY_ARCHIVED',
       period:period.kind,date:period.date,sourceStatus:'PREVIOUSLY_RECORDED'};
   }
-  const [vaos,vyndi]=await Promise.allSettled([
-    readVaos(env,period),readVyndi(env,period),
-  ]);
-  const report=buildExchangeReport({
-    period,
-    observedAt:new Date(scheduledTime).toISOString(),
-    vaos:vaos.status==='fulfilled'?vaos.value:null,
-    vyndi:vyndi.status==='fulfilled'?vyndi.value:null,
-  });
+  const report=await collectAgentExchange({env,period,observedAt:scheduledTime,readVaos,readVyndi});
   const payload=JSON.stringify(report);
   const metadata={httpMetadata:{contentType:'application/json'}};
   // Save date-specific evidence before publishing the latest pointer.

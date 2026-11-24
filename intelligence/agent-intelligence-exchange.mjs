@@ -17,6 +17,11 @@ const cleanStatus=(value)=>typeof value==='string'&&/^[A-Z][A-Z0-9_]{0,39}$/.tes
 const safeCount=(value)=>Number.isSafeInteger(value)&&value>=0&&value<=1000000000?value:null;
 const validInstant=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))?new Date(value).toISOString():null;
 
+export function liveReportPeriod(now){
+  const day=new Date(now+330*60000).toISOString().slice(0,10);
+  return {kind:'daily',from:day,to:day,date:day};
+}
+
 export function periodForCron(cron,scheduledTime){
   const when=new Date(scheduledTime);
   if(!Number.isFinite(when.getTime()))throw Error('EXCHANGE_SCHEDULE_INVALID');
@@ -48,7 +53,7 @@ export const exchangeHistoryKey=period=>{
 };
 
 /** Only bounded evidence metadata is archived. No raw CRM, HR, finance, document or chat rows. */
-export function buildExchangeReport({period,observedAt,vaos=null,vyndi=null}){
+export function buildExchangeReport({period,observedAt,vaos=null,vyndi=null,live=false}){
   if(!period||!['daily','weekly','monthly'].includes(period.kind)||
      !validInstant(observedAt))throw Error('EXCHANGE_REPORT_INVALID');
   const vaosVerified=vaos?.schemaVersion==='VAOS_FOUNDER_ANALYTICS_V1'&&
@@ -66,7 +71,7 @@ export function buildExchangeReport({period,observedAt,vaos=null,vyndi=null}){
       const present=row?.sourceStatus==='RECORDED';
       return {
         id,system:'VAOS',status:present?'OBSERVED':'HOLD',
-        agentAuthored:false,provenance:'SCHEDULED_WORKFORCE_OBSERVATION',
+        agentAuthored:false,provenance:live?'LIVE_WORKFORCE_OBSERVATION':'SCHEDULED_WORKFORCE_OBSERVATION',
         observedAt:present?validInstant(vaos.observedAt):null,
         sourceAuthority:'VAOS_WORKFORCE_OVERVIEW_V1',
         lifecycle:present?cleanStatus(row.lifecycle):'NOT_OBSERVED',
@@ -74,7 +79,7 @@ export function buildExchangeReport({period,observedAt,vaos=null,vyndi=null}){
           blocked:present?safeCount(row.work?.blocked):null,
           failed:present?safeCount(row.work?.failed):null},
         shortcoming:present?(safeCount(row.work?.blocked)>0?'BLOCKED_WORK_RECORDED':'AGENT_RUNTIME_NOT_INDEPENDENTLY_VERIFIED'):'WORKFORCE_RECORD_UNAVAILABLE',
-        jarvisReceipt:'ARCHIVED_FOR_REVIEW',acknowledged:false,
+        jarvisReceipt:live?'PRESENTED_FOR_REVIEW':'ARCHIVED_FOR_REVIEW',acknowledged:false,
       };
     }),
     ...VYNDI_OPERATIONAL_AGENT_IDS.map(id=>{
@@ -88,7 +93,7 @@ export function buildExchangeReport({period,observedAt,vaos=null,vyndi=null}){
         sourceAuthority:'ORCHESTRATOR.OBSERVE_ENTERPRISE_BI',
         sourceStatus,work:{total:null,blocked:null,failed:null},
         shortcoming:observed?'AGENT_EXECUTION_NOT_INDEPENDENTLY_VERIFIED':'DEPARTMENT_EVIDENCE_UNAVAILABLE',
-        jarvisReceipt:'ARCHIVED_FOR_REVIEW',acknowledged:false,
+        jarvisReceipt:live?'PRESENTED_FOR_REVIEW':'ARCHIVED_FOR_REVIEW',acknowledged:false,
       };
     })
   ];
@@ -97,7 +102,7 @@ export function buildExchangeReport({period,observedAt,vaos=null,vyndi=null}){
   return {
     schemaVersion:'VAOS_AGENT_EXCHANGE_V1',
     period:{...period},generatedAt:validInstant(observedAt),
-    reportingMode:'SCHEDULED_OBSERVER_DIGEST_NOT_AGENT_AUTHORED',
+    reportingMode:live?'ON_DEMAND_OBSERVER_DIGEST_NOT_AGENT_AUTHORED':'SCHEDULED_OBSERVER_DIGEST_NOT_AGENT_AUTHORED',
     readOnly:true,productionWriteAuthorized:false,
     sources:{
       vaos:{status:vaosVerified?'OBSERVED':'HOLD',authority:'GOVERNED_POSTGRES_WORK_PACKAGES',
@@ -108,7 +113,7 @@ export function buildExchangeReport({period,observedAt,vaos=null,vyndi=null}){
     summary:{registeredSlots:agents.length,observedAgents,heldAgents,
       businessKpisCertified:false,forecastsCertified:false,verifiedLearningImprovements:0},
     agents,
-    jarvis:{delivery:'ARCHIVED_FOR_FOUNDER_REVIEW',acknowledgement:'NOT_OBSERVED',
+    jarvis:{delivery:live?'PRESENTED_FOR_FOUNDER_REVIEW':'ARCHIVED_FOR_FOUNDER_REVIEW',acknowledgement:'NOT_OBSERVED',
       semanticMemoryUpdated:false,reviewRequired:true,memoryCandidatesPromoted:0,
       cognitiveImprovementVerified:false,multimodalQualified:false,
       note:'Observed source snapshots are not agent-authored messages or evidence of autonomous learning. Semantic memory and cognitive changes require independent verification.'}

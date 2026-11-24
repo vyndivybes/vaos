@@ -1,10 +1,11 @@
 import {parseCookies,SESSION_COOKIE,verifySessionToken} from '../lib/auth.mjs';
 import {apiError} from '../lib/api-contracts.mjs';
-import {exchangeLatestKey} from '../../../intelligence/agent-intelligence-exchange.mjs';
+import {collectAgentExchange} from '../../../platform/execution/jarvis-agent-exchange.mjs';
+import {exchangeLatestKey,liveReportPeriod} from '../../../intelligence/agent-intelligence-exchange.mjs';
 
 const FOUNDER='shyamsundhar1982@gmail.com';
 
-export function createAgentExchangeHandler(){
+export function createAgentExchangeHandler({collect=collectAgentExchange,now=Date.now}={}){
   return async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -20,8 +21,15 @@ export function createAgentExchangeHandler(){
       const u=new URL(req.url);
       if([...u.searchParams.keys()].some(k=>k!=='period')||u.searchParams.getAll('period').length>1)throw Error();
       if(u.searchParams.has('period'))period=u.searchParams.get('period');
-      exchangeLatestKey(period);
-    }catch{return res.status(422).json(apiError('EXCHANGE_PERIOD_INVALID','Use daily, weekly or monthly'));}
+      if(period!=='live')exchangeLatestKey(period);
+    }catch{return res.status(422).json(apiError('EXCHANGE_PERIOD_INVALID','Use live, daily, weekly or monthly'));}
+    if(period==='live'){
+      try{
+        const observedAt=now();
+        const data=await collect({env:req.env,period:liveReportPeriod(observedAt),observedAt,live:true});
+        return res.status(200).json({data});
+      }catch{return res.status(503).json(apiError('EXCHANGE_REPORT_UNAVAILABLE','Live report unavailable'));}
+    }
     const bucket=req.env?.VAOS_ARTIFACTS;
     if(typeof bucket?.get!=='function')return res.status(503).json(
       apiError('EXCHANGE_ARCHIVE_UNAVAILABLE','Private report archive unavailable'));

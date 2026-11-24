@@ -37,3 +37,20 @@ test('founder may inspect archived bounded digest but cannot see arbitrary stora
  assert.deepEqual((await r.json()).data,report);
  assert.equal(r.headers.get('cache-control'),'no-store');
 });
+
+test('live report requires founder access and covers all slots without an archive',async()=>{
+ const worker=app({});
+ const get=email=>worker.fetch(new Request(repoOrigin+'/api/agent-exchange?period=live',{
+  headers:email?auth(email):{},
+ }));
+ assert.equal((await get()).status,401);
+ assert.equal((await get('kaaviyam1519@gmail.com')).status,403);
+ const response=await get('shyamsundhar1982@gmail.com');
+ assert.equal(response.status,200);
+ assert.equal(response.headers.get('cache-control'),'no-store');
+ const {data}=await response.json();
+ assert.equal(data.reportingMode,'ON_DEMAND_OBSERVER_DIGEST_NOT_AGENT_AUTHORED');
+ assert.equal(data.agents.length,16);
+ assert.equal(data.sources.vyndi.status,'HOLD');
+ assert.equal(data.jarvis.delivery,'PRESENTED_FOR_FOUNDER_REVIEW');
+});

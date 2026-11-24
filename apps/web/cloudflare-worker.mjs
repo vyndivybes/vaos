@@ -344,7 +344,7 @@ export default {
     }
     // Dedicated signed-reader cron cannot dispatch any existing hourly mission or watchdog.
     if (_controller?.cron===ONTOLOGY_REFRESH_CRON) {
-      const task=runScheduledOntologyRefresh({env,scheduledTime:_controller.scheduledTime})
+      const ontology=runScheduledOntologyRefresh({env,scheduledTime:_controller.scheduledTime})
        .then(async result=>{
         // Persist bounded codes only: no ERP rows, receipt bytes or credentials.
         const safe={checkedAt:new Date().toISOString(),status:result.status,
@@ -356,6 +356,14 @@ export default {
         console.log('VAOS_ONTOLOGY_SCHEDULED_REFRESH',JSON.stringify(safe));
         if(result.status==='HOLD')throw Error('VAOS_ONTOLOGY_REFRESH_HOLD');
        });
+      const agentExchange=Promise.resolve().then(()=>runScheduledAgentExchange({
+        env,cron:_controller?.cron,scheduledTime:_controller?.scheduledTime
+      })).then(result=>{
+        if(result.status!=='SKIP')console.log('VAOS_AGENT_EXCHANGE_DIGEST',JSON.stringify(result));
+      }).catch(()=>console.warn('VAOS_AGENT_EXCHANGE_DIGEST_HOLD'));
+      const task=Promise.allSettled([ontology,agentExchange]).then(([result])=>{
+        if(result.status==='rejected')throw result.reason;
+      });
       if(ctx?.waitUntil)ctx.waitUntil(task);
       else await task;
       return;
@@ -511,11 +519,6 @@ export default {
           console.log('VAOS_VYNDI_INTERNAL_DRAFT_SYNC',JSON.stringify(sync));
       }
     }).catch(()=>console.warn('VAOS_JARVIS_OPERATIONAL_WATCH_HOLD'));
-    const agentExchange=Promise.resolve().then(()=>runScheduledAgentExchange({
-      env,cron:_controller?.cron,scheduledTime:_controller?.scheduledTime
-    })).then(result=>{
-      if(result.status!=='SKIP')console.log('VAOS_AGENT_EXCHANGE_DIGEST',JSON.stringify(result));
-    }).catch(()=>console.warn('VAOS_AGENT_EXCHANGE_DIGEST_HOLD'));
     // Settle both tasks before surfacing a failure; a failed watchdog cannot
     // terminate an otherwise pending mission sweep.
     // Preserve the independently qualified four-provider scheduling contract.
@@ -524,7 +527,7 @@ export default {
     });
     // Keep the optional, fail-closed observer within waitUntil without changing
     // any existing mission/watchdog/synthetic/Stirling result semantics.
-    const task = Promise.allSettled([scheduledCore,productionObservation,slackAgent,githubCiAlert,incidentAlert,googleDigest,marketMonitor,agentExchange,l5Simulation,operationalWatch]).then(results=>{
+    const task = Promise.allSettled([scheduledCore,productionObservation,slackAgent,githubCiAlert,incidentAlert,googleDigest,marketMonitor,l5Simulation,operationalWatch]).then(results=>{
       if(results[0].status==='rejected')throw new Error('VAOS_SCHEDULED_TASK_FAILED');
     });
 

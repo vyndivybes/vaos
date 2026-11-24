@@ -18,7 +18,8 @@ const safeCount=(value)=>Number.isSafeInteger(value)&&value>=0&&value<=100000000
 const validInstant=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))?new Date(value).toISOString():null;
 
 export function liveReportPeriod(now){
-  const day=new Date(now+330*60000).toISOString().slice(0,10);
+  // VyndiOS rejects enterprise BI dates later than its current UTC day.
+  const day=new Date(now).toISOString().slice(0,10);
   return {kind:'daily',from:day,to:day,date:day};
 }
 

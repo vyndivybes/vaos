@@ -31,7 +31,7 @@ function renderReport(report){
     emptyState('Report validation failed. Source data has not been accepted.',true);return;
   }
   const p=report.period||{};
-  const periodLabel=String(p.from||'unknown')+' to '+String(p.to||'unknown');
+  const periodLabel=String(p.from||'unknown')+' to '+String(p.to||'unknown')+(current==='live'?' (UTC)':'');
   byId('exchange-status').dataset.state='';
   setText('exchange-status',(current==='live'?'On-demand':'Archived '+current)+' observer brief · '+periodLabel+' · '+String(report.generatedAt||'timestamp unavailable'));
   setText('jix-observed',report.summary?.observedAgents);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { periodForCron, buildExchangeReport } from './agent-intelligence-exchange.mjs';
+import { periodForCron, liveReportPeriod, buildExchangeReport } from './agent-intelligence-exchange.mjs';
 
 test('daily, Monday weekly and first-of-month schedules report closed IST periods', () => {
   assert.deepEqual(periodForCron('5,15,25,35,45,55 * * * *', '2026-11-18T02:35:00Z'),
@@ -11,6 +11,13 @@ test('daily, Monday weekly and first-of-month schedules report closed IST period
     {kind:'monthly',from:'2026-11-01',to:'2026-11-30',date:'2026-12-01'});
   assert.equal(periodForCron('0 * * * *', '2026-11-18T02:00:00Z'),null);
   assert.equal(periodForCron('5,15,25,35,45,55 * * * *','2026-11-18T02:25:00Z'),null);
+});
+
+test('live report respects the VyndiOS UTC boundary across IST midnight', () => {
+  assert.deepEqual(liveReportPeriod(Date.parse('2026-11-24T18:30:21.858Z')),
+    {kind:'daily',from:'2026-11-24',to:'2026-11-24',date:'2026-11-24'});
+  assert.deepEqual(liveReportPeriod(Date.parse('2026-11-25T00:00:00Z')),
+    {kind:'daily',from:'2026-11-25',to:'2026-11-25',date:'2026-11-25'});
 });
 
 test('missing evidence produces HOLD packets and never counts nonexistent business actuals', () => {

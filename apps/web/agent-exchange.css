@@ -70,3 +70,62 @@ body.jix-body{background:radial-gradient(ellipse 60% 28% at 80% 0%,rgba(24,96,90
 @media(max-width:980px){.jix-grid{grid-template-columns:1fr}.jix-hero{grid-template-columns:1fr}.jix-orbit{display:none}.jix-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.jix-main{padding:22px 14px}.jix-hero{border-radius:17px}.jix-metrics{gap:8px}.jix-metric{padding:15px 12px;min-height:120px}.jix-metric strong{font-size:28px}.jix-card{padding:16px}.jix-periods{width:100%;justify-content:space-between}.jix-periods button{flex:1;padding:8px 6px}.jix-footer span{margin-left:0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+
+body.vaos-shell.jix-body .jix-hero :is(.jix-overline, .jix-lede, small) {
+  color: #c8d8d2 !important;
+}
+
+body.vaos-shell.jix-body :is(.jix-metric, .jix-card) :is(h2, strong, p, small, .jix-eyebrow) {
+  color: var(--jix-ink) !important;
+}
+
+body.vaos-shell.jix-body .jix-report-status {
+  color: var(--shell-text);
+}
+
+body.vaos-shell.jix-body .jix-report-status[data-state="error"] {
+  color: #805016;
+}
+
+@media (1024px <= width <= 1440px) {
+  .jix-main {
+    padding: 20px 24px 32px;
+  }
+
+  .jix-hero {
+    min-height: 0;
+    margin-bottom: 18px;
+    padding: 26px 32px;
+    grid-template-columns: minmax(0, 1fr) minmax(140px, 210px);
+  }
+
+  .jix-hero h1 {
+    margin-bottom: 12px;
+    font-size: clamp(38px, 4vw, 56px);
+  }
+
+  .jix-hero-tags {
+    margin-top: 12px;
+  }
+
+  .jix-orbit {
+    width: min(100%, 190px);
+  }
+
+  .jix-metrics,
+  .jix-grid,
+  .jix-side {
+    gap: 12px;
+  }
+
+  .jix-metric {
+    min-height: 104px;
+    padding: 14px 16px;
+  }
+
+  .jix-card {
+    min-width: 0;
+    padding: 18px;
+  }
+}

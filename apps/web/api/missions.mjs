@@ -35,6 +35,10 @@ const STARTUP_DEPARTMENT_JOBS = Object.freeze([
   'ENGINEERING.OBSERVE_CONFIGURATION',
 ]);
 
+const REPORT_JOB_BY_AGENT = new Map(STARTUP_DEPARTMENT_JOBS.map(action => [
+  routeJob(action).ownerAgentId, action,
+]));
+
 const INSTRUCTION_DOMAINS = Object.freeze([
   [/\b(?:engineer(?:ing)?|vedm|frame|geometry|carbon|composite|materials?|design|fea|cad)\b/, ['ENGINEERING.ASSESS_REQUIREMENT', 'ENGINEERING.OBSERVE_CONFIGURATION']],
   [/\b(?:quality|qa|capa|audit|inspect(?:ion)?|nonconformance|defect)\b/, ['QA.AUDIT_EVIDENCE']],
@@ -196,37 +200,32 @@ export function createMissionsHandler({
 
     const body = parseBody(req);
 
-    if (body.operation === 'ROUTE_FOUNDER_INSTRUCTION') {
-      if (!exactKeys(body, ['operation', 'messageId'])
+    if (['ROUTE_FOUNDER_INSTRUCTION', 'ROUTE_FOUNDER_REPORT'].includes(body.operation)) {
+      const report = body.operation === 'ROUTE_FOUNDER_REPORT';
+      const agentId = report ? body.agentId : 'orchestrator';
+      if (!exactKeys(body, report ? ['operation', 'messageId', 'agentId'] : ['operation', 'messageId'])
           || typeof body.messageId !== 'string'
-          || !FOUNDER_MESSAGE_ID.test(body.messageId)) {
-        return res.status(422).json(apiError('VALIDATION_ERROR', 'Recorded instruction ID required'));
-      }
-      if (session.email !== FOUNDER_EMAIL) {
-        return res.status(403).json(apiError('FOUNDER_ONLY', 'Founder mission routing only'));
-      }
-      let origin;
-      try { origin = new URL(req.url).origin; } catch { origin = null; }
-      if (!origin || req.headers?.origin !== origin) {
-        return res.status(403).json(apiError('ORIGIN_DENIED', 'Same-origin mission routing required'));
-      }
-      if (!/^application\/json(?:\s*;|$)/i.test(req.headers?.['content-type'] || '')) {
-        return res.status(415).json(apiError('CONTENT_TYPE_DENIED', 'JSON request required'));
+          || !FOUNDER_MESSAGE_ID.test(body.messageId)
+          || (agentId !== 'orchestrator' && !REPORT_JOB_BY_AGENT.has(agentId))) {
+        return res.status(422).json(apiError('VALIDATION_ERROR', 'Recorded request ID and eligible recipient required'));
       }
       if (req.env?.VAOS_FOUNDER_INBOX_CONTROL !== 'record-only-v1') {
         return res.status(409).json(apiError('FOUNDER_INBOX_DISABLED', 'Recorded founder instruction unavailable'));
       }
       let inbox;
-      try { inbox = await getInboxStore(req.env).list({ agentId: 'orchestrator', actorEmail: session.email }); }
+      try { inbox = await getInboxStore(req.env).list({ agentId, actorEmail: session.email }); }
       catch { return res.status(503).json(apiError('FOUNDER_INBOX_UNAVAILABLE', 'Recorded instruction could not be read')); }
       const recorded = inbox?.messages?.find(item =>
-        item?.messageId === body.messageId && item?.recipientAgentId === 'orchestrator'
-        && item?.kind === 'INSTRUCTION' && item?.status === 'RECORDED_NOT_ROUTED');
+        item?.messageId === body.messageId && item?.recipientAgentId === agentId
+        && item?.kind === (report ? 'REPORT_REQUEST' : 'INSTRUCTION') && item?.status === 'RECORDED_NOT_ROUTED');
       if (!recorded) {
-        return res.status(409).json(apiError('FOUNDER_INSTRUCTION_UNCONFIRMED', 'Persisted Orchestrator instruction required'));
+        return res.status(409).json(apiError('FOUNDER_INSTRUCTION_UNCONFIRMED', 'Persisted request for the selected recipient required'));
       }
       try {
         const plan = planFounderInstruction(body.messageId, recorded.instruction);
+        if (report && agentId !== 'orchestrator') {
+          plan.requestedJobs = [REPORT_JOB_BY_AGENT.get(agentId)];
+        }
         const service = getService(req.env);
         const created = await service.planMission(plan);
         if (!['CREATED', 'REPLAY'].includes(created?.outcome)) {

@@ -31,6 +31,7 @@ export async function runWindmillProviderHealth({
  if(!(checked instanceof Date)||!Number.isFinite(checked.getTime()) ||
      Math.abs(checked.getTime()-scheduledTime)>300000)
    return failure('WINDMILL_HEALTH_CLOCK_UNVERIFIED');
+ let stage='WINDMILL_PROVIDER_STATE_LOAD_FAILED';
  try{
    let store=providerStore;
    if(!store){
@@ -54,12 +55,14 @@ export async function runWindmillProviderHealth({
    const ns=env.WINDMILL_ADMISSION;
    if(typeof ns?.getByName!=='function')
      return failure('WINDMILL_DURABLE_ADMISSION_UNAVAILABLE');
+   stage='WINDMILL_DURABLE_ADMISSION_RPC_FAILED';
    const snapshot=await ns.getByName('vaos-windmill-global-v1').status();
    if(snapshot?.schemaVersion!=='vaos.windmill.durable-admission.v1' ||
       snapshot.maxConcurrentRuns!==1 || snapshot.queuedRuns!==0 ||
       snapshot.productionActivation!==false || snapshot.active!==null)
      return failure('WINDMILL_DURABLE_ADMISSION_NOT_EMPTY');
 
+   stage='WINDMILL_INDEPENDENT_PROVIDER_REQUEST_FAILED';
    const remote=await fetchImpl(URL,{
      method:'GET',redirect:'error',
      headers:{Authorization:'Bearer '+env.WINDMILL_VERIFY_TOKEN,Accept:'application/json'},
@@ -67,6 +70,7 @@ export async function runWindmillProviderHealth({
    });
    if(!remote?.ok||remote.status!==200)
      return failure('WINDMILL_INDEPENDENT_PROVIDER_READBACK_FAILED');
+   stage='WINDMILL_INDEPENDENT_PROVIDER_RECEIPT_INVALID';
    const value=await remote.json();
    if(value?.id!==WINDMILL_HEALTH_CANARY_JOB_ID ||
      value.script_path!==SCRIPT || value.success!==true || value.canceled===true)
@@ -74,6 +78,7 @@ export async function runWindmillProviderHealth({
 
    const ref='cloudflare:vaos:windmill:cron:'+scheduledTime;
    const next={...state,health:{status:'healthy',checkedAt:checked.toISOString(),evidenceRef:ref}};
+   stage='WINDMILL_HEALTH_PERSISTENCE_UNVERIFIED';
    const saved=await store.save(next);
    if(saved?.providerId!=='windmill' ||
       saved.enabled!==state.enabled ||
@@ -89,6 +94,6 @@ export async function runWindmillProviderHealth({
    });
  }catch{
    // Never log provider bodies, tokens, credentials or raw exceptions.
-   return failure('WINDMILL_PRODUCTION_HEALTH_UNAVAILABLE');
+   return failure(stage);
  }
 }

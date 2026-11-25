@@ -1,3 +1,4 @@
+import {createGovernedHttpTransport} from './governed-http-transport.mjs';
 import {featureControl} from '../../apps/web/lib/feature-flags.mjs';
 import {resolveDurableControlConfig} from '../../apps/web/lib/durable-control-provider.mjs';
 import {createAutomationFabricSupabaseStores} from '../persistence/automation-fabric-supabase-stores.mjs';
@@ -63,15 +64,27 @@ export async function runWindmillProviderHealth({
      return failure('WINDMILL_DURABLE_ADMISSION_NOT_EMPTY');
 
    stage='WINDMILL_INDEPENDENT_PROVIDER_REQUEST_FAILED';
-   const remote=await fetchImpl(URL,{
-     method:'GET',redirect:'error',
-     headers:{Authorization:'Bearer '+env.WINDMILL_VERIFY_TOKEN,Accept:'application/json'},
-     signal:AbortSignal.timeout(10000)
+   const transport=createGovernedHttpTransport({
+     allowedOrigins:['https://app.windmill.dev'],fetchImpl,maxResponseBytes:8192,
    });
-   if(!remote?.ok||remote.status!==200)
-     return failure('WINDMILL_INDEPENDENT_PROVIDER_READBACK_FAILED');
-   stage='WINDMILL_INDEPENDENT_PROVIDER_RECEIPT_INVALID';
-   const value=await remote.json();
+   let remote;
+   try{
+     remote=await transport.request({
+       url:URL,method:'GET',
+       headers:{Authorization:'Bearer '+env.WINDMILL_VERIFY_TOKEN,Accept:'application/json'},
+       timeoutMs:10000,allowedResponseTypes:['application/json'],
+     });
+   }catch(error){
+     if(error?.code==='GOV_HTTP_REDIRECT_BLOCKED')return failure('WINDMILL_INDEPENDENT_PROVIDER_REDIRECT_BLOCKED');
+     if(error?.code==='GOV_HTTP_TIMEOUT')return failure('WINDMILL_INDEPENDENT_PROVIDER_TIMEOUT');
+     if(['GOV_HTTP_RESPONSE_INVALID_JSON','GOV_HTTP_CONTENT_TYPE_REJECTED','GOV_HTTP_RESPONSE_TOO_LARGE'].includes(error?.code))
+       return failure('WINDMILL_INDEPENDENT_PROVIDER_RECEIPT_INVALID');
+     throw error;
+   }
+   if(remote.status===401||remote.status===403)
+     return failure('WINDMILL_INDEPENDENT_PROVIDER_READBACK_FORBIDDEN');
+   if(remote.status!==200)return failure('WINDMILL_INDEPENDENT_PROVIDER_READBACK_FAILED');
+   const value=remote.body;
    if(value?.id!==WINDMILL_HEALTH_CANARY_JOB_ID ||
      value.script_path!==SCRIPT || value.success!==true || value.canceled===true)
      return failure('WINDMILL_INDEPENDENT_PROVIDER_RECEIPT_INVALID');

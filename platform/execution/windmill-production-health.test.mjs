@@ -22,6 +22,7 @@ function fixture(){
    })})}};
  const get=async(url,init)=>{
    assert.equal(init.method,'GET');
+   assert.equal(init.redirect,'manual');
    assert.equal(url,'https://app.windmill.dev/api/w/vaos/jobs_u/get/'+WINDMILL_HEALTH_CANARY_JOB_ID);
    return Response.json({id:WINDMILL_HEALTH_CANARY_JOB_ID,
      script_path:'f/vaos/qualification_ping',success:true});
@@ -72,5 +73,22 @@ test('thrown runtime errors yield fixed stage codes and discard exception conten
   const result=await runWindmillProviderHealth({env:x.env,providerStore:x.providerStore,
     fetchImpl:x.get,now:()=>t,scheduledTime:t.getTime()});
   assert.deepEqual(result,{status:'HOLD',reason,productionActivation:false});
+ }
+});
+
+
+test('readback redirects are refused and provider authorization failures stay distinct',async()=>{
+ for(const [status,reason] of [
+  [302,'WINDMILL_INDEPENDENT_PROVIDER_REDIRECT_BLOCKED'],
+  [403,'WINDMILL_INDEPENDENT_PROVIDER_READBACK_FORBIDDEN'],
+ ]){
+  const x=fixture();
+  let calls=0;
+  const fetchImpl=async()=>{calls++;return new Response(null,{status,headers:{location:'https://external.invalid/'}});};
+  const result=await runWindmillProviderHealth({env:x.env,providerStore:x.providerStore,
+    fetchImpl,now:()=>t,scheduledTime:t.getTime()});
+  assert.equal(result.reason,reason);
+  assert.equal(calls,1);
+  assert.equal(x.saved.length,0);
  }
 });

@@ -8,8 +8,9 @@ const MISSION=/^[a-zA-Z0-9][a-zA-Z0-9._:-]{3,95}$/;
 const expectedMission=id=>'founder-'+id.toLowerCase().replace(/-/g,'');
 
 export async function createFounderMission({command,messageId,request}={}){
- if(!command||command.kind!=='INSTRUCTION'
-   ||command.recipientAgentId!=='orchestrator'
+ if(!command||!['INSTRUCTION','REPORT_REQUEST'].includes(command.kind)
+   ||typeof command.recipientAgentId!=='string'
+   ||(command.kind==='INSTRUCTION'&&command.recipientAgentId!=='orchestrator')
    ||command.executionAuthorized!==false
    ||typeof command.instruction!=='string'
    ||command.instruction.trim().length<5||command.instruction.length>2000
@@ -19,16 +20,23 @@ export async function createFounderMission({command,messageId,request}={}){
  }
  const saved=await request('/api/founder-inbox',{
   method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({messageId,agentId:'orchestrator',kind:'INSTRUCTION',instruction:command.instruction.trim()}),
+  body:JSON.stringify({messageId,agentId:command.recipientAgentId,kind:command.kind,instruction:command.instruction.trim()}),
  });
  let stored;
  try{stored=(await saved.json())?.data?.message;}catch{}
  if(!saved.ok||stored?.status!=='RECORDED_NOT_ROUTED'){
   throw Error('FOUNDER_MISSION_RECORDING_UNCONFIRMED');
  }
+ return routeFounderRequest({kind:command.kind,agentId:command.recipientAgentId,messageId,request});
+}
+
+export async function routeFounderRequest({kind,agentId,messageId,request}){
+ const operation=kind==='REPORT_REQUEST'
+  ?{operation:'ROUTE_FOUNDER_REPORT',messageId,agentId}
+  :{operation:'ROUTE_FOUNDER_INSTRUCTION',messageId};
  const routed=await request('/api/missions',{
   method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({operation:'ROUTE_FOUNDER_INSTRUCTION',messageId}),
+  body:JSON.stringify(operation),
  });
  let mission;
  try{mission=(await routed.json())?.data;}catch{}

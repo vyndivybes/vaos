@@ -1,6 +1,6 @@
 import {AGENTS,prepareFounderCommand,safeAgentSnapshot} from './founder-command.mjs';
 import {formatMissionSnapshotSpokenPreview} from './lib/voice-pilot.mjs';
-import {createFounderMission,runFounderMissionSafe,formatFounderMissionResults} from './lib/founder-mission-flow.mjs';
+import {createFounderMission,routeFounderRequest,runFounderMissionSafe,formatFounderMissionResults} from './lib/founder-mission-flow.mjs';
 const $=id=>document.getElementById(id),shell=$('founder-shell'),message=$('command-message'),agentSelect=$('agent');
 let preparedText='';let pendingMessageId=null;let prepared=null;
 for(const agent of AGENTS){const option=document.createElement('option');option.value=agent.id;option.textContent=agent.name;agentSelect.append(option);}
@@ -11,7 +11,7 @@ function syncInstructionRecipient(){
  if(missionInstruction)agentSelect.value='orchestrator';
  agentSelect.disabled=missionInstruction;
  $('record-draft').textContent='Record in VAOS inbox';
- $('founder-command-submit').textContent=missionInstruction?'Create and assign mission':'Prepare command draft';
+ $('founder-command-submit').textContent=missionInstruction?'Create and assign mission':commandKind.value==='REPORT_REQUEST'?'Run report mission':'Prepare command draft';
  preparedText='';pendingMessageId=null;prepared=null;
  $('draft-panel').hidden=true;
 }
@@ -47,7 +47,7 @@ $('command-form').addEventListener('submit',async event=>{
  event.preventDefault();
  try{
   const d=prepareFounderCommand({agentId:agentSelect.value,kind:commandKind.value,instruction:$('instruction').value});
-  if(d.kind==='INSTRUCTION'){
+  if(['INSTRUCTION','REPORT_REQUEST'].includes(d.kind)){
    // Explicit submission is sufficient for the permitted mission-only action.
    // Keep the original message ID on retry, even when inbox recording succeeded
    // but assignment response was interrupted. A changed instruction gets a new ID.
@@ -73,11 +73,19 @@ $('command-form').addEventListener('submit',async event=>{
 async function issueFounderInstruction(){
  const submit=$('founder-command-submit');
  submit.disabled=true;
- message.textContent='Recording founder instruction and assigning permitted departmental work…';
+ message.textContent='Recording founder request and assigning permitted departmental work…';
  try{
   const mission=await createFounderMission({
    command:prepared,messageId:pendingMessageId,request:fetch,
   });
+  await showAssignedMission(mission);
+
+ }catch{
+  message.textContent='Mission routing not confirmed. Submit the same unchanged request to retry safely; the recorded request ID is retained.';
+ }finally{submit.disabled=false;}
+}
+
+async function showAssignedMission(mission){
   const id=mission.missionId;
   // Recording and planning succeeded. Never re-submit this instruction merely
   // because subsequent GET readback or history rendering is unavailable.
@@ -105,9 +113,6 @@ async function issueFounderInstruction(){
   }
   await loadFounderMission(id);
   await loadHistory();
- }catch{
-  message.textContent='Mission routing not confirmed. Submit the same unchanged instruction to retry safely; the recorded request ID is retained.';
- }finally{submit.disabled=false;}
 }
 
 async function loadHistory(){
@@ -128,6 +133,20 @@ async function loadHistory(){
    }
    const p=document.createElement('p');
    p.textContent=(m.createdAt||'')+' · '+m.kind+' · '+m.status+': '+m.instruction;
+   if(m.kind==='REPORT_REQUEST'&&m.status==='RECORDED_NOT_ROUTED'&&typeof m.messageId==='string'){
+    const run=document.createElement('button');
+    run.type='button';run.textContent='Run report mission';
+    run.addEventListener('click',async()=>{
+     run.disabled=true;
+     try{
+      await showAssignedMission(await routeFounderRequest({
+       kind:'REPORT_REQUEST',agentId:m.recipientAgentId,messageId:m.messageId,request:fetch,
+      }));
+     }catch{message.textContent='Report assignment could not be confirmed. Retry with the same saved request.';}
+     finally{run.disabled=false;}
+    });
+    p.append(' ',run);
+   }
    out.append(p);
   }
  }catch{out.textContent='Inbox history is not commissioned or is unavailable.';}

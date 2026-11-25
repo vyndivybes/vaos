@@ -368,3 +368,54 @@ test('Wave 1 Orchestrator: founder direct mission POST rejects cross-origin requ
   assert.deepEqual(f.calls,[], 'cross-origin request must not reach mission service');
 });
 
+
+test('a saved Production report routes one governed WIP handoff and reuses its mission', async () => {
+  let plan;
+  let assignments = 0;
+  const handler = createMissionsHandler({
+    getInboxStore: () => ({
+      async list({ agentId }) {
+        return { messages: agentId === 'production' ? [{
+          messageId: sourceId, recipientAgentId: 'production', kind: 'REPORT_REQUEST',
+          status: 'RECORDED_NOT_ROUTED', instruction: 'Report on production work in progress.',
+        }] : [] };
+      },
+    }),
+    getService: () => ({
+      async planMission(input) {
+        if (plan) {
+          assert.deepEqual(input, plan);
+          return { outcome: 'REPLAY' };
+        }
+        plan = input;
+        assert.deepEqual(plan.requestedJobs, ['PRODUCTION.OBSERVE_WIP']);
+        return { outcome: 'CREATED' };
+      },
+      async dispatchMission() {
+        if (assignments) return { outcome: 'NO_READY_WORK', count: 0 };
+        assignments += 1;
+        return { outcome: 'DISPATCHED', count: 1 };
+      },
+      async snapshot(id) {
+        return { mission: { id }, workPackages: [{ id: 'wp' }],
+          handoffs: [{ id: 'handoff', work_package_id: 'wp' }] };
+      },
+    }),
+  });
+  const body = { operation: 'ROUTE_FOUNDER_REPORT', messageId: sourceId, agentId: 'production' };
+  for (const [payload, expected] of [
+    [{ ...body, agentId: 'finance' }, 409],
+    [{ ...body, requestedJobs: ['FINANCE.PREPARE_PAYMENT'] }, 422],
+    [body, 200],
+    [body, 200],
+  ]) {
+    const r = response();
+    await handler(req('POST', { email: founder, body: payload }), r.res);
+    assert.equal(r.result.code, expected);
+    if (expected === 200) {
+      assert.equal(r.result.body.data.status, 'ASSIGNED');
+      assert.equal(r.result.body.data.businessEffectsExecuted, false);
+    }
+  }
+  assert.equal(assignments, 1);
+});

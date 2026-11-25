@@ -82,6 +82,7 @@ on:
       - 'apps/web/lib/founder-mission-results.test.mjs'
       - 'apps/web/api/missions.test.mjs'
       - 'apps/web/cloudflare-worker.mjs'
+      - 'platform/execution/windmill-production-health.mjs'
       - 'apps/web/agent-exchange.*'
       - 'apps/web/api/agent-exchange.mjs'
       - 'intelligence/agent-intelligence-exchange.mjs'

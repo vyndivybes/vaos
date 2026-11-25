@@ -57,3 +57,20 @@ test('invalid status, token separation or provider output never marks Windmill h
    assert.equal(x.saved.length,0);
  }
 });
+
+test('thrown runtime errors yield fixed stage codes and discard exception contents',async()=>{
+ const fail=async()=>{throw Error('private diagnostic credentials');};
+ for(const [change,reason] of [
+  [f=>f.providerStore.load=fail,'WINDMILL_PROVIDER_STATE_LOAD_FAILED'],
+  [f=>f.env.WINDMILL_ADMISSION.getByName=()=>({status:fail}),'WINDMILL_DURABLE_ADMISSION_RPC_FAILED'],
+  [f=>f.get=fail,'WINDMILL_INDEPENDENT_PROVIDER_REQUEST_FAILED'],
+  [f=>f.get=async()=>new Response('not JSON'),'WINDMILL_INDEPENDENT_PROVIDER_RECEIPT_INVALID'],
+  [f=>f.providerStore.save=fail,'WINDMILL_HEALTH_PERSISTENCE_UNVERIFIED'],
+ ]){
+  const x=fixture();
+  change(x);
+  const result=await runWindmillProviderHealth({env:x.env,providerStore:x.providerStore,
+    fetchImpl:x.get,now:()=>t,scheduledTime:t.getTime()});
+  assert.deepEqual(result,{status:'HOLD',reason,productionActivation:false});
+ }
+});

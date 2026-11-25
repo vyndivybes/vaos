@@ -316,12 +316,21 @@ export default {
     // Dedicated Windmill GET-only production health, with no code or business job dispatch.
     if(_controller?.cron === '*/5 * * * *') {
       const task=runWindmillProviderHealth({env,scheduledTime:_controller.scheduledTime})
-       .then(result=>{
-         console.log('VAOS_WINDMILL_PRODUCTION_HEALTH',JSON.stringify({
-           status:result.status,reason:result.reason||null,
+       .then(async result=>{
+         const receipt={
+           scheduledAt:new Date(_controller.scheduledTime).toISOString(),
+           status:result.status,
+           reason:result.reason||null,
+           configurationProblems:result.configurationProblems||[],
            providerEnabled:result.providerEnabled===true,
            productionActivation:false,businessWritesAllowed:false,
-         }));
+         };
+         const payload=JSON.stringify(receipt);
+         console.log('VAOS_WINDMILL_PRODUCTION_HEALTH',payload);
+         try{
+           await env?.VAOS_ARTIFACTS?.put('runtime/windmill/last-health.json',payload,
+             {httpMetadata:{contentType:'application/json'}});
+         }catch{console.warn('VAOS_WINDMILL_HEALTH_RECEIPT_UNAVAILABLE');}
        });
       if(ctx?.waitUntil)ctx.waitUntil(task);else await task;
       return;

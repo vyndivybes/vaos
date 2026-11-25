@@ -16,15 +16,17 @@ export async function runWindmillProviderHealth({
  control=()=>featureControl(env,'VAOS_WINDMILL_HEALTH_CONTROL')
 }={}){
  if(control()!=='founder-windmill-health-v1')return {status:'DISABLED',productionActivation:false};
- if(!env || !Number.isFinite(scheduledTime) ||
-   !validSecret(env.WINDMILL_DISPATCH_TOKEN) ||
-   !validSecret(env.WINDMILL_VERIFY_TOKEN) ||
-   env.WINDMILL_DISPATCH_TOKEN===env.WINDMILL_VERIFY_TOKEN ||
-   env.WINDMILL_SCOPED_ENABLED!=='owner-approved-20261010' ||
-   env.WINDMILL_ADMISSION_ENABLED!=='true' ||
-   env.WINDMILL_KILL_SWITCH!=='false' ||
-   env.WINDMILL_BASE_URL!=='https://app.windmill.dev' ||
-   env.WINDMILL_WORKSPACE!=='vaos')return failure('WINDMILL_PRODUCTION_CONFIG_HOLD');
+ if(!env || !Number.isFinite(scheduledTime))return failure('WINDMILL_PRODUCTION_CONFIG_HOLD');
+ const configurationProblems=[
+   ...(!validSecret(env.WINDMILL_DISPATCH_TOKEN)?['DISPATCH_CREDENTIAL_MISSING']:[]),
+   ...(!validSecret(env.WINDMILL_VERIFY_TOKEN)?['VERIFY_CREDENTIAL_MISSING']:[]),
+   ...(validSecret(env.WINDMILL_DISPATCH_TOKEN)&&env.WINDMILL_DISPATCH_TOKEN===env.WINDMILL_VERIFY_TOKEN?['CREDENTIALS_NOT_DISTINCT']:[]),
+   ...(env.WINDMILL_SCOPED_ENABLED!=='owner-approved-20261010'?['OWNER_SCOPE_DISABLED']:[]),
+   ...(env.WINDMILL_ADMISSION_ENABLED!=='true'?['ADMISSION_DISABLED']:[]),
+   ...(env.WINDMILL_KILL_SWITCH!=='false'?['KILL_SWITCH_NOT_OPEN']:[]),
+   ...(env.WINDMILL_BASE_URL!=='https://app.windmill.dev'||env.WINDMILL_WORKSPACE!=='vaos'?['PROVIDER_ENDPOINT_INVALID']:[]),
+ ];
+ if(configurationProblems.length)return {...failure('WINDMILL_PRODUCTION_CONFIG_HOLD'),configurationProblems};
  const checked=now();
  if(!(checked instanceof Date)||!Number.isFinite(checked.getTime()) ||
      Math.abs(checked.getTime()-scheduledTime)>300000)

@@ -301,3 +301,18 @@ test('the shared cron archives Agent Exchange even when Ontology refresh holds',
  assert.equal(daily.sources.vyndi.status,'HOLD');
  assert.deepEqual(records.get('runtime/jarvis-exchange/v1/daily/2026-11-05.json'),daily);
 });
+
+test('Windmill health cron archives redacted configuration reasons while holding dispatch',async()=>{
+ const objects=new Map();
+ const env={VAOS_FEATURE_FLAGS:JSON.stringify({VAOS_WINDMILL_HEALTH_CONTROL:'founder-windmill-health-v1'}),
+  WINDMILL_KILL_SWITCH:'true',VAOS_ARTIFACTS:{put:async(k,v)=>objects.set(k,v)}};
+ const scheduledTime=Date.UTC(2026,10,25,18,45);
+ await cloudflareWorker.scheduled({cron:'*/5 * * * *',scheduledTime},env);
+ const receipt=JSON.parse(objects.get('runtime/windmill/last-health.json'));
+ assert.equal(receipt.scheduledAt,new Date(scheduledTime).toISOString());
+ assert.equal(receipt.status,'HOLD');
+ assert.equal(receipt.reason,'WINDMILL_PRODUCTION_CONFIG_HOLD');
+ assert.ok(receipt.configurationProblems.includes('KILL_SWITCH_NOT_OPEN'));
+ assert.equal(receipt.productionActivation,false);
+ assert.equal(receipt.businessWritesAllowed,false);
+});

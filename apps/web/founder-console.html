@@ -25,13 +25,11 @@
   <a href="/jarvis-multimodal.html">JARVIS file intelligence (preview)</a>
 </nav></details><main class="founder-shell" id="founder-shell" hidden>
  <details class="va-ops-explain"><summary>About this workspace</summary><p>Issue a founder instruction to assign eligible AI employees and execute one bounded safe pass immediately. Saved departmental results appear below; unfinished work continues through the existing scheduler. Report requests and override proposals remain separately governed. Day-to-day questions belong in <a href="/workspace">Ask VAOS on the main dashboard</a>; payments, purchases and production releases retain their independent controls.</p></details>
-<section class="va-command-intro" data-jarvis-scene><p class="premium-eyebrow">WORK WITH YOUR TEAM</p><h1>Founder Command</h1><p>Prepare work for your team, explore your records or review readiness.</p><a href="/workforce-analytics">Open employee analytics ↗</a></section><nav class="va-command-tabs" aria-label="Command workspaces"><button type="button" data-command-tab="instruct" aria-pressed="true">Missions &amp; reports</button><button type="button" data-command-tab="analysis" aria-pressed="false">Data analysis</button><button type="button" data-command-tab="qualification" aria-pressed="false">Qualification</button></nav>
+<section class="va-command-intro" data-jarvis-scene><h1>Founder Command</h1><p>Assign work, request reports, or review evidence.</p><a href="/workforce-analytics">Employee analytics</a></section><nav class="va-command-tabs" aria-label="Command workspaces"><button type="button" data-command-tab="instruct" aria-pressed="true">Missions &amp; reports</button><button type="button" data-command-tab="analysis" aria-pressed="false">Data analysis</button><button type="button" data-command-tab="qualification" aria-pressed="false">Qualification</button></nav>
 <div data-command-view="analysis" hidden> <section class="founder-panel data-agent-panel" id="data-agent-panel" aria-labelledby="data-agent-title">
- <p class="founder-hint">Your business records</p>
  <h2 id="data-agent-title">Ask JARVIS about business data</h2>
- <p>Ask a read-only question across finance, procurement, inventory, production, sales or the 16 digital employees.
- This uses existing authorized data gateways and produces charts with source references. No new subscription, arbitrary SQL, model-made quantities or business writes.</p>
- <p class="data-agent-prelaunch-note">Prelaunch preparation view. Source records are not automatically identified as proposed, demo, or actual production. No observed discrepancy proves that production is delayed.</p>
+ <p>Ask about finance, purchasing, stock, production, sales, or the 16 digital employees. JARVIS uses authorized records and cites the sources behind its charts. This read-only view uses your existing plan and leaves unknown quantities blank.</p>
+ <p class="data-agent-prelaunch-note">VAOS is in prelaunch. Check whether records are proposals, demos, or actual production before drawing conclusions about delays.</p>
  <div class="data-agent-quick-questions" aria-label="Example data questions">
   <button type="button" data-data-agent-question="Analyse company finance, sales, procurement and production observations">Company overview</button>
   <button type="button" data-data-agent-question="Show 16 AI employees performance">Workforce analysis</button>
@@ -40,21 +38,21 @@
  <form id="data-agent-form">
  <label for="data-agent-question">Your business question</label>
  <textarea id="data-agent-question" minlength="5" maxlength="300" rows="3" required
- placeholder="Why is production delayed? Analyse shortages, stock, job cards and engineering release."></textarea>
- <button type="submit">Find an answer</button>
+ placeholder="Which shortages, job cards or engineering releases could block production?"></textarea>
+ <button type="submit">Ask JARVIS</button>
  </form>
  <p id="data-agent-status" role="status" aria-live="polite">No data requested.</p>
  <section id="data-agent-visuals" class="data-agent-visuals" aria-label="JARVIS Insight Studio visual analysis">
   <div class="data-agent-visual-intro">
-   <div><p class="founder-hint">EXPLORE YOUR RECORDS</p><h3>Charts &amp; analysis</h3></div>
+   <h3>Charts &amp; analysis</h3>
    <p>Interactive views generated only from observed data. Unavailable values remain unknown.</p>
   </div>
   <div id="data-agent-insight-summary" class="data-agent-insight-summary" aria-live="polite">
-   <p>Ask a question to populate verified source coverage and analytical views.</p>
+   <p>Ask a question to see which records cover it.</p>
   </div>
   <div class="mission-form data-agent-visual-controls">
    <label for="data-agent-chart-focus">Explore evidence</label>
-   <select id="data-agent-chart-focus"><option value="sources">Analyse a question to select a view</option></select>
+   <select id="data-agent-chart-focus"><option value="sources">Ask a question first</option></select>
    <label for="data-agent-chart-kind">Visualisation</label>
    <select id="data-agent-chart-kind">
     <option value="auto">Auto-select</option>
@@ -86,11 +84,11 @@
  <div id="data-agent-investigation-findings"></div>
  </details>
  <details class="data-agent-employee-records">
-  <summary>Explore individual employee source records</summary>
+  <summary>Employee records</summary>
   <div id="data-agent-employees"></div>
  </details>
  <details class="data-agent-source-records">
-  <summary>Where this information comes from</summary>
+  <summary>Sources and limits</summary>
   <h3>Data provenance</h3>
   <ul id="data-agent-sources"></ul>
   <h3>Interpretation limits</h3>
@@ -107,7 +105,7 @@
    </div>
    <button type="button" id="g3-refresh">Refresh qualification evidence</button>
   </header>
-  <p class="g3-state" id="g3-evidence-status" role="status" aria-live="polite" data-state="loading">Awaiting founder-authorized evidence check.</p>
+  <p class="g3-state" id="g3-evidence-status" role="status" aria-live="polite" data-state="loading">Run the evidence check to see current results.</p>
   <div id="g3-metrics" class="g3-metrics" aria-label="Current readiness indicators"></div>
   <section aria-labelledby="g3-source-heading">
    <h3 id="g3-source-heading">Source authority &amp; provenance</h3>

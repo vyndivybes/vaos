@@ -120,6 +120,7 @@ export async function runJarvisGovernedAdvisory({
     'recommendation must be one of: PROCEED_WITH_REVIEW | HOLD_FOR_EVIDENCE | ESCALATE',
     'riskPosture must be one of: LOW | MEDIUM | HIGH',
     'summary: 20-280 chars, no numerals, no currency, no approval language, no L4/L5 claims.',
+    'Lead the summary with the finding. Use plain language and name any evidence gap that affects the decision.',
     'If any source status is HOLD or UNKNOWN, prefer HOLD_FOR_EVIDENCE or ESCALATE.',
     'AUTHORITY_LEVEL=' + authorityLevel,
     'DOMAIN=' + domain,

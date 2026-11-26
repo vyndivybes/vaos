@@ -99,3 +99,25 @@ test('facility layout has distinct selectable footprints and ISO 4210 method sta
   box:()=>({userData:{}}),cylinder:()=>{},segment:()=>{},wheel:()=>{},material:color=>color});
  assert.deepEqual(floors.filter(floor=>!floor.userData.equipment).map(floor=>floor.userData.zoneId),COMMAND_FACILITIES.map(({id})=>id));
 });
+
+test('workbench compares the current layout and parallel curing scenarios',async()=>{
+ const {compareFacilityPlacement}=await import('./factory-command-v5-workbench.mjs');
+ const {compareCarbonScenarios}=await import('./factory-twin-carbon-sim-v2.mjs');
+ const unchanged=compareFacilityPlacement('curing',12.3,-4.5);
+ assert.equal(unchanged.baseline,unchanged.alternative);
+ const move=compareFacilityPlacement('curing',12.1,-4.2);
+ assert.ok(move.alternative<move.baseline);
+ assert.equal(compareFacilityPlacement('curing',20,-4.5),null);
+ const comparison=compareCarbonScenarios({},{autoclaves:2});
+ assert.equal(comparison.alternative.curedFramesPerShift,2*comparison.base.curedFramesPerShift);
+ assert.equal(compareCarbonScenarios({},{autoclaves:0}).status,'HOLD');
+});
+
+test('XR capability is detected per mode and handles a rejected capability request',async()=>{
+ const {getCommandXRSupport}=await import('./factory-command-v5-xr.mjs');
+ assert.deepEqual(await getCommandXRSupport(null),{'immersive-vr':false,'immersive-ar':false});
+ assert.deepEqual(await getCommandXRSupport({async isSessionSupported(mode){
+  if(mode==='immersive-ar')throw new Error('Unsupported');
+  return true;
+ }}),{'immersive-vr':true,'immersive-ar':false});
+});

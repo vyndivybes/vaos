@@ -14,11 +14,12 @@ const hold=reason=>({status:'HOLD',reason,productionWriteAuthorized:false,physic
 export function simulateCarbonFactory(raw={}){
  const input=normalizeScenario(raw);
  const cureBatchSize=raw.cureBatchSize??6,cureCycleMinutes=raw.cureCycleMinutes??180,
-  availableOperators=raw.availableOperators??10,qaYieldPercent=raw.qaYieldPercent??95,
+  autoclaves=raw.autoclaves??1,availableOperators=raw.availableOperators??10,qaYieldPercent=raw.qaYieldPercent??95,
   reworkPercent=raw.reworkPercent??5,energyKwhPerBatch=raw.energyKwhPerBatch??36,
   energyTariff=raw.energyTariff??9,materialCostPerUnit=raw.materialCostPerUnit??18000,
   laborCostPerUnit=raw.laborCostPerUnit??2500;
- if(!Number.isSafeInteger(cureBatchSize)||!range(cureBatchSize,1,100)||
+ if(!Number.isSafeInteger(autoclaves)||!range(autoclaves,1,20)||
+  !Number.isSafeInteger(cureBatchSize)||!range(cureBatchSize,1,100)||
   !range(cureCycleMinutes,1,1440)||!Number.isInteger(availableOperators)||
   !range(availableOperators,0,1000)||!range(qaYieldPercent,0,100)||
   !range(reworkPercent,0,100)||!range(energyKwhPerBatch,0,100000)||
@@ -26,7 +27,7 @@ export function simulateCarbonFactory(raw={}){
   !range(laborCostPerUnit,0,10000000))
   return hold('INVALID_PROCESS_PARAMETERS');
  const effectiveMinutes=input.shiftHours*60*input.utilizationPercent/100;
- const batches=Math.floor(effectiveMinutes/cureCycleMinutes);
+ const batches=Math.floor(effectiveMinutes/cureCycleMinutes)*autoclaves;
  const curedFramesPerShift=batches*cureBatchSize;
  const supply={...DEFAULT_MATERIAL_STOCK,...raw.materialStock};
  if(Object.keys(supply).some(k=>!Object.hasOwn(DEFAULT_MATERIAL_STOCK,k))||
@@ -54,7 +55,7 @@ export function simulateCarbonFactory(raw={}){
   {name:'Downstream flow',capacity:assembledPerShift}
  ].sort((a,b)=>a.capacity-b.capacity);
  return {kind:'CARBON_FACTORY_SCENARIO',status:'SCENARIO',input,
-  cureBatchSize,cureCycleMinutes,batches,curedFramesPerShift,
+  autoclaves,cureBatchSize,cureCycleMinutes,batches,curedFramesPerShift,
   availableOperators,staffedAssemblyStations,assembledPerShift,
   goodBicyclesPerShift,qualityHolds:nonconforming,reworkCandidates:reworkTarget,
   qaYieldPercent,energyKwhPerShift,indicativeUnitCost,

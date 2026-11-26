@@ -1,36 +1,20 @@
-import {COMMAND_FACILITIES,buildCommandFacilities} from './factory-command-v5-facilities.mjs';
-import {FACTORY_ZONES} from './factory-twin-model.mjs';
-import {buildIndustrialFactory} from './factory-twin-industrial-scene.mjs';
-import {buildSceneDetails} from './factory-twin-scene-details.mjs';
-import {makeFactoryAtmosphere} from './factory-twin-atmosphere.mjs';
+import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,buildCommandFacilities,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {assessFactoryFirstFrame,describeFactoryFirstFrame} from './factory-twin-frame-health.mjs';
 import {stepFactoryCamera,clampFactoryCamera} from './factory-twin-cinematic.mjs';
 
-const INITIAL=Object.freeze({azimuth:-.67,elevation:.68,distance:34,targetX:0,targetZ:2});
-const DEFAULT_MARKERS=Object.freeze([
- {id:'receiving',zoneId:'receiving',x:-7,y:2.4,z:-3,left:20,top:31},
- {id:'store01',zoneId:'store01',x:-2,y:2.4,z:-3,left:40,top:38},
- {id:'cutting',zoneId:'production',x:-7,y:2.6,z:.2,left:44,top:48},
- {id:'quality',zoneId:'quality',x:4,y:2.4,z:-3,left:69,top:34},
- {id:'assembly',zoneId:'production',x:-4,y:2.5,z:2,left:51,top:68},
- {id:'curing',zoneId:'production',x:-.9,y:2.6,z:0,left:75,top:44},
- {id:'finished',zoneId:'finished',x:4,y:2.1,z:2,left:65,top:75},
- {id:'dispatch',zoneId:'dispatch',x:8,y:2.3,z:2,left:85,top:67}
-]);
+const INITIAL=Object.freeze({azimuth:0,elevation:1.03,distance:26,targetX:0,targetZ:.4});
 const setDiagnostic=(node,status,message)=>{
  if(!node)return;node.textContent=message;node.dataset.render=status;
 };
-const fallbackControls=({fallback,diagnostic,focus,markers})=>{
+const fallbackControls=({fallback,focus})=>{
  fallback?.classList.add('ft-screen-fallback');
  const place=id=>{
-  const zone=[...FACTORY_ZONES,...COMMAND_FACILITIES].find(item=>item.id===id);
-  if(focus)focus.textContent='FOCUS: '+(zone?.name??id)+' · Blueprint / scenario';
-  for(const [key,button] of markers)button.setAttribute('aria-pressed',String(key===id));
+  const room=getCommandFacility(id);
+  if(focus)focus.textContent=room?room.name+' · Floor plan':'Factory overview · Floor plan';
+  for(const node of fallback?.querySelectorAll('[data-room]')??[]){
+   node.classList.toggle('is-selected',node.dataset.room===id);
+  }
  };
- for(const p of DEFAULT_MARKERS){
-  const button=markers.get(p.id);if(!button)continue;
-  button.style.left=p.left+'%';button.style.top=p.top+'%';button.dataset.offscreen='false';
- }
  return {select:place,setQuality:()=>{},setPlaying:()=>{},reset:()=>place('overview'),dispose:()=>{}};
 };
 /**
@@ -38,8 +22,9 @@ const fallbackControls=({fallback,diagnostic,focus,markers})=>{
  * This scene contains no physical equipment feed, no OT action, no MES write and
  * no external texture or asset request.
  */
-export async function mountCommandScene({host,fallback,diagnostic,focus,markers=new Map(),onSelect=()=>{},reducedMotion=false}={}){
- const safe=fallbackControls({fallback,diagnostic,focus,markers});
+export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect=()=>{},reducedMotion=false}={}){
+ const safe=fallbackControls({fallback,focus});
+ safe.reset();
  if(!host||!fallback||!diagnostic)return safe;
  let THREE,renderer;
  try{
@@ -51,10 +36,9 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,markers=
  }
  let disposed=false,raf=0,playing=true,quality='balanced',contextLost=false,ready=false;
  let cameraState={...INITIAL},cameraTarget={...INITIAL},last=0,start=performance.now();
- let selected='overview',lastPointer=null,dragging=false;
+ let lastPointer=null,dragging=false;
  const scene=new THREE.Scene();
  scene.background=new THREE.Color(0x0a2136);
- const zones=FACTORY_ZONES.map(z=>({...z,group:new THREE.Group()}));
  const facilities=COMMAND_FACILITIES.map(z=>({...z,group:new THREE.Group()}));
  const camera=new THREE.PerspectiveCamera(45,1,.1,130);
  const geometrySet=new Set(),materialSet=new Set(),selectable=[];
@@ -79,105 +63,73 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,markers=
  key.position.set(-4,15,12);scene.add(key);
  const fill=new THREE.DirectionalLight(0x49aaff,.72);
  fill.position.set(11,9,-6);scene.add(fill);
- add(new THREE.BoxGeometry(25,.15,14),material(0x19394b,{metalness:.54,roughness:.38}),0,-.25,0);
- const grid=new THREE.GridHelper(24,24,0x218ca2,0x194f67);grid.position.y=-.12;scene.add(grid);
- for(const zone of zones){
-  scene.add(zone.group);
-  const deck=add(new THREE.BoxGeometry(zone.w,.10,zone.d),
-   material(zone.color,{metalness:.18,roughness:.9,transparent:true,opacity:.37}),
-   zone.x,-.14,zone.z,zone.group);
-  deck.userData.zoneId=zone.id;selectable.push(deck);
-  // Selected zone can be ray-cast even when machines obscure the original floor.
-  const pad=add(new THREE.BoxGeometry(zone.w,.015,zone.d),
-   new THREE.MeshBasicMaterial({color:zone.color,transparent:true,opacity:.045}),
-   zone.x,-.035,zone.z,zone.group);
-  pad.userData.zoneId=zone.id;selectable.push(pad);
- }
- const industrial=buildIndustrialFactory({THREE,add,scene,zones});
- buildSceneDetails({THREE,add,scene,zones});
- const atmosphere=makeFactoryAtmosphere({THREE,scene,add,hemi:ambient,key});
- const steel=material(0x678ca4,{metalness:.75,roughness:.28});
- const dark=material(0x0d2332,{metalness:.58,roughness:.43});
- const orange=material(0xffa44b,{emissive:0xd66a10,emissiveIntensity:.9,metalness:.43,roughness:.38});
- const cyan=material(0x3ee1e7,{emissive:0x15bcd5,emissiveIntensity:1.0,metalness:.35,roughness:.36});
- const white=material(0xcce7ef,{roughness:.37,metalness:.35});
- const workerBlue=material(0x1274c2,{roughness:.8});
- const helmet=material(0xffca59,{roughness:.67});
  const box=(w,h,d,x,y,z,mat,g=scene)=>add(new THREE.BoxGeometry(w,h,d),mat,x,y,z,g);
- for(const facility of facilities)scene.add(facility.group);
- buildCommandFacilities({box,material,zones:facilities,selectable});
- const tube=(radius,length,x,y,z,mat,g=scene)=>{
-  const m=add(new THREE.CylinderGeometry(radius,radius,length,20),mat,x,y,z,g);m.rotation.z=Math.PI/2;return m
+ const cylinder=(diameter,length,x,y,z,mat,g)=>{
+  const geometry=new THREE.CylinderGeometry(diameter/2,diameter/2,length,24);
+  geometry.rotateZ(Math.PI/2);
+  return add(geometry,mat,x,y,z,g);
  };
- // Structural trusses and realistic factory wall silhouettes, with open front view.
- for(const z of [-6.3,6.3]){
-  for(const x of [-11,-7,-3,1,5,9]){
-   box(.1,4.2,.1,x,2,z,steel);
-   box(.16,.09,1,x,4.2,z,steel);
-  }
-  box(23,.10,.10,0,4.1,z,steel);
+ box(29.7,.19,14.2,0,-.24,.4,material(0x19394b));
+ const aisle=material(0x365465);
+ const line=material(0xc4a257);
+ for(const z of COMMAND_AISLES){
+  box(28.8,.035,1.15,0,-.12,z,aisle);
+  for(const side of [-1,1])box(28.8,.025,.035,0,-.095,z+side*.55,line);
  }
- for(const x of [-10,-6,-2,2,6,10]){
-  box(.09,.12,12,x,4.64,0,steel);
-  for(const z of [-4,0,4])box(1.2,.035,.17,x,4.47,z,cyan);
+ const segment=(a,b,radius,mat,group)=>{
+  const from=new THREE.Vector3(...a),to=new THREE.Vector3(...b);
+  const direction=to.clone().sub(from);
+  const center=from.clone().lerp(to,.5);
+  const mesh=add(new THREE.CylinderGeometry(radius,radius,direction.length(),8),mat,...center.toArray(),group);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
+ };
+ const wheel=(x,y,z,mat,group)=>add(new THREE.TorusGeometry(.34,.034,6,20),mat,x,y,z,group);
+ for(const facility of facilities)scene.add(facility.group);
+ buildCommandFacilities({box,cylinder,segment,wheel,material,zones:facilities,selectable});
+ const labels=[];
+ for(const room of facilities){
+  const label=document.createElement('canvas');
+  label.width=512;label.height=84;
+  const ctx=label.getContext('2d');
+  if(!ctx)continue;
+  const step=COMMAND_MATERIAL_FLOW.indexOf(room.id)+1;
+  ctx.fillStyle='#0c2839';ctx.fillRect(0,0,label.width,label.height);
+  ctx.fillStyle='#eef9ff';ctx.font='600 41px system-ui';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText((step?step+'  ':'')+room.label,256,42,485);
+  const texture=new THREE.CanvasTexture(label);
+  texture.colorSpace=THREE.SRGBColorSpace;
+  const sign=add(new THREE.PlaneGeometry(3.65,.6),new THREE.MeshBasicMaterial({map:texture}),
+   room.x,.004,room.z+1.17,room.group);
+  sign.rotation.x=-Math.PI/2;
+  labels.push(texture);
  }
- // Guarded oven vessel: unmistakable curing cell with luminous safety rim.
- const furnace=tube(.85,2.55,-.1,1.25,.4,dark);
- box(2.8,.18,2,-.1,.29,.4,steel);
- for(const dx of [-1.25,1.25])tube(.89,.08,dx,1.25,.4,orange);
- tube(.76,.07,1.36,1.25,.4,white);
- box(.28,.9,.31,1.65,.77,.45,steel);
- // Packing conveyance with side rails and staggered cardboard cartons.
- const carton=material(0xc39858,{roughness:.85});
- for(let i=0;i<8;i++){
-  const x=5.6+i*.46;
-  box(.42,.30,.50,x,.45,4.8,carton);
-  box(.46,.04,.55,x,.63,4.8,dark);
- }
- for(const z of [4.18,5.42])box(4.8,.16,.08,7.2,.54,z,steel);
- // Human-scale illustrative operator avatars; not occupancy or HR records.
- for(const [x,z] of [[-5.3,2.75],[-3.1,2.7],[-1.8,3.8],[1.3,-2],[3.5,-3],[6.5,2.5]]){
-  box(.27,.65,.18,x,.77,z,workerBlue);
-  const h=add(new THREE.SphereGeometry(.16,10,8),helmet,x,1.22,z);
-  h.castShadow=false;
-  for(const side of [-.09,.09])box(.08,.5,.08,x+side,.28,z,steel);
- }
- // Luminous inlaid aisle with visible arrow-like tracer, demonstrative only.
- const route=industrial.route;
- const marker=add(new THREE.SphereGeometry(.19,14,10),cyan,route[0][0],.14,route[0][1]);
- const focusRing=add(new THREE.TorusGeometry(1.15,.045,7,64),
-  new THREE.MeshBasicMaterial({color:0xf2cf75,transparent:true,opacity:.91}),0,.08,0);
- focusRing.rotation.x=-Math.PI/2;
+ const signal=material(0x83fff4,{emissive:0x2ed2c8,emissiveIntensity:.75});
+ const marker=add(new THREE.SphereGeometry(.10,10,8),signal,-12,.03,COMMAND_AISLES[0]);
+ const outline=new THREE.LineLoop(
+  new THREE.BufferGeometry().setFromPoints([
+   [-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1]
+  ].map(point=>new THREE.Vector3(...point))),
+  new THREE.LineBasicMaterial({color:0xffe397})
+ );
+ scene.add(outline);
  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
- const markerAnchor=new THREE.Vector3();
+ let selected='overview';
  function markZone(id){
   selected=id;
-  const facility=facilities.find(z=>z.id===id);
-  const zone=facility??zones.find(z=>z.id===id);
+  const zone=getCommandFacility(id);
+  safe.select(id);
+  outline.visible=Boolean(zone);
   if(zone){
-   cameraTarget={...cameraTarget,targetX:zone.x,targetZ:zone.z,distance:facility?16:Math.max(15,Math.min(cameraTarget.distance,24))};
-   focusRing.visible=true;focusRing.position.set(zone.x,.08,zone.z);
-   focus.textContent='FOCUS: '+zone.name+' · Scenario only';
+   cameraTarget={...INITIAL,targetX:zone.x,targetZ:zone.z,elevation:.95,distance:12};
+   outline.position.set(zone.x,.04,zone.z);
+   outline.scale.set(zone.w/2+.04,1,zone.d/2+.04);
+   focus.textContent=zone.name+' · Concept layout';
   }else{
-   focusRing.visible=false;
-   focus.textContent='FOCUS: '+id+' · No installed workcell / scenario only';
+   cameraTarget={...INITIAL,distance:Math.max(INITIAL.distance,37/Math.max(.8,camera.aspect))};
+   focus.textContent='Factory overview · Concept layout';
   }
-  for(const [key,button] of markers)button.setAttribute('aria-pressed',String(key===id));
   drawRequested();
- }
- function placeMarkers(){
-  const width=host.clientWidth,height=host.clientHeight;
-  if(width<=1||height<=1)return;
-  for(const p of DEFAULT_MARKERS){
-   const button=markers.get(p.id);if(!button)continue;
-   markerAnchor.set(p.x,p.y,p.z).project(camera);
-   const behind=markerAnchor.z>1||markerAnchor.z< -1;
-   const left=(markerAnchor.x*.5+.5)*100;
-   const top=(-markerAnchor.y*.5+.5)*100;
-   const off=behind||left<5||left>95||top<16||top>89;
-   button.dataset.offscreen=String(off);
-   if(!off){button.style.left=left.toFixed(2)+'%';button.style.top=top.toFixed(2)+'%'}
-  }
  }
  function draw(){
   raf=0;if(disposed||contextLost||document.hidden)return;
@@ -188,9 +140,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,markers=
    distance*Math.sin(elevation)+1.8,targetZ+distance*Math.cos(azimuth)*Math.cos(elevation));
   camera.lookAt(targetX,.55,targetZ);
   if(playing&&!reducedMotion){
-   const phase=((now-start)/6200)%1,idx=Math.floor(phase*(route.length-1));
-   const a=route[idx],b=route[idx+1],t=phase*(route.length-1)-idx;
-   marker.position.set(a[0]+(b[0]-a[0])*t,.16,a[1]+(b[1]-a[1])*t);
+   const phase=(now-start)%8500/8500;
+   marker.position.x=-12+24*phase;
   }
   try{
    renderer.render(scene,camera);
@@ -209,7 +160,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,markers=
      setDiagnostic(diagnostic,'PREPARING','3D initializing · '+describeFactoryFirstFrame(result));
     }
    }
-   if(ready)placeMarkers();
+
   }catch(error){
    contextLost=true;
    fallback.classList.add('ft-screen-fallback');
@@ -224,6 +175,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,markers=
   if(disposed)return;
   const width=Math.max(2,host.clientWidth),height=Math.max(2,host.clientHeight);
   renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();
+  if(selected==='overview')cameraTarget.distance=Math.max(INITIAL.distance,37/Math.max(.8,camera.aspect));
   drawRequested();
  }
  const observer=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;
@@ -251,8 +203,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,markers=
   drawRequested();
  }
  function onUp(e){
-  if(lastPointer&&!dragging){
-   const id=pointer(e);if(id){markZone(id);onSelect(id)}
+  if(e.type==='pointerup'&&lastPointer&&!dragging){
+   const id=pointer(e);if(id)onSelect(id)
   }
   lastPointer=null;dragging=false;
  }
@@ -287,8 +239,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,markers=
  markZone('overview');
  return {
   select:markZone,
-  reset:()=>{cameraTarget={...INITIAL};selected='overview';focusRing.visible=false;
-    focus.textContent='FOCUS: Factory overview · Conceptual 3D';drawRequested()},
+  reset:()=>markZone('overview'),
   setPlaying:next=>{playing=!!next;if(playing)start=performance.now();drawRequested()},
   setQuality:next=>{
    quality=next==='eco'?'eco':'balanced';
@@ -304,7 +255,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,markers=
    renderer.domElement.removeEventListener('webglcontextlost',onLost);
    renderer.domElement.removeEventListener('webglcontextrestored',onRestored);
    scene.traverse(o=>{
-    if(o.isMesh||o.isLineSegments){
+    if(o.isMesh||o.isLine){
      if(o.geometry?.dispose)geometrySet.add(o.geometry);
      const ms=Array.isArray(o.material)?o.material:[o.material];
      for(const m of ms)if(m?.dispose)materialSet.add(m);
@@ -312,6 +263,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,markers=
    });
    for(const g of geometrySet)g.dispose();
    for(const m of materialSet)m.dispose();
+   for(const texture of labels)texture.dispose();
    renderer.dispose();renderer.forceContextLoss?.();renderer.domElement.remove();
   }
  };

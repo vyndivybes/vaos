@@ -63,8 +63,7 @@ test('reference cockpit HTML exposes actual controls, accessible scene and promi
  assert.match(client,/readFactorySourceHealth\(/);
  assert.match(client,/mountCommandScene\(/);
  assert.match(client,/restartScene\(/);
- assert.match(scene,/buildIndustrialFactory\(/);
- assert.match(scene,/buildSceneDetails\(/);
+ assert.match(scene,/buildCommandFacilities\(/);
  assert.match(scene,/assessFactoryFirstFrame\(/);
  assert.match(scene,/ft-screen-fallback/);
  assert.doesNotMatch(client,/productionWriteAuthorized:\s*true/);
@@ -75,12 +74,19 @@ test('original Factory Twin provides one-click access to the new command webpage
 });
 
 test('facility layout has distinct selectable footprints and ISO 4210 method stations',async()=>{
- const {COMMAND_FACILITIES,COMMAND_ISO_TEST_STATIONS,buildCommandFacilities}=
-  await import('./factory-command-v5-facilities.mjs');
- assert.deepEqual(COMMAND_FACILITIES.map(({id})=>id),[
-  'prepreg-storage','prepreg-laser','preparation','jigs-moulds','tool-booth',
-  'store-room','frame-dressing','paint-booth','iso-lab','office-room'
+ const {COMMAND_FACILITIES,COMMAND_ISO_TEST_STATIONS,COMMAND_MATERIAL_FLOW,
+  buildCommandFacilities,getCommandFacility}=await import('./factory-command-v5-facilities.mjs');
+ assert.equal(new Set(COMMAND_FACILITIES.map(({id})=>id)).size,16);
+ assert.deepEqual(COMMAND_MATERIAL_FLOW,[
+  'receiving','prepreg-storage','prepreg-laser','preparation','jigs-moulds','curing',
+  'frame-dressing','paint-booth','production','quality','finished','dispatch'
  ]);
+ for(const id of COMMAND_MATERIAL_FLOW)assert.ok(getCommandFacility(id));
+ for(const [a,b] of [['prepreg-storage','prepreg-laser'],['curing','frame-dressing'],
+  ['frame-dressing','paint-booth'],['paint-booth','production'],['quality','iso-lab'],['quality','finished']]){
+  const first=getCommandFacility(a),second=getCommandFacility(b);
+  assert.equal(Math.abs(first.column-second.column)+Math.abs(first.row-second.row),1);
+ }
  for(const [index,a] of COMMAND_FACILITIES.entries()){
   for(const b of COMMAND_FACILITIES.slice(index+1)){
    assert.ok(Math.abs(a.x-b.x)>=(a.w+b.w)/2||Math.abs(a.z-b.z)>=(a.d+b.d)/2);
@@ -90,6 +96,6 @@ test('facility layout has distinct selectable footprints and ISO 4210 method sta
   Array.from({length:7},(_,index)=>'ISO 4210-'+(index+3)));
  const floors=[];
  buildCommandFacilities({zones:COMMAND_FACILITIES,selectable:floors,
-  box:()=>({userData:{}}),material:color=>color});
+  box:()=>({userData:{}}),cylinder:()=>{},segment:()=>{},wheel:()=>{},material:color=>color});
  assert.deepEqual(floors.map(floor=>floor.userData.zoneId),COMMAND_FACILITIES.map(({id})=>id));
 });

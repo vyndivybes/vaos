@@ -1,8 +1,8 @@
-import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,buildCommandFacilities,getCommandFacility} from './factory-command-v5-facilities.mjs';
+import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,buildCommandFacilities,buildCommandShell,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {assessFactoryFirstFrame,describeFactoryFirstFrame} from './factory-twin-frame-health.mjs';
 import {stepFactoryCamera,clampFactoryCamera} from './factory-twin-cinematic.mjs';
 
-const INITIAL=Object.freeze({azimuth:0,elevation:1.03,distance:26,targetX:0,targetZ:.4});
+const INITIAL=Object.freeze({azimuth:.28,elevation:.92,distance:26.5,targetX:0,targetZ:.4});
 const setDiagnostic=(node,status,message)=>{
  if(!node)return;node.textContent=message;node.dataset.render=status;
 };
@@ -38,7 +38,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
  let cameraState={...INITIAL},cameraTarget={...INITIAL},last=0,start=performance.now();
  let lastPointer=null,dragging=false;
  const scene=new THREE.Scene();
- scene.background=new THREE.Color(0x0a2136);
+ scene.background=new THREE.Color(0x142630);
  const facilities=COMMAND_FACILITIES.map(z=>({...z,group:new THREE.Group()}));
  const camera=new THREE.PerspectiveCamera(45,1,.1,130);
  const geometrySet=new Set(),materialSet=new Set(),selectable=[];
@@ -47,21 +47,29 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
   const mesh=new THREE.Mesh(geometry,mat);
   mesh.position.set(x,y,z);group.add(mesh);
   geometrySet.add(geometry);materialSet.add(mat);
-  mesh.castShadow=false;mesh.receiveShadow=true;
+  mesh.castShadow=y>.05&&!mat.transparent;
+  mesh.receiveShadow=!mat.transparent;
   return mesh;
  };
  renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
- renderer.toneMappingExposure=1.19;
+ renderer.toneMappingExposure=1.04;
+ renderer.shadowMap.enabled=true;
+ renderer.shadowMap.autoUpdate=false;
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.38));
  renderer.domElement.setAttribute('aria-hidden','true');
  renderer.domElement.tabIndex=-1;
  host.append(renderer.domElement);
- const ambient=new THREE.HemisphereLight(0xd4faff,0x1c2c40,1.9);
+ const ambient=new THREE.HemisphereLight(0xe1ecf1,0x3a4247,1.65);
  scene.add(ambient);
- const key=new THREE.DirectionalLight(0xe2f5ff,2.3);
- key.position.set(-4,15,12);scene.add(key);
- const fill=new THREE.DirectionalLight(0x49aaff,.72);
+ const key=new THREE.DirectionalLight(0xffefd6,2.15);
+ key.position.set(-6,18,12);scene.add(key);
+ key.castShadow=true;
+ key.shadow.mapSize.set(1024,1024);
+ Object.assign(key.shadow.camera,{left:-17,right:17,top:11,bottom:-11,near:.5,far:48});
+ key.shadow.camera.updateProjectionMatrix();
+ key.shadow.normalBias=.04;
+ const fill=new THREE.DirectionalLight(0xacc9dc,.52);
  fill.position.set(11,9,-6);scene.add(fill);
  const box=(w,h,d,x,y,z,mat,g=scene)=>add(new THREE.BoxGeometry(w,h,d),mat,x,y,z,g);
  const cylinder=(diameter,length,x,y,z,mat,g)=>{
@@ -69,12 +77,13 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
   geometry.rotateZ(Math.PI/2);
   return add(geometry,mat,x,y,z,g);
  };
- box(29.7,.19,14.2,0,-.24,.4,material(0x19394b));
- const aisle=material(0x365465);
+ buildCommandShell({box,material});
+ const aisle=material(0x57666b,{roughness:.9,metalness:0});
  const line=material(0xc4a257);
  for(const z of COMMAND_AISLES){
-  box(28.8,.035,1.15,0,-.12,z,aisle);
-  for(const side of [-1,1])box(28.8,.025,.035,0,-.095,z+side*.55,line);
+  box(28.8,.018,1.35,0,-.015,z,aisle);
+  for(const side of [-1,1])box(28.8,.014,.032,0,.002,z+side*.64,line);
+  for(const x of [-11,-6,-1,4,9,13])box(.37,.012,.027,x,.003,z,line);
  }
  const segment=(a,b,radius,mat,group)=>{
   const from=new THREE.Vector3(...a),to=new THREE.Vector3(...b);
@@ -93,19 +102,20 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
   const ctx=label.getContext('2d');
   if(!ctx)continue;
   const step=COMMAND_MATERIAL_FLOW.indexOf(room.id)+1;
-  ctx.fillStyle='#0c2839';ctx.fillRect(0,0,label.width,label.height);
+  ctx.fillStyle='#27343a';ctx.fillRect(0,0,label.width,label.height);
   ctx.fillStyle='#eef9ff';ctx.font='600 41px system-ui';
   ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillText((step?step+'  ':'')+room.label,256,42,485);
   const texture=new THREE.CanvasTexture(label);
   texture.colorSpace=THREE.SRGBColorSpace;
-  const sign=add(new THREE.PlaneGeometry(3.65,.6),new THREE.MeshBasicMaterial({map:texture}),
-   room.x,.004,room.z+1.17,room.group);
+  const sign=add(new THREE.PlaneGeometry(3.47,.43),new THREE.MeshBasicMaterial({map:texture}),
+   room.x,.016,room.z+1.22,room.group);
   sign.rotation.x=-Math.PI/2;
   labels.push(texture);
  }
  const signal=material(0x83fff4,{emissive:0x2ed2c8,emissiveIntensity:.75});
  const marker=add(new THREE.SphereGeometry(.10,10,8),signal,-12,.03,COMMAND_AISLES[0]);
+ marker.castShadow=false;
  const outline=new THREE.LineLoop(
   new THREE.BufferGeometry().setFromPoints([
    [-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1]
@@ -121,7 +131,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
   safe.select(id);
   outline.visible=Boolean(zone);
   if(zone){
-   cameraTarget={...INITIAL,targetX:zone.x,targetZ:zone.z,elevation:.95,distance:12};
+   cameraTarget={...INITIAL,targetX:zone.x,targetZ:zone.z,elevation:1.02,distance:12};
    outline.position.set(zone.x,.04,zone.z);
    outline.scale.set(zone.w/2+.04,1,zone.d/2+.04);
    focus.textContent=zone.name+' · Concept layout';
@@ -220,6 +230,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
  }
  function onRestored(){
   contextLost=false;ready=false;start=performance.now();
+  renderer.shadowMap.needsUpdate=true;
   fallback.classList.add('ft-screen-fallback');
   setDiagnostic(diagnostic,'PREPARING','WebGL context restored · Revalidating first frame');
   drawRequested();
@@ -235,6 +246,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
  window.addEventListener('resize',resize);
  document.addEventListener('visibilitychange',onVisibility);
  observer?.observe(host);
+ renderer.shadowMap.needsUpdate=true;
  resize();
  markZone('overview');
  return {
@@ -243,6 +255,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
   setPlaying:next=>{playing=!!next;if(playing)start=performance.now();drawRequested()},
   setQuality:next=>{
    quality=next==='eco'?'eco':'balanced';
+   renderer.shadowMap.enabled=quality==='balanced';
+   renderer.shadowMap.needsUpdate=true;
    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,quality==='eco'?1:1.38));resize()
   },
   dispose:()=>{
@@ -264,6 +278,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
    for(const g of geometrySet)g.dispose();
    for(const m of materialSet)m.dispose();
    for(const texture of labels)texture.dispose();
+   key.shadow.dispose();
    renderer.dispose();renderer.forceContextLoss?.();renderer.domElement.remove();
   }
  };

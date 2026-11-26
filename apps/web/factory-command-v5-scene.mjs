@@ -1,3 +1,4 @@
+import {COMMAND_FACILITIES,buildCommandFacilities} from './factory-command-v5-facilities.mjs';
 import {FACTORY_ZONES} from './factory-twin-model.mjs';
 import {buildIndustrialFactory} from './factory-twin-industrial-scene.mjs';
 import {buildSceneDetails} from './factory-twin-scene-details.mjs';
@@ -5,7 +6,7 @@ import {makeFactoryAtmosphere} from './factory-twin-atmosphere.mjs';
 import {assessFactoryFirstFrame,describeFactoryFirstFrame} from './factory-twin-frame-health.mjs';
 import {stepFactoryCamera,clampFactoryCamera} from './factory-twin-cinematic.mjs';
 
-const INITIAL=Object.freeze({azimuth:-.67,elevation:.68,distance:28,targetX:0,targetZ:0});
+const INITIAL=Object.freeze({azimuth:-.67,elevation:.68,distance:34,targetX:0,targetZ:2});
 const DEFAULT_MARKERS=Object.freeze([
  {id:'receiving',zoneId:'receiving',x:-7,y:2.4,z:-3,left:20,top:31},
  {id:'store01',zoneId:'store01',x:-2,y:2.4,z:-3,left:40,top:38},
@@ -22,7 +23,8 @@ const setDiagnostic=(node,status,message)=>{
 const fallbackControls=({fallback,diagnostic,focus,markers})=>{
  fallback?.classList.add('ft-screen-fallback');
  const place=id=>{
-  if(focus)focus.textContent='FOCUS: '+id+' · Blueprint / scenario';
+  const zone=[...FACTORY_ZONES,...COMMAND_FACILITIES].find(item=>item.id===id);
+  if(focus)focus.textContent='FOCUS: '+(zone?.name??id)+' · Blueprint / scenario';
   for(const [key,button] of markers)button.setAttribute('aria-pressed',String(key===id));
  };
  for(const p of DEFAULT_MARKERS){
@@ -36,7 +38,7 @@ const fallbackControls=({fallback,diagnostic,focus,markers})=>{
  * This scene contains no physical equipment feed, no OT action, no MES write and
  * no external texture or asset request.
  */
-export async function mountCommandScene({host,fallback,diagnostic,focus,markers=new Map(),reducedMotion=false}={}){
+export async function mountCommandScene({host,fallback,diagnostic,focus,markers=new Map(),onSelect=()=>{},reducedMotion=false}={}){
  const safe=fallbackControls({fallback,diagnostic,focus,markers});
  if(!host||!fallback||!diagnostic)return safe;
  let THREE,renderer;
@@ -53,6 +55,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,markers=
  const scene=new THREE.Scene();
  scene.background=new THREE.Color(0x0a2136);
  const zones=FACTORY_ZONES.map(z=>({...z,group:new THREE.Group()}));
+ const facilities=COMMAND_FACILITIES.map(z=>({...z,group:new THREE.Group()}));
  const camera=new THREE.PerspectiveCamera(45,1,.1,130);
  const geometrySet=new Set(),materialSet=new Set(),selectable=[];
  const material=(color,opt={})=>new THREE.MeshStandardMaterial({color,metalness:.36,roughness:.5,...opt});
@@ -101,6 +104,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,markers=
  const workerBlue=material(0x1274c2,{roughness:.8});
  const helmet=material(0xffca59,{roughness:.67});
  const box=(w,h,d,x,y,z,mat,g=scene)=>add(new THREE.BoxGeometry(w,h,d),mat,x,y,z,g);
+ for(const facility of facilities)scene.add(facility.group);
+ buildCommandFacilities({box,material,zones:facilities,selectable});
  const tube=(radius,length,x,y,z,mat,g=scene)=>{
   const m=add(new THREE.CylinderGeometry(radius,radius,length,20),mat,x,y,z,g);m.rotation.z=Math.PI/2;return m
  };
@@ -147,9 +152,10 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,markers=
  const markerAnchor=new THREE.Vector3();
  function markZone(id){
   selected=id;
-  const zone=zones.find(z=>z.id===id);
+  const facility=facilities.find(z=>z.id===id);
+  const zone=facility??zones.find(z=>z.id===id);
   if(zone){
-   cameraTarget={...cameraTarget,targetX:zone.x,targetZ:zone.z,distance:Math.max(15,Math.min(cameraTarget.distance,24))};
+   cameraTarget={...cameraTarget,targetX:zone.x,targetZ:zone.z,distance:facility?16:Math.max(15,Math.min(cameraTarget.distance,24))};
    focusRing.visible=true;focusRing.position.set(zone.x,.08,zone.z);
    focus.textContent='FOCUS: '+zone.name+' · Scenario only';
   }else{
@@ -246,7 +252,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,markers=
  }
  function onUp(e){
   if(lastPointer&&!dragging){
-   const id=pointer(e);if(id)markZone(id);
+   const id=pointer(e);if(id){markZone(id);onSelect(id)}
   }
   lastPointer=null;dragging=false;
  }

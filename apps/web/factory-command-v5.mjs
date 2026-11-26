@@ -1,3 +1,4 @@
+import {COMMAND_FACILITIES,COMMAND_ISO_TEST_STATIONS} from './factory-command-v5-facilities.mjs';
 import {
  FACTORY_COMMAND_V5_DEPARTMENTS,FACTORY_COMMAND_V5_KPIS,
  FACTORY_COMMAND_V5_AI,resolveCommandDepartment,makeCommandEvidence,makeTrendPath
@@ -22,7 +23,7 @@ const icon=name=>{
 };
 let scene=null,paused=false,selected='overview',disposed=false,sourceBusy=false;
 let lastSource=null,lastSourceCheck=null,sceneStarting=false,businessBI=null;
-const markerButtons=new Map(),deptButtons=new Map();
+const markerButtons=new Map(),deptButtons=new Map(),facilityButtons=new Map();
 const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
 
 function renderKPIs(){
@@ -56,6 +57,35 @@ function renderDepartments(){
   host.append(button);deptButtons.set(d.id,button);
  });
 }
+function renderFacilities(){
+ const plan=$('command-facility-plan');
+ for(const facility of COMMAND_FACILITIES){
+  const button=el('button',null,facility.name);
+  button.type='button';
+  button.setAttribute('aria-pressed','false');
+  button.addEventListener('click',()=>selectFacility(facility.id));
+  plan.append(button);
+  facilityButtons.set(facility.id,button);
+ }
+ const list=$('command-iso-stations');
+ for(const [part,name,equipment] of COMMAND_ISO_TEST_STATIONS){
+  list.append(el('dt',null,part+' · '+name),el('dd',null,equipment));
+ }
+}
+function showFacility(facility){
+ for(const [id,button] of facilityButtons)button.setAttribute('aria-pressed',String(id===facility?.id));
+ $('command-facility-detail').textContent=facility?.detail??'';
+}
+function selectFacility(id){
+ const facility=COMMAND_FACILITIES.find(item=>item.id===id);
+ if(!facility)return;
+ selected=id;
+ for(const button of deptButtons.values())button.setAttribute('aria-pressed','false');
+ showFacility(facility);
+ if(id==='iso-lab')$('command-iso-equipment').open=true;
+ if(scene)scene.select(id);
+ else $('command-focus').textContent='FOCUS: '+facility.name+' · Scenario only';
+}
 const markerSpecs=[
  ['receiving','Receiving & GRN','Inbound · demo','receiving'],
  ['store01','Raw-material storage','Carbon rolls · demo','store01'],
@@ -80,6 +110,7 @@ function renderMarkers(){
 function selectDepartment(id){
  const d=resolveCommandDepartment(id);if(!d)return;
  selected=id;
+ showFacility(null);
  for(const [key,button] of deptButtons)button.setAttribute('aria-pressed',String(key===id));
  for(const [key,button] of markerButtons){
   const marker=markerSpecs.find(m=>m[0]===key);
@@ -240,11 +271,15 @@ async function restartScene(){
   const result=await mountCommandScene({
    host:$('command-render-host'),fallback:$('command-fallback'),
    diagnostic:$('command-render-diagnostic'),focus:$('command-focus'),
-   markers:markerButtons,reducedMotion
+   markers:markerButtons,onSelect:id=>{
+    if(facilityButtons.has(id))selectFacility(id);
+    else if(facilityButtons.has(selected)){selected='overview';showFacility(null)}
+   },reducedMotion
   });
   if(disposed){result.dispose();return}
   scene=result;
-  selectDepartment(selected);
+  if(facilityButtons.has(selected))selectFacility(selected);
+  else selectDepartment(selected);
   scene.setPlaying(!paused);
   scene.setQuality($('command-quality').value);
  }catch(error){
@@ -261,7 +296,7 @@ async function init(){
   const a=el('a',null,'Sign in to VAOS');a.href='/login';$('command-auth').append(a);return;
  }
  $('command-auth').hidden=true;$('command-main').hidden=false;
- renderKPIs();renderDepartments();renderMarkers();renderBottom();renderAI();setTime();
+ renderKPIs();renderDepartments();renderFacilities();renderMarkers();renderBottom();renderAI();setTime();
  businessBI=setupFactoryBusinessBi({onSelectFactory:selectDepartment});
  const clock=setInterval(setTime,1000);
  let refreshClock=null;
@@ -269,7 +304,7 @@ async function init(){
  $('command-immersive').addEventListener('click',toggleImmersive);
  $('command-exit-immersive').addEventListener('click',toggleImmersive);
  $('command-retry-render').addEventListener('click',()=>{void restartScene()});
- $('command-camera-reset').addEventListener('click',()=>{scene?.reset();selected='overview';
+ $('command-camera-reset').addEventListener('click',()=>{scene?.reset();selected='overview';showFacility(null);
   for(const b of deptButtons.values())b.setAttribute('aria-pressed','false')});
  $('command-quality').addEventListener('change',e=>scene?.setQuality(e.target.value));
  $('command-source-refresh').addEventListener('click',refreshSource);

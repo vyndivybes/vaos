@@ -1481,3 +1481,30 @@ body.vaos-shell.workspace-body[data-jarvis-home] #vaos-voice-ask {
     padding: 8px 9px;
   }
 }
+
+/* The overview and Founder Command use a light stage with the existing scene motion. */
+body.vaos-shell[data-vaos-view="workspace"] .workspace-hero[data-jarvis-scene],
+body.vaos-shell[data-vaos-view="founder-console"] .va-command-intro[data-jarvis-scene] {
+  --stage-ink: #152544;
+  --stage-muted: #40516a;
+  --stage-amber: #264b86;
+  background: #f7faff !important;
+  border-color: #d6e1f2 !important;
+}
+
+body.vaos-shell[data-vaos-view="workspace"] .workspace-hero[data-jarvis-scene]::before,
+body.vaos-shell[data-vaos-view="founder-console"] .va-command-intro[data-jarvis-scene]::before {
+  background:
+    radial-gradient(ellipse at 78% 35%, #97c7fa 0%, transparent 46%),
+    radial-gradient(ellipse at 89% 82%, #c7b5ef 0%, transparent 47%),
+    radial-gradient(ellipse at 62% 100%, #f6d6cc 0%, transparent 39%) !important;
+}
+
+body.vaos-shell[data-vaos-view="workspace"] .workspace-hero[data-jarvis-scene]::after,
+body.vaos-shell[data-vaos-view="founder-console"] .va-command-intro[data-jarvis-scene]::after {
+  background: none !important;
+}
+
+body.vaos-shell[data-vaos-view="founder-console"] .va-command-intro[data-jarvis-scene] > a {
+  background: #e9f1ff;
+}

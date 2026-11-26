@@ -12,12 +12,12 @@
 
 .workspace-pointer-glow::before {
   position: absolute;
-  inset: -26px;
+  inset: -34px;
   content: '';
   /* The workspace theme sets an important background shorthand. */
   background-image:
-    radial-gradient(circle at 41% 49%, rgb(79 164 255 / 0.43), transparent 45%),
-    radial-gradient(circle at 59% 51%, rgb(156 132 253 / 0.30), transparent 47%),
+    radial-gradient(circle at 41% 49%, rgb(69 145 250 / 0.58), transparent 45%),
+    radial-gradient(circle at 59% 51%, rgb(137 104 244 / 0.36), transparent 47%),
     radial-gradient(circle at 52% 65%, rgb(255 170 143 / 0.20), transparent 38%);
 }
 

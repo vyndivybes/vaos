@@ -1,4 +1,4 @@
-import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_ISO_TEST_STATIONS,COMMAND_MATERIAL_FLOW,getCommandFacility} from './factory-command-v5-facilities.mjs';
+import {COMMAND_AISLES,COMMAND_EQUIPMENT,COMMAND_FACILITIES,COMMAND_ISO_TEST_STATIONS,COMMAND_MATERIAL_FLOW,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {
  FACTORY_COMMAND_V5_DEPARTMENTS,FACTORY_COMMAND_V5_KPIS,
  FACTORY_COMMAND_V5_AI,resolveCommandDepartment,makeCommandEvidence,makeTrendPath
@@ -100,17 +100,57 @@ function showFacility(facility){
  for(const [id,button] of facilityButtons)button.setAttribute('aria-pressed',String(id===facility?.id));
  const detail=$('command-facility-detail');
  detail.replaceChildren();
- if(facility)detail.append(el('strong',null,facility.name),el('span',null,facility.detail));
+ if(facility)detail.append(el('strong',null,facility.name),el('span',null,COMMAND_EQUIPMENT[facility.id]),el('span',null,facility.detail));
  $('command-view-selected').hidden=!facility;
 }
-function selectFacility(id,departmentId){
+let walkthroughIndex=-1;
+function showEquipment(id){
+ const room=getCommandFacility(id);
+ if(!room)return;
+ const info=$('command-walk-info');
+ info.replaceChildren(el('strong',null,COMMAND_EQUIPMENT[id]),el('span',null,room.detail));
+ info.hidden=false;
+ $('command-walk-inspect').setAttribute('aria-expanded','true');
+}
+function closeWalkthrough(){
+ walkthroughIndex=-1;
+ $('command-walk-panel').hidden=true;
+ $('command-walk-toggle').setAttribute('aria-pressed','false');
+}
+function renderWalkStop(index){
+ walkthroughIndex=index;
+ const id=COMMAND_MATERIAL_FLOW[index];
+ const room=getCommandFacility(id);
+ selectFacility(id,undefined,{walk:true});
+ $('command-walk-toggle').setAttribute('aria-pressed','true');
+ $('command-walk-panel').hidden=false;
+ $('command-walk-nav').hidden=false;
+ $('command-walk-inspect').hidden=false;
+ $('command-walk-inspect').setAttribute('aria-expanded','false');
+ $('command-walk-info').hidden=true;
+ $('command-walk-stop').textContent=(index+1)+' of '+COMMAND_MATERIAL_FLOW.length+' · '+room.name;
+ $('command-walk-prev').disabled=index===0;
+ $('command-walk-next').disabled=index===COMMAND_MATERIAL_FLOW.length-1;
+}
+function inspectEquipment(id){
+ if(walkthroughIndex<0){
+  selectFacility(id);
+  $('command-walk-panel').hidden=false;
+  $('command-walk-stop').textContent=getCommandFacility(id).name;
+  $('command-walk-nav').hidden=true;
+  $('command-walk-inspect').hidden=true;
+ }
+ showEquipment(id);
+}
+function selectFacility(id,departmentId,{walk=false}={}){
  const facility=getCommandFacility(id);
  if(!facility)return;
+ if(!walk)closeWalkthrough();
  selected=id;
  for(const [key,button] of deptButtons)button.setAttribute('aria-pressed',String(key===departmentId));
  showFacility(facility);
  if(id==='iso-lab')$('command-iso-equipment').open=true;
- if(scene)scene.select(id);
+ if(scene)scene.select(id,{walk});
  else $('command-focus').textContent=facility.name+' · Concept layout';
 }
 function selectDepartment(id){
@@ -118,6 +158,7 @@ function selectDepartment(id){
  if(!department)return;
  if(department.zoneId)selectFacility(department.zoneId,id);
  else{
+  closeWalkthrough();
   selected='overview';
   showFacility(null);
   scene?.reset();
@@ -277,11 +318,12 @@ async function restartScene(){
   const result=await mountCommandScene({
    host:$('command-render-host'),fallback:$('command-fallback'),
    diagnostic:$('command-render-diagnostic'),focus:$('command-focus'),
-   onSelect:selectFacility,reducedMotion
+   onSelect:selectFacility,onInspect:inspectEquipment,reducedMotion
   });
   if(disposed){result.dispose();return}
   scene=result;
-  if(facilityButtons.has(selected)){
+  if(walkthroughIndex>=0)renderWalkStop(walkthroughIndex);
+  else if(facilityButtons.has(selected)){
    const active=[...deptButtons].find(([,button])=>button.getAttribute('aria-pressed')==='true');
    selectFacility(selected,active?.[0]);
   }
@@ -309,7 +351,21 @@ async function init(){
  $('command-immersive').addEventListener('click',toggleImmersive);
  $('command-exit-immersive').addEventListener('click',toggleImmersive);
  $('command-retry-render').addEventListener('click',()=>{void restartScene()});
- $('command-camera-reset').addEventListener('click',()=>{scene?.reset();selected='overview';showFacility(null);
+ $('command-walk-toggle').addEventListener('click',()=>{
+  if(walkthroughIndex>=0){selectFacility(selected);return}
+  renderWalkStop(0);
+ });
+ $('command-walk-prev').addEventListener('click',()=>renderWalkStop(walkthroughIndex-1));
+ $('command-walk-next').addEventListener('click',()=>renderWalkStop(walkthroughIndex+1));
+ $('command-walk-inspect').addEventListener('click',()=>{
+  if($('command-walk-info').hidden)showEquipment(selected);
+  else{
+   $('command-walk-info').hidden=true;
+   $('command-walk-inspect').setAttribute('aria-expanded','false');
+  }
+ });
+ $('command-walk-close').addEventListener('click',()=>{selectFacility(selected);$('command-walk-toggle').focus()});
+ $('command-camera-reset').addEventListener('click',()=>{closeWalkthrough();scene?.reset();selected='overview';showFacility(null);
   for(const b of deptButtons.values())b.setAttribute('aria-pressed','false')});
  $('command-quality').addEventListener('change',e=>scene?.setQuality(e.target.value));
  $('command-source-refresh').addEventListener('click',refreshSource);

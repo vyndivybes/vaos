@@ -22,7 +22,7 @@ const fallbackControls=({fallback,focus})=>{
  * This scene contains no physical equipment feed, no OT action, no MES write and
  * no external texture or asset request.
  */
-export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect=()=>{},reducedMotion=false}={}){
+export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect=()=>{},onInspect=()=>{},reducedMotion=false}={}){
  const safe=fallbackControls({fallback,focus});
  safe.reset();
  if(!host||!fallback||!diagnostic)return safe;
@@ -124,10 +124,11 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
  );
  scene.add(outline);
  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
- let selected='overview';
- function markZone(id){
+ let selected='overview',walkStop=null;
+ function markZone(id,{walk=false}={}){
   selected=id;
   const zone=getCommandFacility(id);
+  walkStop=walk?zone:null;
   safe.select(id);
   outline.visible=Boolean(zone);
   if(zone){
@@ -149,6 +150,11 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
   camera.position.set(targetX+distance*Math.sin(azimuth)*Math.cos(elevation),
    distance*Math.sin(elevation)+1.8,targetZ+distance*Math.cos(azimuth)*Math.cos(elevation));
   camera.lookAt(targetX,.55,targetZ);
+  if(walkStop){
+   const aisle=COMMAND_AISLES[walkStop.row===1?0:1];
+   camera.position.set(walkStop.x-.28,1.56,aisle);
+   camera.lookAt(walkStop.x,1.02,walkStop.z);
+  }
   if(playing&&!reducedMotion){
    const phase=(now-start)%8500/8500;
    marker.position.x=-12+24*phase;
@@ -192,7 +198,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
  const pointer=e=>{const rect=host.getBoundingClientRect();
   ndc.set((e.clientX-rect.left)/Math.max(1,rect.width)*2-1,-((e.clientY-rect.top)/Math.max(1,rect.height)*2-1));
   ray.setFromCamera(ndc,camera);
-  return ray.intersectObjects(selectable)[0]?.object?.userData?.zoneId||null;
+  return ray.intersectObjects(selectable)[0]?.object?.userData;
  };
  function onDown(e){
   if(e.button!==0)return;
@@ -200,7 +206,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
   dragging=false;host.setPointerCapture?.(e.pointerId);
  }
  function onMove(e){
-  if(!lastPointer)return;
+  if(!lastPointer||walkStop)return;
   const dx=e.clientX-lastPointer.x,dy=e.clientY-lastPointer.y;
   if(Math.abs(e.clientX-lastPointer.startX)+Math.abs(e.clientY-lastPointer.startY)>4)dragging=true;
   lastPointer.x=e.clientX;lastPointer.y=e.clientY;
@@ -214,12 +220,15 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
  }
  function onUp(e){
   if(e.type==='pointerup'&&lastPointer&&!dragging){
-   const id=pointer(e);if(id)onSelect(id)
+   const hit=pointer(e);
+   if(hit?.equipment)onInspect(hit.zoneId);
+   else if(hit?.zoneId&&!walkStop)onSelect(hit.zoneId);
   }
   lastPointer=null;dragging=false;
  }
  function onWheel(e){
   e.preventDefault();
+  if(walkStop)return;
   cameraTarget=clampFactoryCamera({...cameraTarget,distance:cameraTarget.distance+Math.sign(e.deltaY)*1.35});
   drawRequested();
  }

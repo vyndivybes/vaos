@@ -382,3 +382,6 @@ body.command-immersive .command-facilities-link { display: none; }
 .command-workbench-grid input[type=number] { width:6rem; }
 .command-workbench-grid button:disabled { opacity:.55; }
 .command-workbench-grid a { color:#a0edf6; font-size:.77rem; }
+
+.command-sim-readings { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.25rem .65rem; font-size:.78rem; }
+.command-sim-readings dd { margin:0; font-variant-numeric:tabular-nums; }

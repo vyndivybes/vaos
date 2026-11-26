@@ -336,3 +336,33 @@ body.command-immersive .command-facilities-link { display: none; }
 @media(max-width:580px) {
  .command-scene { height: 355px; }
 }
+
+.command-walk-panel {
+ position:absolute;
+ z-index:7;
+ inset:auto 13px 53px auto;
+ width:min(330px,calc(100% - 26px));
+ padding:.65rem;
+ border:1px solid #2b8bac;
+ border-radius:9px;
+ background:#0a263a;
+ color:#e8f6ff;
+ font-size:.77rem;
+}
+.command-walk-panel[hidden], .command-walk-panel [hidden] { display:none; }
+.command-walk-panel p { margin:0 0 .4rem; }
+.command-walk-panel button {
+ margin:0 .28rem .28rem 0;
+ padding:.34rem .44rem;
+ border:1px solid #286587;
+ border-radius:5px;
+ color:inherit;
+ background:#153b55;
+}
+.command-walk-panel button:disabled { opacity:.55; }
+#command-walk-nav { display:inline-block; }
+#command-walk-info strong { display:block; margin-bottom:.2rem; }
+#command-walk-toggle[aria-pressed="true"] { border-color:#7df4eb; }
+@media(max-width:740px) {
+ .command-stage-controls { flex-wrap:wrap; justify-content:flex-end; }
+}

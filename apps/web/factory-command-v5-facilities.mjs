@@ -29,6 +29,17 @@ export const COMMAND_MATERIAL_FLOW=Object.freeze([
  'frame-dressing','paint-booth','production','quality','finished','dispatch'
 ]);
 
+export const COMMAND_EQUIPMENT=Object.freeze({
+ receiving:'Receiving dock and pallet staging',store01:'Parts and consumables rack',
+ 'prepreg-storage':'Prepreg cold-storage cabinets','prepreg-laser':'Enclosed laser cutter',
+ preparation:'Ply preparation bench','jigs-moulds':'Frame jig and mould bench',
+ curing:'Autoclave and control cabinet','office-room':'Production planning desks',
+ 'tool-booth':'Tool cabinets','iso-lab':'ISO 4210 test fixtures',quality:'Inspection bench',
+ production:'Bicycle assembly stand','paint-booth':'Spray booth and frame stand',
+ 'frame-dressing':'Dressing bench and extraction unit',dispatch:'Packing bench and loading dock',
+ finished:'Finished bicycle staging'
+});
+
 export const COMMAND_AISLES=Object.freeze([-2.05,2.85]);
 export const getCommandFacility=id=>COMMAND_FACILITIES.find(room=>room.id===id);
 
@@ -97,7 +108,12 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
  const glass=material(0x75cdeb,{transparent:true,opacity:.4,depthWrite:false});
  for(const {id,x,z,w,d,color,group} of zones){
   const accent=material(color);
-  const prop=(width,height,depth,dx,y,dz,mat=steel)=>box(width,height,depth,x+dx,y,z+dz,mat,group);
+  let equipment=false;
+  const prop=(width,height,depth,dx,y,dz,mat=steel)=>{
+   const mesh=box(width,height,depth,x+dx,y,z+dz,mat,group);
+   if(equipment){mesh.userData.zoneId=id;mesh.userData.equipment=true;selectable.push(mesh)}
+   return mesh;
+  };
   const floor=prop(w,.035,d,0,-.026,0,epoxy);
   prop(w,.018,.045,0,.008,d/2-.06,accent);
   floor.userData.zoneId=id;
@@ -127,10 +143,12 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
     prop(.89,.08,.10,dx,1.38,d/2,anodized);
    }
   }
+  equipment=true;
   if(id==='curing'){
    prop(2.9,.3,1.45,0,.15,0,dark);
    const vessel=material(0xa2acae,{roughness:.36,metalness:.46});
-   cylinder(1.48,2.75,x,.92,z,vessel,group);
+   const body=cylinder(1.48,2.75,x,.92,z,vessel,group);
+   if(body){body.userData.zoneId=id;body.userData.equipment=true;selectable.push(body)}
    cylinder(1.55,.16,x+1.44,.92,z,anodized,group);
    cylinder(1.34,.07,x+1.55,.92,z,dark,group);
    for(const dx of [-1.04,1.05])cylinder(1.51,.085,x+dx,.92,z,anodized,group);

@@ -82,11 +82,22 @@
        <div class="command-stage-controls">
         <button type="button" id="command-retry-render" title="Reinitialize WebGL when 3D is unavailable"><svg><use href="#icon-rotate"/></svg> Retry 3D</button>
         <button type="button" id="command-camera-reset" title="Reset camera to overview"><svg><use href="#icon-rotate"/></svg> Reset view</button>
+        <button type="button" id="command-walk-toggle" aria-pressed="false">Walkthrough</button>
         <a href="#command-facilities-title" class="command-facilities-link">Facilities</a>
         <label for="command-quality">Quality</label>
         <select id="command-quality" aria-label="Graphics quality"><option value="balanced">Balanced</option><option value="eco">Eco</option></select>
        </div>
       </div>
+      <section id="command-walk-panel" class="command-walk-panel" aria-label="Factory walkthrough and equipment" hidden>
+       <p id="command-walk-stop" role="status"></p>
+       <div id="command-walk-nav">
+        <button id="command-walk-prev" type="button">Previous stop</button>
+        <button id="command-walk-next" type="button">Next stop</button>
+       </div>
+       <button id="command-walk-inspect" type="button" aria-expanded="false" aria-controls="command-walk-info">Inspect equipment</button>
+       <button id="command-walk-close" type="button">Close</button>
+       <p id="command-walk-info" role="status" hidden></p>
+      </section>
       <div class="command-scene-footer">
        <div id="command-focus" class="command-focus">Selected: Overview · Conceptual geometry</div>
        <div id="command-render-diagnostic" role="status" class="command-render-diagnostic">Preparing WebGL scene · Blueprint is available</div>

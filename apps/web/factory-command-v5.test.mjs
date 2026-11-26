@@ -97,5 +97,5 @@ test('facility layout has distinct selectable footprints and ISO 4210 method sta
  const floors=[];
  buildCommandFacilities({zones:COMMAND_FACILITIES,selectable:floors,
   box:()=>({userData:{}}),cylinder:()=>{},segment:()=>{},wheel:()=>{},material:color=>color});
- assert.deepEqual(floors.map(floor=>floor.userData.zoneId),COMMAND_FACILITIES.map(({id})=>id));
+ assert.deepEqual(floors.filter(floor=>!floor.userData.equipment).map(floor=>floor.userData.zoneId),COMMAND_FACILITIES.map(({id})=>id));
 });

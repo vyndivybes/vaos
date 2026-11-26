@@ -194,9 +194,17 @@
       <a href="#command-iso-equipment">ISO 4210 equipment</a>
      </article>
      <article>
-      <h3>Factory source monitoring</h3>
+      <h3>Factory monitoring</h3>
+      <div id="command-reference-simulation">
+       <p><strong>Simulated · Reference equipment</strong></p>
+       <label>Equipment <select id="command-sim-equipment"></select></label>
+       <p id="command-sim-state"></p>
+       <dl id="command-sim-readings" class="command-sim-readings"></dl>
+       <button id="command-sim-run" type="button">Pause simulation</button>
+       <p>CURE-01 runs a compressed 60-second demo cycle. The readings illustrate the display.</p>
+      </div>
       <p id="command-monitor-status" role="status">Checking enterprise source evidence.</p>
-      <p>Machine telemetry and MES events · HOLD pending a verified source.</p>
+      <p>Live OPC UA telemetry and MES events · HOLD pending a verified source.</p>
       <a href="#command-evidence">Check source status</a>
      </article>
     </div>

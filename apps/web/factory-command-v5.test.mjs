@@ -121,3 +121,16 @@ test('XR capability is detected per mode and handles a rejected capability reque
   return true;
  }}),{'immersive-vr':true,'immersive-ar':false});
 });
+
+test('reference telemetry repeats the pilot cycle and stays simulation-only across the equipment registry',async()=>{
+ const {REFERENCE_FACTORY_PROFILE,readReferenceFactorySample}=await import('./factory-command-v5-simulation.mjs');
+ const phases=[0,15,30,50,60].map(time=>readReferenceFactorySample('CURE-01',time,0).phase);
+ assert.deepEqual(phases,['Loading','Ramp','Hold','Cooldown','Loading']);
+ for(const asset of REFERENCE_FACTORY_PROFILE.equipment){
+  const sample=readReferenceFactorySample(asset.id,10,0);
+  assert.equal(sample.origin,'SIMULATED');
+  assert.equal(sample.productionWriteAuthorized,false);
+  assert.ok(Object.keys(sample.readings).length);
+ }
+ assert.equal(readReferenceFactorySample('missing',0,0),null);
+});

@@ -91,6 +91,7 @@ export function createVoiceEvidenceAiHandler({fetchImpl=globalThis.fetch,claim=c
    'No tools or external actions. Do not invent figures, approvals, engineering conclusions or status. '+
    'Return exactly JSON with keys analysis (max 460 chars), recommendation (max 460 chars), citations (1-4 unique one-based source indices). '+
    'Cite only provided indices. State uncertainty, recommend next verification steps; never imply approval. '+
+   'Start with the finding. Use short sentences that work aloud. Keep source names and caveats that affect the decision. ' +
    'QUESTION='+JSON.stringify(question)+'\nSOURCES='+JSON.stringify(sources.slice(0,8));
   try{
    const modelOutput=await run(req.env.AI,prompt);

@@ -73,6 +73,7 @@
    <div class="command-content">
     <section class="command-center" data-jarvis-scene aria-label="Interactive factory and analytical charts">
      <div class="command-scene" id="command-stage" tabindex="-1" aria-label="3D factory scene with selectable hypothetical departments">
+      <div id="command-xr-overlay" aria-live="polite"><p id="command-xr-overlay-message"></p></div>
       <div id="command-render-host" class="command-render-host"></div>
       <svg id="command-fallback" class="ft-screen-fallback" viewBox="0 0 736 355" preserveAspectRatio="xMidYMid meet" aria-label="Conceptual factory floor plan" role="img"></svg>
       <div class="command-scene-vignette" aria-hidden="true"></div>
@@ -111,6 +112,7 @@
       <div class="command-facility-selection">
        <p id="command-facility-detail" role="status"></p>
        <a id="command-view-selected" href="#command-stage" hidden>View selection in model</a>
+       <a href="#command-workbench-title">Open factory workbench</a>
       </div>
       <details id="command-iso-equipment">
        <summary>ISO 4210 test equipment by part</summary>
@@ -139,6 +141,66 @@
     <button id="command-source-refresh" type="button">Check authenticated enterprise source</button>
     <span>Factory operations, machine health and AI status remain unverified.</span>
    </div>
+   <section class="command-panel command-workbench" aria-labelledby="command-workbench-title">
+    <h2 id="command-workbench-title" tabindex="-1">Factory workbench</h2>
+    <div class="command-workbench-grid">
+     <article>
+      <h3>Headset VR and tabletop AR</h3>
+      <div class="command-workbench-actions">
+       <button id="command-xr-vr" type="button" disabled>Enter VR</button>
+       <button id="command-xr-ar" type="button" disabled>Place in AR</button>
+      </div>
+      <p id="command-xr-status" role="status">Checking WebXR support.</p>
+      <p>In VR, squeeze the controller or select an open area to advance a stop. In AR, aim at a surface and tap to place the model.</p>
+     </article>
+     <article>
+      <h3>Training practice</h3>
+      <label for="command-training-module">Workcell exercise</label><select id="command-training-module"></select>
+      <p id="command-training-question"></p>
+      <div id="command-training-choices" class="command-workbench-actions"></div>
+      <p id="command-training-result" role="status"></p>
+      <button id="command-training-ack" type="button" hidden>Confirm practice completion</button>
+      <button id="command-training-view" type="button">Focus workcell</button>
+     </article>
+     <article>
+      <h3>Layout and capacity</h3>
+      <form id="command-placement-form">
+       <label>Workcell <select id="command-placement-room"></select></label>
+       <label>X <input id="command-placement-x" type="number" step="any" required></label>
+       <label>Z <input id="command-placement-z" type="number" step="any" required></label>
+       <button>Compare travel</button>
+      </form>
+      <p id="command-placement-result" role="status"></p>
+      <form id="command-capacity-form">
+       <label>Autoclaves <input name="autoclaves" type="number" min="1" max="20" value="1" required></label>
+       <label>Frames per batch <input name="cureBatchSize" type="number" min="1" max="100" value="6" required></label>
+       <label>Operators <input name="availableOperators" type="number" min="0" max="1000" value="10" required></label>
+       <button>Compare capacity</button>
+      </form>
+      <p id="command-capacity-result" role="status"></p>
+      <a href="/factory-twin.html#ft-v2-equipment">Open equipment placement and collision planner</a>
+     </article>
+     <article>
+      <h3>QA and commissioning</h3>
+      <form id="command-qa-form">
+       <label>Workcell <select id="command-qa-room"></select></label>
+       <label>Evidence gate <select id="command-qa-gate"></select></label>
+       <p id="command-qa-requirement"></p>
+       <label>Document reference <input id="command-qa-reference" maxlength="200" required></label>
+       <button>Save local draft</button>
+      </form>
+      <p id="command-qa-result" role="status"></p>
+      <button id="command-qa-export" type="button">Export drafts</button>
+      <a href="#command-iso-equipment">ISO 4210 equipment</a>
+     </article>
+     <article>
+      <h3>Factory source monitoring</h3>
+      <p id="command-monitor-status" role="status">Checking enterprise source evidence.</p>
+      <p>Machine telemetry and MES events · HOLD pending a verified source.</p>
+      <a href="#command-evidence">Check source status</a>
+     </article>
+    </div>
+   </section>
    <section id="command-business-bi" class="command-business-bi" aria-labelledby="command-bi-heading">
     <div class="command-bi-heading">
      <div>

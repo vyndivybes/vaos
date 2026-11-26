@@ -1,3 +1,5 @@
+import {getCommandXRSupport} from './factory-command-v5-xr.mjs';
+import {setupCommandWorkbench} from './factory-command-v5-workbench.mjs';
 import {COMMAND_AISLES,COMMAND_EQUIPMENT,COMMAND_FACILITIES,COMMAND_ISO_TEST_STATIONS,COMMAND_MATERIAL_FLOW,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {
  FACTORY_COMMAND_V5_DEPARTMENTS,FACTORY_COMMAND_V5_KPIS,
@@ -294,6 +296,9 @@ async function refreshSource(){
     hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'
    }).format(lastSourceCheck)+' IST'+families+
    ' · FACTORY '+evidence.status;
+   $('command-monitor-status').textContent=lastSource?.status==='OBSERVED'?
+    'Enterprise BI observed '+lastSource.observedFamilies+' of '+lastSource.expectedFamilies+' source families.':
+    'Enterprise BI observations are unavailable.';
    button.disabled=false;sourceBusy=false;
   }
  }
@@ -318,10 +323,13 @@ async function restartScene(){
   const result=await mountCommandScene({
    host:$('command-render-host'),fallback:$('command-fallback'),
    diagnostic:$('command-render-diagnostic'),focus:$('command-focus'),
+   xrOverlay:$('command-xr-overlay'),
+   onXRStatus:message=>{$('command-xr-status').textContent=message;$('command-xr-overlay-message').textContent=message},
    onSelect:selectFacility,onInspect:inspectEquipment,reducedMotion
   });
   if(disposed){result.dispose();return}
   scene=result;
+  void updateXRControls();
   if(walkthroughIndex>=0)renderWalkStop(walkthroughIndex);
   else if(facilityButtons.has(selected)){
    const active=[...deptButtons].find(([,button])=>button.getAttribute('aria-pressed')==='true');
@@ -336,6 +344,15 @@ async function restartScene(){
    String(error?.message||error).slice(0,140)+' · Interactive blueprint mode';
  }finally{sceneStarting=false;btn.disabled=false}
 }
+async function updateXRControls(){
+ const current=scene;
+ const support=await getCommandXRSupport();
+ if(scene!==current||disposed)return;
+ $('command-xr-vr').disabled=!current?.startXR||!support['immersive-vr'];
+ $('command-xr-ar').disabled=!current?.startXR||!support['immersive-ar'];
+ $('command-xr-status').textContent=!current?.startXR?'XR needs the 3D renderer.':
+  'VR '+(support['immersive-vr']?'available':'unavailable')+' · AR '+(support['immersive-ar']?'available':'unavailable')+' on this browser.';
+}
 async function init(){
  try{await authenticate()}
  catch{
@@ -344,6 +361,9 @@ async function init(){
  }
  $('command-auth').hidden=true;$('command-main').hidden=false;
  renderKPIs();renderDepartments();renderFacilities();renderBottom();renderAI();setTime();
+ setupCommandWorkbench({selectFacility:id=>{selectFacility(id);$('command-stage').scrollIntoView()}});
+ $('command-xr-vr').onclick=()=>void scene?.startXR?.('immersive-vr');
+ $('command-xr-ar').onclick=()=>void scene?.startXR?.('immersive-ar');
  businessBI=setupFactoryBusinessBi({onSelectFactory:selectDepartment});
  const clock=setInterval(setTime,1000);
  let refreshClock=null;

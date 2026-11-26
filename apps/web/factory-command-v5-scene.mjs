@@ -1,3 +1,4 @@
+import {createCommandXR} from './factory-command-v5-xr.mjs';
 import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,buildCommandFacilities,buildCommandShell,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {assessFactoryFirstFrame,describeFactoryFirstFrame} from './factory-twin-frame-health.mjs';
 import {stepFactoryCamera,clampFactoryCamera} from './factory-twin-cinematic.mjs';
@@ -22,14 +23,14 @@ const fallbackControls=({fallback,focus})=>{
  * This scene contains no physical equipment feed, no OT action, no MES write and
  * no external texture or asset request.
  */
-export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect=()=>{},onInspect=()=>{},reducedMotion=false}={}){
+export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverlay,onXRStatus=()=>{},onSelect=()=>{},onInspect=()=>{},reducedMotion=false}={}){
  const safe=fallbackControls({fallback,focus});
  safe.reset();
  if(!host||!fallback||!diagnostic)return safe;
  let THREE,renderer;
  try{
   THREE=await import('./vendor/three.module.min.js');
-  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
  }catch(error){
   setDiagnostic(diagnostic,'FAIL','3D unavailable · '+String(error?.message||error).slice(0,95)+' · Blueprint mode');
   return safe;
@@ -143,7 +144,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
   drawRequested();
  }
  function draw(){
-  raf=0;if(disposed||contextLost||document.hidden)return;
+  raf=0;if(disposed||contextLost||document.hidden||xr.active)return;
   const now=performance.now(),dt=last?Math.min(.05,(now-last)/1000):.016;last=now;
   cameraState=stepFactoryCamera(cameraState,cameraTarget,dt,reducedMotion);
   const {azimuth,elevation,distance,targetX,targetZ}=cameraState;
@@ -186,14 +187,19 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
   const moving=Object.keys(cameraState).some(k=>Math.abs(cameraState[k]-cameraTarget[k])>.004);
   if(moving||(!ready)||(playing&&!reducedMotion))drawRequested();
  }
- function drawRequested(){if(!raf&&!disposed&&!contextLost&&!document.hidden)raf=requestAnimationFrame(draw)}
+ function drawRequested(){if(!raf&&!disposed&&!contextLost&&!document.hidden&&!xr.active)raf=requestAnimationFrame(draw)}
  function resize(){
-  if(disposed)return;
+  if(disposed||xr.active)return;
   const width=Math.max(2,host.clientWidth),height=Math.max(2,host.clientHeight);
   renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();
   if(selected==='overview')cameraTarget.distance=Math.max(INITIAL.distance,37/Math.max(.8,camera.aspect));
   drawRequested();
  }
+ const plant=new THREE.Group();
+ for(const object of [...scene.children])if(!object.isLight)plant.add(object);
+ scene.add(plant);
+ const xr=createCommandXR({THREE,renderer,scene,plant,camera,selectable,
+  renderDesktop:drawRequested,notify:onXRStatus,inspect:id=>{markZone(id);onInspect(id)},overlay:xrOverlay});
  const observer=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;
  const pointer=e=>{const rect=host.getBoundingClientRect();
   ndc.set((e.clientX-rect.left)/Math.max(1,rect.width)*2-1,-((e.clientY-rect.top)/Math.max(1,rect.height)*2-1));
@@ -260,6 +266,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
  markZone('overview');
  return {
   select:markZone,
+  startXR:mode=>xr.start(mode),
   reset:()=>markZone('overview'),
   setPlaying:next=>{playing=!!next;if(playing)start=performance.now();drawRequested()},
   setQuality:next=>{
@@ -277,6 +284,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
    host.removeEventListener('wheel',onWheel);
    renderer.domElement.removeEventListener('webglcontextlost',onLost);
    renderer.domElement.removeEventListener('webglcontextrestored',onRestored);
+   xr.dispose();
    scene.traverse(o=>{
     if(o.isMesh||o.isLine){
      if(o.geometry?.dispose)geometrySet.add(o.geometry);

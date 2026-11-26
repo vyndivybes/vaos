@@ -1,0 +1,126 @@
+import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,getCommandFacility} from './factory-command-v5-facilities.mjs';
+import {compareCarbonScenarios} from './factory-twin-carbon-sim-v2.mjs';
+import {ASSESSMENT_GATES} from './factory-twin-standards.mjs';
+
+const TRAINING=Object.freeze([
+ ['prepreg-storage','A material lot arrives without a traceable storage record. What do you do?',
+  'Hold the lot for review and reconcile the traceability record.',
+  'Release it to cut-ply staging and reconcile the record later.'],
+ ['jigs-moulds','The mould revision differs from the approved work order. What do you do?',
+  'Stop preparation and resolve the revision mismatch with engineering.',
+  'Use the available mould and update the work order after layup.'],
+ ['curing','The cure record for a batch is incomplete. What do you do?',
+  'Quarantine the batch and route the incomplete record for review.',
+  'Send the batch to frame dressing after a visual inspection.'],
+ ['quality','A required test report is missing. What do you do?',
+  'Hold release and request the applicable reviewed evidence.',
+  'Release the bicycle if the assembly checklist is complete.']
+]);
+
+export function compareFacilityPlacement(id,x,z){
+ const room=getCommandFacility(id);
+ if(!room||![x,z].every(Number.isFinite)||Math.abs(x-room.x)>.95||Math.abs(z-room.z)>.60)return null;
+ const distance=move=>COMMAND_MATERIAL_FLOW.reduce((total,key,index)=>{
+  if(!index)return 0;
+  const previous=getCommandFacility(COMMAND_MATERIAL_FLOW[index-1]),next=getCommandFacility(key);
+  const point=item=>move&&item.id===id?{x,z}:item;
+  const a=point(previous),b=point(next);
+  const aisle=item=>COMMAND_AISLES[item.row===1?0:1];
+  // Concept estimate routes to the marked aisles, then along them.
+  return total+Math.abs(a.z-aisle(previous))+Math.abs(a.x-b.x)+
+   Math.abs(aisle(previous)-aisle(next))+Math.abs(b.z-aisle(next));
+ },0);
+ return {baseline:distance(false),alternative:distance(true)};
+}
+
+export function setupCommandWorkbench({selectFacility}){
+ const $=id=>document.getElementById(id);
+ const addOption=(select,value,label)=>select.add(new Option(label,value));
+ const getSaved=key=>{try{return JSON.parse(localStorage.getItem(key))??{}}catch{return {}}};
+ const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}};
+ const trainingKey='vaos-factory-training-v1',qaKey='vaos-factory-qa-drafts-v1';
+ const progress=getSaved(trainingKey),evidence=getSaved(qaKey);
+ const acknowledge=$('command-training-ack');
+ const module=$('command-training-module');
+ for(const [index,[id]] of TRAINING.entries())addOption(module,index,getCommandFacility(id).name);
+ function showExercise(){
+  const index=Number(module.value);
+  const [id,prompt,correct,incorrect]=TRAINING[index];
+  $('command-training-question').textContent=prompt;
+  acknowledge.hidden=true;
+  const choices=$('command-training-choices');
+  choices.replaceChildren();
+  const answers=index%2===0?[[incorrect,false],[correct,true]]:[[correct,true],[incorrect,false]];
+  for(const [answer,right] of answers){
+   const button=document.createElement('button');
+   button.type='button';button.textContent=answer;
+   button.onclick=()=>{
+    const result=$('command-training-result');
+    acknowledge.hidden=!right;
+    result.textContent=right?'Correct. Confirm completion to record this practice exercise.':
+     'Try again. Review the evidence and release requirements for this step.';
+   };
+   choices.append(button);
+  }
+  $('command-training-result').textContent=progress[id]?'Practice already completed.':'';
+ }
+ acknowledge.onclick=()=>{
+  const id=TRAINING[Number(module.value)][0];
+  progress[id]=new Date().toISOString();
+  acknowledge.hidden=true;
+  $('command-training-result').textContent=save(trainingKey,progress)?'Practice completed on this browser.':'Practice completed for this session.';
+ };
+ module.onchange=showExercise;showExercise();
+ $('command-training-view').onclick=()=>selectFacility(TRAINING[Number(module.value)][0]);
+
+ const placement=$('command-placement-room');
+ for(const id of COMMAND_MATERIAL_FLOW)addOption(placement,id,getCommandFacility(id).label);
+ function setPosition(){
+  const room=getCommandFacility(placement.value);
+  $('command-placement-x').value=room.x;$('command-placement-z').value=room.z;
+ }
+ placement.onchange=setPosition;setPosition();
+ $('command-placement-form').onsubmit=event=>{
+  event.preventDefault();
+  const result=compareFacilityPlacement(placement.value,$('command-placement-x').valueAsNumber,$('command-placement-z').valueAsNumber);
+  $('command-placement-result').textContent=result?
+   'Baseline '+result.baseline.toFixed(1)+' → proposed '+result.alternative.toFixed(1)+' visual units.':
+   'Keep the equipment reference point within 0.95 X and 0.60 Z units of its room center.';
+ };
+ $('command-capacity-form').onsubmit=event=>{
+  event.preventDefault();
+  const raw=Object.fromEntries([...new FormData(event.currentTarget)].map(([key,value])=>[key,Number(value)]));
+  const result=compareCarbonScenarios({},raw);
+  const out=$('command-capacity-result');
+  if(result.status!=='SCENARIO'){out.textContent='Check the scenario inputs.';return}
+  const {base,alternative}=result;
+  out.textContent='Good bicycles per shift '+base.goodBicyclesPerShift+' → '+alternative.goodBicyclesPerShift+
+   '. End-of-shift WIP '+base.queue+' → '+alternative.queue+'. Limiting factor: '+alternative.constraint+'.';
+ };
+
+ const gate=$('command-qa-gate');
+ for(const item of ASSESSMENT_GATES)addOption(gate,item.id,item.id.replaceAll('-',' '));
+ const workcell=$('command-qa-room');
+ for(const item of COMMAND_FACILITIES)addOption(workcell,item.id,item.name);
+ function showGate(){
+  const item=ASSESSMENT_GATES.find(item=>item.id===gate.value);
+  $('command-qa-requirement').textContent=item.evidence+' · '+item.standardIds.join(', ');
+  const record=evidence[workcell.value+':'+gate.value];
+  $('command-qa-reference').value=record?.reference??'';
+  $('command-qa-result').textContent=record?'Draft reference recorded. Review status: HOLD.':'Review status: HOLD.';
+ }
+ gate.onchange=showGate;workcell.onchange=showGate;showGate();
+ $('command-qa-form').onsubmit=event=>{
+  event.preventDefault();
+  const reference=$('command-qa-reference').value.trim();
+  if(!reference)return;
+  evidence[workcell.value+':'+gate.value]={workcell:workcell.value,gate:gate.value,reference,status:'HOLD'};
+  $('command-qa-result').textContent=save(qaKey,evidence)?'Draft reference saved in this browser. Review status: HOLD.':
+   'Draft reference recorded for this session. Review status: HOLD.';
+ };
+ $('command-qa-export').onclick=()=>{
+  const url=URL.createObjectURL(new Blob([JSON.stringify(Object.values(evidence),null,2)],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='vaos-commissioning-drafts.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
+}

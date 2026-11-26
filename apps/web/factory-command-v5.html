@@ -118,6 +118,7 @@
        <div class="command-stage-controls">
         <button type="button" id="command-retry-render" title="Reinitialize WebGL when 3D is unavailable"><svg><use href="#icon-rotate"/></svg> Retry 3D</button>
         <button type="button" id="command-camera-reset" title="Reset camera to overview"><svg><use href="#icon-rotate"/></svg> Reset view</button>
+        <a href="#command-facilities-title" class="command-facilities-link">Facilities</a>
         <label for="command-quality">Quality</label>
         <select id="command-quality" aria-label="Graphics quality"><option value="balanced">Balanced</option><option value="eco">Eco</option></select>
        </div>
@@ -129,6 +130,16 @@
       </div>
      </div>
      <section id="command-bottom-cards" class="command-bottom-cards" aria-label="Five scenario analytics panels"></section>
+     <section class="command-panel command-facilities" aria-labelledby="command-facilities-title">
+      <div class="command-panel-heading"><svg aria-hidden="true"><use href="#icon-factory"/></svg><div><h2 id="command-facilities-title" tabindex="-1">Facility layout</h2><p>Select a room or work area to focus the model</p></div></div>
+      <div id="command-facility-plan" class="command-facility-plan"></div>
+      <p id="command-facility-detail" role="status"></p>
+      <details id="command-iso-equipment">
+       <summary>ISO 4210 test equipment by part</summary>
+       <p>Parts 1 and 2 cover terminology and safety requirements. The planned test stations below map to Parts 3–9.</p>
+       <dl id="command-iso-stations"></dl>
+      </details>
+     </section>
     </section>
     <aside class="command-right" aria-label="Factory and JARVIS status">
      <section class="command-panel command-operations">

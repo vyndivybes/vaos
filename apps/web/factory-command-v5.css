@@ -61,7 +61,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #b7f
 .command-stage-caption{max-width:56%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 9px;border:1px solid #237aaf;background:rgba(0,20,38,.81);border-radius:8px;font-size:.65rem;color:#9edbf4}
 .command-stage-caption strong{color:#edfcff}.command-stage-caption>span:last-child{font-size:.57rem;color:#ffcf9c}.command-led{height:7px;width:7px;background:#ffd180;border-radius:50%;box-shadow:0 0 7px #e3a64d}
 .command-stage-controls{pointer-events:auto;display:flex;align-items:center;gap:5px;padding:4px;border:1px solid #226091;border-radius:9px;background:rgba(5,26,46,.87)}
-.command-stage-controls button,.command-stage-controls select{color:#c5f4ff;font-size:.64rem;border:1px solid #215d8c;background:#0b345a;border-radius:6px;padding:6px 8px;white-space:nowrap}
+.command-stage-controls button,.command-stage-controls select,.command-facilities-link{color:#c5f4ff;font-size:.64rem;border:1px solid #215d8c;background:#0b345a;border-radius:6px;padding:6px 8px;white-space:nowrap}
 .command-stage-controls button{display:flex;align-items:center;gap:4px}.command-stage-controls button svg{width:14px!important;height:14px!important}.command-stage-controls label{color:#9dcbde;font-size:.62rem;margin-left:4px}
 .command-zone-markers{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
 .command-zone-marker{position:absolute;pointer-events:auto;min-width:118px;max-width:195px;transform:translate(-50%,-100%);display:grid;gap:2px;text-align:left;padding:7px 9px;border:1px solid rgba(20,210,252,.95);border-radius:8px;background:linear-gradient(105deg,rgba(3,28,48,.93),rgba(2,54,73,.89));color:#f3fdff;box-shadow:0 4px 14px rgba(0,0,0,.4),0 0 12px rgba(0,218,255,.18);backdrop-filter:blur(7px);transition:border-color 190ms ease-out,background 190ms ease-out,opacity 190ms ease-out}
@@ -270,3 +270,36 @@ body .command-header>.vaos-primary-nav{display:none!important}
 @media print{.command-business-bi{break-before:page}
  .command-bi-toolbar,.command-bi-domain-grid,.command-bi-dept-grid{display:none!important}
  .command-bi-detail{break-inside:avoid}}
+
+.command-facility-plan {
+ display: grid;
+ grid-template-columns: repeat(5,minmax(0,1fr));
+ gap: .4rem;
+}
+.command-facility-plan button {
+ min-height: 3rem;
+ padding: .5rem;
+ border: 1px solid #266083;
+ border-radius: .45rem;
+ color: #eaf8ff;
+ background: #102e48;
+ font: inherit;
+ text-align: left;
+ overflow-wrap: anywhere;
+ cursor: pointer;
+}
+.command-facility-plan button:hover,
+.command-facility-plan button[aria-pressed="true"] {
+ border-color: #48d9ec;
+ background: #124d69;
+}
+.command-facilities p,
+.command-facilities dd { color: #b8d8ed; }
+.command-facilities summary { cursor: pointer; }
+.command-facilities dd { margin: .2rem 0 .75rem; }
+@media (max-width: 800px) {
+ .command-facility-plan { grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr)); }
+}
+
+.command-facilities-link { text-decoration: none; }
+body.command-immersive .command-facilities-link { display: none; }

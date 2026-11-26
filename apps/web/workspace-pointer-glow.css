@@ -29,7 +29,7 @@
   .workspace-pointer-glow { display: none; }
 }
 
-body.vaos-shell.va-premium.workspace-body[data-jarvis-home] .control-main,
+body.vaos-shell.va-premium.workspace-body[data-jarvis-home] #control-shell .control-main,
 body.vaos-shell.va-premium.founder-body .founder-shell {
   /* The workspace theme sets an important background shorthand. */
   background-image:

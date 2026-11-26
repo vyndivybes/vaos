@@ -72,45 +72,9 @@
    <section id="command-kpis" class="command-kpis" aria-label="Scenario KPI ribbon"></section>
    <div class="command-content">
     <section class="command-center" data-jarvis-scene aria-label="Interactive factory and analytical charts">
-     <div class="command-scene" id="command-stage" aria-label="3D factory scene with selectable hypothetical departments">
+     <div class="command-scene" id="command-stage" tabindex="-1" aria-label="3D factory scene with selectable hypothetical departments">
       <div id="command-render-host" class="command-render-host"></div>
-      <svg id="command-fallback" class="ft-screen-fallback" viewBox="0 0 1100 540" preserveAspectRatio="xMidYMid slice" aria-label="Conceptual factory floor plan; shown while WebGL is unavailable" role="img">
-       <defs><linearGradient id="cmd-bg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1a4358"/><stop offset="1" stop-color="#061523"/></linearGradient>
-       <linearGradient id="cmd-panel" x1="0" x2="1"><stop stop-color="#17445a"/><stop offset="1" stop-color="#0c293e"/></linearGradient>
-       <pattern id="cmd-grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#2a5367" stroke-width=".8" opacity=".5"/></pattern>
-       </defs>
-       <rect width="1100" height="540" fill="url(#cmd-bg)"/>
-       <path d="M105 130 680 26 1080 160 500 395Z" fill="#102e3b" stroke="#3b8090" stroke-width="4"/>
-       <path d="M105 130 680 26 1080 160 500 395Z" fill="url(#cmd-grid)" opacity=".7"/>
-       <g fill="url(#cmd-panel)" stroke="#4d9aac" stroke-width="3">
-        <path d="M135 147 335 108 442 145 240 190Z"/><path d="M345 108 550 70 660 107 450 150Z"/>
-        <path d="M675 112 870 148 760 209 568 166Z"/><path d="M220 242 440 197 571 238 344 295Z"/>
-        <path d="M450 278 655 233 787 278 570 337Z"/><path d="M780 222 952 184 1020 220 851 264Z"/>
-       </g>
-       <g stroke="#e4ae55" stroke-width="5" fill="none" stroke-linecap="round" opacity=".95">
-        <path d="M145 215 405 165 485 192 270 241Z"/><path d="M250 335 520 278 620 318 360 389Z"/>
-        <path d="M690 335 912 285 991 316 770 380Z"/>
-       </g>
-       <g stroke="#2affee" fill="none" stroke-width="4" stroke-dasharray="15 11">
-        <path d="M160 260 385 215 625 263 905 207"/><path d="M300 365 550 310 825 369"/>
-       </g>
-       <g fill="#233f51" stroke="#8bd5e8" stroke-width="3">
-        <rect x="165" y="162" width="112" height="36" rx="4"/><rect x="299" y="130" width="107" height="42" rx="4"/>
-        <rect x="525" y="99" width="105" height="47" rx="5"/><rect x="723" y="175" width="113" height="38" rx="5"/>
-        <rect x="355" y="275" width="110" height="44" rx="4"/><rect x="590" y="296" width="102" height="36" rx="4"/>
-        <rect x="865" y="261" width="120" height="41" rx="4"/>
-       </g>
-       <g fill="#d7ffff" font-family="system-ui,sans-serif" font-size="16" font-weight="700">
-        <text x="38" y="60">CONCEPTUAL VYNDI CARBON FACTORY</text>
-       </g>
-       <text x="40" y="86" font-family="system-ui,sans-serif" font-size="12" fill="#8bd8dd">No surveyed 3D geometry or verified factory telemetry · DEMONSTRATION</text>
-       <g font-family="system-ui,sans-serif" font-size="12" fill="#b6eefa">
-        <text x="176" y="185">GRN</text><text x="310" y="157">STORE 01</text><text x="549" y="128">CNC</text>
-        <text x="747" y="201">QA</text><text x="375" y="304">ASSEMBLY</text><text x="610" y="321">FINISHED</text>
-        <text x="888" y="290">DISPATCH</text>
-       </g>
-       <text x="36" y="494" font-family="system-ui,sans-serif" font-size="15" fill="#8ac6d3">WEBGL NOT READY / Blueprint mode remains interactive through the department controls</text>
-      </svg>
+      <svg id="command-fallback" class="ft-screen-fallback" viewBox="0 0 736 355" preserveAspectRatio="xMidYMid meet" aria-label="Conceptual factory floor plan" role="img"></svg>
       <div class="command-scene-vignette" aria-hidden="true"></div>
       <button id="command-exit-immersive" type="button" aria-label="Exit immersive factory view">Exit immersive</button>
       <div class="command-stage-head">
@@ -123,23 +87,27 @@
         <select id="command-quality" aria-label="Graphics quality"><option value="balanced">Balanced</option><option value="eco">Eco</option></select>
        </div>
       </div>
-      <div id="command-zone-markers" class="command-zone-markers" aria-label="Clickable three-dimensional workcell labels"></div>
       <div class="command-scene-footer">
        <div id="command-focus" class="command-focus">Selected: Overview · Conceptual geometry</div>
        <div id="command-render-diagnostic" role="status" class="command-render-diagnostic">Preparing WebGL scene · Blueprint is available</div>
       </div>
      </div>
-     <section id="command-bottom-cards" class="command-bottom-cards" aria-label="Five scenario analytics panels"></section>
      <section class="command-panel command-facilities" aria-labelledby="command-facilities-title">
-      <div class="command-panel-heading"><svg aria-hidden="true"><use href="#icon-factory"/></svg><div><h2 id="command-facilities-title" tabindex="-1">Facility layout</h2><p>Select a room or work area to focus the model</p></div></div>
-      <div id="command-facility-plan" class="command-facility-plan"></div>
-      <p id="command-facility-detail" role="status"></p>
+      <div class="command-panel-heading"><svg aria-hidden="true"><use href="#icon-factory"/></svg><div><h2 id="command-facilities-title" tabindex="-1">Facility layout</h2><p>Follow the numbered production stages from receiving to dispatch.</p></div></div>
+      <div class="command-plan-scroll" role="region" aria-label="Interactive floor plan" tabindex="0">
+       <div id="command-facility-plan" class="command-facility-plan"></div>
+      </div>
+      <div class="command-facility-selection">
+       <p id="command-facility-detail" role="status"></p>
+       <a id="command-view-selected" href="#command-stage" hidden>View selection in model</a>
+      </div>
       <details id="command-iso-equipment">
        <summary>ISO 4210 test equipment by part</summary>
        <p>Parts 1 and 2 cover terminology and safety requirements. The planned test stations below map to Parts 3–9.</p>
        <dl id="command-iso-stations"></dl>
       </details>
      </section>
+     <section id="command-bottom-cards" class="command-bottom-cards" aria-label="Five scenario analytics panels"></section>
     </section>
     <aside class="command-right" aria-label="Factory and JARVIS status">
      <section class="command-panel command-operations">

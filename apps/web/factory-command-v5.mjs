@@ -1,4 +1,4 @@
-import {COMMAND_FACILITIES,COMMAND_ISO_TEST_STATIONS} from './factory-command-v5-facilities.mjs';
+import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_ISO_TEST_STATIONS,COMMAND_MATERIAL_FLOW,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {
  FACTORY_COMMAND_V5_DEPARTMENTS,FACTORY_COMMAND_V5_KPIS,
  FACTORY_COMMAND_V5_AI,resolveCommandDepartment,makeCommandEvidence,makeTrendPath
@@ -23,7 +23,7 @@ const icon=name=>{
 };
 let scene=null,paused=false,selected='overview',disposed=false,sourceBusy=false;
 let lastSource=null,lastSourceCheck=null,sceneStarting=false,businessBI=null;
-const markerButtons=new Map(),deptButtons=new Map(),facilityButtons=new Map();
+const deptButtons=new Map(),facilityButtons=new Map();
 const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
 
 function renderKPIs(){
@@ -57,15 +57,39 @@ function renderDepartments(){
   host.append(button);deptButtons.set(d.id,button);
  });
 }
+function svgElement(name,attributes){
+ const node=document.createElementNS('http://www.w3.org/2000/svg',name);
+ for(const [key,value] of Object.entries(attributes))node.setAttribute(key,value);
+ return node;
+}
 function renderFacilities(){
  const plan=$('command-facility-plan');
+ const blueprint=$('command-fallback');
+ const toX=x=>368+x*23,toY=z=>171+z*23;
+ for(const z of COMMAND_AISLES){
+  blueprint.append(svgElement('rect',{x:36,y:toY(z)-13,width:664,height:26,class:'command-plan-aisle'}));
+ }
  for(const facility of COMMAND_FACILITIES){
-  const button=el('button',null,facility.name);
+  const step=COMMAND_MATERIAL_FLOW.indexOf(facility.id)+1;
+  const button=el('button',null);
   button.type='button';
+  button.dataset.room=facility.id;
+  button.style.gridArea=facility.row+' / '+facility.column;
+  button.style.setProperty('--room-color','#'+facility.color.toString(16));
+  button.setAttribute('aria-label',facility.name);
   button.setAttribute('aria-pressed','false');
+  if(step)button.append(el('span','command-facility-step',String(step)));
+  button.append(el('span',null,facility.label));
   button.addEventListener('click',()=>selectFacility(facility.id));
   plan.append(button);
   facilityButtons.set(facility.id,button);
+  const cell=svgElement('g',{'data-room':facility.id});
+  const x=toX(facility.x),y=toY(facility.z);
+  cell.append(svgElement('rect',{x:x-facility.w*11.5,y:y-facility.d*11.5,width:facility.w*23,
+   height:facility.d*23,rx:4,stroke:'#'+facility.color.toString(16)}));
+  const label=svgElement('text',{x,y:y+4,'text-anchor':'middle'});
+  label.textContent=facility.label;
+  cell.append(label);blueprint.append(cell);
  }
  const list=$('command-iso-stations');
  for(const [part,name,equipment] of COMMAND_ISO_TEST_STATIONS){
@@ -74,50 +98,32 @@ function renderFacilities(){
 }
 function showFacility(facility){
  for(const [id,button] of facilityButtons)button.setAttribute('aria-pressed',String(id===facility?.id));
- $('command-facility-detail').textContent=facility?.detail??'';
+ const detail=$('command-facility-detail');
+ detail.replaceChildren();
+ if(facility)detail.append(el('strong',null,facility.name),el('span',null,facility.detail));
+ $('command-view-selected').hidden=!facility;
 }
-function selectFacility(id){
- const facility=COMMAND_FACILITIES.find(item=>item.id===id);
+function selectFacility(id,departmentId){
+ const facility=getCommandFacility(id);
  if(!facility)return;
  selected=id;
- for(const button of deptButtons.values())button.setAttribute('aria-pressed','false');
+ for(const [key,button] of deptButtons)button.setAttribute('aria-pressed',String(key===departmentId));
  showFacility(facility);
  if(id==='iso-lab')$('command-iso-equipment').open=true;
  if(scene)scene.select(id);
- else $('command-focus').textContent='FOCUS: '+facility.name+' · Scenario only';
-}
-const markerSpecs=[
- ['receiving','Receiving & GRN','Inbound · demo','receiving'],
- ['store01','Raw-material storage','Carbon rolls · demo','store01'],
- ['cutting','CNC & Ply Cutting','Proposed machine','assembly'],
- ['quality','Inspection & QA','Human release required','quality'],
- ['assembly','Bicycle assembly','Workcells · demo','assembly'],
- ['curing','Curing / Autoclave','Uncommissioned','assembly'],
- ['finished','Finished goods','Proposed stock','finished'],
- ['dispatch','Packing & Dispatch','Scenario','dispatch']
-];
-function renderMarkers(){
- const host=$('command-zone-markers');
- for(const [id,label,status,departmentId] of markerSpecs){
-  const b=el('button','command-zone-marker');b.type='button';b.dataset.marker=id;
-  b.setAttribute('aria-pressed','false');
-  b.setAttribute('aria-label',label+' - '+status+'; focus conceptual 3D scene');
-  b.append(el('span',null,label),el('small',null,status));
-  b.addEventListener('click',()=>selectDepartment(departmentId));
-  host.append(b);markerButtons.set(id,b);
- }
+ else $('command-focus').textContent=facility.name+' · Concept layout';
 }
 function selectDepartment(id){
- const d=resolveCommandDepartment(id);if(!d)return;
- selected=id;
- showFacility(null);
- for(const [key,button] of deptButtons)button.setAttribute('aria-pressed',String(key===id));
- for(const [key,button] of markerButtons){
-  const marker=markerSpecs.find(m=>m[0]===key);
-  button.setAttribute('aria-pressed',String(key===id||marker?.[3]===id));
+ const department=resolveCommandDepartment(id);
+ if(!department)return;
+ if(department.zoneId)selectFacility(department.zoneId,id);
+ else{
+  selected='overview';
+  showFacility(null);
+  scene?.reset();
+  for(const [key,button] of deptButtons)button.setAttribute('aria-pressed',String(key===id));
+  $('command-focus').textContent=department.name+' · No modeled zone';
  }
- if(d.zoneId)scene?.select(d.zoneId);
- else $('command-focus').textContent=d.name+' · No modeled zone; physical equipment unverified';
  businessBI?.selectFactory(id);
 }
 function renderTrend(host){
@@ -271,15 +277,14 @@ async function restartScene(){
   const result=await mountCommandScene({
    host:$('command-render-host'),fallback:$('command-fallback'),
    diagnostic:$('command-render-diagnostic'),focus:$('command-focus'),
-   markers:markerButtons,onSelect:id=>{
-    if(facilityButtons.has(id))selectFacility(id);
-    else if(facilityButtons.has(selected)){selected='overview';showFacility(null)}
-   },reducedMotion
+   onSelect:selectFacility,reducedMotion
   });
   if(disposed){result.dispose();return}
   scene=result;
-  if(facilityButtons.has(selected))selectFacility(selected);
-  else selectDepartment(selected);
+  if(facilityButtons.has(selected)){
+   const active=[...deptButtons].find(([,button])=>button.getAttribute('aria-pressed')==='true');
+   selectFacility(selected,active?.[0]);
+  }
   scene.setPlaying(!paused);
   scene.setQuality($('command-quality').value);
  }catch(error){
@@ -296,7 +301,7 @@ async function init(){
   const a=el('a',null,'Sign in to VAOS');a.href='/login';$('command-auth').append(a);return;
  }
  $('command-auth').hidden=true;$('command-main').hidden=false;
- renderKPIs();renderDepartments();renderFacilities();renderMarkers();renderBottom();renderAI();setTime();
+ renderKPIs();renderDepartments();renderFacilities();renderBottom();renderAI();setTime();
  businessBI=setupFactoryBusinessBi({onSelectFactory:selectDepartment});
  const clock=setInterval(setTime,1000);
  let refreshClock=null;
@@ -310,7 +315,6 @@ async function init(){
  $('command-source-refresh').addEventListener('click',refreshSource);
  const onKey=e=>{if(e.key==='Escape'&&document.body.classList.contains('command-immersive'))toggleImmersive()};
  document.addEventListener('keydown',onKey);
- selectDepartment('assembly');
  await restartScene();
  await refreshSource();
  refreshClock=setInterval(()=>{if(!document.hidden)void refreshSource()},120000);

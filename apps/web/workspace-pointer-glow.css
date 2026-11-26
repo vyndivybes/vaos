@@ -14,7 +14,8 @@
   position: absolute;
   inset: -26px;
   content: '';
-  background:
+  /* The workspace theme sets an important background shorthand. */
+  background-image:
     radial-gradient(circle at 41% 49%, rgb(79 164 255 / 0.43), transparent 45%),
     radial-gradient(circle at 59% 51%, rgb(156 132 253 / 0.30), transparent 47%),
     radial-gradient(circle at 52% 65%, rgb(255 170 143 / 0.20), transparent 38%);
@@ -28,10 +29,10 @@
   .workspace-pointer-glow { display: none; }
 }
 
-body.vaos-shell.va-premium.workspace-body .control-main,
-body.vaos-shell.va-premium.founder-body {
-  background:
+body.vaos-shell.va-premium.workspace-body[data-jarvis-home] .control-main,
+body.vaos-shell.va-premium.founder-body .founder-shell {
+  /* The workspace theme sets an important background shorthand. */
+  background-image:
     radial-gradient(ellipse at 72% 2%, #eaf4ff 0%, transparent 58%),
-    radial-gradient(ellipse at 100% 22%, #f0edfb 0%, transparent 53%),
-    #fafbfe;
+    radial-gradient(ellipse at 100% 22%, #f0edfb 0%, transparent 53%) !important;
 }

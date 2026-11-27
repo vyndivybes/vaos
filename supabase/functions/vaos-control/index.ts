@@ -114,6 +114,9 @@ Deno.serve(async (req: Request) => {
     args = {p_server_key:serverKey,p_actor_email:payload.actorEmail,
       p_agent_id:payload.agentId,p_mission_id:payload.missionId,
       p_thread_id:payload.threadId,p_message_id:payload.messageId}
+  } else if (operation === 'factoryDigitalThreadRead') {
+    rpcName = 'vaos_factory_digital_thread_read'
+    args = { p_server_key: serverKey, p_mode: payload.mode, p_kind: payload.kind, p_id: payload.id }
   } else if (operation === 'operationalCommissioningSnapshot') {
     rpcName = 'vaos_operational_commissioning_snapshot'
     args = { p_server_key: serverKey }

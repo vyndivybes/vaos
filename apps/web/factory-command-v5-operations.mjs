@@ -136,7 +136,7 @@ export function setupFactoryOperations(root,{focusWorkcell}){
   board.replaceChildren(...FRAMES.filter(frame=>!stage.value||stageFor(frame)===stage.value).map(frame=>{
    const tr=document.createElement('tr');
    const td=document.createElement('td'),button=document.createElement('button');
-   button.type='button';button.textContent=frame.serial;button.onclick=()=>{serial.value=frame.serial;render()};
+   button.type='button';button.textContent=frame.serial;button.onclick=()=>{serial.value=frame.serial;renderSelection()};
    td.append(button);tr.append(td);
    for(const value of [frame.order,getCommandFacility(stageFor(frame)).label,qaFor(frame)]){
     const cell=document.createElement('td');cell.textContent=value;tr.append(cell);
@@ -167,6 +167,32 @@ export function setupFactoryOperations(root,{focusWorkcell}){
   const link=document.createElement('a');link.href=url;link.download='vaos-scenario-passport-'+p.identity.frameSerial+'.json';link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
+ let threadRequest;
+ async function renderDigitalThread(frameSerial){
+  threadRequest?.abort();
+  const request=new AbortController();
+  threadRequest=request;
+  const status=$('ops-thread-status'),summary=$('ops-thread-summary');
+  status.textContent='Loading shared scenario record…';
+  summary.replaceChildren();
+  try{
+   const query=new URLSearchParams({serial:frameSerial});
+   const response=await fetch('/api/factory-digital-thread?'+query,{signal:request.signal,cache:'no-store'});
+   if(request.signal.aborted)return;
+   if(response.status===404){status.textContent='No shared scenario record for this frame.';return}
+   if(!response.ok)throw Error();
+   const frame=(await response.json()).data?.frames?.[0];
+   if(request.signal.aborted)return;
+   if(frame?.serial!==frameSerial||frame.sourceMode!=='SCENARIO')throw Error();
+   status.textContent='Shared scenario record · Read-only';
+   rows(summary,[['Work order',frame.workOrder],['Prepreg lot',frame.lotId],['Ply kit',frame.plyKit],
+    ['Mould revision',frame.mouldId],['Cure batch',frame.cureBatch??'Unassigned'],
+    ['Stage',getCommandFacility(frame.stage)?.label??frame.stage],
+    ['Frame QA',frame.frameQuality],['Final QA',frame.finalQuality]]);
+  }catch{
+   if(!request.signal.aborted)status.textContent='Shared Digital Thread unavailable.';
+  }
+ }
  function render(){
   const frame=current(),record=records[frame.serial]??{};
   const qa=qaFor(frame),transition=Object.hasOwn(NEXT_QA,qa)?NEXT_QA[qa]:null;
@@ -202,11 +228,15 @@ export function setupFactoryOperations(root,{focusWorkcell}){
   renderBoard();
   renderPassport();
  }
- serial.onchange=render;stage.onchange=renderBoard;
+ function renderSelection(){
+  render();
+  void renderDigitalThread(current().serial);
+ }
+ serial.onchange=renderSelection;stage.onchange=renderBoard;
  function openFrame(raw){
   const target=raw.trim().toUpperCase();
   if(!FRAMES.some(frame=>frame.serial===target)){$('ops-serial-status').textContent='Frame serial not found.';return}
-  serial.value=target;render();$('ops-serial-status').textContent=target+' selected.';
+  serial.value=target;renderSelection();$('ops-serial-status').textContent=target+' selected.';
  }
  $('ops-open-frame').onsubmit=event=>{event.preventDefault();openFrame($('ops-serial-code').value)};
  setupQR($('ops-frame-qr'),$('ops-serial-status'),openFrame);
@@ -342,5 +372,6 @@ export function setupFactoryOperations(root,{focusWorkcell}){
  const initialStation=resolveReferenceStation(stationQuery,location.origin);
  if(initialStation)station.value=initialStation;
  showStation();render();
- return ()=>{stopReplay();stopFactoryReplay()};
+ void renderDigitalThread(current().serial);
+ return ()=>{threadRequest?.abort();stopReplay();stopFactoryReplay()};
 }

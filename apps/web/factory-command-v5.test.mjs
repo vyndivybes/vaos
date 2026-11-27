@@ -351,3 +351,41 @@ test('sustainability is mounted in existing workbench with explicit footprint li
  assert.match(html,/Not a product LCA or verified emissions inventory/);
  assert.match(js,/evaluateFactorySustainability\(numbers\(capacityForm\),numbers\(sustainabilityForm\)\)/);
 });
+
+test('maintenance scenario calculates bounded reliability, review and impact estimates',async()=>{
+ const {evaluateMaintenanceScenario}=await import('./factory-command-v5-maintenance.mjs');
+ const eq=assert.equal,near=(a,b)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<1e-8);
+ 
+const input={assetId:'CURE-01',operatingHours:180,repairHours:20,failures:4,horizonHours:100,repairCost:1500,unitsPerDowntimeHour:2,condition:80,reviewThreshold:50,degradationPer100Hours:10,hoursSinceService:90,serviceInterval:100};
+const cases=[
+ ['derives historical scenario reliability and projected downtime burden',()=>{
+  const r=evaluateMaintenanceScenario(input);eq(r.status,'SCENARIO');eq(r.mtbfHours,45);eq(r.mttrHours,5);
+  near(r.availabilityPercent,90);near(r.expectedDowntimeHours,10);near(r.estimatedLostOutput,20);near(r.estimatedRepairCost,3000);
+  eq(r.assetId,'CURE-01');eq(r.physicalFactoryVerified,false);eq(r.maintenanceOrderCreated,false);eq(r.productionWriteAuthorized,false);
+ }],
+ ['condition trend and scheduled service produce advisory review horizons',()=>{
+  const r=evaluateMaintenanceScenario(input);eq(r.hoursToConditionReview,300);eq(r.hoursToScheduledService,10);eq(r.nextReviewOperatingHours,10);
+  const due=evaluateMaintenanceScenario({...input,condition:40,hoursSinceService:110});eq(due.hoursToConditionReview,0);eq(due.hoursToScheduledService,0);eq(due.nextReviewOperatingHours,0);
+ }],
+ ['no failures means insufficient reliability evidence, not predicted perfect uptime',()=>{
+  const r=evaluateMaintenanceScenario({...input,failures:0,repairHours:0});eq(r.mtbfHours,null);eq(r.mttrHours,null);
+  eq(r.expectedDowntimeHours,null);eq(r.estimatedLostOutput,null);eq(r.estimatedRepairCost,null);eq(r.availabilityPercent,100);
+ }],
+ ['zero trend and no observation window remain explicit',()=>{
+  const r=evaluateMaintenanceScenario({...input,operatingHours:0,repairHours:0,failures:0,degradationPer100Hours:0});
+  eq(r.availabilityPercent,null);eq(r.hoursToConditionReview,null);eq(r.nextReviewOperatingHours,10);
+ }],
+ ['rejects unknown asset and inconsistent or malformed scenarios',()=>{
+  for(const bad of [{assetId:'UNREGISTERED'},{operatingHours:-1},{failures:1.5},{repairHours:NaN},{condition:101},{serviceInterval:0},{reviewThreshold:'50'},{failures:0},{operatingHours:0},{horizonHours:Infinity}])
+   eq(evaluateMaintenanceScenario({...input,...bad}).status,'HOLD');
+ }]
+];
+ for(const [name,fn] of cases)assert.doesNotThrow(fn,name);
+});
+test('maintenance scenario is wired to proposed equipment in the operations lab',async()=>{
+ const [html,js]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-operations.mjs')]);
+ assert.match(html,/id="ops-maintenance-scenario-form"/);
+ assert.match(html,/No certified remaining safe life/);
+ assert.match(js,/for\(const asset of PROPOSED_EQUIPMENT\)/);
+ assert.match(js,/evaluateMaintenanceScenario\(inputs\)/);
+});

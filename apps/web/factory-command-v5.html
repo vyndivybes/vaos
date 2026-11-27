@@ -332,6 +332,27 @@
       <h3>Tooling and maintenance</h3>
       <dl id="ops-tooling" class="command-sim-readings"></dl>
       <button id="ops-maintenance" type="button">Record inspection request</button>
+      <details>
+       <summary>Maintenance reliability and degradation scenario</summary>
+       <p>Proposed equipment only. Enter hypothetical operating and corrective-repair history from the same window. No live sensor qualification or real maintenance order.</p>
+       <form id="ops-maintenance-scenario-form">
+        <label>Proposed asset <select id="ops-maintenance-asset" name="assetId" required></select></label>
+        <label>Historical operating hours <input name="operatingHours" type="number" min="0" max="1000000" step="any" required></label>
+        <label>Historical corrective repair hours <input name="repairHours" type="number" min="0" max="1000000" step="any" required></label>
+        <label>Completed corrective failure events <input name="failures" type="number" min="0" max="1000000" step="1" required></label>
+        <label>Future operating + corrective repair window (hours) <input name="horizonHours" type="number" min="0" max="1000000" step="any" required></label>
+        <label>Average cost per failure (₹) <input name="repairCost" type="number" min="0" max="1000000000" step="any" required></label>
+        <label>Assumed lost good bicycles per asset downtime hour <input name="unitsPerDowntimeHour" type="number" min="0" max="100000" step="any" required></label>
+        <label>Assumed condition score (0–100) <input name="condition" type="number" min="0" max="100" step="any" required></label>
+        <label>Assumed condition review threshold (0–100) <input name="reviewThreshold" type="number" min="0" max="100" step="any" required></label>
+        <label>Assumed condition score decline per 100 operating hours <input name="degradationPer100Hours" type="number" min="0" max="100" step="any" required></label>
+        <label>Operating hours since service <input name="hoursSinceService" type="number" min="0" max="1000000" step="any" required></label>
+        <label>Assumed service interval (operating hours) <input name="serviceInterval" type="number" min="1" max="1000000" step="any" required></label>
+        <button>Evaluate maintenance scenario</button>
+       </form>
+       <p id="ops-maintenance-scenario-result" role="status"></p>
+       <p>Constant-rate downtime extrapolation and linear condition trend only. No certified remaining safe life; no operational clearance or change to approved maintenance limits.</p>
+      </details>
      </article>
      <article>
       <h3>Prepreg and cold storage</h3>

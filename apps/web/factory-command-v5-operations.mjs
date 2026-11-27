@@ -1,3 +1,5 @@
+import {evaluateMaintenanceScenario} from './factory-command-v5-maintenance.mjs';
+import {PROPOSED_EQUIPMENT} from './factory-twin-commissioning.mjs';
 import {buildScenarioPassport} from './factory-command-v5-passport.mjs';
 import {COMMAND_EQUIPMENT,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {readReferenceFactorySample} from './factory-command-v5-simulation.mjs';
@@ -238,6 +240,20 @@ export function setupFactoryOperations(root,{focusWorkcell}){
   const frame=current();
   records['tool:'+frame.mould]={request:'Inspection requested in scenario'};
   save();render();
+ };
+ const maintenanceForm=$('ops-maintenance-scenario-form'),maintenanceResult=$('ops-maintenance-scenario-result');
+ const assetSelect=$('ops-maintenance-asset');
+ for(const asset of PROPOSED_EQUIPMENT)option(assetSelect,asset.id,asset.id+' · '+asset.name);
+ assetSelect.value='CURE-01';
+ maintenanceForm.addEventListener('input',()=>{maintenanceResult.textContent='Inputs changed. Evaluate maintenance again.'});
+ maintenanceForm.onsubmit=event=>{
+  event.preventDefault();
+  const inputs=Object.fromEntries([...new FormData(maintenanceForm)].map(([key,value])=>[key,key==='assetId'?value:Number(value)]));
+  const r=evaluateMaintenanceScenario(inputs);
+  if(r.status!=='SCENARIO'){maintenanceResult.textContent='Check the asset and maintenance assumptions.';return}
+  const n=value=>value===null?'insufficient evidence':Number(value.toFixed(2)).toLocaleString('en-IN');
+  const money=value=>value===null?'insufficient evidence':new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(value);
+  maintenanceResult.textContent='SCENARIO · '+r.assetId+' · MTBF '+n(r.mtbfHours)+' h · MTTR '+n(r.mttrHours)+' h · Historical modeled availability '+n(r.availabilityPercent)+'% · Projected corrective downtime '+n(r.expectedDowntimeHours)+' h · Estimated lost output '+n(r.estimatedLostOutput)+' bicycles · Expected corrective expenditure '+money(r.estimatedRepairCost)+' · Condition review horizon '+(r.hoursToConditionReview===null?'not projected':n(r.hoursToConditionReview)+' operating h')+' · Scheduled service due in '+n(r.hoursToScheduledService)+' operating h · Next modeled review '+n(r.nextReviewOperatingHours)+' operating h. '+(r.indicator==='REVIEW_DUE_IN_SCENARIO'?'Review due in scenario.':'Advisory only.');
  };
  $('ops-schedule').onsubmit=event=>{
   event.preventDefault();

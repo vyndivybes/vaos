@@ -3,7 +3,7 @@ import {setupFactoryOperations} from './factory-command-v5-operations.mjs';
 import {mountReferenceFactorySimulation} from './factory-command-v5-simulation.mjs';
 import {getCommandXRSupport} from './factory-command-v5-xr.mjs';
 import {setupCommandWorkbench} from './factory-command-v5-workbench.mjs';
-import {COMMAND_AISLES,COMMAND_EQUIPMENT,COMMAND_FACILITIES,COMMAND_ISO_TEST_STATIONS,COMMAND_MATERIAL_FLOW,getCommandFacility} from './factory-command-v5-facilities.mjs';
+import {COMMAND_AISLES,COMMAND_EQUIPMENT,COMMAND_FACILITIES,COMMAND_ISO_TEST_STATIONS,COMMAND_MATERIAL_FLOW,COMMAND_WINGS,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {
  FACTORY_COMMAND_V5_DEPARTMENTS,FACTORY_COMMAND_V5_KPIS,
  FACTORY_COMMAND_V5_AI,resolveCommandDepartment,makeCommandEvidence,makeTrendPath
@@ -74,6 +74,11 @@ function renderFacilities(){
  for(const z of COMMAND_AISLES){
   blueprint.append(svgElement('rect',{x:36,y:toY(z)-13,width:664,height:26,class:'command-plan-aisle'}));
  }
+ for(const wing of COMMAND_WINGS){
+  const [first,last]=wing.columns;
+  const label=svgElement('text',{x:toX(((first+last)/2-4)*4.1),y:16,'text-anchor':'middle',class:'command-plan-wing'});
+  label.textContent=wing.name;blueprint.append(label);
+ }
  for(const facility of COMMAND_FACILITIES){
   const step=COMMAND_MATERIAL_FLOW.indexOf(facility.id)+1;
   const button=el('button',null);
@@ -81,7 +86,8 @@ function renderFacilities(){
   button.dataset.room=facility.id;
   button.style.gridArea=facility.row+' / '+facility.column;
   button.style.setProperty('--room-color','#'+facility.color.toString(16));
-  button.setAttribute('aria-label',facility.name);
+  button.dataset.wing=facility.wing;
+  button.setAttribute('aria-label',facility.name+', '+COMMAND_WINGS.find(({id})=>id===facility.wing).name);
   button.setAttribute('aria-pressed','false');
   if(step)button.append(el('span','command-facility-step',String(step)));
   button.append(el('span',null,facility.label));

@@ -11,7 +11,7 @@ export const REFERENCE_FACTORY_EVENTS=Object.freeze([
  move(75,a,'jigs-moulds'),move(85,b,'jigs-moulds'),move(100,a,'curing'),move(110,b,'curing'),
  {minute:120,type:'DOWN',assetId:'CURE-01',workcell:'curing'},
  {minute:150,type:'UP',assetId:'CURE-01',workcell:'curing'},
- move(200,a,'frame-dressing'),move(210,b,'frame-dressing'),move(230,a,'paint-booth'),move(240,b,'paint-booth'),
+ move(200,a,'frame-dressing'),move(210,b,'frame-dressing'),move(215,a,'frame-qa'),move(225,b,'frame-qa'),move(230,a,'paint-booth'),move(240,b,'paint-booth'),
  move(260,a,'production'),move(270,b,'production'),move(310,a,'quality'),move(320,b,'quality'),
  {minute:330,type:'HOLD',serial:b}, {minute:340,type:'HOLD',serial:a},
  {minute:350,type:'RELEASE',serial:a},move(370,a,'finished'),move(380,a,'dispatch'),

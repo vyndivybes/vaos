@@ -1,3 +1,4 @@
+import {setupFactoryOperations} from './factory-command-v5-operations.mjs';
 import {mountReferenceFactorySimulation} from './factory-command-v5-simulation.mjs';
 import {getCommandXRSupport} from './factory-command-v5-xr.mjs';
 import {setupCommandWorkbench} from './factory-command-v5-workbench.mjs';
@@ -362,7 +363,9 @@ async function init(){
  }
  $('command-auth').hidden=true;$('command-main').hidden=false;
  renderKPIs();renderDepartments();renderFacilities();renderBottom();renderAI();setTime();
- setupCommandWorkbench({selectFacility:id=>{selectFacility(id);$('command-stage').scrollIntoView()}});
+ const focusWorkcell=id=>{selectFacility(id);$('command-stage').scrollIntoView()};
+ setupCommandWorkbench({selectFacility:focusWorkcell});
+ const stopOperations=setupFactoryOperations($('command-operations-lab'),{focusWorkcell});
  const stopReferenceSimulation=mountReferenceFactorySimulation($('command-reference-simulation'));
  $('command-xr-vr').onclick=()=>void scene?.startXR?.('immersive-vr');
  $('command-xr-ar').onclick=()=>void scene?.startXR?.('immersive-ar');
@@ -397,7 +400,7 @@ async function init(){
  await refreshSource();
  refreshClock=setInterval(()=>{if(!document.hidden)void refreshSource()},120000);
  window.addEventListener('pagehide',()=>{
-  disposed=true;stopReferenceSimulation();clearInterval(clock);if(refreshClock)clearInterval(refreshClock);
+  disposed=true;stopOperations();stopReferenceSimulation();clearInterval(clock);if(refreshClock)clearInterval(refreshClock);
   document.removeEventListener('keydown',onKey);scene?.dispose();businessBI?.dispose();
  },{once:true});
 }

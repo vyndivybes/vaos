@@ -1,0 +1,252 @@
+import {COMMAND_EQUIPMENT,getCommandFacility} from './factory-command-v5-facilities.mjs';
+import {readReferenceFactorySample} from './factory-command-v5-simulation.mjs';
+import {compareCarbonScenarios} from './factory-twin-carbon-sim-v2.mjs';
+
+const FRAMES=[
+ {serial:'DEMO-F001',order:'WO-101',model:'Road',lot:'PP-101',kit:'KIT-201',mould:'M-ROAD-R3',batch:'CURE-DEMO-01',stage:'curing',state:'In progress'},
+ {serial:'DEMO-F002',order:'WO-102',model:'Road',lot:'PP-101',kit:'KIT-202',mould:'M-ROAD-R3',batch:'CURE-DEMO-01',stage:'quality',state:'QA hold'},
+ {serial:'DEMO-F003',order:'WO-103',model:'Gravel',lot:'PP-102',kit:'KIT-203',mould:'M-GRAVEL-R2',batch:null,stage:'prepreg-laser',state:'Material review'},
+ {serial:'DEMO-F004',order:'WO-104',model:'Road',lot:'PP-103',kit:'KIT-204',mould:'M-ROAD-R3',batch:'CURE-DEMO-02',stage:'dispatch',state:'Released in scenario'}
+].map(Object.freeze);
+const MATERIAL={
+ 'PP-101':{location:'Freezer A / Rack 2',days:21,outHours:3,review:false},
+ 'PP-102':{location:'Quarantine / Shelf 1',days:-1,outHours:12,review:true},
+ 'PP-103':{location:'Freezer A / Rack 4',days:38,outHours:2,review:false}
+};
+const TOOLS={
+ 'M-ROAD-R3':{uses:38,inspection:'Inspection due in 12 reference shifts'},
+ 'M-GRAVEL-R2':{uses:23,inspection:'Inspection due in 7 reference shifts'}
+};
+const GUIDES={
+ 'prepreg-storage':'Review lot identity, expiry, and the recorded time out of storage before issuing material.',
+ 'prepreg-laser':'Check the work order, material lot and approved ply kit revision before handing off to preparation.',
+ 'jigs-moulds':'Match the mould and layup revision to the work order before staging the kit.',
+ curing:'Confirm the batch ID and review the cycle record. Route missing or unexpected evidence to QA.',
+ 'paint-booth':'Confirm the finish specification and frame ID before logging the completed handoff.',
+ production:'Check the frame serial and component kit against the work order before recording assembly completion.',
+ quality:'Review the applicable inspection and test evidence before recording a disposition.',
+ dispatch:'Confirm the finished bicycle identity and reviewed release record before packing.'
+};
+const NEXT_QA={
+ 'QA hold':{next:'Rework',label:'Route to rework'},
+ Rework:{next:'Retest',label:'Send to retest'},
+ Retest:{next:'Released in scenario',label:'Record scenario release'},
+ 'Released in scenario':{next:'QA hold',label:'Put back on hold'}
+};
+
+export function nextReferenceQA(current,evidence){
+ const transition=Object.hasOwn(NEXT_QA,current)?NEXT_QA[current]:null;
+ if(!transition||!evidence?.trim())return null;
+ return transition.next;
+}
+
+export function resolveReferenceStation(raw,origin){
+ const code=raw?.trim();
+ if(Object.hasOwn(GUIDES,code))return code;
+ try{
+  const url=new URL(code);
+  const id=url.searchParams.get('station');
+  return url.origin===origin&&['/factory-command-v5','/factory-command-v5.html'].includes(url.pathname)&&
+   Object.hasOwn(GUIDES,id)?id:null;
+ }catch{return null}
+}
+
+export function calculateReferenceSchedule({queued,missedSlots,paintDown,operators}){
+ if(![queued,missedSlots,operators].every(Number.isInteger)||queued<0||queued>1000||
+  missedSlots<0||missedSlots>2||operators<0||operators>1000)return null;
+ const scenario=compareCarbonScenarios({},{availableOperators:operators});
+ if(scenario.status!=='SCENARIO')return null;
+ const {base,alternative}=scenario;
+ const cureLimit=Math.max(0,alternative.curedFramesPerShift-missedSlots*alternative.cureBatchSize);
+ const perShift=paintDown?0:Math.min(cureLimit,alternative.goodBicyclesPerShift);
+ return {baseline:base.goodBicyclesPerShift,perShift,remaining:Math.max(queued-perShift,0),
+  shifts:queued===0?0:perShift?Math.ceil(queued/perShift):null};
+}
+
+export function setupFactoryOperations(root,{focusWorkcell}){
+ const $=id=>root.querySelector('#'+id);
+ const storageKey='vaos-factory-operations-practice-v1';
+ let records={};
+ try{records=JSON.parse(localStorage.getItem(storageKey))??{}}catch{}
+ function save(){
+  try{localStorage.setItem(storageKey,JSON.stringify(records));return true}catch{return false}
+ }
+ const option=(select,value,label)=>select.add(new Option(label,value));
+ function setupQR(input,status,selectCode){
+  if(!globalThis.BarcodeDetector){
+   input.disabled=true;
+   status.textContent='QR image scanning is unavailable in this browser. Enter the code instead.';
+   return;
+  }
+  input.onchange=async()=>{
+   if(!input.files.length)return;
+   let image;
+   try{
+    image=await createImageBitmap(input.files[0]);
+    const codes=await new BarcodeDetector({formats:['qr_code']}).detect(image);
+    if(codes[0])selectCode(codes[0].rawValue);
+    else status.textContent='No QR code found. Try a clearer image or enter the code.';
+   }catch{status.textContent='QR scanning is unavailable here. Enter the code instead.'}
+   finally{image?.close();input.value=''}
+  };
+ }
+ function rows(node,entries){
+  node.replaceChildren(...entries.flatMap(([label,value])=>{
+   const dt=document.createElement('dt'),dd=document.createElement('dd');
+   dt.textContent=label;dd.textContent=value;
+   return [dt,dd];
+  }));
+ }
+ const serial=$('ops-frame'),stage=$('ops-stage-filter'),board=$('ops-board');
+ for(const frame of FRAMES)option(serial,frame.serial,frame.serial+' · '+frame.model);
+ for(const id of new Set([...FRAMES.map(frame=>frame.stage),'finished']))option(stage,id,getCommandFacility(id).label);
+ const current=()=>FRAMES.find(frame=>frame.serial===serial.value);
+ const qaFor=frame=>records[frame.serial]?.qa??frame.state;
+ const stageFor=frame=>frame.stage==='quality'&&qaFor(frame)==='Released in scenario'?'finished':frame.stage;
+ const evidence=$('ops-evidence'),advance=$('ops-qa-advance'),qaStatus=$('ops-qa-status');
+ const qaAttachment=$('ops-attachment'),attachment=$('ops-attachment-link');
+ const step=$('ops-cycle'),play=$('ops-replay'),batch=$('ops-batch');
+ let interval=null,readingEvidence=false;
+ const stopReplay=()=>{clearInterval(interval);interval=null;play.textContent='Play cycle'};
+ function renderCycle(){
+  const available=Boolean(batch.value);
+  step.disabled=play.disabled=!available;
+  if(!available){$('ops-cycle-output').textContent='No cure batch is linked to this frame.';return}
+  const sample=readReferenceFactorySample('CURE-01',Number(step.value),0);
+  $('ops-cycle-output').textContent=sample.readings.cycleSeconds+' s · '+sample.phase+' · '+
+   sample.readings.temperatureC+' °C · '+sample.readings.pressureBar+' bar · No alarm in sample';
+ }
+ function renderBoard(){
+  board.replaceChildren(...FRAMES.filter(frame=>!stage.value||stageFor(frame)===stage.value).map(frame=>{
+   const tr=document.createElement('tr');
+   const td=document.createElement('td'),button=document.createElement('button');
+   button.type='button';button.textContent=frame.serial;button.onclick=()=>{serial.value=frame.serial;render()};
+   td.append(button);tr.append(td);
+   for(const value of [frame.order,getCommandFacility(stageFor(frame)).label,qaFor(frame)]){
+    const cell=document.createElement('td');cell.textContent=value;tr.append(cell);
+   }
+   return tr;
+  }));
+ }
+ function render(){
+  const frame=current(),record=records[frame.serial]??{};
+  const qa=qaFor(frame),transition=Object.hasOwn(NEXT_QA,qa)?NEXT_QA[qa]:null;
+  const material=MATERIAL[frame.lot],tool=TOOLS[frame.mould];
+  rows($('ops-genealogy'),[['Work order',frame.order],['Model',frame.model],['Prepreg lot',frame.lot],
+   ['Ply kit',frame.kit],['Mould revision',frame.mould],['Cure batch',frame.batch??'Awaiting batch'],
+   ['Inspection',qa],['Evidence',record.reference??'Awaiting evidence'],
+   ['Finished bicycle',qa==='Released in scenario'?'BIKE-'+frame.serial:'Awaiting release']]);
+  rows($('ops-tooling'),[['Mould',frame.mould],['Uses',tool.uses],['Schedule',tool.inspection],
+   ['Maintenance request',records['tool:'+frame.mould]?.request??'None']]);
+  rows($('ops-material'),[['Lot',frame.lot],['Location',material.location],
+   ['Expiry from reference shift',material.days<0?'Expired':material.days+' days'],
+   ['Recorded out-time',material.outHours+' h'],['Disposition',material.review?'Review hold':'Available in scenario']]);
+  const materialCost=18000,labour=2500,energy=frame.batch?54:0,scrap=frame.model==='Road'?.18:.22;
+  const rework=record.rework?650:0;
+  rows($('ops-cost'),[['Material','₹'+materialCost],['Labour','₹'+labour],['Allocated energy',(energy/9)+' kWh · ₹'+energy],
+   ['Scrap',scrap+' kg'],['Rework','₹'+rework],['Total','₹'+(materialCost+labour+energy+rework)]]);
+  qaStatus.textContent=qa;
+  $('ops-qa-history').textContent=record.history?.join(' → ')??'No practice transitions recorded.';
+  evidence.value=record.reference??'';
+  qaAttachment.value='';
+  const file=record.attachment;
+  const downloadable=/^data:(?:application\/pdf|image\/(?:jpeg|png));base64,[a-z0-9+/=]+$/i.test(file?.data??'');
+  attachment.hidden=!downloadable;
+  if(downloadable){attachment.href=file.data;attachment.download=file.name}
+  else attachment.removeAttribute('href');
+  advance.disabled=!transition;
+  advance.textContent=transition?.label??'No QA action for this state';
+  stopReplay();step.value=0;
+  batch.replaceChildren();option(batch,frame.batch??'',frame.batch??'Unassigned');renderCycle();
+  renderBoard();
+ }
+ serial.onchange=render;stage.onchange=renderBoard;
+ function openFrame(raw){
+  const target=raw.trim().toUpperCase();
+  if(!FRAMES.some(frame=>frame.serial===target)){$('ops-serial-status').textContent='Frame serial not found.';return}
+  serial.value=target;render();$('ops-serial-status').textContent=target+' selected.';
+ }
+ $('ops-open-frame').onsubmit=event=>{event.preventDefault();openFrame($('ops-serial-code').value)};
+ setupQR($('ops-frame-qr'),$('ops-serial-status'),openFrame);
+ step.oninput=renderCycle;
+ play.onclick=()=>{
+  if(interval!==null){stopReplay();return}
+  if(Number(step.value)>=59){step.value=0;renderCycle()}
+  play.textContent='Pause replay';
+  interval=setInterval(()=>{
+   step.value=Number(step.value)+1;renderCycle();
+   if(Number(step.value)>=59)stopReplay();
+  },250);
+ };
+ $('ops-qa-form').onsubmit=async event=>{
+  event.preventDefault();
+  if(readingEvidence)return;
+  const frame=current(),reference=evidence.value.trim();
+  if(!reference){qaStatus.textContent='Enter an evidence reference before moving this frame.';return}
+  const previous=records[frame.serial]??{};
+  const next=event.submitter===advance?nextReferenceQA(qaFor(frame),reference):qaFor(frame);
+  if(!next)return;
+  const file=qaAttachment.files[0];
+  let attached=previous.attachment;
+  if(file){
+   if(!['application/pdf','image/jpeg','image/png'].includes(file.type)||file.size>256*1024){
+    qaStatus.textContent='Use a PDF, JPEG or PNG up to 256 KB.';return;
+   }
+   readingEvidence=true;
+   try{
+    const data=await new Promise((resolve,reject)=>{
+     const reader=new FileReader();
+     reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);
+     reader.readAsDataURL(file);
+    });
+    attached={name:file.name,data};
+   }catch{qaStatus.textContent='The evidence file could not be read.';return}
+   finally{readingEvidence=false}
+  }
+  const history=event.submitter===advance?[...(previous.history??[]),next]:previous.history;
+  records[frame.serial]={...previous,reference,attachment:attached,qa:next,history,rework:previous.rework||next==='Rework'};
+  const persisted=save();
+  if(current()===frame){render();qaStatus.textContent=next+(persisted?' · Practice record saved':' · Saved for this session only')}
+  else renderBoard();
+ };
+ $('ops-maintenance').onclick=()=>{
+  const frame=current();
+  records['tool:'+frame.mould]={request:'Inspection requested in scenario'};
+  save();render();
+ };
+ $('ops-schedule').onsubmit=event=>{
+  event.preventDefault();
+  const fields=new FormData(event.currentTarget);
+  const result=calculateReferenceSchedule({queued:Number(fields.get('queued')),missedSlots:Number(fields.get('slots')),
+   operators:Number(fields.get('operators')),paintDown:fields.has('paint')});
+  $('ops-schedule-result').textContent=result?
+   'Good bicycles per shift '+result.baseline+' → '+result.perShift+' · Queue after one shift '+result.remaining+
+    ' · Shifts to clear '+(result.shifts??'on hold'):
+   'Check the scenario inputs.';
+ };
+
+ const station=$('ops-station'),guide=$('ops-guide'),scan=$('ops-qr');
+ for(const id of Object.keys(GUIDES))option(station,id,getCommandFacility(id).name);
+ function showStation(){
+  const id=station.value;
+  guide.textContent=GUIDES[id];
+  $('ops-station-equipment').textContent=COMMAND_EQUIPMENT[id];
+  const url=new URL(location.href);url.searchParams.set('station',id);url.hash='ops-station-guidance';
+  $('ops-station-link').href=url.href;
+  $('ops-station-check').checked=false;
+ }
+ function selectStation(raw){
+  const id=resolveReferenceStation(raw,location.origin);
+  if(!id){$('ops-scan-status').textContent='Use a listed station code or a VAOS station link.';return}
+  station.value=id;showStation();$('ops-scan-status').textContent=getCommandFacility(id).name+' selected.';
+ }
+ station.onchange=showStation;
+ $('ops-station-code-form').onsubmit=event=>{event.preventDefault();selectStation($('ops-station-code').value)};
+ $('ops-station-focus').onclick=()=>focusWorkcell(station.value);
+ setupQR(scan,$('ops-scan-status'),selectStation);
+ const stationQuery=new URL(location.href).searchParams.get('station');
+ const initialStation=resolveReferenceStation(stationQuery,location.origin);
+ if(initialStation)station.value=initialStation;
+ showStation();render();
+ return stopReplay;
+}

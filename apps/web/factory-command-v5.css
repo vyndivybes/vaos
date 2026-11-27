@@ -385,3 +385,15 @@ body.command-immersive .command-facilities-link { display: none; }
 
 .command-sim-readings { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.25rem .65rem; font-size:.78rem; }
 .command-sim-readings dd { margin:0; font-variant-numeric:tabular-nums; }
+
+.command-workbench > p { color:#bdd8e9; font-size:.8rem; margin:.4rem 0 .75rem; }
+.command-workbench > p a { color:#a0edf6; }
+.command-operations-lab .command-workbench-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr)); }
+.command-operations-lab form { margin:.5rem 0; }
+.command-operations-lab th, .command-operations-lab td { padding:.35rem; text-align:left; border-bottom:1px solid #275775; }
+.ops-table-wrap { overflow-x:auto; margin-top:.35rem; }
+.command-operations-lab table { width:100%; border-collapse:collapse; font-size:.74rem; }
+.command-operations-lab dt { color:#b5d5e7; }
+.command-operations-lab dd { overflow-wrap:anywhere; }
+.command-operations-lab [hidden] { display:none; }
+#ops-station-guidance { scroll-margin-top:1rem; }

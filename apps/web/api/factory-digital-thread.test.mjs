@@ -31,7 +31,7 @@ test('registered Worker route gates access and reads seeded Supabase projections
     $$;
   `);
   const migration = await readFile(new URL(
-    '../../../supabase/migrations/20261128000000_factory_digital_thread_read_v1.sql', import.meta.url), 'utf8');
+    '../../../supabase/migrations/20261127230856_factory_digital_thread_read_v1.sql', import.meta.url), 'utf8');
   await db.exec(migration);
   await db.exec(migration);
   const execute = (key, mode, kind, id) => db.query(

@@ -76,17 +76,27 @@ test('original Factory Twin provides one-click access to the new command webpage
 test('facility layout has distinct selectable footprints and ISO 4210 method stations',async()=>{
  const {COMMAND_FACILITIES,COMMAND_ISO_TEST_STATIONS,COMMAND_MATERIAL_FLOW,
   buildCommandFacilities,getCommandFacility}=await import('./factory-command-v5-facilities.mjs');
- assert.equal(new Set(COMMAND_FACILITIES.map(({id})=>id)).size,16);
+ assert.equal(new Set(COMMAND_FACILITIES.map(({id})=>id)).size,17);
  assert.deepEqual(COMMAND_MATERIAL_FLOW,[
   'receiving','prepreg-storage','prepreg-laser','preparation','jigs-moulds','curing',
-  'frame-dressing','paint-booth','production','quality','finished','dispatch'
+  'frame-dressing','frame-qa','paint-booth','production','quality','finished','dispatch'
  ]);
  for(const id of COMMAND_MATERIAL_FLOW)assert.ok(getCommandFacility(id));
- for(const [a,b] of [['prepreg-storage','prepreg-laser'],['curing','frame-dressing'],
-  ['frame-dressing','paint-booth'],['paint-booth','production'],['quality','iso-lab'],['quality','finished']]){
+ // Composite wing, transfer spine, then finishing and assembly wing.
+ for(const id of ['receiving','store01','office-room','prepreg-storage','prepreg-laser','preparation','jigs-moulds','curing'])
+  assert.equal(getCommandFacility(id).wing,'composite',id);
+ assert.equal(getCommandFacility('tool-booth').wing,'spine');
+ for(const id of ['frame-dressing','frame-qa','paint-booth','production','quality','iso-lab','finished','dispatch'])
+  assert.equal(getCommandFacility(id).wing,'finishing',id);
+ for(const [a,b] of [['receiving','prepreg-storage'],['receiving','store01'],['prepreg-storage','prepreg-laser'],
+  ['prepreg-laser','preparation'],['preparation','jigs-moulds'],['jigs-moulds','curing'],
+  ['tool-booth','jigs-moulds'],['tool-booth','production'],['frame-dressing','frame-qa'],['frame-qa','paint-booth'],
+  ['production','quality'],['quality','iso-lab'],['quality','finished'],['finished','dispatch']]){
   const first=getCommandFacility(a),second=getCommandFacility(b);
-  assert.equal(Math.abs(first.column-second.column)+Math.abs(first.row-second.row),1);
+  assert.equal(Math.abs(first.column-second.column)+Math.abs(first.row-second.row),1,a+' beside '+b);
  }
+ // Cured frames cross the spine directly to frame dressing.
+ assert.equal(getCommandFacility('curing').row,getCommandFacility('frame-dressing').row);
  for(const [index,a] of COMMAND_FACILITIES.entries()){
   for(const b of COMMAND_FACILITIES.slice(index+1)){
    assert.ok(Math.abs(a.x-b.x)>=(a.w+b.w)/2||Math.abs(a.z-b.z)>=(a.d+b.d)/2);
@@ -103,9 +113,9 @@ test('facility layout has distinct selectable footprints and ISO 4210 method sta
 test('workbench compares the current layout and parallel curing scenarios',async()=>{
  const {compareFacilityPlacement}=await import('./factory-command-v5-workbench.mjs');
  const {compareCarbonScenarios}=await import('./factory-twin-carbon-sim-v2.mjs');
- const unchanged=compareFacilityPlacement('curing',12.3,-4.5);
+ const unchanged=compareFacilityPlacement('curing',-4.1,-4.5);
  assert.equal(unchanged.baseline,unchanged.alternative);
- const move=compareFacilityPlacement('curing',12.1,-4.2);
+ const move=compareFacilityPlacement('curing',-3.9,-4.2);
  assert.ok(move.alternative<move.baseline);
  assert.equal(compareFacilityPlacement('curing',20,-4.5),null);
  const comparison=compareCarbonScenarios({},{autoclaves:2});
@@ -426,9 +436,51 @@ const cases=[
   const start={minute:1,type:'START',serial:'DEMO-REPLAY-001',workcell:'receiving'};
   eq(replayFactoryTimeline(480,[start,{...start,minute:2}]).status,'HOLD');
   eq(replayFactoryTimeline(480,[start,{minute:2,type:'RELEASE',serial:start.serial}]).status,'HOLD');
+ }],
+ ['pre-paint frame-qa gate blocks paint-booth until released and supports rework and scrap rejection',()=>{
+  const s='DEMO-REPLAY-003';
+  const toFrameQA=[
+   {minute:1,type:'START',serial:s,workcell:'receiving'},
+   {minute:2,type:'MOVE',serial:s,workcell:'prepreg-storage'},
+   {minute:3,type:'MOVE',serial:s,workcell:'prepreg-laser'},
+   {minute:4,type:'MOVE',serial:s,workcell:'preparation'},
+   {minute:5,type:'MOVE',serial:s,workcell:'jigs-moulds'},
+   {minute:6,type:'MOVE',serial:s,workcell:'curing'},
+   {minute:7,type:'MOVE',serial:s,workcell:'frame-dressing'},
+   {minute:8,type:'MOVE',serial:s,workcell:'frame-qa'}
+  ];
+  // Unreleased frame cannot enter paint-booth.
+  eq(replayFactoryTimeline(480,[...toFrameQA,{minute:9,type:'MOVE',serial:s,workcell:'paint-booth'}]).status,'HOLD');
+  // Held frame can rework to frame-dressing, return to frame-qa, release, and enter paint-booth.
+  const reworked=replayFactoryTimeline(480,[...toFrameQA,
+   {minute:9,type:'HOLD',serial:s,ncr:'NCR-VOID-01'},
+   {minute:10,type:'REWORK',serial:s},
+   {minute:15,type:'MOVE',serial:s,workcell:'frame-qa'},
+   {minute:16,type:'RELEASE',serial:s},
+   {minute:17,type:'MOVE',serial:s,workcell:'paint-booth'}
+  ]);
+  eq(reworked.status,'SCENARIO');eq(reworked.reworks,1);eq(reworked.scrapped,0);
+  eq(reworked.frames[0].workcell,'paint-booth');eq(reworked.frames[0].ncr,'NCR-VOID-01');
+  // Rejected frame is scrapped, removed from WIP, and cannot move further.
+  const rejectedEvents=[...toFrameQA,
+   {minute:9,type:'HOLD',serial:s,ncr:'NCR-DELAM-02'},
+   {minute:10,type:'REJECT',serial:s}
+  ];
+  const rejected=replayFactoryTimeline(480,rejectedEvents);
+  eq(rejected.status,'SCENARIO');eq(rejected.wip,0);eq(rejected.scrapped,1);eq(rejected.qualityHolds,0);
+  eq(replayFactoryTimeline(480,[...rejectedEvents,{minute:11,type:'MOVE',serial:s,workcell:'paint-booth'}]).status,'HOLD');
  }]
 ];
  for(const [name,fn] of cases)assert.doesNotThrow(fn,name);
+});
+test('prepreg out-time quarantine and frame-qa workcell guidance fail closed',async()=>{
+ const {evaluatePrepregLot,resolveReferenceStation}=await import('./factory-command-v5-operations.mjs');
+ assert.equal(evaluatePrepregLot({days:10,outHours:4,maxOutHours:24,review:false}).releaseAllowed,true);
+ assert.equal(evaluatePrepregLot({days:-1,outHours:4,maxOutHours:24,review:false}).reason,'EXPIRED');
+ assert.equal(evaluatePrepregLot({days:10,outHours:25,maxOutHours:24,review:false}).reason,'OUT_TIME_EXCEEDED');
+ assert.equal(evaluatePrepregLot({days:10,outHours:4,maxOutHours:24,review:true}).releaseAllowed,false);
+ assert.equal(evaluatePrepregLot(null).releaseAllowed,false);
+ assert.equal(resolveReferenceStation('frame-qa','https://vaos.example'),'frame-qa');
 });
 test('factory timeline is mounted in existing operations lab with cleanup and source labels',async()=>{
  const [html,js]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-operations.mjs')]);

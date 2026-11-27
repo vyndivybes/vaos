@@ -1,32 +1,46 @@
 // One conceptual coordinate system for the interactive plan and the 3D scene.
+// Two wings share one hall: the composite wing (columns 1–3) and the finishing
+// and assembly wing (columns 5–7), joined by a transfer spine (column 4).
 const colors={logistics:0x58b6ed,clean:0x48d5c3,production:0xe2b678,finish:0xc98dae,quality:0xa99ef2,support:0x91a7bb};
+export const COMMAND_SPINE_COLUMN=4;
+const wingOf=column=>column<COMMAND_SPINE_COLUMN?'composite':column>COMMAND_SPINE_COLUMN?'finishing':'spine';
 const room=(id,name,label,column,row,group,detail)=>Object.freeze({
- id,name,label,column,row,color:colors[group],group,
+ id,name,label,column,row,color:colors[group],group,wing:wingOf(column),
  x:(column-4)*4.1,z:[-4.5,.4,5.3][row-1],w:3.85,d:3.15,detail
 });
 
+export const COMMAND_WINGS=Object.freeze([
+ Object.freeze({id:'composite',name:'Composite wing',columns:[1,3]}),
+ Object.freeze({id:'spine',name:'Transfer spine',columns:[4,4]}),
+ Object.freeze({id:'finishing',name:'Finishing & assembly wing',columns:[5,7]})
+]);
+
 export const COMMAND_FACILITIES=Object.freeze([
- room('receiving','Receiving & GRN','Receiving',1,1,'logistics','Inbound dock, goods receipt and material quarantine.'),
- room('store01','Store room','Store room',2,1,'logistics','General supplies, hardware and consumables. Prepreg goes to dedicated cold storage.'),
- room('prepreg-storage','Carbon prepreg storage clean room','Prepreg storage',3,1,'clean','Controlled cold storage, with staging for sealed rolls.'),
- room('prepreg-laser','Carbon prepreg laser cutting clean room','Laser cutting',4,1,'clean','Separate enclosed cutter, local extraction and cut-ply staging.'),
- room('preparation','Preparation area','Ply preparation',5,1,'clean','Ply inspection and kit preparation ahead of layup.'),
- room('jigs-moulds','Working jigs and moulds','Jigs & moulds',6,1,'production','Layup and mould loading on frame fixtures and active tooling stands.'),
- room('curing','Curing / Autoclave','Curing',7,1,'production','Load prepared moulds into the autoclave and stage cured parts for demoulding.'),
- room('office-room','Office room','Office',1,2,'support','Office and production records near the receiving entrance.'),
- room('tool-booth','Tool booth','Tool booth',5,3,'support','Tool issue and service bench accessible from the assembly and finishing aisle.'),
- room('iso-lab','ISO 4210 quality test lab','ISO 4210 lab',3,2,'quality','Separate lab for applicable qualification and periodic testing, with samples routed from inspection.'),
- room('quality','Inspection & QA','Inspection & QA',4,2,'quality','Inspect assembled bicycles and route samples to the adjacent test lab before release to finished goods.'),
- room('production','Bicycle Assembly','Assembly',5,2,'production','Assemble finished frames, fit components and stage bicycles for inspection.'),
- room('paint-booth','Paint booth','Paint booth',6,2,'finish','Enclosed paint cell with a frame stand and filtration.'),
- room('frame-dressing','Frame dressing room','Frame dressing',7,2,'finish','Demould, trim, deburr and dress cured frames in a separate extraction room.'),
- room('dispatch','Packing & Dispatch','Pack & dispatch',3,3,'logistics','Pack released bicycles and stage orders at the outbound dock.'),
- room('finished','Finished Goods','Finished goods',4,3,'logistics','Buffer released bicycles between final inspection and packing.')
+ // Composite wing: inbound dock on the west gable, clean rooms grouped together.
+ room('prepreg-storage','Carbon prepreg storage clean room','Prepreg storage',1,1,'clean','Controlled cold storage beside receiving, with staging for sealed rolls.'),
+ room('prepreg-laser','Carbon prepreg laser cutting clean room','Laser cutting',2,1,'clean','Separate enclosed cutter, local extraction and cut-ply staging, next to prepreg storage.'),
+ room('curing','Curing / Autoclave','Curing',3,1,'production','Autoclave cures loaded moulds. Cured parts cross the transfer spine to frame dressing.'),
+ room('receiving','Receiving & GRN','Receiving',1,2,'logistics','West gable inbound dock, goods receipt and material quarantine.'),
+ room('preparation','Preparation area','Ply preparation',2,2,'clean','Ply inspection and kit preparation between laser cutting and layup.'),
+ room('jigs-moulds','Working jigs and moulds','Jigs & moulds',3,2,'production','Layup and mould loading on frame fixtures, beside the autoclave and tool booth.'),
+ room('store01','Store room','Store room',1,3,'logistics','General supplies, hardware and consumables beside receiving. Prepreg goes to dedicated cold storage.'),
+ room('office-room','Office room','Office',2,3,'support','Office and production records at the front entrance.'),
+ // Transfer spine between the wings.
+ room('tool-booth','Tool booth','Tool booth',4,2,'support','Tool issue and service bench in the spine, opening onto jigs and moulds and bicycle assembly.'),
+ // Finishing and assembly wing: outbound dock on the front of the east bay.
+ room('frame-dressing','Frame dressing room','Frame dressing',5,1,'finish','Demould, trim, deburr and dress cured frames in a separate extraction room.'),
+ room('frame-qa','Frame QA','Frame QA',6,1,'quality','Inspect dressed frames before paint and route test samples to the ISO 4210 lab.'),
+ room('paint-booth','Paint booth','Paint booth',7,1,'finish','Enclosed paint cell with a frame stand and filtration, fed by frame QA.'),
+ room('production','Bicycle Assembly','Assembly',5,2,'production','Assemble painted frames, fit components and stage bicycles for final inspection.'),
+ room('quality','Final inspection & QA','Final inspection',6,2,'quality','Inspect assembled bicycles, hold or release them and route samples to the adjacent ISO 4210 lab.'),
+ room('iso-lab','ISO 4210 quality test lab','ISO 4210 lab',7,2,'quality','Separate enclosed lab beside QA, reached from final inspection, for applicable qualification and periodic testing.'),
+ room('finished','Finished Goods','Finished goods',6,3,'logistics','Buffer released bicycles between final inspection and packing.'),
+ room('dispatch','Packing & Dispatch','Pack & dispatch',7,3,'logistics','Pack released bicycles and stage orders at the east outbound dock.')
 ]);
 
 export const COMMAND_MATERIAL_FLOW=Object.freeze([
  'receiving','prepreg-storage','prepreg-laser','preparation','jigs-moulds','curing',
- 'frame-dressing','paint-booth','production','quality','finished','dispatch'
+ 'frame-dressing','frame-qa','paint-booth','production','quality','finished','dispatch'
 ]);
 
 export const COMMAND_EQUIPMENT=Object.freeze({
@@ -34,8 +48,8 @@ export const COMMAND_EQUIPMENT=Object.freeze({
  'prepreg-storage':'Prepreg cold-storage cabinets','prepreg-laser':'Enclosed laser cutter',
  preparation:'Ply preparation bench','jigs-moulds':'Frame jig and mould bench',
  curing:'Autoclave and control cabinet','office-room':'Production planning desks',
- 'tool-booth':'Tool cabinets','iso-lab':'ISO 4210 test fixtures',quality:'Inspection bench',
- production:'Bicycle assembly stand','paint-booth':'Spray booth and frame stand',
+ 'tool-booth':'Tool cabinets','frame-qa':'Frame inspection bench','iso-lab':'ISO 4210 test fixtures',
+ quality:'Final inspection bench',production:'Bicycle assembly stand','paint-booth':'Spray booth and frame stand',
  'frame-dressing':'Dressing bench and extraction unit',dispatch:'Packing bench and loading dock',
  finished:'Finished bicycle staging'
 });
@@ -54,68 +68,91 @@ export const COMMAND_ISO_TEST_STATIONS=Object.freeze([
 ]);
 
 export function buildCommandShell({box,material}){
- const concrete=material(0x78838a,{roughness:.93,metalness:.02});
- const apron=material(0x424a51,{roughness:.94,metalness:0});
- const cladding=material(0x87979d,{roughness:.68});
- const structure=material(0x495b64);
- const glazing=material(0x79b8ca,{transparent:true,opacity:.46,depthWrite:false});
- const stripe=material(0xc5ac62);
- const rubber=material(0x242b30);
- box(31.6,.18,18,0,-.25,.25,apron);
+ const concrete=material(0x738088,{kind:'concrete',roughness:.88,metalness:.04});
+ const apron=material(0x2a333a,{kind:'apron',roughness:.92,metalness:.02});
+ const cladding=material(0x8898a0,{kind:'metal',roughness:.52,metalness:.38});
+ const structure=material(0x3a4b55,{roughness:.44,metalness:.58});
+ const glazing=material(0x89cde0,{kind:'glass',transparent:true,opacity:.42,depthWrite:false});
+ const stripe=material(0xd6b456,{kind:'hazard',roughness:.58,metalness:.08});
+ const rubber=material(0x1f252a,{roughness:.92,metalness:.04});
+ const lampHousing=material(0x29363d,{roughness:.45,metalness:.55});
+ const lampGlow=material(0xf2fbff,{emissive:0xdbf3ff,emissiveIntensity:1.55,roughness:.18,metalness:0});
+ box(34.4,.18,18,0,-.25,.25,apron);
  box(29.4,.24,13.3,0,-.145,.42,concrete);
  // Rear wall and end returns are full height. The front and roof are cut away.
  const back=-6.16;
- // The inbound dock replaces a rear window bay.
- for(const x of [-13.78,-10.82])box(.64,2.44,.16,x,1.19,back,cladding);
- for(const x of [-13.43,-11.17])box(.11,2.44,.14,x,1.19,back,structure);
- box(4,.41,.15,-12.3,2.58,back,cladding);
+ // The west rear bay is glazed like the others; the inbound dock is on the west gable.
+ box(4.5,1,.14,-12.33,.48,back,cladding);
+ box(4.5,.51,.14,-12.33,2.53,back,cladding);
+ box(4.48,1.29,.07,-12.33,1.63,back,glazing);
+ for(const dx of [-1.12,0,1.12])box(.04,1.33,.12,-12.33+dx,1.63,back,structure);
  for(const x of [-8,-4,0,4,8,12]){
   box(3.96,1,.14,x,.48,back,cladding);
   box(3.96,.51,.14,x,2.53,back,cladding);
   box(3.94,1.29,.07,x,1.63,back,glazing);
   for(const dx of [-1.28,0,1.28])box(.04,1.33,.12,x+dx,1.63,back,structure);
  }
- for(const x of [-14.65,14.65]){
-  box(.15,2.8,6.1,x,1.38,-3.08,cladding);
-  box(.15,.53,6.5,x,.24,3.2,cladding);
-  for(const z of [0,6.58])box(.18,2.83,.18,x,1.4,z,structure);
- }
+ // East gable is closed. The west gable opens at Receiving for the inbound dock.
+ const westDock={z:.4,half:1.55};
+ box(.15,2.8,6.1,14.65,1.38,-3.08,cladding);
+ box(.15,.53,6.5,14.65,.24,3.2,cladding);
+ for(const z of [0,6.58])box(.18,2.83,.18,14.65,1.4,z,structure);
+ const westFullEnd=westDock.z-westDock.half,westLowStart=westDock.z+westDock.half;
+ box(.15,2.8,westFullEnd+6.13,-14.65,1.38,(westFullEnd-6.13)/2,cladding);
+ box(.15,.53,6.45-westLowStart,-14.65,.24,(6.45+westLowStart)/2,cladding);
+ for(const z of [westFullEnd,westLowStart,6.58])box(.18,2.83,.18,-14.65,1.4,z,structure);
+ box(.15,.41,westDock.half*2,-14.65,2.58,westDock.z,cladding);
  for(const x of [-14.65,-10,-6,-2,2,6,10,14.65]){
   box(.16,2.83,.18,x,1.4,back,structure);
   box(.13,.18,2.4,x,2.69,-4.96,structure);
  }
  box(29.5,.22,.22,0,2.73,back,structure);
  box(29.5,.11,.16,0,2.68,-3.84,structure);
- for(const [x,z,direction] of [[-12.3,-6.34,-1],[-4.1,7.22,1]]){
-  box(3,.16,1.08,x,-.08,z,concrete);
-  box(2.71,.055,.52,x,.025,z+direction*.24,structure);
-  for(const dx of [-1.46,1.46]){
-   box(.12,.43,.12,x+dx,.21,z+direction*.42,stripe);
-   box(.105,.19,.16,x+dx*.7,-.035,z+direction*.53,rubber);
-   box(.045,.018,1.42,x+dx,-.15,z+direction*1.19,stripe);
-  }
+ // Overhead high-bay LED bars hung from the cutaway roof purlin.
+ for(const x of [-12,-8,-4,0,4,8,12]){
+  box(1.55,.07,.24,x,2.58,-3.84,lampHousing);
+  box(1.42,.03,.16,x,2.54,-3.84,lampGlow);
  }
+ // Dock pads, levelers, bumpers and guide stripes. `side` docks sit on a gable.
+ const dock=(x,z,direction,side=false)=>{
+  const at=(along,out,width,height,depth,y,mat)=>side?
+   box(depth,height,width,x+direction*out,y,z+along,mat):
+   box(width,height,depth,x+along,y,z+direction*out,mat);
+  at(0,0,3,.16,1.08,-.08,concrete);
+  at(0,.24,2.71,.055,.52,.025,structure);
+  for(const offset of [-1.46,1.46]){
+   at(offset,.42,.12,.43,.12,.21,stripe);
+   at(offset*.7,.53,.105,.19,.16,-.035,rubber);
+   at(offset,1.19,.045,.018,1.42,-.15,stripe);
+  }
+ };
+ dock(-14.83,westDock.z,-1,true);
+ dock(12.3,7.22,1);
 }
 
 export function buildCommandFacilities({box,cylinder,segment,wheel,material,zones,selectable}){
- const steel=material(0x909d9f,{roughness:.54,metalness:.32});
- const dark=material(0x323f45);
- const anodized=material(0xb8c3c2,{roughness:.36});
- const epoxy=material(0x778982,{roughness:.88,metalness:0});
- const timber=material(0xa28a6b,{roughness:.88,metalness:0});
- const cardboard=material(0xae8760,{roughness:.92,metalness:0});
- const rubber=material(0x222a2b,{roughness:.94,metalness:0});
- const glass=material(0x75cdeb,{transparent:true,opacity:.4,depthWrite:false});
+ const steel=material(0x95a4a8,{kind:'metal',roughness:.38,metalness:.62});
+ const dark=material(0x2a363d,{roughness:.48,metalness:.46});
+ const anodized=material(0xc4d0d2,{kind:'metal',roughness:.26,metalness:.76});
+ const epoxy=material(0x6d827c,{kind:'epoxy',roughness:.58,metalness:.06});
+ const cleanEpoxy=material(0x688c8b,{kind:'epoxy',roughness:.44,metalness:.08});
+ const timber=material(0x9c8262,{roughness:.84,metalness:0});
+ const cardboard=material(0xb28a5e,{roughness:.9,metalness:0});
+ const rubber=material(0x1f2629,{roughness:.9,metalness:.04});
+ const glass=material(0x88d8f0,{kind:'glass',transparent:true,opacity:.38,depthWrite:false});
+ const lightBar=material(0xe8fbff,{emissive:0xcdf4ff,emissiveIntensity:1.35,roughness:.2,metalness:0});
  for(const {id,x,z,w,d,color,group} of zones){
-  const accent=material(color);
+  const accent=material(color,{roughness:.36,metalness:.32});
+  const glowAccent=material(color,{emissive:color,emissiveIntensity:.45,roughness:.32,metalness:.2});
   let equipment=false;
   const prop=(width,height,depth,dx,y,dz,mat=steel)=>{
    const mesh=box(width,height,depth,x+dx,y,z+dz,mat,group);
    if(equipment){mesh.userData.zoneId=id;mesh.userData.equipment=true;selectable.push(mesh)}
    return mesh;
   };
-  const floor=prop(w,.035,d,0,-.026,0,epoxy);
-  prop(w,.018,.045,0,.008,d/2-.06,accent);
+  const isClean=id==='prepreg-storage'||id==='prepreg-laser'||id==='preparation';
+  const floor=prop(w,.035,d,0,-.026,0,isClean?cleanEpoxy:epoxy);
+  prop(w,.018,.055,0,.008,d/2-.06,glowAccent);
   floor.userData.zoneId=id;
   selectable.push(floor);
   const bench=(width,depth,dx=0,dz=0)=>{
@@ -142,11 +179,15 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
     prop(.87,1.39,.075,dx,.695,d/2,glass);
     prop(.89,.08,.10,dx,1.38,d/2,anodized);
    }
+   if(id==='prepreg-storage'||id==='prepreg-laser'){
+    prop(w-.35,.06,.16,0,1.36,-.6,anodized);
+    prop(w-.55,.025,.10,0,1.32,-.6,lightBar);
+   }
   }
   equipment=true;
   if(id==='curing'){
    prop(2.9,.3,1.45,0,.15,0,dark);
-   const vessel=material(0xa2acae,{roughness:.36,metalness:.46});
+   const vessel=material(0xbac6ca,{kind:'metal',roughness:.22,metalness:.85});
    const body=cylinder(1.48,2.75,x,.92,z,vessel,group);
    if(body){body.userData.zoneId=id;body.userData.equipment=true;selectable.push(body)}
    cylinder(1.55,.16,x+1.44,.92,z,anodized,group);
@@ -154,7 +195,7 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
    for(const dx of [-1.04,1.05])cylinder(1.51,.085,x+dx,.92,z,anodized,group);
    prop(.28,.24,.49,1.26,.89,.60,dark);
    prop(.30,1,.38,-1.56,.5,.82,steel);
-   prop(.23,.18,.07,-1.56,.83,1.04,accent);
+   prop(.23,.18,.07,-1.56,.83,1.04,glowAccent);
    continue;
   }
   if(id==='receiving'||id==='dispatch'||id==='finished'){
@@ -229,7 +270,7 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
    prop(2.7,.70,1.31,0,.35,-.19,anodized);
    prop(2.56,.34,1.22,0,.87,-.19,dark);
    prop(1.68,.042,.88,-.17,1.055,-.19,glass);
-   prop(.33,.10,.14,1,1.06,.24,accent);
+   prop(.33,.10,.14,1,1.06,.24,glowAccent);
    prop(.24,1.34,.24,.97,.69,-.93,steel);
    continue;
   }
@@ -238,6 +279,8 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
    prop(2.68,1.67,.08,0,.835,-1.21,steel);
    for(const dx of [-.61,0,.61])prop(.48,.89,.06,dx,1.06,-1.15,dark);
    prop(2.61,.08,1.62,0,.05,-.41,rubber);
+   prop(2.68,.08,.48,0,1.68,-.41,anodized);
+   prop(2.35,.03,.32,0,1.63,-.41,lightBar);
    prop(.09,1.18,.09,0,.63,-.38,anodized);
    prop(.73,.065,.065,0,1.22,-.38,anodized);
    continue;
@@ -253,7 +296,11 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
    for(const dx of [-.68,.08,.74])prop(.42,.035,.57,dx,.74,-.27,rubber);
   }else{
    prop(.74,.05,.42,-.59,.745,-.28,dark);
-   prop(.22,.28,.16,.72,.86,-.29,accent);
+   prop(.22,.28,.16,.72,.86,-.29,glowAccent);
+   // Inspection light gantry for Frame QA and Final inspection.
+   for(const side of [-1,1])prop(.055,.88,.055,side*1.22,1.12,-.28,anodized);
+   prop(2.5,.06,.12,0,1.56,-.28,anodized);
+   prop(2.3,.025,.07,0,1.52,-.28,lightBar);
   }
  }
 }

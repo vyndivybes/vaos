@@ -365,6 +365,7 @@ async function restartScene(){
   scene.setPlaying(!paused);
   scene.setQuality($('command-quality').value);
   scene.setOverlayMode?.($('command-3d-mode')?.value||'flow',overlayState);
+  scene.setLightingMode?.($('command-3d-light')?.value||'day');
  }catch(error){
   $('command-fallback').classList.add('ft-screen-fallback');
   $('command-render-diagnostic').dataset.render='FAIL';
@@ -489,6 +490,7 @@ async function init(){
  $('command-camera-reset').addEventListener('click',()=>{closeWalkthrough();scene?.reset();selected='overview';showFacility(null);
   for(const b of deptButtons.values())b.setAttribute('aria-pressed','false')});
  $('command-3d-mode')?.addEventListener('change',e=>applyOverlay(e.target.value));
+ $('command-3d-light')?.addEventListener('change',e=>scene?.setLightingMode?.(e.target.value));
  $('command-quality').addEventListener('change',e=>scene?.setQuality(e.target.value));
  $('command-source-refresh').addEventListener('click',refreshSource);
  const onKey=e=>{

@@ -179,6 +179,20 @@
        <button>Compare capacity</button>
       </form>
       <p id="command-capacity-result" role="status"></p>
+      <details>
+       <summary>Investment economics</summary>
+       <p>Make-to-order scenario only · uses the current capacity inputs and modeled working days. Enter whole INR assumptions; no real financial data or purchase authority.</p>
+       <form id="command-investment-form">
+        <label>Monthly demand (bicycles) <input name="monthlyDemand" type="number" min="0" max="1000000" step="1" required></label>
+        <label>Net selling price / bicycle (₹) <input name="netPrice" type="number" min="0" max="1000000000" step="1" required></label>
+        <label>Variable cost / sold bicycle (₹) <input name="variableCost" type="number" min="0" max="1000000000" step="1" required></label>
+        <label>Monthly fixed operating cost (₹) <input name="fixedCost" type="number" min="0" max="1000000000" step="1" required></label>
+        <label>Initial CAPEX (₹) <input name="capex" type="number" min="0" max="1000000000" step="1" required></label>
+        <button>Evaluate investment</button>
+       </form>
+       <p id="command-investment-result" role="status"></p>
+       <p>Simple operating surplus and payback exclude tax, financing, working capital, depreciation, ramp-up and unsold inventory costs. Not a certified business forecast.</p>
+      </details>
       <a href="/factory-twin.html#ft-v2-equipment">Open equipment placement and collision planner</a>
      </article>
      <article>

@@ -148,3 +148,33 @@ test('operations practice gates QA transitions and accepts only known local stat
  assert.equal(calculateReferenceSchedule({queued:12,missedSlots:0,operators:10,paintDown:true}).shifts,null);
  assert.equal(calculateReferenceSchedule({queued:12,missedSlots:0,operators:0,paintDown:false}).perShift,0);
 });
+
+test('investment scenario caps sales at demand, calculates break-even and simple payback',async()=>{
+ const {evaluateFactoryInvestment}=await import('./factory-command-v5-economics.mjs');
+ const r=evaluateFactoryInvestment({monthlyCapacity:100,monthlyDemand:80,netPrice:50000,variableCost:30000,fixedCost:400000,capex:2400000});
+ assert.equal(r.status,'SCENARIO');assert.equal(r.monthlySales,80);assert.equal(r.monthlyContribution,1600000);
+ assert.equal(r.monthlyOperatingSurplus,1200000);assert.equal(r.breakEvenUnits,20);assert.equal(r.simplePaybackMonths,2);
+ assert.equal(r.productionWriteAuthorized,false);assert.equal(r.physicalFactoryVerified,false);
+});
+test('capacity shortage and zero output remain visible without inventing profit or payback',async()=>{
+ const {evaluateFactoryInvestment}=await import('./factory-command-v5-economics.mjs');
+ const r=evaluateFactoryInvestment({monthlyCapacity:0,monthlyDemand:80,netPrice:50000,variableCost:30000,fixedCost:400000,capex:2400000});
+ assert.equal(r.unservedDemand,80);assert.equal(r.monthlyOperatingSurplus,-400000);assert.equal(r.simplePaybackMonths,null);
+ assert.equal(r.breakEvenFeasible,false);
+});
+test('nonpositive margin has no break-even or payback and invalid input fails closed',async()=>{
+ const {evaluateFactoryInvestment}=await import('./factory-command-v5-economics.mjs');
+ const example={monthlyCapacity:100,monthlyDemand:80,netPrice:50000,variableCost:30000,fixedCost:400000,capex:2400000};
+ const r=evaluateFactoryInvestment({...example,netPrice:30000});
+ assert.equal(r.breakEvenUnits,null);assert.equal(r.simplePaybackMonths,null);
+ for(const bad of [{monthlyDemand:-1},{netPrice:NaN},{capex:Infinity},{monthlyCapacity:1.5},{fixedCost:'100'},{variableCost:0.1}]){
+  assert.equal(evaluateFactoryInvestment({...example,...bad}).status,'HOLD');
+ }
+});
+test('investment planner is mounted within the existing workbench with explicit scenario provenance',async()=>{
+ const [html,js]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-workbench.mjs')]);
+ assert.match(html,/id="command-investment-form"/);
+ assert.match(html,/Make-to-order scenario only/);
+ assert.match(js,/evaluateFactoryInvestment\(/);
+ assert.match(js,/projectedGoodPerMonth/);
+});

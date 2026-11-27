@@ -13,9 +13,9 @@ const FRAMES=[
  {serial:'DEMO-F004',order:'WO-104',model:'Road',lot:'PP-103',kit:'KIT-204',mould:'M-ROAD-R3',batch:'CURE-DEMO-02',stage:'dispatch',state:'Released in scenario'}
 ].map(Object.freeze);
 const MATERIAL={
- 'PP-101':{location:'Freezer A / Rack 2',days:21,outHours:3,review:false},
- 'PP-102':{location:'Quarantine / Shelf 1',days:-1,outHours:12,review:true},
- 'PP-103':{location:'Freezer A / Rack 4',days:38,outHours:2,review:false}
+ 'PP-101':{location:'Freezer A / Rack 2',days:21,outHours:3,maxOutHours:24,review:false},
+ 'PP-102':{location:'Quarantine / Shelf 1',days:-1,outHours:12,maxOutHours:24,review:true},
+ 'PP-103':{location:'Freezer A / Rack 4',days:38,outHours:2,maxOutHours:24,review:false}
 };
 const TOOLS={
  'M-ROAD-R3':{uses:38,inspection:'Inspection due in 12 reference shifts'},
@@ -26,6 +26,7 @@ const GUIDES={
  'prepreg-laser':'Check the work order, material lot and approved ply kit revision before handing off to preparation.',
  'jigs-moulds':'Match the mould and layup revision to the work order before staging the kit.',
  curing:'Confirm the batch ID and review the cycle record. Route missing or unexpected evidence to QA.',
+ 'frame-qa':'Inspect dressed frames (dimensional, surface, and NDT) before paint. Record a Frame QA release or place on NCR hold for rework or scrap.',
  'paint-booth':'Confirm the finish specification and frame ID before logging the completed handoff.',
  production:'Check the frame serial and component kit against the work order before recording assembly completion.',
  quality:'Review the applicable inspection and test evidence before recording a disposition.',
@@ -37,6 +38,17 @@ const NEXT_QA={
  Retest:{next:'Released in scenario',label:'Record scenario release'},
  'Released in scenario':{next:'QA hold',label:'Put back on hold'}
 };
+
+export function evaluatePrepregLot(lot){
+ if(!lot||typeof lot!=='object'||!Number.isFinite(lot.days)||!Number.isFinite(lot.outHours)){
+  return {status:'QUARANTINE',reason:'INVALID_LOT_DATA',releaseAllowed:false};
+ }
+ const maxOut=Number.isFinite(lot.maxOutHours)&&lot.maxOutHours>0?lot.maxOutHours:24;
+ if(lot.days<0)return {status:'QUARANTINE',reason:'EXPIRED',releaseAllowed:false,maxOutHours:maxOut};
+ if(lot.outHours>maxOut)return {status:'QUARANTINE',reason:'OUT_TIME_EXCEEDED',releaseAllowed:false,maxOutHours:maxOut};
+ if(lot.review)return {status:'QUARANTINE',reason:'QA_REVIEW_HOLD',releaseAllowed:false,maxOutHours:maxOut};
+ return {status:'AVAILABLE_IN_SCENARIO',reason:'OK',releaseAllowed:true,maxOutHours:maxOut};
+}
 
 export function nextReferenceQA(current,evidence){
  const transition=Object.hasOwn(NEXT_QA,current)?NEXT_QA[current]:null;
@@ -165,9 +177,11 @@ export function setupFactoryOperations(root,{focusWorkcell}){
    ['Finished bicycle',qa==='Released in scenario'?'BIKE-'+frame.serial:'Awaiting release']]);
   rows($('ops-tooling'),[['Mould',frame.mould],['Uses',tool.uses],['Schedule',tool.inspection],
    ['Maintenance request',records['tool:'+frame.mould]?.request??'None']]);
+  const lotState=evaluatePrepregLot(material);
   rows($('ops-material'),[['Lot',frame.lot],['Location',material.location],
    ['Expiry from reference shift',material.days<0?'Expired':material.days+' days'],
-   ['Recorded out-time',material.outHours+' h'],['Disposition',material.review?'Review hold':'Available in scenario']]);
+   ['Recorded out-time',material.outHours+' h / '+lotState.maxOutHours+' h limit'],
+   ['Disposition',lotState.releaseAllowed?'Available in scenario':'Quarantine ('+lotState.reason+')']]);
   const materialCost=18000,labour=2500,energy=frame.batch?54:0,scrap=frame.model==='Road'?.18:.22;
   const rework=record.rework?650:0;
   rows($('ops-cost'),[['Material','₹'+materialCost],['Labour','₹'+labour],['Allocated energy',(energy/9)+' kWh · ₹'+energy],
@@ -275,7 +289,8 @@ export function setupFactoryOperations(root,{focusWorkcell}){
   $('ops-factory-replay-status').textContent='SYNTHETIC SHIFT · Minute '+timeline.value+' / 480';
   if(r.status!=='SCENARIO'){stopFactoryReplay();$('ops-factory-replay-status').textContent='Replay on hold';return}
   rows($('ops-factory-replay-summary'),[['Frames started',r.started],['WIP',r.wip],['Scenario dispatches',r.dispatched],
-   ['Quality holds',r.qualityHolds],['Assets down',r.downAssets.join(', ')||'None'],['Asset downtime',r.downtimeMinutes+' min']]);
+   ['Quality holds',r.qualityHolds],['Reworks',r.reworks],['Scrapped',r.scrapped],
+   ['Assets down',r.downAssets.join(', ')||'None'],['Asset downtime',r.downtimeMinutes+' min']]);
   $('ops-factory-event-log').replaceChildren(...r.events.slice().reverse().map(e=>{
    const tr=document.createElement('tr');
    for(const value of [e.minute,e.type,e.serial??e.assetId]){

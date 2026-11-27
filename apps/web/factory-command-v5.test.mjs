@@ -389,3 +389,51 @@ test('maintenance scenario is wired to proposed equipment in the operations lab'
  assert.match(js,/for\(const asset of PROPOSED_EQUIPMENT\)/);
  assert.match(js,/evaluateMaintenanceScenario\(inputs\)/);
 });
+
+test('factory replay reconstructs bounded event snapshots without physical authority',async()=>{
+ const {replayFactoryTimeline,REFERENCE_FACTORY_EVENTS}=await import('./factory-command-v5-replay.mjs');
+ const eq=assert.equal;
+ 
+const cases=[
+ ['initial and final snapshots reconstruct WIP and completed output without future leakage',()=>{
+  const first=replayFactoryTimeline(0),last=replayFactoryTimeline(480);
+  eq(first.status,'SCENARIO');eq(first.wip,0);eq(first.dispatched,0);
+  eq(last.started,2);eq(last.wip,1);eq(last.dispatched,1);eq(last.qualityHolds,1);
+  eq(last.physicalFactoryVerified,false);eq(last.productionWriteAuthorized,false);
+  eq(last.frames.find(x=>x.serial==='DEMO-REPLAY-002').workcell,'quality');
+ }],
+ ['replay tracks downtime intervals and quality hold release only at event time',()=>{
+  const a=replayFactoryTimeline(130),b=replayFactoryTimeline(160),c=replayFactoryTimeline(335),d=replayFactoryTimeline(365);
+  eq(a.downAssets.length,1);eq(a.downtimeMinutes,10);eq(b.downAssets.length,0);eq(b.downtimeMinutes,30);
+  eq(c.qualityHolds,1);eq(d.qualityHolds,1);eq(d.dispatched,0);
+  eq(replayFactoryTimeline(390).dispatched,1);
+ }],
+ ['invalid timelines fail closed even when invalid event is after selected time',()=>{
+  const events=[{minute:1,type:'START',serial:'DEMO-REPLAY-001',workcell:'receiving'},
+   {minute:100,type:'MOVE',serial:'DEMO-REPLAY-001',workcell:'quality'}];
+  eq(replayFactoryTimeline(10,events).status,'HOLD');
+  eq(replayFactoryTimeline(481).status,'HOLD');
+  eq(replayFactoryTimeline(0,[{minute:1,type:'DOWN',assetId:'UNKNOWN'}]).status,'HOLD');
+  eq(replayFactoryTimeline(0,[{minute:1,type:'UP',assetId:'CURE-01'}]).status,'HOLD');
+ }],
+ ['replay is reversible, repeatable and does not mutate fixtures',()=>{
+  const before=JSON.stringify(REFERENCE_FACTORY_EVENTS);
+  const a=replayFactoryTimeline(130);
+  replayFactoryTimeline(480);
+  eq(JSON.stringify(replayFactoryTimeline(130)),JSON.stringify(a));eq(JSON.stringify(REFERENCE_FACTORY_EVENTS),before);
+ }],
+ ['duplicate starts and release without inspection hold fail closed',()=>{
+  const start={minute:1,type:'START',serial:'DEMO-REPLAY-001',workcell:'receiving'};
+  eq(replayFactoryTimeline(480,[start,{...start,minute:2}]).status,'HOLD');
+  eq(replayFactoryTimeline(480,[start,{minute:2,type:'RELEASE',serial:start.serial}]).status,'HOLD');
+ }]
+];
+ for(const [name,fn] of cases)assert.doesNotThrow(fn,name);
+});
+test('factory timeline is mounted in existing operations lab with cleanup and source labels',async()=>{
+ const [html,js]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-operations.mjs')]);
+ assert.match(html,/id="ops-factory-timeline"/);
+ assert.match(html,/not an actual MES or PLC history/);
+ assert.match(js,/replayFactoryTimeline\(Number\(timeline.value\)\)/);
+ assert.match(js,/stopReplay\(\);stopFactoryReplay\(\)/);
+});

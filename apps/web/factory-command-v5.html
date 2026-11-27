@@ -312,6 +312,20 @@
       <p id="ops-cycle-output"></p>
       <button id="ops-replay" type="button">Play cycle</button>
       <p>Simulated cycle trace. Approved controller records will be required for live comparison.</p>
+      <details>
+       <summary>Factory-wide historical replay · synthetic shift</summary>
+       <p>Illustrative events, not an actual MES or PLC history. Timeline identities are separate from practice genealogy. Event spacing is compressed and not calibrated process timing.</p>
+       <label>Shift minute <input id="ops-factory-timeline" type="range" min="0" max="480" step="1" value="0"></label>
+       <button id="ops-factory-play" type="button">Play factory timeline</button>
+       <button id="ops-factory-reset" type="button">Reset timeline</button>
+       <p id="ops-factory-replay-status" role="status"></p>
+       <dl id="ops-factory-replay-summary" class="command-sim-readings"></dl>
+       <div class="ops-table-wrap"><table>
+        <thead><tr><th scope="col">Minute</th><th scope="col">Event</th><th scope="col">Frame / asset</th><th scope="col">Workcell</th></tr></thead>
+        <tbody id="ops-factory-event-log"></tbody>
+       </table></div>
+       <p>Downtime is summed across simulated assets. No machine commands, verified release or production records are created.</p>
+      </details>
      </article>
      <article>
       <h3>Quality and rework</h3>

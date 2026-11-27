@@ -1,3 +1,4 @@
+import {replayFactoryTimeline} from './factory-command-v5-replay.mjs';
 import {evaluateMaintenanceScenario} from './factory-command-v5-maintenance.mjs';
 import {PROPOSED_EQUIPMENT} from './factory-twin-commissioning.mjs';
 import {buildScenarioPassport} from './factory-command-v5-passport.mjs';
@@ -266,6 +267,41 @@ export function setupFactoryOperations(root,{focusWorkcell}){
    'Check the scenario inputs.';
  };
 
+ const timeline=$('ops-factory-timeline'),timelinePlay=$('ops-factory-play');
+ let factoryTimer=null;
+ const stopFactoryReplay=()=>{clearInterval(factoryTimer);factoryTimer=null;timelinePlay.textContent='Play factory timeline'};
+ function renderFactoryReplay(){
+  const r=replayFactoryTimeline(Number(timeline.value));
+  $('ops-factory-replay-status').textContent='SYNTHETIC SHIFT · Minute '+timeline.value+' / 480';
+  if(r.status!=='SCENARIO'){stopFactoryReplay();$('ops-factory-replay-status').textContent='Replay on hold';return}
+  rows($('ops-factory-replay-summary'),[['Frames started',r.started],['WIP',r.wip],['Scenario dispatches',r.dispatched],
+   ['Quality holds',r.qualityHolds],['Assets down',r.downAssets.join(', ')||'None'],['Asset downtime',r.downtimeMinutes+' min']]);
+  $('ops-factory-event-log').replaceChildren(...r.events.slice().reverse().map(e=>{
+   const tr=document.createElement('tr');
+   for(const value of [e.minute,e.type,e.serial??e.assetId]){
+    const td=document.createElement('td');td.textContent=value;tr.append(td);
+   }
+   const td=document.createElement('td');
+   if(e.workcell){
+    const button=document.createElement('button');button.type='button';button.textContent=getCommandFacility(e.workcell).label;
+    button.onclick=()=>focusWorkcell(e.workcell);td.append(button);
+   }else td.textContent='—';
+   tr.append(td);return tr;
+  }));
+ }
+ timeline.oninput=()=>{stopFactoryReplay();renderFactoryReplay()};
+ $('ops-factory-reset').onclick=()=>{stopFactoryReplay();timeline.value=0;renderFactoryReplay()};
+ timelinePlay.onclick=()=>{
+  if(factoryTimer!==null){stopFactoryReplay();return}
+  if(Number(timeline.value)>=480)timeline.value=0;
+  renderFactoryReplay();timelinePlay.textContent='Pause factory timeline';
+  factoryTimer=setInterval(()=>{
+   timeline.value=Math.min(480,Number(timeline.value)+5);renderFactoryReplay();
+   if(Number(timeline.value)>=480)stopFactoryReplay();
+  },250);
+ };
+ renderFactoryReplay();
+
  const station=$('ops-station'),guide=$('ops-guide'),scan=$('ops-qr');
  for(const id of Object.keys(GUIDES))option(station,id,getCommandFacility(id).name);
  function showStation(){
@@ -289,5 +325,5 @@ export function setupFactoryOperations(root,{focusWorkcell}){
  const initialStation=resolveReferenceStation(stationQuery,location.origin);
  if(initialStation)station.value=initialStation;
  showStation();render();
- return stopReplay;
+ return ()=>{stopReplay();stopFactoryReplay()};
 }

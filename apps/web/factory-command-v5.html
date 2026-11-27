@@ -132,6 +132,24 @@
       <div id="command-departments" class="command-departments"></div>
      </section>
      <section id="command-ai" class="command-panel command-ai-panel" aria-label="JARVIS AI capability evidence"></section>
+     <section class="command-panel" aria-label="JARVIS factory questions">
+      <details>
+       <summary>Ask JARVIS · factory scenarios</summary>
+       <p>Read-only supported questions: production capacity, investment risk, equipment optimization, sustainability, maintenance forecast, factory replay, product passport, business intelligence.</p>
+       <form id="command-jarvis-form">
+        <label>Factory question <input id="command-jarvis-question" maxlength="300" required placeholder="Production capacity"></label>
+        <button>Ask JARVIS</button>
+       </form>
+       <button id="command-jarvis-listen" type="button">Enable local Hey JARVIS</button>
+       <button id="command-jarvis-stop" type="button" disabled>Stop voice</button>
+       <label><input id="command-jarvis-auto" type="checkbox"> Speak answers automatically (voice consent required)</label>
+       <button id="command-jarvis-speak" type="button" disabled>Read answer aloud</button>
+       <p id="command-jarvis-status" role="status">Microphone off. Local recognition only; no Windows TTS fallback.</p>
+       <p id="command-jarvis-answer" role="status"></p>
+       <a id="command-jarvis-panel" hidden>Open existing evidence panel</a>
+       <div id="command-jarvis-voice-settings"></div>
+      </details>
+     </section>
     </aside>
    </div>
    <div id="command-evidence" class="command-evidence" role="status">
@@ -176,9 +194,72 @@
        <label>Autoclaves <input name="autoclaves" type="number" min="1" max="20" value="1" required></label>
        <label>Frames per batch <input name="cureBatchSize" type="number" min="1" max="100" value="6" required></label>
        <label>Operators <input name="availableOperators" type="number" min="0" max="1000" value="10" required></label>
+       <label>Assembly stations <input name="stations" type="number" min="1" max="60" value="4" required></label>
+       <label>Working days per month <input name="workingDays" type="number" min="1" max="31" value="22" required></label>
        <button>Compare capacity</button>
       </form>
       <p id="command-capacity-result" role="status"></p>
+      <details>
+       <summary>Investment economics</summary>
+       <p>Make-to-order scenario only · uses the current capacity inputs and modeled working days. Enter whole INR assumptions; no real financial data or purchase authority.</p>
+       <form id="command-investment-form">
+        <label>Monthly demand (bicycles) <input name="monthlyDemand" type="number" min="0" max="1000000" step="1" required></label>
+        <label>Net selling price / bicycle (₹) <input name="netPrice" type="number" min="0" max="1000000000" step="1" required></label>
+        <label>Variable cost / sold bicycle (₹) <input name="variableCost" type="number" min="0" max="1000000000" step="1" required></label>
+        <label>Monthly fixed operating cost (₹) <input name="fixedCost" type="number" min="0" max="1000000000" step="1" required></label>
+        <label>Initial CAPEX (₹) <input name="capex" type="number" min="0" max="1000000000" step="1" required></label>
+        <fieldset>
+         <legend>Hypothetical risk envelope (%)</legend>
+         <label>Maximum capacity loss <input name="capacityLoss" type="number" min="0" max="100" step="any" value="20" required></label>
+         <label>Demand variation ± <input name="demandVariation" type="number" min="0" max="100" step="any" value="20" required></label>
+         <label>Maximum variable cost increase <input name="costIncrease" type="number" min="0" max="100" step="any" value="10" required></label>
+        </fieldset>
+        <button>Evaluate investment and risk</button>
+       </form>
+       <p id="command-investment-result" role="status"></p>
+       <p id="command-investment-risk" role="status"></p>
+       <p>1,000 repeatable monthly stress samples with independent uniform assumptions. Sample shares are not calibrated real-world probabilities. Sensitivity varies one adverse factor at a time.</p>
+       <p>Simple operating surplus and payback exclude tax, financing, working capital, depreciation, ramp-up and unsold inventory costs. Not a certified business forecast.</p>
+      </details>
+      <details>
+       <summary>Equipment and capacity optimization</summary>
+       <p>Scenario only · compares additions to the capacity form above, holding other process assumptions and operators fixed.</p>
+       <form id="command-optimization-form">
+        <label>Target bicycles / month <input name="target" type="number" min="0" max="1000000" step="1" required></label>
+        <label>Maximum total autoclaves <input name="maxAutoclaves" type="number" min="1" max="20" value="4" required></label>
+        <label>Maximum total assembly stations <input name="maxStations" type="number" min="1" max="60" value="8" required></label>
+        <label>Additional autoclave cost (₹) <input name="autoclaveCost" type="number" min="0" max="1000000000" step="1" required></label>
+        <label>Additional assembly station cost (₹) <input name="stationCost" type="number" min="0" max="1000000000" step="1" required></label>
+        <label>Incremental equipment CAPEX ceiling (₹) <input name="budget" type="number" min="0" max="1000000000" step="1" required></label>
+        <button>Compare feasible configurations</button>
+       </form>
+       <p id="command-optimization-result" role="status"></p>
+       <p>Ranks smallest shortfall first, then lowest equipment CAPEX and modeled curing energy. The inherited cold-start routing model assumes per-shift material supply, independent resource pools and simplified curing capacity. Not a staffing plan, supplier quotation or purchase approval.</p>
+      </details>
+      <details>
+       <summary>Energy and sustainability</summary>
+       <p>Scenario only · one modeled shift per working day. Curing electricity uses the batch count from the current capacity form. Enter non-curing electricity totals for each shift, including idle loads where applicable.</p>
+       <form id="command-sustainability-form">
+        <fieldset><legend>Electricity assumptions</legend>
+         <label>Curing electricity (kWh per batch) <input name="cureKwhPerBatch" type="number" min="0" max="100000" step="any" required></label>
+         <label>Cold storage (kWh/shift) <input name="storageKwh" type="number" min="0" max="100000" step="any" required></label>
+         <label>Cutting and preparation (kWh/shift) <input name="cuttingKwh" type="number" min="0" max="100000" step="any" required></label>
+         <label>Machining (kWh/shift) <input name="machiningKwh" type="number" min="0" max="100000" step="any" required></label>
+         <label>Painting (kWh/shift) <input name="paintKwh" type="number" min="0" max="100000" step="any" required></label>
+         <label>Assembly and inspection (kWh/shift) <input name="assemblyKwh" type="number" min="0" max="100000" step="any" required></label>
+         <label>Other utilities (kWh/shift) <input name="otherKwh" type="number" min="0" max="100000" step="any" required></label>
+         <label>Electricity tariff (₹/kWh) <input name="tariff" type="number" min="0" max="1000" step="any" required></label>
+         <label>Assumed grid emissions factor (kg CO₂e/kWh) <input name="gridFactor" type="number" min="0" max="10" step="any" required></label>
+        </fieldset>
+        <fieldset><legend>Prepreg cutting assumptions</legend>
+         <label>Prepreg input (kg/shift) <input name="prepregKg" type="number" min="0" max="100000" step="any" required></label>
+         <label>Cutting waste (%) <input name="cutWastePercent" type="number" min="0" max="100" step="any" required></label>
+        </fieldset>
+        <button>Evaluate sustainability scenario</button>
+       </form>
+       <p id="command-sustainability-result" role="status"></p>
+       <p>Not a product LCA or verified emissions inventory. Excludes embodied materials, fuels, transport, process emissions, off-shift electricity, rework and other scrap. Waste assumptions do not constrain the production model.</p>
+      </details>
       <a href="/factory-twin.html#ft-v2-equipment">Open equipment placement and collision planner</a>
      </article>
      <article>
@@ -206,6 +287,21 @@
       </div>
       <p id="command-monitor-status" role="status">Checking enterprise source evidence.</p>
       <p>Live OPC UA telemetry and MES events · HOLD pending a verified source.</p>
+      <details>
+       <summary>Industrial integration and commissioning · HOLD</summary>
+       <p>19 proposed systems · offline contract validation. No OPC UA/MQTT, PLC, SCADA or robot network connection is established.</p>
+       <label>Proposed system <select id="command-ot-asset"></select></label>
+       <button id="command-ot-review" type="button">Review commissioning readiness</button>
+       <p id="command-ot-status" role="status"></p>
+       <ul id="command-ot-gaps"></ul>
+       <button id="command-ot-export" type="button">Export offline commissioning review (JSON)</button>
+       <form id="command-ot-packet-form">
+        <label>Simulated telemetry contract (JSON only) <textarea id="command-ot-packet" maxlength="10000" rows="5" required></textarea></label>
+        <button>Validate practice packet</button>
+       </form>
+       <p id="command-ot-packet-result" role="status"></p>
+       <p>Live claims are rejected. Validation does not establish sensor calibration, gateway authenticity, functional safety, or machine authorization.</p>
+      </details>
       <a href="#command-evidence">Check source status</a>
      </article>
     </div>
@@ -224,6 +320,15 @@
       <label>Scan a frame QR image <input id="ops-frame-qr" type="file" accept="image/*" capture="environment"></label>
       <p id="ops-serial-status" role="status"></p>
       <dl id="ops-genealogy" class="command-sim-readings"></dl>
+      <details>
+       <summary>Digital product passport · practice draft</summary>
+       <p id="ops-passport-status" role="status"></p>
+       <dl id="ops-passport-summary" class="command-sim-readings"></dl>
+       <h4>Evidence required before a verified passport</h4>
+       <ul id="ops-passport-gaps"></ul>
+       <button id="ops-passport-export" type="button">Download scenario passport (JSON)</button>
+       <p>Includes the saved practice inspection reference, but no attached evidence files. No compliance or release authority. Do not publish this as a real product passport.</p>
+      </details>
      </article>
      <article>
       <h3>Shift and batch board</h3>
@@ -240,6 +345,20 @@
       <p id="ops-cycle-output"></p>
       <button id="ops-replay" type="button">Play cycle</button>
       <p>Simulated cycle trace. Approved controller records will be required for live comparison.</p>
+      <details>
+       <summary>Factory-wide historical replay · synthetic shift</summary>
+       <p>Illustrative events, not an actual MES or PLC history. Timeline identities are separate from practice genealogy. Event spacing is compressed and not calibrated process timing.</p>
+       <label>Shift minute <input id="ops-factory-timeline" type="range" min="0" max="480" step="1" value="0"></label>
+       <button id="ops-factory-play" type="button">Play factory timeline</button>
+       <button id="ops-factory-reset" type="button">Reset timeline</button>
+       <p id="ops-factory-replay-status" role="status"></p>
+       <dl id="ops-factory-replay-summary" class="command-sim-readings"></dl>
+       <div class="ops-table-wrap"><table>
+        <thead><tr><th scope="col">Minute</th><th scope="col">Event</th><th scope="col">Frame / asset</th><th scope="col">Workcell</th></tr></thead>
+        <tbody id="ops-factory-event-log"></tbody>
+       </table></div>
+       <p>Downtime is summed across simulated assets. No machine commands, verified release or production records are created.</p>
+      </details>
      </article>
      <article>
       <h3>Quality and rework</h3>
@@ -260,6 +379,27 @@
       <h3>Tooling and maintenance</h3>
       <dl id="ops-tooling" class="command-sim-readings"></dl>
       <button id="ops-maintenance" type="button">Record inspection request</button>
+      <details>
+       <summary>Maintenance reliability and degradation scenario</summary>
+       <p>Proposed equipment only. Enter hypothetical operating and corrective-repair history from the same window. No live sensor qualification or real maintenance order.</p>
+       <form id="ops-maintenance-scenario-form">
+        <label>Proposed asset <select id="ops-maintenance-asset" name="assetId" required></select></label>
+        <label>Historical operating hours <input name="operatingHours" type="number" min="0" max="1000000" step="any" required></label>
+        <label>Historical corrective repair hours <input name="repairHours" type="number" min="0" max="1000000" step="any" required></label>
+        <label>Completed corrective failure events <input name="failures" type="number" min="0" max="1000000" step="1" required></label>
+        <label>Future operating + corrective repair window (hours) <input name="horizonHours" type="number" min="0" max="1000000" step="any" required></label>
+        <label>Average cost per failure (₹) <input name="repairCost" type="number" min="0" max="1000000000" step="any" required></label>
+        <label>Assumed lost good bicycles per asset downtime hour <input name="unitsPerDowntimeHour" type="number" min="0" max="100000" step="any" required></label>
+        <label>Assumed condition score (0–100) <input name="condition" type="number" min="0" max="100" step="any" required></label>
+        <label>Assumed condition review threshold (0–100) <input name="reviewThreshold" type="number" min="0" max="100" step="any" required></label>
+        <label>Assumed condition score decline per 100 operating hours <input name="degradationPer100Hours" type="number" min="0" max="100" step="any" required></label>
+        <label>Operating hours since service <input name="hoursSinceService" type="number" min="0" max="1000000" step="any" required></label>
+        <label>Assumed service interval (operating hours) <input name="serviceInterval" type="number" min="1" max="1000000" step="any" required></label>
+        <button>Evaluate maintenance scenario</button>
+       </form>
+       <p id="ops-maintenance-scenario-result" role="status"></p>
+       <p>Constant-rate downtime extrapolation and linear condition trend only. No certified remaining safe life; no operational clearance or change to approved maintenance limits.</p>
+      </details>
      </article>
      <article>
       <h3>Prepreg and cold storage</h3>

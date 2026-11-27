@@ -148,3 +148,393 @@ test('operations practice gates QA transitions and accepts only known local stat
  assert.equal(calculateReferenceSchedule({queued:12,missedSlots:0,operators:10,paintDown:true}).shifts,null);
  assert.equal(calculateReferenceSchedule({queued:12,missedSlots:0,operators:0,paintDown:false}).perShift,0);
 });
+
+test('investment scenario caps sales at demand, calculates break-even and simple payback',async()=>{
+ const {evaluateFactoryInvestment}=await import('./factory-command-v5-economics.mjs');
+ const r=evaluateFactoryInvestment({monthlyCapacity:100,monthlyDemand:80,netPrice:50000,variableCost:30000,fixedCost:400000,capex:2400000});
+ assert.equal(r.status,'SCENARIO');assert.equal(r.monthlySales,80);assert.equal(r.monthlyContribution,1600000);
+ assert.equal(r.monthlyOperatingSurplus,1200000);assert.equal(r.breakEvenUnits,20);assert.equal(r.simplePaybackMonths,2);
+ assert.equal(r.productionWriteAuthorized,false);assert.equal(r.physicalFactoryVerified,false);
+});
+test('capacity shortage and zero output remain visible without inventing profit or payback',async()=>{
+ const {evaluateFactoryInvestment}=await import('./factory-command-v5-economics.mjs');
+ const r=evaluateFactoryInvestment({monthlyCapacity:0,monthlyDemand:80,netPrice:50000,variableCost:30000,fixedCost:400000,capex:2400000});
+ assert.equal(r.unservedDemand,80);assert.equal(r.monthlyOperatingSurplus,-400000);assert.equal(r.simplePaybackMonths,null);
+ assert.equal(r.breakEvenFeasible,false);
+});
+test('nonpositive margin has no break-even or payback and invalid input fails closed',async()=>{
+ const {evaluateFactoryInvestment}=await import('./factory-command-v5-economics.mjs');
+ const example={monthlyCapacity:100,monthlyDemand:80,netPrice:50000,variableCost:30000,fixedCost:400000,capex:2400000};
+ const r=evaluateFactoryInvestment({...example,netPrice:30000});
+ assert.equal(r.breakEvenUnits,null);assert.equal(r.simplePaybackMonths,null);
+ for(const bad of [{monthlyDemand:-1},{netPrice:NaN},{capex:Infinity},{monthlyCapacity:1.5},{fixedCost:'100'},{variableCost:0.1}]){
+  assert.equal(evaluateFactoryInvestment({...example,...bad}).status,'HOLD');
+ }
+});
+test('investment planner is mounted within the existing workbench with explicit scenario provenance',async()=>{
+ const [html,js]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-workbench.mjs')]);
+ assert.match(html,/id="command-investment-form"/);
+ assert.match(html,/Make-to-order scenario only/);
+ assert.match(js,/evaluateFactoryInvestment\(/);
+ assert.match(js,/projectedGoodPerMonth/);
+});
+
+ test('seeded factory risk simulation respects its bounded hypothetical assumptions',async()=>{
+ const {simulateInvestmentRisk}=await import('./factory-command-v5-economics.mjs');
+ const eq=assert.equal,ok=assert.ok;
+ const example={monthlyCapacity:100,monthlyDemand:80,netPrice:50000,variableCost:30000,fixedCost:400000,capex:2400000};
+const zero={capacityLoss:0,demandVariation:0,costIncrease:0};
+const cases=[
+ ['no uncertainty reproduces deterministic economics',()=>{
+ const r=simulateInvestmentRisk(example,zero);eq(r.status,'SCENARIO');eq(r.trials,1000);
+ eq(r.surplus.p10,1200000);eq(r.surplus.p50,1200000);eq(r.surplus.p90,1200000);eq(r.lossPercent,0);eq(r.shortfallPercent,0);
+ }],
+ ['stress results are deterministic, bounded and ordered',()=>{
+ const stress={capacityLoss:50,demandVariation:30,costIncrease:30};
+ const r=simulateInvestmentRisk(example,stress);eq(JSON.stringify(r),JSON.stringify(simulateInvestmentRisk(example,stress)));
+ ok(r.surplus.p10<=r.surplus.p50&&r.surplus.p50<=r.surplus.p90);
+ ok(r.lossPercent>=0&&r.lossPercent<=100&&r.shortfallPercent>0&&r.shortfallPercent<=100);
+ eq(r.sensitivity.find(x=>x.factor==='capacity').surplusDelta,-600000);
+ eq(r.productionWriteAuthorized,false);eq(r.physicalFactoryVerified,false);
+ }],
+ ['zero capacity means no sales and all months show a loss',()=>{
+ const r=simulateInvestmentRisk({...example,monthlyCapacity:0},zero);
+ eq(r.lossPercent,100);eq(r.shortfallPercent,100);eq(r.surplus.p50,-400000);
+ }],
+ ['rejects invalid risk parameters and unsupported stressed values',()=>{
+ for(const bad of [{capacityLoss:-1},{demandVariation:101},{costIncrease:NaN},{capacityLoss:'10'}])
+ eq(simulateInvestmentRisk(example,{...zero,...bad}).status,'HOLD');
+ eq(simulateInvestmentRisk({...example,monthlyDemand:1000000},{...zero,demandVariation:1}).status,'HOLD');
+ eq(simulateInvestmentRisk(null,zero).status,'HOLD');
+ }]
+];
+ for(const [name,fn] of cases)assert.doesNotThrow(fn,name);
+});
+ test('risk controls and result are mounted in the investment workbench',async()=>{
+ const [html,js]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-workbench.mjs')]);
+ assert.match(html,/id="command-investment-risk"/);
+ assert.match(html,/not calibrated real-world probabilities/);
+ assert.match(js,/simulateInvestmentRisk\(inputs,inputs\)/);
+});
+
+test('bounded resource optimization ranks actual carbon model results without write authority',async()=>{
+ const {optimizeFactoryResources}=await import('./factory-command-v5-optimization.mjs');
+ const eq=assert.equal;
+ 
+const baseline={autoclaves:1,stations:1,availableOperators:4,cureBatchSize:2,workingDays:22};
+const limits={target:88,maxAutoclaves:3,maxStations:4,autoclaveCost:100000,stationCost:10000,budget:120000};
+const cases=[
+ ['least-cost demand-feasible expansion uses real carbon simulation',()=>{
+  const r=optimizeFactoryResources(baseline,limits);eq(r.status,'SCENARIO');eq(r.baseline.monthlyOutput,22);
+  eq(r.recommendation.autoclaves,2);eq(r.recommendation.stations,3);eq(r.recommendation.monthlyOutput,88);
+  eq(r.recommendation.incrementalCapex,120000);eq(r.recommendation.shortfall,0);eq(r.demandMet,true);
+  eq(r.productionWriteAuthorized,false);eq(r.physicalFactoryVerified,false);
+ }],
+ ['budget-limited recommendation reports unmet demand',()=>{
+  const r=optimizeFactoryResources(baseline,{...limits,budget:20000});
+  eq(r.recommendation.monthlyOutput,66);eq(r.recommendation.incrementalCapex,10000);
+  eq(r.recommendation.shortfall,22);eq(r.demandMet,false);
+ }],
+ ['baseline meeting demand avoids unnecessary expenditure',()=>{
+  const r=optimizeFactoryResources(baseline,{...limits,target:20});
+  eq(r.recommendation.incrementalCapex,0);eq(r.recommendation.stations,1);eq(r.recommendation.autoclaves,1);
+ }],
+ ['fixed operator limit prevents recommendations for unstaffed additional stations',()=>{
+  const r=optimizeFactoryResources({...baseline,availableOperators:1},limits);
+  eq(r.recommendation.stations,1);eq(r.recommendation.monthlyOutput,22);eq(r.demandMet,false);
+ }],
+ ['invalid inputs fail closed; zero available operators is valid but cannot supply output',()=>{
+  for(const bad of [{budget:-1},{target:1.5},{maxAutoclaves:0},{maxStations:61},{stationCost:NaN}])
+   eq(optimizeFactoryResources(baseline,{...limits,...bad}).status,'HOLD');
+  eq(optimizeFactoryResources({...baseline,stations:0},limits).status,'HOLD');
+  const r=optimizeFactoryResources({...baseline,availableOperators:0},limits);
+  eq(r.recommendation.monthlyOutput,0);eq(r.demandMet,false);
+ }]
+];
+ for(const [name,fn] of cases)assert.doesNotThrow(fn,name);
+});
+test('equipment optimization is accessible through the existing capacity workbench',async()=>{
+ const [html,js]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-workbench.mjs')]);
+ assert.match(html,/id="command-optimization-form"/);
+ assert.match(html,/id="command-optimization-result"/);
+ assert.match(js,/optimizeFactoryResources\(numbers\(capacityForm\),numbers\(optimizationForm\)\)/);
+});
+
+test('scenario passport projects traceability and fails closed without certification',async()=>{
+ const {buildScenarioPassport}=await import('./factory-command-v5-passport.mjs');
+ const eq=assert.equal,ok=assert.ok;
+ 
+const frame={serial:'DEMO-F002',order:'WO-102',model:'Road',lot:'PP-101',kit:'KIT-202',mould:'M-ROAD-R3',batch:'CURE-DEMO-01',stage:'quality',state:'QA hold'};
+const material={location:'Freezer A / Rack 2',days:21,outHours:3,review:false};
+const timestamp='2026-11-27T13:00:00.000Z';
+const cases=[
+ ['passport identifies selected frame and its material genealogy',()=>{
+  const p=buildScenarioPassport({frame,material,generatedAt:timestamp});
+  eq(p.status,'SCENARIO_DRAFT');eq(p.identity.frameSerial,'DEMO-F002');eq(p.identity.bicycleSerial,null);
+  eq(p.material.prepregLot,'PP-101');eq(p.manufacturing.plyKit,'KIT-202');
+  eq(p.manufacturing.mouldRevision,'M-ROAD-R3');eq(p.manufacturing.cureBatch,'CURE-DEMO-01');
+  eq(p.quality.practiceState,'QA hold');eq(p.quality.verifiedRelease,false);
+  eq(p.generatedAt,timestamp);eq(p.productionWriteAuthorized,false);
+ }],
+ ['practice release is never a real product release or a compliance certificate',()=>{
+  const p=buildScenarioPassport({frame,material,record:{qa:'Released in scenario',reference:'PRACTICE-REPORT',history:['Rework','Retest','Released in scenario'],attachment:{name:'report.pdf',data:'PRIVATE-BINARY'}},generatedAt:timestamp});
+  eq(p.identity.bicycleSerial,'BIKE-DEMO-F002');eq(p.quality.reference,'PRACTICE-REPORT');
+  eq(p.quality.verifiedRelease,false);eq(p.physicalFactoryVerified,false);eq(p.complianceCertified,false);
+  eq(p.quality.practiceHistory.length,3);ok(p.gaps.includes('Verified quality release'));
+  ok(!JSON.stringify(p).includes('PRIVATE-BINARY'));ok(!JSON.stringify(p).includes('report.pdf'));
+ }],
+ ['missing batch and expired material are visible without inventing lifecycle data',()=>{
+  const p=buildScenarioPassport({frame:{...frame,batch:null},material:{days:-1,outHours:12,review:true},generatedAt:timestamp});
+  eq(p.material.reviewHold,true);eq(p.material.expiredInReference,true);
+  eq(p.manufacturing.cureBatch,null);ok(p.gaps.includes('Cure batch identity'));
+  eq(p.lifecycle.warrantyRecord,null);eq(p.lifecycle.serviceHistory,null);
+ }],
+ ['rejects non-demo identities and invalid dates; filters malformed local QA data',()=>{
+  eq(buildScenarioPassport({frame:{...frame,serial:'LIVE-F002'},generatedAt:timestamp}).status,'HOLD');
+  eq(buildScenarioPassport({frame,generatedAt:'not-a-date'}).status,'HOLD');
+  const p=buildScenarioPassport({frame,record:{qa:'CERTIFIED',reference:{secret:'value'},history:['Retest','CERTIFIED',null]},generatedAt:timestamp});
+  eq(p.quality.practiceState,'QA hold');eq(p.quality.reference,null);eq(p.quality.practiceHistory.length,1);
+  eq(p.quality.verifiedRelease,false);eq(p.identity.bicycleSerial,null);
+ }]
+];
+ for(const [name,fn] of cases)assert.doesNotThrow(fn,name);
+});
+test('passport is exposed inside the frame genealogy practice panel',async()=>{
+ const [html,js]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-operations.mjs')]);
+ assert.match(html,/id="ops-passport-export"/);
+ assert.match(html,/Do not publish this as a real product passport/);
+ assert.match(js,/buildScenarioPassport\(\{frame,material:MATERIAL\[frame.lot\],record:records\[frame.serial\]\}\)/);
+});
+
+test('sustainability planning combines modeled production and explicit energy and waste assumptions',async()=>{
+ const {evaluateFactorySustainability}=await import('./factory-command-v5-sustainability.mjs');
+ const {simulateCarbonFactory}=await import('./factory-twin-carbon-sim-v2.mjs');
+ const eq=assert.equal,near=(a,b)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<1e-8);
+ 
+const base={autoclaves:1,stations:4,availableOperators:10,cureBatchSize:6,workingDays:22};
+const assumptions={cureKwhPerBatch:36,storageKwh:12,cuttingKwh:8,machiningKwh:10,paintKwh:10,assemblyKwh:5,otherKwh:5,tariff:9,gridFactor:0.8,prepregKg:10,cutWastePercent:20};
+const cases=[
+ ['uses batch count and explicitly allocated auxiliary loads',()=>{
+  const r=evaluateFactorySustainability(base,assumptions);eq(r.status,'SCENARIO');eq(r.shift.curingKwh,72);eq(r.shift.auxiliaryKwh,50);
+  eq(r.shift.totalKwh,122);eq(r.shift.electricityCost,1098);eq(r.month.totalKwh,2684);eq(r.month.electricityCost,24156);
+  near(r.shift.gridEmissionsKg,97.6);near(r.month.gridEmissionsKg,2147.2);
+  eq(r.goodPerShift,simulateCarbonFactory(base).goodBicyclesPerShift);
+  near(r.intensity.kwhPerGoodBicycle,122/r.goodPerShift);
+  eq(r.productionWriteAuthorized,false);eq(r.physicalFactoryVerified,false);eq(r.lifecycleFootprintCertified,false);
+ }],
+ ['cutting waste mass balance is independent of QA holds',()=>{
+  const r=evaluateFactorySustainability(base,assumptions);eq(r.shift.cuttingWasteKg,2);eq(r.shift.remainingPrepregKg,8);
+  eq(r.month.cuttingWasteKg,44);eq(r.month.prepregInputKg,220);
+ }],
+ ['zero output retains burdens without dividing by zero',()=>{
+  const r=evaluateFactorySustainability({...base,availableOperators:0},assumptions);
+  eq(r.goodPerShift,0);eq(r.shift.totalKwh,122);eq(r.intensity.kwhPerGoodBicycle,null);eq(r.intensity.cuttingWasteKgPerGoodBicycle,null);
+ }],
+ ['zero assumptions remain zero, 100 percent cutting waste preserves mass balance',()=>{
+  const zero=Object.fromEntries(Object.keys(assumptions).map(k=>[k,0]));
+  const r=evaluateFactorySustainability(base,zero);eq(r.shift.totalKwh,0);eq(r.shift.gridEmissionsKg,0);
+  const waste=evaluateFactorySustainability(base,{...assumptions,cutWastePercent:100});
+  eq(waste.shift.cuttingWasteKg,10);eq(waste.shift.remainingPrepregKg,0);
+ }],
+ ['invalid quantities or invalid process parameters fail closed',()=>{
+  for(const bad of [{storageKwh:-1},{gridFactor:NaN},{tariff:'9'},{cutWastePercent:101},{prepregKg:Infinity}])
+   eq(evaluateFactorySustainability(base,{...assumptions,...bad}).status,'HOLD');
+  eq(evaluateFactorySustainability({...base,autoclaves:0},assumptions).status,'HOLD');
+  eq(evaluateFactorySustainability({...base,workingDays:32},assumptions).status,'HOLD');
+ }]
+];
+ for(const [name,fn] of cases)assert.doesNotThrow(fn,name);
+});
+test('sustainability is mounted in existing workbench with explicit footprint limits',async()=>{
+ const [html,js]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-workbench.mjs')]);
+ assert.match(html,/id="command-sustainability-form"/);
+ assert.match(html,/Not a product LCA or verified emissions inventory/);
+ assert.match(js,/evaluateFactorySustainability\(numbers\(capacityForm\),numbers\(sustainabilityForm\)\)/);
+});
+
+test('maintenance scenario calculates bounded reliability, review and impact estimates',async()=>{
+ const {evaluateMaintenanceScenario}=await import('./factory-command-v5-maintenance.mjs');
+ const eq=assert.equal,near=(a,b)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<1e-8);
+ 
+const input={assetId:'CURE-01',operatingHours:180,repairHours:20,failures:4,horizonHours:100,repairCost:1500,unitsPerDowntimeHour:2,condition:80,reviewThreshold:50,degradationPer100Hours:10,hoursSinceService:90,serviceInterval:100};
+const cases=[
+ ['derives historical scenario reliability and projected downtime burden',()=>{
+  const r=evaluateMaintenanceScenario(input);eq(r.status,'SCENARIO');eq(r.mtbfHours,45);eq(r.mttrHours,5);
+  near(r.availabilityPercent,90);near(r.expectedDowntimeHours,10);near(r.estimatedLostOutput,20);near(r.estimatedRepairCost,3000);
+  eq(r.assetId,'CURE-01');eq(r.physicalFactoryVerified,false);eq(r.maintenanceOrderCreated,false);eq(r.productionWriteAuthorized,false);
+ }],
+ ['condition trend and scheduled service produce advisory review horizons',()=>{
+  const r=evaluateMaintenanceScenario(input);eq(r.hoursToConditionReview,300);eq(r.hoursToScheduledService,10);eq(r.nextReviewOperatingHours,10);
+  const due=evaluateMaintenanceScenario({...input,condition:40,hoursSinceService:110});eq(due.hoursToConditionReview,0);eq(due.hoursToScheduledService,0);eq(due.nextReviewOperatingHours,0);
+ }],
+ ['no failures means insufficient reliability evidence, not predicted perfect uptime',()=>{
+  const r=evaluateMaintenanceScenario({...input,failures:0,repairHours:0});eq(r.mtbfHours,null);eq(r.mttrHours,null);
+  eq(r.expectedDowntimeHours,null);eq(r.estimatedLostOutput,null);eq(r.estimatedRepairCost,null);eq(r.availabilityPercent,100);
+ }],
+ ['zero trend and no observation window remain explicit',()=>{
+  const r=evaluateMaintenanceScenario({...input,operatingHours:0,repairHours:0,failures:0,degradationPer100Hours:0});
+  eq(r.availabilityPercent,null);eq(r.hoursToConditionReview,null);eq(r.nextReviewOperatingHours,10);
+ }],
+ ['rejects unknown asset and inconsistent or malformed scenarios',()=>{
+  for(const bad of [{assetId:'UNREGISTERED'},{operatingHours:-1},{failures:1.5},{repairHours:NaN},{condition:101},{serviceInterval:0},{reviewThreshold:'50'},{failures:0},{operatingHours:0},{horizonHours:Infinity}])
+   eq(evaluateMaintenanceScenario({...input,...bad}).status,'HOLD');
+ }]
+];
+ for(const [name,fn] of cases)assert.doesNotThrow(fn,name);
+});
+test('maintenance scenario is wired to proposed equipment in the operations lab',async()=>{
+ const [html,js]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-operations.mjs')]);
+ assert.match(html,/id="ops-maintenance-scenario-form"/);
+ assert.match(html,/No certified remaining safe life/);
+ assert.match(js,/for\(const asset of PROPOSED_EQUIPMENT\)/);
+ assert.match(js,/evaluateMaintenanceScenario\(inputs\)/);
+});
+
+test('factory replay reconstructs bounded event snapshots without physical authority',async()=>{
+ const {replayFactoryTimeline,REFERENCE_FACTORY_EVENTS}=await import('./factory-command-v5-replay.mjs');
+ const eq=assert.equal;
+ 
+const cases=[
+ ['initial and final snapshots reconstruct WIP and completed output without future leakage',()=>{
+  const first=replayFactoryTimeline(0),last=replayFactoryTimeline(480);
+  eq(first.status,'SCENARIO');eq(first.wip,0);eq(first.dispatched,0);
+  eq(last.started,2);eq(last.wip,1);eq(last.dispatched,1);eq(last.qualityHolds,1);
+  eq(last.physicalFactoryVerified,false);eq(last.productionWriteAuthorized,false);
+  eq(last.frames.find(x=>x.serial==='DEMO-REPLAY-002').workcell,'quality');
+ }],
+ ['replay tracks downtime intervals and quality hold release only at event time',()=>{
+  const a=replayFactoryTimeline(130),b=replayFactoryTimeline(160),c=replayFactoryTimeline(335),d=replayFactoryTimeline(365);
+  eq(a.downAssets.length,1);eq(a.downtimeMinutes,10);eq(b.downAssets.length,0);eq(b.downtimeMinutes,30);
+  eq(c.qualityHolds,1);eq(d.qualityHolds,1);eq(d.dispatched,0);
+  eq(replayFactoryTimeline(390).dispatched,1);
+ }],
+ ['invalid timelines fail closed even when invalid event is after selected time',()=>{
+  const events=[{minute:1,type:'START',serial:'DEMO-REPLAY-001',workcell:'receiving'},
+   {minute:100,type:'MOVE',serial:'DEMO-REPLAY-001',workcell:'quality'}];
+  eq(replayFactoryTimeline(10,events).status,'HOLD');
+  eq(replayFactoryTimeline(481).status,'HOLD');
+  eq(replayFactoryTimeline(0,[{minute:1,type:'DOWN',assetId:'UNKNOWN'}]).status,'HOLD');
+  eq(replayFactoryTimeline(0,[{minute:1,type:'UP',assetId:'CURE-01'}]).status,'HOLD');
+ }],
+ ['replay is reversible, repeatable and does not mutate fixtures',()=>{
+  const before=JSON.stringify(REFERENCE_FACTORY_EVENTS);
+  const a=replayFactoryTimeline(130);
+  replayFactoryTimeline(480);
+  eq(JSON.stringify(replayFactoryTimeline(130)),JSON.stringify(a));eq(JSON.stringify(REFERENCE_FACTORY_EVENTS),before);
+ }],
+ ['duplicate starts and release without inspection hold fail closed',()=>{
+  const start={minute:1,type:'START',serial:'DEMO-REPLAY-001',workcell:'receiving'};
+  eq(replayFactoryTimeline(480,[start,{...start,minute:2}]).status,'HOLD');
+  eq(replayFactoryTimeline(480,[start,{minute:2,type:'RELEASE',serial:start.serial}]).status,'HOLD');
+ }]
+];
+ for(const [name,fn] of cases)assert.doesNotThrow(fn,name);
+});
+test('factory timeline is mounted in existing operations lab with cleanup and source labels',async()=>{
+ const [html,js]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-operations.mjs')]);
+ assert.match(html,/id="ops-factory-timeline"/);
+ assert.match(html,/not an actual MES or PLC history/);
+ assert.match(js,/replayFactoryTimeline\(Number\(timeline.value\)\)/);
+ assert.match(js,/stopReplay\(\);stopFactoryReplay\(\)/);
+});
+
+test('factory JARVIS read-only intent routing and evidence boundary',async()=>{
+ const {factoryQueryIntent,answerFactoryQuery}=await import('./factory-command-v5-jarvis.mjs');
+ const eq=assert.equal;
+ 
+const cases=[
+ ['wake-prefixed and typed queries route to the same allowlisted intent',()=>{
+  eq(factoryQueryIntent('Hey JARVIS, production capacity?'),'capacity');
+  eq(factoryQueryIntent('Show maintenance forecast.'),'maintenance');
+  eq(factoryQueryIntent('Factory replay'),'replay');
+  eq(factoryQueryIntent('Show business intelligence'),'business');
+ }],
+ ['write requests, combined commands and unsupported queries fail closed',()=>{
+  for(const q of ['start autoclave','purchase machinery','release quality hold','show capacity and send email','actual production today','delete stock',''])eq(factoryQueryIntent(q),null);
+ }],
+ ['dispatches only the exact approved reader and keeps scenario authority false',()=>{
+  let calls=0;const r=answerFactoryQuery('capacity',{capacity:()=>{calls++;return 'Modeled output 88 bicycles/month.'}});
+  eq(r.status,'SCENARIO');eq(r.answer,'Scenario only. Modeled output 88 bicycles/month.');eq(calls,1);
+  eq(r.productionWriteAuthorized,false);eq(r.physicalFactoryVerified,false);
+ }],
+ ['missing inputs never fabricate results and arbitrary callback keys cannot be selected',()=>{
+  eq(answerFactoryQuery('maintenance',{}).status,'HOLD');
+  eq(answerFactoryQuery('capacity',{capacity:()=>null}).status,'HOLD');
+  eq(answerFactoryQuery('constructor',{constructor:()=>{throw Error('not permitted')}}).status,'HOLD');
+  eq(answerFactoryQuery('capacity',{capacity:()=>{throw Error('missing input')}}).status,'HOLD');
+ }],
+ ['business and passport queries refer to the existing evidence surfaces',()=>{
+  const b=answerFactoryQuery('business intelligence',{}),p=answerFactoryQuery('product passport',{});
+  eq(b.status,'HOLD');eq(b.panel,'command-business-bi');eq(p.status,'HOLD');eq(p.panel,'ops-frame');
+  eq(b.physicalFactoryVerified,false);eq(p.productionWriteAuthorized,false);
+ }]
+];
+ for(const [name,fn] of cases)assert.doesNotThrow(fn,name);
+});
+test('factory JARVIS uses existing local wake and neural voice paths',async()=>{
+ const [html,main,ui]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5.mjs'),read('./factory-command-v5-jarvis-ui.mjs')]);
+ assert.match(html,/id="command-jarvis-form"/);
+ assert.match(main,/setupFactoryJarvis\(document\)/);
+ assert.match(ui,/createWakeListener/);
+ assert.match(ui,/processLocally=true/);
+ assert.match(ui,/createNeuralSynthesis/);
+ assert.doesNotMatch(ui,/speechSynthesis/);
+});
+
+test('industrial commissioning review rejects physical authority and validates simulated contracts',async()=>{
+ const {buildOtCommissioningReview,reviewOtPracticePacket}=await import('./factory-command-v5-ot.mjs');
+ const {makeSyntheticTelemetry}=await import('./factory-twin-commissioning.mjs');
+ const eq=assert.equal,ok=assert.ok;
+ 
+const now=Date.parse('2026-11-27T12:00:00Z');
+const cases=[
+ ['register includes all 19 proposed systems with no physical or command authority',()=>{
+  const r=buildOtCommissioningReview('CURE-01',now);
+  eq(r.status,'HOLD');eq(r.systems.length,19);eq(r.systems.filter(x=>x.physicallyQualified).length,0);
+  eq(r.liveTelemetryVerified,false);eq(r.actuationEnabled,false);eq(r.productionWriteAuthorized,false);
+  eq(r.selected.equipmentId,'CURE-01');ok(r.selected.missing.length>0);
+  eq(r.virtualCheck.status,'SIMULATED');eq(r.virtualCheck.readings.temperatureC,185);
+ }],
+ ['robot and gateway retain commissioning hold',()=>{
+  const r=buildOtCommissioningReview('ROBOT-01',now);eq(r.status,'HOLD');eq(r.virtualCheck.status,'SIMULATED');eq(r.actuationEnabled,false);
+  eq(r.selected.physicallyQualified,false);eq(r.virtualCheck.payload.eStopQualified,false);
+  eq(buildOtCommissioningReview('OT-GW-01',now).virtualCheck.status,'NOT_APPLICABLE');
+ }],
+ ['live claims and unregistered assets cannot cross browser boundary',()=>{
+  const p=makeSyntheticTelemetry('CURE-01',now);
+  const r=reviewOtPracticePacket({...p,origin:'LIVE',signatureVerified:true,sourceVerified:true},now);
+  eq(r.status,'HOLD');eq(r.physicalFactoryVerified,false);eq(r.actuationEnabled,false);
+  eq(reviewOtPracticePacket({...p,deviceId:'UNKNOWN'},now).status,'HOLD');
+  eq(buildOtCommissioningReview('UNKNOWN',now).status,'HOLD');
+ }],
+ ['practice packets validate allowlisted sensor values and freshness',()=>{
+  const p=makeSyntheticTelemetry('CURE-01',now);eq(reviewOtPracticePacket(p,now).status,'SIMULATED');
+  eq(reviewOtPracticePacket({...p,readings:{temperatureC:401}},now).status,'HOLD');
+  eq(reviewOtPracticePacket({...p,readings:{temperatureC:'185'}},now).status,'HOLD');
+  eq(reviewOtPracticePacket({...p,readings:{bogus:1}},now).status,'HOLD');
+  eq(reviewOtPracticePacket({...p,readings:{}},now).status,'HOLD');
+  eq(reviewOtPracticePacket(p,now+120001).status,'HOLD');
+  eq(reviewOtPracticePacket({...p,sequence:0},now).status,'HOLD');
+ }],
+ ['future contract is simulation-only and rejects unauthorized robot state',()=>{
+  const p={schemaVersion:'VAOS_FUTURE_OBSERVATION_V1',type:'ROBOT_STATUS',assetId:'ROBOT-01',origin:'SIMULATED',observedAt:new Date(now).toISOString(),payload:{state:'OFFLINE_SIMULATION',eStopQualified:false}};
+  eq(reviewOtPracticePacket(p,now).status,'SIMULATED');
+  eq(reviewOtPracticePacket({...p,payload:{state:'RUNNING',eStopQualified:true}},now).status,'HOLD');
+  eq(reviewOtPracticePacket({...p,origin:'LIVE'},now).status,'HOLD');
+ }],
+ ['review export is not a procurement order or operational authorization',()=>{
+  const r=buildOtCommissioningReview('ROBOT-01',now);
+  eq(r.purchaseDraft.purchaseIssued,false);eq(r.purchaseDraft.messageSent,false);
+  eq(r.purchaseDraft.founderApprovalRequired,true);eq(r.writesExecuted,0);
+  eq(buildOtCommissioningReview('CURE-01',NaN).status,'HOLD');
+ }]
+];
+ for(const [name,fn] of cases)assert.doesNotThrow(fn,name);
+});
+test('industrial commissioning console is mounted as offline review only',async()=>{
+ const [html,js]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-workbench.mjs')]);
+ assert.match(html,/id="command-ot-packet-form"/);
+ assert.match(html,/No OPC UA\/MQTT, PLC, SCADA or robot network connection/);
+ assert.match(js,/buildOtCommissioningReview\(otAsset.value\)/);
+ assert.match(js,/reviewOtPracticePacket\(JSON.parse\(raw\)\)/);
+});

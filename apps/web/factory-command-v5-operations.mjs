@@ -1,3 +1,7 @@
+import {replayFactoryTimeline} from './factory-command-v5-replay.mjs';
+import {evaluateMaintenanceScenario} from './factory-command-v5-maintenance.mjs';
+import {PROPOSED_EQUIPMENT} from './factory-twin-commissioning.mjs';
+import {buildScenarioPassport} from './factory-command-v5-passport.mjs';
 import {COMMAND_EQUIPMENT,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {readReferenceFactorySample} from './factory-command-v5-simulation.mjs';
 import {compareCarbonScenarios} from './factory-twin-carbon-sim-v2.mjs';
@@ -128,6 +132,29 @@ export function setupFactoryOperations(root,{focusWorkcell}){
    return tr;
   }));
  }
+ const passport=()=>{const frame=current();return buildScenarioPassport({frame,material:MATERIAL[frame.lot],record:records[frame.serial]});};
+ function renderPassport(){
+  const p=passport();
+  $('ops-passport-status').textContent=p.status==='SCENARIO_DRAFT'?'SCENARIO DRAFT · All physical evidence remains unverified.':'HOLD · Invalid reference identity.';
+  $('ops-passport-export').disabled=p.status!=='SCENARIO_DRAFT';
+  if(p.status!=='SCENARIO_DRAFT'){
+   $('ops-passport-summary').replaceChildren();$('ops-passport-gaps').replaceChildren();return;
+  }
+  rows($('ops-passport-summary'),[['Frame',p.identity.frameSerial],['Bicycle',p.identity.bicycleSerial??'Awaiting scenario release'],
+   ['Material lot',p.material.prepregLot??'Missing'],['Cure batch',p.manufacturing.cureBatch??'Missing'],
+   ['Practice quality state',p.quality.practiceState],['Verified release','Not verified'],
+   ['Warranty / service','No verified records']]);
+  $('ops-passport-gaps').replaceChildren(...p.gaps.map(gap=>{
+   const li=document.createElement('li');li.textContent=gap;return li;
+  }));
+ }
+ $('ops-passport-export').onclick=()=>{
+  const p=passport();
+  if(p.status!=='SCENARIO_DRAFT')return;
+  const url=URL.createObjectURL(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='vaos-scenario-passport-'+p.identity.frameSerial+'.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
  function render(){
   const frame=current(),record=records[frame.serial]??{};
   const qa=qaFor(frame),transition=Object.hasOwn(NEXT_QA,qa)?NEXT_QA[qa]:null;
@@ -159,6 +186,7 @@ export function setupFactoryOperations(root,{focusWorkcell}){
   stopReplay();step.value=0;
   batch.replaceChildren();option(batch,frame.batch??'',frame.batch??'Unassigned');renderCycle();
   renderBoard();
+  renderPassport();
  }
  serial.onchange=render;stage.onchange=renderBoard;
  function openFrame(raw){
@@ -214,6 +242,20 @@ export function setupFactoryOperations(root,{focusWorkcell}){
   records['tool:'+frame.mould]={request:'Inspection requested in scenario'};
   save();render();
  };
+ const maintenanceForm=$('ops-maintenance-scenario-form'),maintenanceResult=$('ops-maintenance-scenario-result');
+ const assetSelect=$('ops-maintenance-asset');
+ for(const asset of PROPOSED_EQUIPMENT)option(assetSelect,asset.id,asset.id+' · '+asset.name);
+ assetSelect.value='CURE-01';
+ maintenanceForm.addEventListener('input',()=>{maintenanceResult.textContent='Inputs changed. Evaluate maintenance again.'});
+ maintenanceForm.onsubmit=event=>{
+  event.preventDefault();
+  const inputs=Object.fromEntries([...new FormData(maintenanceForm)].map(([key,value])=>[key,key==='assetId'?value:Number(value)]));
+  const r=evaluateMaintenanceScenario(inputs);
+  if(r.status!=='SCENARIO'){maintenanceResult.textContent='Check the asset and maintenance assumptions.';return}
+  const n=value=>value===null?'insufficient evidence':Number(value.toFixed(2)).toLocaleString('en-IN');
+  const money=value=>value===null?'insufficient evidence':new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(value);
+  maintenanceResult.textContent='SCENARIO · '+r.assetId+' · MTBF '+n(r.mtbfHours)+' h · MTTR '+n(r.mttrHours)+' h · Historical modeled availability '+n(r.availabilityPercent)+'% · Projected corrective downtime '+n(r.expectedDowntimeHours)+' h · Estimated lost output '+n(r.estimatedLostOutput)+' bicycles · Expected corrective expenditure '+money(r.estimatedRepairCost)+' · Condition review horizon '+(r.hoursToConditionReview===null?'not projected':n(r.hoursToConditionReview)+' operating h')+' · Scheduled service due in '+n(r.hoursToScheduledService)+' operating h · Next modeled review '+n(r.nextReviewOperatingHours)+' operating h. '+(r.indicator==='REVIEW_DUE_IN_SCENARIO'?'Review due in scenario.':'Advisory only.');
+ };
  $('ops-schedule').onsubmit=event=>{
   event.preventDefault();
   const fields=new FormData(event.currentTarget);
@@ -224,6 +266,41 @@ export function setupFactoryOperations(root,{focusWorkcell}){
     ' · Shifts to clear '+(result.shifts??'on hold'):
    'Check the scenario inputs.';
  };
+
+ const timeline=$('ops-factory-timeline'),timelinePlay=$('ops-factory-play');
+ let factoryTimer=null;
+ const stopFactoryReplay=()=>{clearInterval(factoryTimer);factoryTimer=null;timelinePlay.textContent='Play factory timeline'};
+ function renderFactoryReplay(){
+  const r=replayFactoryTimeline(Number(timeline.value));
+  $('ops-factory-replay-status').textContent='SYNTHETIC SHIFT · Minute '+timeline.value+' / 480';
+  if(r.status!=='SCENARIO'){stopFactoryReplay();$('ops-factory-replay-status').textContent='Replay on hold';return}
+  rows($('ops-factory-replay-summary'),[['Frames started',r.started],['WIP',r.wip],['Scenario dispatches',r.dispatched],
+   ['Quality holds',r.qualityHolds],['Assets down',r.downAssets.join(', ')||'None'],['Asset downtime',r.downtimeMinutes+' min']]);
+  $('ops-factory-event-log').replaceChildren(...r.events.slice().reverse().map(e=>{
+   const tr=document.createElement('tr');
+   for(const value of [e.minute,e.type,e.serial??e.assetId]){
+    const td=document.createElement('td');td.textContent=value;tr.append(td);
+   }
+   const td=document.createElement('td');
+   if(e.workcell){
+    const button=document.createElement('button');button.type='button';button.textContent=getCommandFacility(e.workcell).label;
+    button.onclick=()=>focusWorkcell(e.workcell);td.append(button);
+   }else td.textContent='—';
+   tr.append(td);return tr;
+  }));
+ }
+ timeline.oninput=()=>{stopFactoryReplay();renderFactoryReplay()};
+ $('ops-factory-reset').onclick=()=>{stopFactoryReplay();timeline.value=0;renderFactoryReplay()};
+ timelinePlay.onclick=()=>{
+  if(factoryTimer!==null){stopFactoryReplay();return}
+  if(Number(timeline.value)>=480)timeline.value=0;
+  renderFactoryReplay();timelinePlay.textContent='Pause factory timeline';
+  factoryTimer=setInterval(()=>{
+   timeline.value=Math.min(480,Number(timeline.value)+5);renderFactoryReplay();
+   if(Number(timeline.value)>=480)stopFactoryReplay();
+  },250);
+ };
+ renderFactoryReplay();
 
  const station=$('ops-station'),guide=$('ops-guide'),scan=$('ops-qr');
  for(const id of Object.keys(GUIDES))option(station,id,getCommandFacility(id).name);
@@ -248,5 +325,5 @@ export function setupFactoryOperations(root,{focusWorkcell}){
  const initialStation=resolveReferenceStation(stationQuery,location.origin);
  if(initialStation)station.value=initialStation;
  showStation();render();
- return stopReplay;
+ return ()=>{stopReplay();stopFactoryReplay()};
 }

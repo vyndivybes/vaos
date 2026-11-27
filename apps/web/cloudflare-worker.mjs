@@ -11,6 +11,7 @@ import { runCloudflareInfisicalHealth, isCloudflareInfisicalHealthEnabled } from
 import login from './api/login.mjs';
 import {hardenedRevocationRequired,checkHardenedRevocation} from './lib/session-revocation.mjs';
 import session from './api/session.mjs';
+import factoryDigitalThread from './api/factory-digital-thread.mjs';
 import authCutoverReadiness from './api/auth-cutover-readiness.mjs';
 import logout from './api/logout.mjs';
 import controlPlane from './api/control-plane.mjs';
@@ -109,6 +110,7 @@ import {handleSlackEvent} from './api/slack-events.mjs';
 export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/login': login,
   '/api/session': session,
+  '/api/factory-digital-thread': factoryDigitalThread,
   '/api/auth-cutover-readiness': authCutoverReadiness,
   '/api/logout': logout,
   '/api/control-plane': controlPlane,

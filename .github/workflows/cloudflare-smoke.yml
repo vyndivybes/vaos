@@ -7,6 +7,8 @@ on:
       - "platform/**"
       - "packages/**"
       - "wrangler.jsonc"
+      - "supabase/functions/vaos-control/index.ts"
+      - "supabase/migrations/*_factory_digital_thread_read_v1.sql"
       - "package.json"
       - "package-lock.json"
       - "integrations/langgraph/**"
@@ -22,6 +24,8 @@ on:
       - "platform/**"
       - "packages/**"
       - "wrangler.jsonc"
+      - "supabase/functions/vaos-control/index.ts"
+      - "supabase/migrations/*_factory_digital_thread_read_v1.sql"
       - "package.json"
       - "package-lock.json"
       - "integrations/langgraph/**"
@@ -57,7 +61,7 @@ jobs:
         run: node --test scripts/cloudflare/release-source-pin.test.mjs
 
       - name: Test Cloudflare compatibility adapter
-        run: node --test apps/web/cloudflare-worker.test.mjs apps/web/lib/cloudflare-adapter.test.mjs apps/web/api/zapier-webhook.test.mjs apps/web/lib/ontology-scheduled-refresh.test.mjs
+        run: node --test apps/web/cloudflare-worker.test.mjs apps/web/api/factory-digital-thread.test.mjs apps/web/lib/cloudflare-adapter.test.mjs apps/web/api/zapier-webhook.test.mjs apps/web/lib/ontology-scheduled-refresh.test.mjs
 
       - name: Test founder-only L5 synthetic decision-cycle contract
         run: node --test apps/web/api/jarvis-l5-sandbox.test.mjs

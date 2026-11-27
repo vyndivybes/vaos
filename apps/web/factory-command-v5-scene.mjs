@@ -262,8 +262,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   if(mode)lastOverlayMode=mode;
   const activeMode=lastOverlayMode;
   let palette=null;
-  if(activeMode==='bottleneck'){
-   const bottleneck=state.bottleneckStage||'curing';
+  if(activeMode==='bottleneck'&&state.bottleneckStage){
+   const bottleneck=state.bottleneckStage;
    palette={[bottleneck]:0xff5a5f};
    const idx=COMMAND_MATERIAL_FLOW.indexOf(bottleneck);
    if(idx>0)palette[COMMAND_MATERIAL_FLOW[idx-1]]=0xffa94d;

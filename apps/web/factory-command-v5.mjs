@@ -28,6 +28,7 @@ const icon=name=>{
 };
 let scene=null,paused=false,selected='overview',disposed=false,sourceBusy=false;
 let lastSource=null,lastSourceCheck=null,sceneStarting=false,businessBI=null;
+const overlayState={bottleneckStage:null,heldStages:['quality']};
 const deptButtons=new Map(),facilityButtons=new Map();
 const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
 
@@ -363,7 +364,7 @@ async function restartScene(){
   }
   scene.setPlaying(!paused);
   scene.setQuality($('command-quality').value);
-  scene.setOverlayMode?.($('command-3d-mode')?.value||'flow');
+  scene.setOverlayMode?.($('command-3d-mode')?.value||'flow',overlayState);
  }catch(error){
   $('command-fallback').classList.add('ft-screen-fallback');
   $('command-render-diagnostic').dataset.render='FAIL';
@@ -396,17 +397,13 @@ async function init(){
  $('command-xr-vr').onclick=()=>void scene?.startXR?.('immersive-vr');
  $('command-xr-ar').onclick=()=>void scene?.startXR?.('immersive-ar');
  businessBI=setupFactoryBusinessBi({onSelectFactory:selectDepartment});
- const overlayState={bottleneckStage:'curing',heldStages:['quality']};
- const mapConstraint=c=>{
-  const text=String(c||'').toLowerCase();
-  if(text.includes('paint'))return 'paint-booth';
-  if(text.includes('assemb')||text.includes('operator'))return 'production';
-  if(text.includes('layup')||text.includes('mould'))return 'jigs-moulds';
-  return 'curing';
+ const constraintStages={
+  'Cure batch capacity':'curing',
+  'Staffed assembly':'production'
  };
  const applyOverlay=mode=>scene?.setOverlayMode?.(mode||$('command-3d-mode')?.value||'flow',overlayState);
  document.addEventListener('vaos:factory-state-changed',e=>{
-  if(e.detail?.constraint)overlayState.bottleneckStage=mapConstraint(e.detail.constraint);
+  if(e.detail?.constraint)overlayState.bottleneckStage=(Object.hasOwn(constraintStages,e.detail.constraint)?constraintStages[e.detail.constraint]:null);
   if(Array.isArray(e.detail?.heldStages))overlayState.heldStages=e.detail.heldStages;
   applyOverlay();
  });

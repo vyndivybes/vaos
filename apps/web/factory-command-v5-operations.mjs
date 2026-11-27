@@ -50,6 +50,18 @@ export function evaluatePrepregLot(lot){
  return {status:'AVAILABLE_IN_SCENARIO',reason:'OK',releaseAllowed:true,maxOutHours:maxOut};
 }
 
+function prepregLotRows(lot){
+ const state=evaluatePrepregLot(lot);
+ const reason={EXPIRED:'expired',OUT_TIME_EXCEEDED:'out-time exceeded',QA_REVIEW_HOLD:'QA review hold',INVALID_LOT_DATA:'lot data unavailable'};
+ return [
+  ['Location',lot?.location??'Unavailable'],
+  ['Expiry from reference shift',Number.isFinite(lot?.days)?(lot.days<0?'Expired':lot.days+' days'):'Unavailable'],
+  ['Recorded out-time',Number.isFinite(lot?.outHours)&&state.maxOutHours!==undefined?
+   lot.outHours+' h / '+state.maxOutHours+' h limit':'Unavailable'],
+  ['Disposition',state.releaseAllowed?'Available in scenario':'Quarantine ('+reason[state.reason]+')']
+ ];
+}
+
 export function nextReferenceQA(current,evidence){
  const transition=Object.hasOwn(NEXT_QA,current)?NEXT_QA[current]:null;
  if(!transition||!evidence?.trim())return null;
@@ -167,30 +179,78 @@ export function setupFactoryOperations(root,{focusWorkcell}){
   const link=document.createElement('a');link.href=url;link.download='vaos-scenario-passport-'+p.identity.frameSerial+'.json';link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
- let threadRequest;
+ const threadStatus=$('ops-thread-status'),threadSummary=$('ops-thread-summary');
+ const recall=$('ops-thread-recall'),recallLot=$('ops-thread-recall-lot'),recallBatch=$('ops-thread-recall-batch');
+ const recallStatus=$('ops-thread-recall-status'),recallResults=$('ops-thread-recall-results');
+ let threadRequest,recallRequest;
+ const readThread=(kind,id,signal)=>{
+  const query=new URLSearchParams({[kind]:id,mode:'SCENARIO'});
+  return fetch('/api/factory-digital-thread?'+query,{signal,cache:'no-store'});
+ };
+ async function renderRecall(kind,id){
+  recallRequest?.abort();
+  const request=new AbortController();
+  recallRequest=request;
+  const target=(kind==='lot'?'lot ':'cure batch ')+id;
+  recallResults.replaceChildren();
+  recallStatus.textContent='Looking up scenario frames for '+target+'…';
+  try{
+   const response=await readThread(kind,id,request.signal);
+   if(request.signal.aborted)return;
+   if(response.status===404){recallStatus.textContent='No matching scenario frames for '+target+'.';return}
+   if(!response.ok)throw Error();
+   const {data}=await response.json();
+   if(request.signal.aborted)return;
+   const field=kind==='lot'?'lotId':'cureBatch';
+   if(data?.sourceMode!=='SCENARIO'||data.authority!=='VAOS_SCENARIO'||
+    typeof data.truncated!=='boolean'||!Array.isArray(data.frames)||
+    !data.frames.every(frame=>frame?.sourceMode==='SCENARIO'&&frame[field]===id&&typeof frame.serial==='string'))throw Error();
+   recallStatus.textContent=data.truncated?
+    'Scenario results for '+target+' · Showing the first '+data.frames.length+' matching frames. More matches exist.':
+    'Scenario results for '+target+' · '+data.frames.length+(data.frames.length===1?' matching frame.':' matching frames.');
+   recallResults.replaceChildren(...data.frames.map(frame=>{
+    const item=document.createElement('li');
+    item.textContent=frame.serial;
+    return item;
+   }));
+  }catch{
+   if(!request.signal.aborted)recallStatus.textContent='Scenario recall lookup unavailable for '+target+'.';
+  }
+ }
  async function renderDigitalThread(frameSerial){
   threadRequest?.abort();
+  recallRequest?.abort();
   const request=new AbortController();
   threadRequest=request;
-  const status=$('ops-thread-status'),summary=$('ops-thread-summary');
-  status.textContent='Loading shared scenario record…';
-  summary.replaceChildren();
+  threadStatus.textContent='Loading shared scenario record…';
+  threadSummary.replaceChildren();
+  recall.hidden=true;
+  recallStatus.textContent='';
+  recallResults.replaceChildren();
   try{
-   const query=new URLSearchParams({serial:frameSerial});
-   const response=await fetch('/api/factory-digital-thread?'+query,{signal:request.signal,cache:'no-store'});
+   const response=await readThread('serial',frameSerial,request.signal);
    if(request.signal.aborted)return;
-   if(response.status===404){status.textContent='No shared scenario record for this frame.';return}
+   if(response.status===404){threadStatus.textContent='No shared scenario record for this frame.';return}
    if(!response.ok)throw Error();
-   const frame=(await response.json()).data?.frames?.[0];
+   const {data}=await response.json();
    if(request.signal.aborted)return;
-   if(frame?.serial!==frameSerial||frame.sourceMode!=='SCENARIO')throw Error();
-   status.textContent='Shared scenario record · Read-only';
-   rows(summary,[['Work order',frame.workOrder],['Prepreg lot',frame.lotId],['Ply kit',frame.plyKit],
+   const frame=data?.frames?.[0];
+   if(data?.sourceMode!=='SCENARIO'||data.authority!=='VAOS_SCENARIO'||
+    frame?.serial!==frameSerial||frame.sourceMode!=='SCENARIO')throw Error();
+   threadStatus.textContent='Shared scenario record · Read-only';
+   const lot=frame.lot&&{...frame.lot,days:frame.lot.daysToExpiry,review:frame.lot.reviewHold};
+   rows(threadSummary,[['Work order',frame.workOrder],['Prepreg lot',frame.lotId],['Ply kit',frame.plyKit],
     ['Mould revision',frame.mouldId],['Cure batch',frame.cureBatch??'Unassigned'],
     ['Stage',getCommandFacility(frame.stage)?.label??frame.stage],
-    ['Frame QA',frame.frameQuality],['Final QA',frame.finalQuality]]);
+    ['Frame QA',frame.frameQuality],['Final QA',frame.finalQuality],...prepregLotRows(lot)]);
+   recallLot.textContent='Recall by lot '+frame.lotId;
+   recallLot.onclick=()=>void renderRecall('lot',frame.lotId);
+   recallBatch.hidden=!frame.cureBatch;
+   recallBatch.textContent=frame.cureBatch?'Recall by batch '+frame.cureBatch:'';
+   recallBatch.onclick=frame.cureBatch?()=>void renderRecall('batch',frame.cureBatch):null;
+   recall.hidden=false;
   }catch{
-   if(!request.signal.aborted)status.textContent='Shared Digital Thread unavailable.';
+   if(!request.signal.aborted)threadStatus.textContent='Shared Digital Thread unavailable.';
   }
  }
  function render(){
@@ -203,11 +263,7 @@ export function setupFactoryOperations(root,{focusWorkcell}){
    ['Finished bicycle',qa==='Released in scenario'?'BIKE-'+frame.serial:'Awaiting release']]);
   rows($('ops-tooling'),[['Mould',frame.mould],['Uses',tool.uses],['Schedule',tool.inspection],
    ['Maintenance request',records['tool:'+frame.mould]?.request??'None']]);
-  const lotState=evaluatePrepregLot(material);
-  rows($('ops-material'),[['Lot',frame.lot],['Location',material.location],
-   ['Expiry from reference shift',material.days<0?'Expired':material.days+' days'],
-   ['Recorded out-time',material.outHours+' h / '+lotState.maxOutHours+' h limit'],
-   ['Disposition',lotState.releaseAllowed?'Available in scenario':'Quarantine ('+lotState.reason+')']]);
+  rows($('ops-material'),[['Lot',frame.lot],...prepregLotRows(material)]);
   const materialCost=18000,labour=2500,energy=frame.batch?54:0,scrap=frame.model==='Road'?.18:.22;
   const rework=record.rework?650:0;
   rows($('ops-cost'),[['Material','₹'+materialCost],['Labour','₹'+labour],['Allocated energy',(energy/9)+' kWh · ₹'+energy],
@@ -373,5 +429,5 @@ export function setupFactoryOperations(root,{focusWorkcell}){
  if(initialStation)station.value=initialStation;
  showStation();render();
  void renderDigitalThread(current().serial);
- return ()=>{threadRequest?.abort();stopReplay();stopFactoryReplay()};
+ return ()=>{threadRequest?.abort();recallRequest?.abort();stopReplay();stopFactoryReplay()};
 }

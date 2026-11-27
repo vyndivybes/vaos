@@ -143,6 +143,7 @@
    </div>
    <section class="command-panel command-workbench" aria-labelledby="command-workbench-title">
     <h2 id="command-workbench-title" tabindex="-1">Factory workbench</h2>
+    <p><a href="#ops-title">Open factory operations lab</a></p>
     <div class="command-workbench-grid">
      <article>
       <h3>Headset VR and tabletop AR</h3>
@@ -206,6 +207,93 @@
       <p id="command-monitor-status" role="status">Checking enterprise source evidence.</p>
       <p>Live OPC UA telemetry and MES events · HOLD pending a verified source.</p>
       <a href="#command-evidence">Check source status</a>
+     </article>
+    </div>
+   </section>
+   <section id="command-operations-lab" class="command-panel command-workbench command-operations-lab" aria-labelledby="ops-title">
+    <h2 id="ops-title" tabindex="-1">Factory operations lab</h2>
+    <p>Reference records · Changes are saved in this browser for practice. VYNDI OS and live machine data are separate.</p>
+    <div class="command-workbench-grid">
+     <article>
+      <h3>Frame genealogy</h3>
+      <label>Reference frame <select id="ops-frame"></select></label>
+      <form id="ops-open-frame">
+       <label>Frame serial <input id="ops-serial-code" placeholder="DEMO-F001" required></label>
+       <button>Find frame</button>
+      </form>
+      <label>Scan a frame QR image <input id="ops-frame-qr" type="file" accept="image/*" capture="environment"></label>
+      <p id="ops-serial-status" role="status"></p>
+      <dl id="ops-genealogy" class="command-sim-readings"></dl>
+     </article>
+     <article>
+      <h3>Shift and batch board</h3>
+      <label>Workcell filter <select id="ops-stage-filter"><option value="">All active workcells</option></select></label>
+      <div class="ops-table-wrap"><table>
+       <thead><tr><th scope="col">Frame</th><th scope="col">Order</th><th scope="col">Workcell</th><th scope="col">Status</th></tr></thead>
+       <tbody id="ops-board"></tbody>
+      </table></div>
+     </article>
+     <article>
+      <h3>CURE-01 replay</h3>
+      <label>Selected frame’s cure batch <select id="ops-batch"></select></label>
+      <label>Playback position (seconds) <input id="ops-cycle" type="range" min="0" max="59" value="0"></label>
+      <p id="ops-cycle-output"></p>
+      <button id="ops-replay" type="button">Play cycle</button>
+      <p>Simulated cycle trace. Approved controller records will be required for live comparison.</p>
+     </article>
+     <article>
+      <h3>Quality and rework</h3>
+      <p id="ops-qa-status" role="status"></p>
+      <p id="ops-qa-history"></p>
+      <form id="ops-qa-form">
+       <label>Inspection or test reference <input id="ops-evidence" maxlength="160" required></label>
+       <label>Optional evidence file (256 KB max)
+        <input id="ops-attachment" type="file" accept="application/pdf,image/jpeg,image/png">
+       </label>
+       <button type="submit">Save evidence</button>
+       <button type="submit" id="ops-qa-advance"></button>
+      </form>
+      <a id="ops-attachment-link" hidden>Download saved evidence</a>
+      <a href="#command-iso-equipment">ISO 4210 test stations</a>
+     </article>
+     <article>
+      <h3>Tooling and maintenance</h3>
+      <dl id="ops-tooling" class="command-sim-readings"></dl>
+      <button id="ops-maintenance" type="button">Record inspection request</button>
+     </article>
+     <article>
+      <h3>Prepreg and cold storage</h3>
+      <dl id="ops-material" class="command-sim-readings"></dl>
+     </article>
+     <article>
+      <h3>Production scheduling</h3>
+      <form id="ops-schedule">
+       <label>Frames queued <input type="number" name="queued" min="0" max="1000" value="12" required></label>
+       <label>Missed cure slots <input type="number" name="slots" min="0" max="2" value="0" required></label>
+       <label>Operators <input type="number" name="operators" min="0" max="1000" value="10" required></label>
+       <label><span><input type="checkbox" name="paint"> Paint booth unavailable</span></label>
+       <button>Compare schedule</button>
+      </form>
+      <p id="ops-schedule-result" role="status"></p>
+     </article>
+     <article>
+      <h3>Cost, energy and scrap per frame</h3>
+      <dl id="ops-cost" class="command-sim-readings"></dl>
+     </article>
+     <article id="ops-station-guidance">
+      <h3>Workcell guidance</h3>
+      <label>Station <select id="ops-station"></select></label>
+      <form id="ops-station-code-form">
+       <label>Station code or VAOS station URL <input id="ops-station-code" required placeholder="curing"></label>
+       <button>Open station</button>
+      </form>
+      <label>Scan a station QR image <input id="ops-qr" type="file" accept="image/*" capture="environment"></label>
+      <p id="ops-scan-status" role="status"></p>
+      <p id="ops-station-equipment"></p>
+      <label><span><input id="ops-station-check" type="checkbox"> <span id="ops-guide"></span></span></label>
+      <p>Practice checklist. Use approved site procedures on the factory floor.</p>
+      <button id="ops-station-focus" type="button">Focus in 3D</button>
+      <a id="ops-station-link">Station permalink</a>
      </article>
     </div>
    </section>

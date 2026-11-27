@@ -134,3 +134,17 @@ test('reference telemetry repeats the pilot cycle and stays simulation-only acro
  }
  assert.equal(readReferenceFactorySample('missing',0,0),null);
 });
+
+test('operations practice gates QA transitions and accepts only known local station links',async()=>{
+ const {nextReferenceQA,resolveReferenceStation,calculateReferenceSchedule}=await import('./factory-command-v5-operations.mjs');
+ assert.equal(nextReferenceQA('QA hold',''),null);
+ assert.equal(nextReferenceQA('QA hold','DEMO-REPORT'),'Rework');
+ assert.equal(nextReferenceQA('Rework','DEMO-REPORT'),'Retest');
+ assert.equal(nextReferenceQA('Retest','DEMO-REPORT'),'Released in scenario');
+ const origin='https://vaos.example';
+ assert.equal(resolveReferenceStation('curing',origin),'curing');
+ assert.equal(resolveReferenceStation(origin+'/factory-command-v5?station=quality',origin),'quality');
+ assert.equal(resolveReferenceStation('https://example.com/factory-command-v5?station=quality',origin),null);
+ assert.equal(calculateReferenceSchedule({queued:12,missedSlots:0,operators:10,paintDown:true}).shifts,null);
+ assert.equal(calculateReferenceSchedule({queued:12,missedSlots:0,operators:0,paintDown:false}).perShift,0);
+});

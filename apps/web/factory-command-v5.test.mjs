@@ -480,3 +480,61 @@ test('factory JARVIS uses existing local wake and neural voice paths',async()=>{
  assert.match(ui,/createNeuralSynthesis/);
  assert.doesNotMatch(ui,/speechSynthesis/);
 });
+
+test('industrial commissioning review rejects physical authority and validates simulated contracts',async()=>{
+ const {buildOtCommissioningReview,reviewOtPracticePacket}=await import('./factory-command-v5-ot.mjs');
+ const {makeSyntheticTelemetry}=await import('./factory-twin-commissioning.mjs');
+ const eq=assert.equal,ok=assert.ok;
+ 
+const now=Date.parse('2026-11-27T12:00:00Z');
+const cases=[
+ ['register includes all 19 proposed systems with no physical or command authority',()=>{
+  const r=buildOtCommissioningReview('CURE-01',now);
+  eq(r.status,'HOLD');eq(r.systems.length,19);eq(r.systems.filter(x=>x.physicallyQualified).length,0);
+  eq(r.liveTelemetryVerified,false);eq(r.actuationEnabled,false);eq(r.productionWriteAuthorized,false);
+  eq(r.selected.equipmentId,'CURE-01');ok(r.selected.missing.length>0);
+  eq(r.virtualCheck.status,'SIMULATED');eq(r.virtualCheck.readings.temperatureC,185);
+ }],
+ ['robot and gateway retain commissioning hold',()=>{
+  const r=buildOtCommissioningReview('ROBOT-01',now);eq(r.status,'HOLD');eq(r.virtualCheck.status,'SIMULATED');eq(r.actuationEnabled,false);
+  eq(r.selected.physicallyQualified,false);eq(r.virtualCheck.payload.eStopQualified,false);
+  eq(buildOtCommissioningReview('OT-GW-01',now).virtualCheck.status,'NOT_APPLICABLE');
+ }],
+ ['live claims and unregistered assets cannot cross browser boundary',()=>{
+  const p=makeSyntheticTelemetry('CURE-01',now);
+  const r=reviewOtPracticePacket({...p,origin:'LIVE',signatureVerified:true,sourceVerified:true},now);
+  eq(r.status,'HOLD');eq(r.physicalFactoryVerified,false);eq(r.actuationEnabled,false);
+  eq(reviewOtPracticePacket({...p,deviceId:'UNKNOWN'},now).status,'HOLD');
+  eq(buildOtCommissioningReview('UNKNOWN',now).status,'HOLD');
+ }],
+ ['practice packets validate allowlisted sensor values and freshness',()=>{
+  const p=makeSyntheticTelemetry('CURE-01',now);eq(reviewOtPracticePacket(p,now).status,'SIMULATED');
+  eq(reviewOtPracticePacket({...p,readings:{temperatureC:401}},now).status,'HOLD');
+  eq(reviewOtPracticePacket({...p,readings:{temperatureC:'185'}},now).status,'HOLD');
+  eq(reviewOtPracticePacket({...p,readings:{bogus:1}},now).status,'HOLD');
+  eq(reviewOtPracticePacket({...p,readings:{}},now).status,'HOLD');
+  eq(reviewOtPracticePacket(p,now+120001).status,'HOLD');
+  eq(reviewOtPracticePacket({...p,sequence:0},now).status,'HOLD');
+ }],
+ ['future contract is simulation-only and rejects unauthorized robot state',()=>{
+  const p={schemaVersion:'VAOS_FUTURE_OBSERVATION_V1',type:'ROBOT_STATUS',assetId:'ROBOT-01',origin:'SIMULATED',observedAt:new Date(now).toISOString(),payload:{state:'OFFLINE_SIMULATION',eStopQualified:false}};
+  eq(reviewOtPracticePacket(p,now).status,'SIMULATED');
+  eq(reviewOtPracticePacket({...p,payload:{state:'RUNNING',eStopQualified:true}},now).status,'HOLD');
+  eq(reviewOtPracticePacket({...p,origin:'LIVE'},now).status,'HOLD');
+ }],
+ ['review export is not a procurement order or operational authorization',()=>{
+  const r=buildOtCommissioningReview('ROBOT-01',now);
+  eq(r.purchaseDraft.purchaseIssued,false);eq(r.purchaseDraft.messageSent,false);
+  eq(r.purchaseDraft.founderApprovalRequired,true);eq(r.writesExecuted,0);
+  eq(buildOtCommissioningReview('CURE-01',NaN).status,'HOLD');
+ }]
+];
+ for(const [name,fn] of cases)assert.doesNotThrow(fn,name);
+});
+test('industrial commissioning console is mounted as offline review only',async()=>{
+ const [html,js]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-workbench.mjs')]);
+ assert.match(html,/id="command-ot-packet-form"/);
+ assert.match(html,/No OPC UA\/MQTT, PLC, SCADA or robot network connection/);
+ assert.match(js,/buildOtCommissioningReview\(otAsset.value\)/);
+ assert.match(js,/reviewOtPracticePacket\(JSON.parse\(raw\)\)/);
+});

@@ -287,6 +287,21 @@
       </div>
       <p id="command-monitor-status" role="status">Checking enterprise source evidence.</p>
       <p>Live OPC UA telemetry and MES events · HOLD pending a verified source.</p>
+      <details>
+       <summary>Industrial integration and commissioning · HOLD</summary>
+       <p>19 proposed systems · offline contract validation. No OPC UA/MQTT, PLC, SCADA or robot network connection is established.</p>
+       <label>Proposed system <select id="command-ot-asset"></select></label>
+       <button id="command-ot-review" type="button">Review commissioning readiness</button>
+       <p id="command-ot-status" role="status"></p>
+       <ul id="command-ot-gaps"></ul>
+       <button id="command-ot-export" type="button">Export offline commissioning review (JSON)</button>
+       <form id="command-ot-packet-form">
+        <label>Simulated telemetry contract (JSON only) <textarea id="command-ot-packet" maxlength="10000" rows="5" required></textarea></label>
+        <button>Validate practice packet</button>
+       </form>
+       <p id="command-ot-packet-result" role="status"></p>
+       <p>Live claims are rejected. Validation does not establish sensor calibration, gateway authenticity, functional safety, or machine authorization.</p>
+      </details>
       <a href="#command-evidence">Check source status</a>
      </article>
     </div>

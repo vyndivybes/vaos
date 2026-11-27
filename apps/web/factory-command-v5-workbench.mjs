@@ -1,3 +1,5 @@
+import {buildOtCommissioningReview,reviewOtPracticePacket} from './factory-command-v5-ot.mjs';
+import {FUTURE_FACTORY_SYSTEMS} from './factory-twin-future-systems.mjs';
 import {evaluateFactorySustainability} from './factory-command-v5-sustainability.mjs';
 import {optimizeFactoryResources} from './factory-command-v5-optimization.mjs';
 import {evaluateFactoryInvestment,simulateInvestmentRisk} from './factory-command-v5-economics.mjs';
@@ -163,6 +165,34 @@ export function setupCommandWorkbench({selectFacility}){
    summary('Shift',r.shift)+'. '+summary('Month',r.month)+'. Per good bicycle: '+n(r.intensity.kwhPerGoodBicycle)+' kWh · '+
    (r.intensity.electricityCostPerGoodBicycle===null?'not available':money(r.intensity.electricityCostPerGoodBicycle))+' electricity · '+
    n(r.intensity.gridEmissionsKgPerGoodBicycle)+' kg CO₂e · '+n(r.intensity.cuttingWasteKgPerGoodBicycle)+' kg cutting waste.';
+ };
+
+ const otAsset=$('command-ot-asset'),otStatus=$('command-ot-status'),otGaps=$('command-ot-gaps');
+ for(const asset of FUTURE_FACTORY_SYSTEMS)addOption(otAsset,asset.id,asset.id+' · '+asset.name);
+ otAsset.value='CURE-01';
+ const renderOt=()=>{
+  const r=buildOtCommissioningReview(otAsset.value);
+  otStatus.textContent='HOLD · '+otAsset.value+' · Offline contract: '+(r.virtualCheck?.status??'unavailable')+' · Physical control disabled.';
+  otGaps.replaceChildren(...(r.selected?.missing??[]).map(gap=>{const li=document.createElement('li');li.textContent=gap;return li}));
+  $('command-ot-export').disabled=!r.selected;
+  return r;
+ };
+ otAsset.onchange=renderOt;$('command-ot-review').onclick=renderOt;renderOt();
+ $('command-ot-export').onclick=()=>{
+  const r=renderOt();if(!r.selected)return;
+  const url=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='vaos-ot-review-'+otAsset.value+'.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
+ $('command-ot-packet-form').onsubmit=event=>{
+  event.preventDefault();
+  const result=$('command-ot-packet-result');
+  try{
+   const raw=$('command-ot-packet').value;
+   if(raw.length>10000)throw Error('Too large');
+   const r=reviewOtPracticePacket(JSON.parse(raw));
+   result.textContent=r.status==='SIMULATED'?'SIMULATED · Contract shape accepted. No physical evidence verified.':'HOLD · '+r.reason;
+  }catch{result.textContent='HOLD · Invalid or oversized JSON.'}
  };
 
  const gate=$('command-qa-gate');

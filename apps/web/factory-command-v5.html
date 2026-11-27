@@ -176,6 +176,8 @@
        <label>Autoclaves <input name="autoclaves" type="number" min="1" max="20" value="1" required></label>
        <label>Frames per batch <input name="cureBatchSize" type="number" min="1" max="100" value="6" required></label>
        <label>Operators <input name="availableOperators" type="number" min="0" max="1000" value="10" required></label>
+       <label>Assembly stations <input name="stations" type="number" min="1" max="60" value="4" required></label>
+       <label>Working days per month <input name="workingDays" type="number" min="1" max="31" value="22" required></label>
        <button>Compare capacity</button>
       </form>
       <p id="command-capacity-result" role="status"></p>
@@ -200,6 +202,21 @@
        <p id="command-investment-risk" role="status"></p>
        <p>1,000 repeatable monthly stress samples with independent uniform assumptions. Sample shares are not calibrated real-world probabilities. Sensitivity varies one adverse factor at a time.</p>
        <p>Simple operating surplus and payback exclude tax, financing, working capital, depreciation, ramp-up and unsold inventory costs. Not a certified business forecast.</p>
+      </details>
+      <details>
+       <summary>Equipment and capacity optimization</summary>
+       <p>Scenario only · compares additions to the capacity form above, holding other process assumptions and operators fixed.</p>
+       <form id="command-optimization-form">
+        <label>Target bicycles / month <input name="target" type="number" min="0" max="1000000" step="1" required></label>
+        <label>Maximum total autoclaves <input name="maxAutoclaves" type="number" min="1" max="20" value="4" required></label>
+        <label>Maximum total assembly stations <input name="maxStations" type="number" min="1" max="60" value="8" required></label>
+        <label>Additional autoclave cost (₹) <input name="autoclaveCost" type="number" min="0" max="1000000000" step="1" required></label>
+        <label>Additional assembly station cost (₹) <input name="stationCost" type="number" min="0" max="1000000000" step="1" required></label>
+        <label>Incremental equipment CAPEX ceiling (₹) <input name="budget" type="number" min="0" max="1000000000" step="1" required></label>
+        <button>Compare feasible configurations</button>
+       </form>
+       <p id="command-optimization-result" role="status"></p>
+       <p>Ranks smallest shortfall first, then lowest equipment CAPEX and modeled curing energy. The inherited cold-start routing model assumes per-shift material supply, independent resource pools and simplified curing capacity. Not a staffing plan, supplier quotation or purchase approval.</p>
       </details>
       <a href="/factory-twin.html#ft-v2-equipment">Open equipment placement and collision planner</a>
      </article>

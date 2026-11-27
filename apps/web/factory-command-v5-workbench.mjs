@@ -1,3 +1,4 @@
+import {optimizeFactoryResources} from './factory-command-v5-optimization.mjs';
 import {evaluateFactoryInvestment,simulateInvestmentRisk} from './factory-command-v5-economics.mjs';
 import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {compareCarbonScenarios} from './factory-twin-carbon-sim-v2.mjs';
@@ -126,6 +127,23 @@ export function setupCommandWorkbench({selectFacility}){
    ' · Loss in '+risk.lossPercent.toFixed(1)+'% of samples · Demand shortfall in '+risk.shortfallPercent.toFixed(1)+'% of samples · Adverse sensitivity: '+
    risk.sensitivity.map(x=>x.factor+' '+money(x.surplusDelta)).join(' · '):
    'Risk calculation on hold: check stress inputs and maximum supported values.';
+ };
+
+ const optimizationForm=$('command-optimization-form'),optimizationOutput=$('command-optimization-result');
+ const invalidateOptimization=()=>{optimizationOutput.textContent='Inputs changed. Compare configurations again.'};
+ capacityForm.addEventListener('input',invalidateOptimization);
+ optimizationForm.addEventListener('input',invalidateOptimization);
+ optimizationForm.onsubmit=event=>{
+  event.preventDefault();
+  if(!capacityForm.reportValidity()){optimizationOutput.textContent='Check capacity inputs.';return}
+  const numbers=form=>Object.fromEntries([...new FormData(form)].map(([key,value])=>[key,Number(value)]));
+  const result=optimizeFactoryResources(numbers(capacityForm),numbers(optimizationForm));
+  if(result.status!=='SCENARIO'){optimizationOutput.textContent='Check limits, baseline and CAPEX assumptions.';return}
+  const {baseline,recommendation:r}=result;
+  optimizationOutput.textContent='SCENARIO · '+result.evaluatedCandidates+' within-budget configurations · Monthly output '+baseline.monthlyOutput+' → '+r.monthlyOutput+
+   ' · Autoclaves '+baseline.autoclaves+' → '+r.autoclaves+' · Assembly stations '+baseline.stations+' → '+r.stations+
+   ' · Additional CAPEX '+money(r.incrementalCapex)+' · Unmet target '+r.shortfall+' units/month · Curing energy '+r.energyKwhPerShift+
+   ' kWh/shift · Modeled constraint: '+r.constraint+' · '+(result.demandMet?'Target met in model':'Target not met within the tested limits');
  };
 
  const gate=$('command-qa-gate');

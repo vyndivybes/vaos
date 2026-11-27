@@ -216,3 +216,46 @@ const cases=[
  assert.match(html,/not calibrated real-world probabilities/);
  assert.match(js,/simulateInvestmentRisk\(inputs,inputs\)/);
 });
+
+test('bounded resource optimization ranks actual carbon model results without write authority',async()=>{
+ const {optimizeFactoryResources}=await import('./factory-command-v5-optimization.mjs');
+ const eq=assert.equal;
+ 
+const baseline={autoclaves:1,stations:1,availableOperators:4,cureBatchSize:2,workingDays:22};
+const limits={target:88,maxAutoclaves:3,maxStations:4,autoclaveCost:100000,stationCost:10000,budget:120000};
+const cases=[
+ ['least-cost demand-feasible expansion uses real carbon simulation',()=>{
+  const r=optimizeFactoryResources(baseline,limits);eq(r.status,'SCENARIO');eq(r.baseline.monthlyOutput,22);
+  eq(r.recommendation.autoclaves,2);eq(r.recommendation.stations,3);eq(r.recommendation.monthlyOutput,88);
+  eq(r.recommendation.incrementalCapex,120000);eq(r.recommendation.shortfall,0);eq(r.demandMet,true);
+  eq(r.productionWriteAuthorized,false);eq(r.physicalFactoryVerified,false);
+ }],
+ ['budget-limited recommendation reports unmet demand',()=>{
+  const r=optimizeFactoryResources(baseline,{...limits,budget:20000});
+  eq(r.recommendation.monthlyOutput,66);eq(r.recommendation.incrementalCapex,10000);
+  eq(r.recommendation.shortfall,22);eq(r.demandMet,false);
+ }],
+ ['baseline meeting demand avoids unnecessary expenditure',()=>{
+  const r=optimizeFactoryResources(baseline,{...limits,target:20});
+  eq(r.recommendation.incrementalCapex,0);eq(r.recommendation.stations,1);eq(r.recommendation.autoclaves,1);
+ }],
+ ['fixed operator limit prevents recommendations for unstaffed additional stations',()=>{
+  const r=optimizeFactoryResources({...baseline,availableOperators:1},limits);
+  eq(r.recommendation.stations,1);eq(r.recommendation.monthlyOutput,22);eq(r.demandMet,false);
+ }],
+ ['invalid inputs fail closed; zero available operators is valid but cannot supply output',()=>{
+  for(const bad of [{budget:-1},{target:1.5},{maxAutoclaves:0},{maxStations:61},{stationCost:NaN}])
+   eq(optimizeFactoryResources(baseline,{...limits,...bad}).status,'HOLD');
+  eq(optimizeFactoryResources({...baseline,stations:0},limits).status,'HOLD');
+  const r=optimizeFactoryResources({...baseline,availableOperators:0},limits);
+  eq(r.recommendation.monthlyOutput,0);eq(r.demandMet,false);
+ }]
+];
+ for(const [name,fn] of cases)assert.doesNotThrow(fn,name);
+});
+test('equipment optimization is accessible through the existing capacity workbench',async()=>{
+ const [html,js]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-workbench.mjs')]);
+ assert.match(html,/id="command-optimization-form"/);
+ assert.match(html,/id="command-optimization-result"/);
+ assert.match(js,/optimizeFactoryResources\(numbers\(capacityForm\),numbers\(optimizationForm\)\)/);
+});

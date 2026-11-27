@@ -305,3 +305,49 @@ test('passport is exposed inside the frame genealogy practice panel',async()=>{
  assert.match(html,/Do not publish this as a real product passport/);
  assert.match(js,/buildScenarioPassport\(\{frame,material:MATERIAL\[frame.lot\],record:records\[frame.serial\]\}\)/);
 });
+
+test('sustainability planning combines modeled production and explicit energy and waste assumptions',async()=>{
+ const {evaluateFactorySustainability}=await import('./factory-command-v5-sustainability.mjs');
+ const {simulateCarbonFactory}=await import('./factory-twin-carbon-sim-v2.mjs');
+ const eq=assert.equal,near=(a,b)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<1e-8);
+ 
+const base={autoclaves:1,stations:4,availableOperators:10,cureBatchSize:6,workingDays:22};
+const assumptions={cureKwhPerBatch:36,storageKwh:12,cuttingKwh:8,machiningKwh:10,paintKwh:10,assemblyKwh:5,otherKwh:5,tariff:9,gridFactor:0.8,prepregKg:10,cutWastePercent:20};
+const cases=[
+ ['uses batch count and explicitly allocated auxiliary loads',()=>{
+  const r=evaluateFactorySustainability(base,assumptions);eq(r.status,'SCENARIO');eq(r.shift.curingKwh,72);eq(r.shift.auxiliaryKwh,50);
+  eq(r.shift.totalKwh,122);eq(r.shift.electricityCost,1098);eq(r.month.totalKwh,2684);eq(r.month.electricityCost,24156);
+  near(r.shift.gridEmissionsKg,97.6);near(r.month.gridEmissionsKg,2147.2);
+  eq(r.goodPerShift,simulateCarbonFactory(base).goodBicyclesPerShift);
+  near(r.intensity.kwhPerGoodBicycle,122/r.goodPerShift);
+  eq(r.productionWriteAuthorized,false);eq(r.physicalFactoryVerified,false);eq(r.lifecycleFootprintCertified,false);
+ }],
+ ['cutting waste mass balance is independent of QA holds',()=>{
+  const r=evaluateFactorySustainability(base,assumptions);eq(r.shift.cuttingWasteKg,2);eq(r.shift.remainingPrepregKg,8);
+  eq(r.month.cuttingWasteKg,44);eq(r.month.prepregInputKg,220);
+ }],
+ ['zero output retains burdens without dividing by zero',()=>{
+  const r=evaluateFactorySustainability({...base,availableOperators:0},assumptions);
+  eq(r.goodPerShift,0);eq(r.shift.totalKwh,122);eq(r.intensity.kwhPerGoodBicycle,null);eq(r.intensity.cuttingWasteKgPerGoodBicycle,null);
+ }],
+ ['zero assumptions remain zero, 100 percent cutting waste preserves mass balance',()=>{
+  const zero=Object.fromEntries(Object.keys(assumptions).map(k=>[k,0]));
+  const r=evaluateFactorySustainability(base,zero);eq(r.shift.totalKwh,0);eq(r.shift.gridEmissionsKg,0);
+  const waste=evaluateFactorySustainability(base,{...assumptions,cutWastePercent:100});
+  eq(waste.shift.cuttingWasteKg,10);eq(waste.shift.remainingPrepregKg,0);
+ }],
+ ['invalid quantities or invalid process parameters fail closed',()=>{
+  for(const bad of [{storageKwh:-1},{gridFactor:NaN},{tariff:'9'},{cutWastePercent:101},{prepregKg:Infinity}])
+   eq(evaluateFactorySustainability(base,{...assumptions,...bad}).status,'HOLD');
+  eq(evaluateFactorySustainability({...base,autoclaves:0},assumptions).status,'HOLD');
+  eq(evaluateFactorySustainability({...base,workingDays:32},assumptions).status,'HOLD');
+ }]
+];
+ for(const [name,fn] of cases)assert.doesNotThrow(fn,name);
+});
+test('sustainability is mounted in existing workbench with explicit footprint limits',async()=>{
+ const [html,js]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-workbench.mjs')]);
+ assert.match(html,/id="command-sustainability-form"/);
+ assert.match(html,/Not a product LCA or verified emissions inventory/);
+ assert.match(js,/evaluateFactorySustainability\(numbers\(capacityForm\),numbers\(sustainabilityForm\)\)/);
+});

@@ -218,6 +218,30 @@
        <p id="command-optimization-result" role="status"></p>
        <p>Ranks smallest shortfall first, then lowest equipment CAPEX and modeled curing energy. The inherited cold-start routing model assumes per-shift material supply, independent resource pools and simplified curing capacity. Not a staffing plan, supplier quotation or purchase approval.</p>
       </details>
+      <details>
+       <summary>Energy and sustainability</summary>
+       <p>Scenario only · one modeled shift per working day. Curing electricity uses the batch count from the current capacity form. Enter non-curing electricity totals for each shift, including idle loads where applicable.</p>
+       <form id="command-sustainability-form">
+        <fieldset><legend>Electricity assumptions</legend>
+         <label>Curing electricity (kWh per batch) <input name="cureKwhPerBatch" type="number" min="0" max="100000" step="any" required></label>
+         <label>Cold storage (kWh/shift) <input name="storageKwh" type="number" min="0" max="100000" step="any" required></label>
+         <label>Cutting and preparation (kWh/shift) <input name="cuttingKwh" type="number" min="0" max="100000" step="any" required></label>
+         <label>Machining (kWh/shift) <input name="machiningKwh" type="number" min="0" max="100000" step="any" required></label>
+         <label>Painting (kWh/shift) <input name="paintKwh" type="number" min="0" max="100000" step="any" required></label>
+         <label>Assembly and inspection (kWh/shift) <input name="assemblyKwh" type="number" min="0" max="100000" step="any" required></label>
+         <label>Other utilities (kWh/shift) <input name="otherKwh" type="number" min="0" max="100000" step="any" required></label>
+         <label>Electricity tariff (₹/kWh) <input name="tariff" type="number" min="0" max="1000" step="any" required></label>
+         <label>Assumed grid emissions factor (kg CO₂e/kWh) <input name="gridFactor" type="number" min="0" max="10" step="any" required></label>
+        </fieldset>
+        <fieldset><legend>Prepreg cutting assumptions</legend>
+         <label>Prepreg input (kg/shift) <input name="prepregKg" type="number" min="0" max="100000" step="any" required></label>
+         <label>Cutting waste (%) <input name="cutWastePercent" type="number" min="0" max="100" step="any" required></label>
+        </fieldset>
+        <button>Evaluate sustainability scenario</button>
+       </form>
+       <p id="command-sustainability-result" role="status"></p>
+       <p>Not a product LCA or verified emissions inventory. Excludes embodied materials, fuels, transport, process emissions, off-shift electricity, rework and other scrap. Waste assumptions do not constrain the production model.</p>
+      </details>
       <a href="/factory-twin.html#ft-v2-equipment">Open equipment placement and collision planner</a>
      </article>
      <article>

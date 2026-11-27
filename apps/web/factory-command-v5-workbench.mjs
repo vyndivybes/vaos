@@ -1,3 +1,4 @@
+import {evaluateFactorySustainability} from './factory-command-v5-sustainability.mjs';
 import {optimizeFactoryResources} from './factory-command-v5-optimization.mjs';
 import {evaluateFactoryInvestment,simulateInvestmentRisk} from './factory-command-v5-economics.mjs';
 import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,getCommandFacility} from './factory-command-v5-facilities.mjs';
@@ -144,6 +145,24 @@ export function setupCommandWorkbench({selectFacility}){
    ' · Autoclaves '+baseline.autoclaves+' → '+r.autoclaves+' · Assembly stations '+baseline.stations+' → '+r.stations+
    ' · Additional CAPEX '+money(r.incrementalCapex)+' · Unmet target '+r.shortfall+' units/month · Curing energy '+r.energyKwhPerShift+
    ' kWh/shift · Modeled constraint: '+r.constraint+' · '+(result.demandMet?'Target met in model':'Target not met within the tested limits');
+ };
+
+ const sustainabilityForm=$('command-sustainability-form'),sustainabilityOutput=$('command-sustainability-result');
+ const invalidateSustainability=()=>{sustainabilityOutput.textContent='Inputs changed. Evaluate sustainability again.'};
+ capacityForm.addEventListener('input',invalidateSustainability);
+ sustainabilityForm.addEventListener('input',invalidateSustainability);
+ sustainabilityForm.onsubmit=event=>{
+  event.preventDefault();
+  if(!capacityForm.reportValidity()){sustainabilityOutput.textContent='Check capacity inputs.';return}
+  const numbers=form=>Object.fromEntries([...new FormData(form)].map(([key,value])=>[key,Number(value)]));
+  const r=evaluateFactorySustainability(numbers(capacityForm),numbers(sustainabilityForm));
+  if(r.status!=='SCENARIO'){sustainabilityOutput.textContent='Check sustainability assumptions.';return}
+  const n=value=>value===null?'not available':Number(value.toFixed(2)).toLocaleString('en-IN');
+  const summary=(label,t)=>label+': '+n(t.totalKwh)+' kWh · '+money(t.electricityCost)+' electricity · '+n(t.gridEmissionsKg)+' kg CO₂e · '+n(t.cuttingWasteKg)+' kg cutting waste';
+  sustainabilityOutput.textContent='SCENARIO · '+r.goodPerShift+' good bicycles/shift · '+n(r.shift.curingKwh)+' kWh curing + '+n(r.shift.auxiliaryKwh)+' kWh other electricity. '+
+   summary('Shift',r.shift)+'. '+summary('Month',r.month)+'. Per good bicycle: '+n(r.intensity.kwhPerGoodBicycle)+' kWh · '+
+   (r.intensity.electricityCostPerGoodBicycle===null?'not available':money(r.intensity.electricityCostPerGoodBicycle))+' electricity · '+
+   n(r.intensity.gridEmissionsKgPerGoodBicycle)+' kg CO₂e · '+n(r.intensity.cuttingWasteKgPerGoodBicycle)+' kg cutting waste.';
  };
 
  const gate=$('command-qa-gate');

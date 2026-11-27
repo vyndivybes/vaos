@@ -16,7 +16,7 @@ const fallbackControls=({fallback,focus})=>{
    node.classList.toggle('is-selected',node.dataset.room===id);
   }
  };
- return {select:place,setQuality:()=>{},setPlaying:()=>{},reset:()=>place('overview'),dispose:()=>{}};
+ return {select:place,setQuality:()=>{},setPlaying:()=>{},setOverlayMode:()=>{},reset:()=>place('overview'),dispose:()=>{}};
 };
 /**
  * Camera-controlled local Three.js scene with a permanently viable SVG fallback.
@@ -245,6 +245,43 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   const m=add(new THREE.SphereGeometry(.11,14,10),signal,-12,.04,COMMAND_AISLES[0]);
   m.castShadow=false;return m;
  });
+ // Translucent 3D overlay pads driven by active scenario bottleneck, QA holds, or EHS zones.
+ const EHS_COLORS={
+  'prepreg-storage':0x38d9a9,'prepreg-laser':0x38d9a9,preparation:0x63e6be,
+  'frame-dressing':0xffa94d,'paint-booth':0xff6b6b,receiving:0x4dabf7,dispatch:0x4dabf7
+ };
+ const overlayPads=new Map();
+ for(const room of facilities){
+  const padMat=new THREE.MeshBasicMaterial({color:room.color,transparent:true,opacity:0,depthWrite:false});
+  const pad=add(new THREE.PlaneGeometry(room.w-.08,room.d-.08),padMat,room.x,.009,room.z,room.group);
+  pad.rotation.x=-Math.PI/2;pad.castShadow=false;pad.receiveShadow=false;pad.visible=false;
+  overlayPads.set(room.id,{mesh:pad,mat:padMat});
+ }
+ let lastOverlayMode='flow';
+ function setOverlayMode(mode,state={}){
+  if(mode)lastOverlayMode=mode;
+  const activeMode=lastOverlayMode;
+  let palette=null;
+  if(activeMode==='bottleneck'){
+   const bottleneck=state.bottleneckStage||'curing';
+   palette={[bottleneck]:0xff5a5f};
+   const idx=COMMAND_MATERIAL_FLOW.indexOf(bottleneck);
+   if(idx>0)palette[COMMAND_MATERIAL_FLOW[idx-1]]=0xffa94d;
+   if(idx>=0&&idx<COMMAND_MATERIAL_FLOW.length-1)palette[COMMAND_MATERIAL_FLOW[idx+1]]=0xffd166;
+  }else if(activeMode==='quality'){
+   const held=new Set(state.heldStages??['quality']);
+   palette={'frame-qa':0x38d9a9,quality:0x38d9a9,'iso-lab':0x74c0fc};
+   for(const id of held)palette[id]=0xff5a5f;
+  }else if(activeMode==='ehs'){
+   palette=EHS_COLORS;
+  }
+  for(const [id,{mesh,mat}] of overlayPads){
+   const tint=palette?.[id];
+   if(tint){mat.color.setHex(tint);mat.opacity=.28;mesh.visible=true}
+   else{mat.opacity=0;mesh.visible=false}
+  }
+  drawRequested();
+ }
  // Soft glowing selection halo around the active room.
  const outline=new THREE.Group();
  const haloMat=new THREE.MeshBasicMaterial({color:0xffe397,transparent:true,opacity:.82});
@@ -404,6 +441,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   select:markZone,
   startXR:mode=>xr.start(mode),
   reset:()=>markZone('overview'),
+  setOverlayMode,
   setPlaying:next=>{playing=!!next;if(playing)start=performance.now();drawRequested()},
   setQuality:next=>{
    quality=next==='eco'?'eco':'balanced';

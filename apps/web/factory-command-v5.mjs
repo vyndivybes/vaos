@@ -79,7 +79,15 @@ function renderFacilities(){
   const label=svgElement('text',{x:toX(((first+last)/2-4)*4.1),y:16,'text-anchor':'middle',class:'command-plan-wing'});
   label.textContent=wing.name;blueprint.append(label);
  }
+ let lastWing=null;
  for(const facility of COMMAND_FACILITIES){
+  if(facility.wing!==lastWing){
+   lastWing=facility.wing;
+   const wingObj=COMMAND_WINGS.find(({id})=>id===facility.wing);
+   const heading=el('span','command-wing-heading',wingObj?.name??facility.wing);
+   heading.dataset.wingHeading=facility.wing;
+   plan.append(heading);
+  }
   const step=COMMAND_MATERIAL_FLOW.indexOf(facility.id)+1;
   const button=el('button',null);
   button.type='button';
@@ -301,13 +309,22 @@ async function refreshSource(){
    const evidence=makeCommandEvidence(lastSource,{time:lastSourceCheck.toISOString()});
    const families=lastSource?.status==='OBSERVED'?
     ' · enterprise BI '+lastSource.observedFamilies+'/'+lastSource.expectedFamilies+' families (not MES)':' · enterprise BI HOLD';
-   $('command-source-state').textContent='TIME: checked '+new Intl.DateTimeFormat('en-IN',{
+   const checkedTime=new Intl.DateTimeFormat('en-IN',{
     hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'
-   }).format(lastSourceCheck)+' IST'+families+
+   }).format(lastSourceCheck);
+   $('command-source-state').textContent='TIME: checked '+checkedTime+' IST'+families+
    ' · FACTORY '+evidence.status;
    $('command-monitor-status').textContent=lastSource?.status==='OBSERVED'?
     'Enterprise BI observed '+lastSource.observedFamilies+' of '+lastSource.expectedFamilies+' source families.':
     'Enterprise BI observations are unavailable.';
+   const vyndiPill=$('command-pill-vyndi');
+   if(vyndiPill){
+    const observed=lastSource?.status==='OBSERVED';
+    vyndiPill.className='command-pill '+(observed?'is-live':'is-hold');
+    vyndiPill.textContent=observed?
+     'VYNDI OS BI · '+lastSource.observedFamilies+'/'+lastSource.expectedFamilies+' observed · '+checkedTime+' IST':
+     'VYNDI OS BI · HOLD · checked '+checkedTime+' IST';
+   }
    button.disabled=false;sourceBusy=false;
   }
  }
@@ -346,6 +363,7 @@ async function restartScene(){
   }
   scene.setPlaying(!paused);
   scene.setQuality($('command-quality').value);
+  scene.setOverlayMode?.($('command-3d-mode')?.value||'flow');
  }catch(error){
   $('command-fallback').classList.add('ft-screen-fallback');
   $('command-render-diagnostic').dataset.render='FAIL';
@@ -378,6 +396,79 @@ async function init(){
  $('command-xr-vr').onclick=()=>void scene?.startXR?.('immersive-vr');
  $('command-xr-ar').onclick=()=>void scene?.startXR?.('immersive-ar');
  businessBI=setupFactoryBusinessBi({onSelectFactory:selectDepartment});
+ const overlayState={bottleneckStage:'curing',heldStages:['quality']};
+ const mapConstraint=c=>{
+  const text=String(c||'').toLowerCase();
+  if(text.includes('paint'))return 'paint-booth';
+  if(text.includes('assemb')||text.includes('operator'))return 'production';
+  if(text.includes('layup')||text.includes('mould'))return 'jigs-moulds';
+  return 'curing';
+ };
+ const applyOverlay=mode=>scene?.setOverlayMode?.(mode||$('command-3d-mode')?.value||'flow',overlayState);
+ document.addEventListener('vaos:factory-state-changed',e=>{
+  if(e.detail?.constraint)overlayState.bottleneckStage=mapConstraint(e.detail.constraint);
+  if(Array.isArray(e.detail?.heldStages))overlayState.heldStages=e.detail.heldStages;
+  applyOverlay();
+ });
+ const workspaceMap={
+  overview:['.command-facilities','#command-bottom-cards'],
+  operations:['#command-operations-lab'],
+  workbench:['.command-workbench:not(#command-operations-lab)'],
+  bi:['#command-business-bi']
+ };
+ function setWorkspaceTab(tab){
+  for(const btn of $('command-workspace-tabs')?.querySelectorAll('button[data-tab]')??[]){
+   btn.setAttribute('aria-pressed',String(btn.dataset.tab===tab));
+  }
+  for(const [key,selectors] of Object.entries(workspaceMap)){
+   const show=tab==='all'||tab===key;
+   for(const selector of selectors){
+    const node=document.querySelector(selector);
+    if(node)node.hidden=!show;
+   }
+  }
+ }
+ $('command-workspace-tabs')?.addEventListener('click',e=>{
+  const btn=e.target.closest('button[data-tab]');
+  if(btn)setWorkspaceTab(btn.dataset.tab);
+ });
+ // Ensure existing anchor links activate their target workspace tab before scrolling.
+ const anchorTabMap={
+  '#command-facilities-title':'overview',
+  '#command-workbench-title':'workbench',
+  '#ops-title':'operations',
+  '#command-bi-heading':'bi'
+ };
+ document.addEventListener('click',e=>{
+  const link=e.target.closest?.('a[href^="#"]');
+  const targetTab=link&&anchorTabMap[link.getAttribute('href')];
+  if(targetTab)setWorkspaceTab(targetTab);
+ });
+ // Quick-jump Command Palette (Ctrl+K / Cmd+K).
+ const palette=$('command-palette'),paletteInput=$('command-palette-input'),paletteList=$('command-palette-list');
+ const paletteItems=[
+  ...COMMAND_FACILITIES.map(f=>({label:f.name,meta:'Workcell · '+f.wing,keywords:f.id+' '+f.label+' '+f.wing,run:()=>focusWorkcell(f.id)})),
+  ...['DEMO-F001','DEMO-F002','DEMO-F003','DEMO-F004'].map(code=>({label:code,meta:'Frame serial · Operations Lab',keywords:code+' frame genealogy qa',run:()=>{setWorkspaceTab('operations');const sel=$('ops-frame');if(sel){sel.value=code;sel.dispatchEvent(new Event('change'))}$('command-operations-lab')?.scrollIntoView()}})),
+  ...[['flow','Flow mode'],['bottleneck','Bottleneck heat mode'],['quality','Quality / NCR mode'],['ehs','Clean & EHS mode']].map(([mode,label])=>({label,meta:'3D visualization mode',keywords:'3d mode '+mode+' '+label,run:()=>{if($('command-3d-mode'))$('command-3d-mode').value=mode;applyOverlay(mode);$('command-stage').scrollIntoView()}})),
+  ...[['all','Show all workspaces'],['overview','Overview & Floor Plan'],['operations','Operations Lab (MES/QA)'],['workbench','Factory Workbench'],['bi','Operational Business BI']].map(([tab,label])=>({label,meta:'Workspace tab',keywords:'tab workspace '+tab+' '+label,run:()=>setWorkspaceTab(tab)}))
+ ];
+ function renderPalette(query=''){
+  if(!paletteList)return;
+  const q=query.trim().toLowerCase();
+  const hits=q?paletteItems.filter(it=>(it.label+' '+it.meta+' '+it.keywords).toLowerCase().includes(q)):paletteItems.slice(0,12);
+  paletteList.replaceChildren(...hits.slice(0,12).map(item=>{
+   const li=document.createElement('li');
+   const btn=el('button',null);btn.type='button';
+   btn.append(el('span',null,item.label),el('small',null,item.meta));
+   btn.onclick=()=>{palette?.close?.();item.run()};
+   li.append(btn);return li;
+  }));
+ }
+ const openPalette=()=>{if(!palette)return;renderPalette('');palette.showModal?.();paletteInput?.focus()};
+ $('command-palette-btn')?.addEventListener('click',openPalette);
+ $('command-palette-close')?.addEventListener('click',()=>palette?.close?.());
+ paletteInput?.addEventListener('input',e=>renderPalette(e.target.value));
+ palette?.addEventListener('click',e=>{if(e.target===palette)palette.close()});
  const clock=setInterval(setTime,1000);
  let refreshClock=null;
  $('command-pause').addEventListener('click',togglePause);
@@ -400,9 +491,13 @@ async function init(){
  $('command-walk-close').addEventListener('click',()=>{selectFacility(selected);$('command-walk-toggle').focus()});
  $('command-camera-reset').addEventListener('click',()=>{closeWalkthrough();scene?.reset();selected='overview';showFacility(null);
   for(const b of deptButtons.values())b.setAttribute('aria-pressed','false')});
+ $('command-3d-mode')?.addEventListener('change',e=>applyOverlay(e.target.value));
  $('command-quality').addEventListener('change',e=>scene?.setQuality(e.target.value));
  $('command-source-refresh').addEventListener('click',refreshSource);
- const onKey=e=>{if(e.key==='Escape'&&document.body.classList.contains('command-immersive'))toggleImmersive()};
+ const onKey=e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPalette();return}
+  if(e.key==='Escape'&&document.body.classList.contains('command-immersive'))toggleImmersive();
+ };
  document.addEventListener('keydown',onKey);
  await restartScene();
  await refreshSource();

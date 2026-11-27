@@ -69,6 +69,24 @@
   </aside>
   <div id="command-auth" class="command-auth" role="status">Authenticating VAOS factory command…</div>
   <main id="command-main" class="command-main" hidden>
+   <div class="command-top-strip" aria-label="Source health and workspace navigation">
+    <div id="command-source-bar" class="command-source-bar" role="status" aria-live="polite">
+     <span id="command-pill-vyndi" class="command-pill is-scenario">VYNDI OS BI · Checking…</span>
+     <span id="command-pill-thread" class="command-pill is-scenario">Digital Thread · Scenario (browser local)</span>
+     <span id="command-pill-companion" class="command-pill is-muted">Local Companion · Not linked</span>
+     <span id="command-pill-telemetry" class="command-pill is-muted">Shop-Floor Telemetry · Unconnected</span>
+    </div>
+    <div class="command-strip-actions">
+     <nav id="command-workspace-tabs" class="command-workspace-tabs" aria-label="Factory workspaces">
+      <button type="button" data-tab="all" aria-pressed="true">All</button>
+      <button type="button" data-tab="overview" aria-pressed="false">Overview</button>
+      <button type="button" data-tab="operations" aria-pressed="false">Operations Lab</button>
+      <button type="button" data-tab="workbench" aria-pressed="false">Workbench</button>
+      <button type="button" data-tab="bi" aria-pressed="false">Business BI</button>
+     </nav>
+     <button type="button" id="command-palette-btn" class="command-palette-btn" title="Quick jump (Ctrl+K or Cmd+K)">Quick jump <kbd>Ctrl+K</kbd></button>
+    </div>
+   </div>
    <section id="command-kpis" class="command-kpis" aria-label="Scenario KPI ribbon"></section>
    <div class="command-content">
     <section class="command-center" data-jarvis-scene aria-label="Interactive factory and analytical charts">
@@ -85,6 +103,13 @@
         <button type="button" id="command-camera-reset" title="Reset camera to overview"><svg><use href="#icon-rotate"/></svg> Reset view</button>
         <button type="button" id="command-walk-toggle" aria-pressed="false">Walkthrough</button>
         <a href="#command-facilities-title" class="command-facilities-link">Facilities</a>
+        <label for="command-3d-mode">Mode</label>
+        <select id="command-3d-mode" aria-label="3D visualization mode">
+         <option value="flow">Flow</option>
+         <option value="bottleneck">Bottleneck heat</option>
+         <option value="quality">Quality / NCR</option>
+         <option value="ehs">Clean &amp; EHS</option>
+        </select>
         <label for="command-quality">Quality</label>
         <select id="command-quality" aria-label="Graphics quality"><option value="balanced">Balanced</option><option value="eco">Eco</option></select>
        </div>
@@ -467,6 +492,13 @@
    </section>
   </main>
  </div>
+ <dialog id="command-palette" class="command-palette" aria-label="Quick jump to workcells, frames, and modes">
+  <div class="command-palette-head">
+   <input id="command-palette-input" type="search" placeholder="Jump to room (Frame QA), frame (DEMO-F002), 3D mode, or workspace…" autocomplete="off" aria-label="Search factory commands">
+   <button type="button" id="command-palette-close" aria-label="Close quick jump">Esc</button>
+  </div>
+  <ul id="command-palette-list" class="command-palette-list" role="listbox"></ul>
+ </dialog>
  <script type="module" src="/factory-command-v5.mjs"></script>
 </body>
 </html>

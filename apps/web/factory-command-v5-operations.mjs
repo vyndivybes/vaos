@@ -248,6 +248,8 @@ export function setupFactoryOperations(root,{focusWorkcell}){
   const history=event.submitter===advance?[...(previous.history??[]),next]:previous.history;
   records[frame.serial]={...previous,reference,attachment:attached,qa:next,history,rework:previous.rework||next==='Rework'};
   const persisted=save();
+  const heldStages=FRAMES.filter(f=>qaFor(f)==='QA hold').map(f=>stageFor(f));
+  document.dispatchEvent(new CustomEvent('vaos:factory-state-changed',{detail:{heldStages}}));
   if(current()===frame){render();qaStatus.textContent=next+(persisted?' · Practice record saved':' · Saved for this session only')}
   else renderBoard();
  };

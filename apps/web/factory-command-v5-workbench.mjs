@@ -101,6 +101,7 @@ export function setupCommandWorkbench({selectFacility}){
   const {base,alternative}=result;
   out.textContent='Good bicycles per shift '+base.goodBicyclesPerShift+' → '+alternative.goodBicyclesPerShift+
    '. End-of-shift WIP '+base.queue+' → '+alternative.queue+'. Limiting factor: '+alternative.constraint+'.';
+  document.dispatchEvent(new CustomEvent('vaos:factory-state-changed',{detail:{constraint:alternative.constraint}}));
  };
 
  const capacityForm=$('command-capacity-form'),investmentForm=$('command-investment-form'),investmentOutput=$('command-investment-result'),riskOutput=$('command-investment-risk');

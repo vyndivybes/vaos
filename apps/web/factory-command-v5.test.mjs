@@ -259,3 +259,49 @@ test('equipment optimization is accessible through the existing capacity workben
  assert.match(html,/id="command-optimization-result"/);
  assert.match(js,/optimizeFactoryResources\(numbers\(capacityForm\),numbers\(optimizationForm\)\)/);
 });
+
+test('scenario passport projects traceability and fails closed without certification',async()=>{
+ const {buildScenarioPassport}=await import('./factory-command-v5-passport.mjs');
+ const eq=assert.equal,ok=assert.ok;
+ 
+const frame={serial:'DEMO-F002',order:'WO-102',model:'Road',lot:'PP-101',kit:'KIT-202',mould:'M-ROAD-R3',batch:'CURE-DEMO-01',stage:'quality',state:'QA hold'};
+const material={location:'Freezer A / Rack 2',days:21,outHours:3,review:false};
+const timestamp='2026-11-27T13:00:00.000Z';
+const cases=[
+ ['passport identifies selected frame and its material genealogy',()=>{
+  const p=buildScenarioPassport({frame,material,generatedAt:timestamp});
+  eq(p.status,'SCENARIO_DRAFT');eq(p.identity.frameSerial,'DEMO-F002');eq(p.identity.bicycleSerial,null);
+  eq(p.material.prepregLot,'PP-101');eq(p.manufacturing.plyKit,'KIT-202');
+  eq(p.manufacturing.mouldRevision,'M-ROAD-R3');eq(p.manufacturing.cureBatch,'CURE-DEMO-01');
+  eq(p.quality.practiceState,'QA hold');eq(p.quality.verifiedRelease,false);
+  eq(p.generatedAt,timestamp);eq(p.productionWriteAuthorized,false);
+ }],
+ ['practice release is never a real product release or a compliance certificate',()=>{
+  const p=buildScenarioPassport({frame,material,record:{qa:'Released in scenario',reference:'PRACTICE-REPORT',history:['Rework','Retest','Released in scenario'],attachment:{name:'report.pdf',data:'PRIVATE-BINARY'}},generatedAt:timestamp});
+  eq(p.identity.bicycleSerial,'BIKE-DEMO-F002');eq(p.quality.reference,'PRACTICE-REPORT');
+  eq(p.quality.verifiedRelease,false);eq(p.physicalFactoryVerified,false);eq(p.complianceCertified,false);
+  eq(p.quality.practiceHistory.length,3);ok(p.gaps.includes('Verified quality release'));
+  ok(!JSON.stringify(p).includes('PRIVATE-BINARY'));ok(!JSON.stringify(p).includes('report.pdf'));
+ }],
+ ['missing batch and expired material are visible without inventing lifecycle data',()=>{
+  const p=buildScenarioPassport({frame:{...frame,batch:null},material:{days:-1,outHours:12,review:true},generatedAt:timestamp});
+  eq(p.material.reviewHold,true);eq(p.material.expiredInReference,true);
+  eq(p.manufacturing.cureBatch,null);ok(p.gaps.includes('Cure batch identity'));
+  eq(p.lifecycle.warrantyRecord,null);eq(p.lifecycle.serviceHistory,null);
+ }],
+ ['rejects non-demo identities and invalid dates; filters malformed local QA data',()=>{
+  eq(buildScenarioPassport({frame:{...frame,serial:'LIVE-F002'},generatedAt:timestamp}).status,'HOLD');
+  eq(buildScenarioPassport({frame,generatedAt:'not-a-date'}).status,'HOLD');
+  const p=buildScenarioPassport({frame,record:{qa:'CERTIFIED',reference:{secret:'value'},history:['Retest','CERTIFIED',null]},generatedAt:timestamp});
+  eq(p.quality.practiceState,'QA hold');eq(p.quality.reference,null);eq(p.quality.practiceHistory.length,1);
+  eq(p.quality.verifiedRelease,false);eq(p.identity.bicycleSerial,null);
+ }]
+];
+ for(const [name,fn] of cases)assert.doesNotThrow(fn,name);
+});
+test('passport is exposed inside the frame genealogy practice panel',async()=>{
+ const [html,js]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-operations.mjs')]);
+ assert.match(html,/id="ops-passport-export"/);
+ assert.match(html,/Do not publish this as a real product passport/);
+ assert.match(js,/buildScenarioPassport\(\{frame,material:MATERIAL\[frame.lot\],record:records\[frame.serial\]\}\)/);
+});

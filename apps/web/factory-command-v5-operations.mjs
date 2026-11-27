@@ -1,3 +1,4 @@
+import {buildScenarioPassport} from './factory-command-v5-passport.mjs';
 import {COMMAND_EQUIPMENT,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {readReferenceFactorySample} from './factory-command-v5-simulation.mjs';
 import {compareCarbonScenarios} from './factory-twin-carbon-sim-v2.mjs';
@@ -128,6 +129,29 @@ export function setupFactoryOperations(root,{focusWorkcell}){
    return tr;
   }));
  }
+ const passport=()=>{const frame=current();return buildScenarioPassport({frame,material:MATERIAL[frame.lot],record:records[frame.serial]});};
+ function renderPassport(){
+  const p=passport();
+  $('ops-passport-status').textContent=p.status==='SCENARIO_DRAFT'?'SCENARIO DRAFT · All physical evidence remains unverified.':'HOLD · Invalid reference identity.';
+  $('ops-passport-export').disabled=p.status!=='SCENARIO_DRAFT';
+  if(p.status!=='SCENARIO_DRAFT'){
+   $('ops-passport-summary').replaceChildren();$('ops-passport-gaps').replaceChildren();return;
+  }
+  rows($('ops-passport-summary'),[['Frame',p.identity.frameSerial],['Bicycle',p.identity.bicycleSerial??'Awaiting scenario release'],
+   ['Material lot',p.material.prepregLot??'Missing'],['Cure batch',p.manufacturing.cureBatch??'Missing'],
+   ['Practice quality state',p.quality.practiceState],['Verified release','Not verified'],
+   ['Warranty / service','No verified records']]);
+  $('ops-passport-gaps').replaceChildren(...p.gaps.map(gap=>{
+   const li=document.createElement('li');li.textContent=gap;return li;
+  }));
+ }
+ $('ops-passport-export').onclick=()=>{
+  const p=passport();
+  if(p.status!=='SCENARIO_DRAFT')return;
+  const url=URL.createObjectURL(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='vaos-scenario-passport-'+p.identity.frameSerial+'.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
  function render(){
   const frame=current(),record=records[frame.serial]??{};
   const qa=qaFor(frame),transition=Object.hasOwn(NEXT_QA,qa)?NEXT_QA[qa]:null;
@@ -159,6 +183,7 @@ export function setupFactoryOperations(root,{focusWorkcell}){
   stopReplay();step.value=0;
   batch.replaceChildren();option(batch,frame.batch??'',frame.batch??'Unassigned');renderCycle();
   renderBoard();
+  renderPassport();
  }
  serial.onchange=render;stage.onchange=renderBoard;
  function openFrame(raw){

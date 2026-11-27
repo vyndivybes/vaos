@@ -1,4 +1,4 @@
-import {evaluateFactoryInvestment} from './factory-command-v5-economics.mjs';
+import {evaluateFactoryInvestment,simulateInvestmentRisk} from './factory-command-v5-economics.mjs';
 import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {compareCarbonScenarios} from './factory-twin-carbon-sim-v2.mjs';
 import {ASSESSMENT_GATES} from './factory-twin-standards.mjs';
@@ -99,25 +99,33 @@ export function setupCommandWorkbench({selectFacility}){
    '. End-of-shift WIP '+base.queue+' → '+alternative.queue+'. Limiting factor: '+alternative.constraint+'.';
  };
 
- const capacityForm=$('command-capacity-form'),investmentForm=$('command-investment-form'),investmentOutput=$('command-investment-result');
+ const capacityForm=$('command-capacity-form'),investmentForm=$('command-investment-form'),investmentOutput=$('command-investment-result'),riskOutput=$('command-investment-risk');
  const money=value=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(value);
- function invalidateInvestment(){investmentOutput.textContent='Inputs changed. Evaluate investment again.'}
+ function invalidateInvestment(){investmentOutput.textContent='Inputs changed. Evaluate investment again.';riskOutput.textContent=''}
  capacityForm.addEventListener('input',invalidateInvestment);
  investmentForm.addEventListener('input',invalidateInvestment);
  investmentForm.onsubmit=event=>{
   event.preventDefault();
-  if(!capacityForm.reportValidity())return;
+  riskOutput.textContent='';
+  if(!capacityForm.reportValidity()){investmentOutput.textContent='Check capacity inputs.';return}
   const numbers=form=>Object.fromEntries([...new FormData(form)].map(([key,value])=>[key,Number(value)]));
   const scenario=compareCarbonScenarios({},numbers(capacityForm));
   if(scenario.status!=='SCENARIO'){investmentOutput.textContent='Check capacity inputs.';return}
   const capacity=scenario.alternative.projectedGoodPerMonth;
-  const r=evaluateFactoryInvestment({...numbers(investmentForm),monthlyCapacity:capacity});
+  const inputs={...numbers(investmentForm),monthlyCapacity:capacity};
+  const r=evaluateFactoryInvestment(inputs);
   if(r.status!=='SCENARIO'){investmentOutput.textContent='Check investment assumptions.';return}
   investmentOutput.textContent='SCENARIO · Capacity '+capacity+' / month · Sales '+r.monthlySales+
    ' · Unserved demand '+r.unservedDemand+' · Revenue '+money(r.monthlyRevenue)+
    ' · Contribution '+money(r.monthlyContribution)+' · Operating surplus '+money(r.monthlyOperatingSurplus)+
    ' · Break-even '+(r.breakEvenUnits===null?'not achievable at this margin':r.breakEvenUnits+' units / month'+(r.breakEvenFeasible?' (within modeled sales)':' (above modeled sales)'))+
    ' · Simple payback '+(r.simplePaybackMonths===null?'not available':r.simplePaybackMonths.toFixed(1)+' months');
+  const risk=simulateInvestmentRisk(inputs,inputs);
+  riskOutput.textContent=risk.status==='SCENARIO'?
+   'SCENARIO · Monthly operating surplus P10 '+money(risk.surplus.p10)+' / P50 '+money(risk.surplus.p50)+' / P90 '+money(risk.surplus.p90)+
+   ' · Loss in '+risk.lossPercent.toFixed(1)+'% of samples · Demand shortfall in '+risk.shortfallPercent.toFixed(1)+'% of samples · Adverse sensitivity: '+
+   risk.sensitivity.map(x=>x.factor+' '+money(x.surplusDelta)).join(' · '):
+   'Risk calculation on hold: check stress inputs and maximum supported values.';
  };
 
  const gate=$('command-qa-gate');

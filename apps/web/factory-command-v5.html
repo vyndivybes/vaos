@@ -188,9 +188,17 @@
         <label>Variable cost / sold bicycle (₹) <input name="variableCost" type="number" min="0" max="1000000000" step="1" required></label>
         <label>Monthly fixed operating cost (₹) <input name="fixedCost" type="number" min="0" max="1000000000" step="1" required></label>
         <label>Initial CAPEX (₹) <input name="capex" type="number" min="0" max="1000000000" step="1" required></label>
-        <button>Evaluate investment</button>
+        <fieldset>
+         <legend>Hypothetical risk envelope (%)</legend>
+         <label>Maximum capacity loss <input name="capacityLoss" type="number" min="0" max="100" step="any" value="20" required></label>
+         <label>Demand variation ± <input name="demandVariation" type="number" min="0" max="100" step="any" value="20" required></label>
+         <label>Maximum variable cost increase <input name="costIncrease" type="number" min="0" max="100" step="any" value="10" required></label>
+        </fieldset>
+        <button>Evaluate investment and risk</button>
        </form>
        <p id="command-investment-result" role="status"></p>
+       <p id="command-investment-risk" role="status"></p>
+       <p>1,000 repeatable monthly stress samples with independent uniform assumptions. Sample shares are not calibrated real-world probabilities. Sensitivity varies one adverse factor at a time.</p>
        <p>Simple operating surplus and payback exclude tax, financing, working capital, depreciation, ramp-up and unsold inventory costs. Not a certified business forecast.</p>
       </details>
       <a href="/factory-twin.html#ft-v2-equipment">Open equipment placement and collision planner</a>

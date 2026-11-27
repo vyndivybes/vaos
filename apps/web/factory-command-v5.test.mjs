@@ -178,3 +178,41 @@ test('investment planner is mounted within the existing workbench with explicit 
  assert.match(js,/evaluateFactoryInvestment\(/);
  assert.match(js,/projectedGoodPerMonth/);
 });
+
+ test('seeded factory risk simulation respects its bounded hypothetical assumptions',async()=>{
+ const {simulateInvestmentRisk}=await import('./factory-command-v5-economics.mjs');
+ const eq=assert.equal,ok=assert.ok;
+ const example={monthlyCapacity:100,monthlyDemand:80,netPrice:50000,variableCost:30000,fixedCost:400000,capex:2400000};
+const zero={capacityLoss:0,demandVariation:0,costIncrease:0};
+const cases=[
+ ['no uncertainty reproduces deterministic economics',()=>{
+ const r=simulateInvestmentRisk(example,zero);eq(r.status,'SCENARIO');eq(r.trials,1000);
+ eq(r.surplus.p10,1200000);eq(r.surplus.p50,1200000);eq(r.surplus.p90,1200000);eq(r.lossPercent,0);eq(r.shortfallPercent,0);
+ }],
+ ['stress results are deterministic, bounded and ordered',()=>{
+ const stress={capacityLoss:50,demandVariation:30,costIncrease:30};
+ const r=simulateInvestmentRisk(example,stress);eq(JSON.stringify(r),JSON.stringify(simulateInvestmentRisk(example,stress)));
+ ok(r.surplus.p10<=r.surplus.p50&&r.surplus.p50<=r.surplus.p90);
+ ok(r.lossPercent>=0&&r.lossPercent<=100&&r.shortfallPercent>0&&r.shortfallPercent<=100);
+ eq(r.sensitivity.find(x=>x.factor==='capacity').surplusDelta,-600000);
+ eq(r.productionWriteAuthorized,false);eq(r.physicalFactoryVerified,false);
+ }],
+ ['zero capacity means no sales and all months show a loss',()=>{
+ const r=simulateInvestmentRisk({...example,monthlyCapacity:0},zero);
+ eq(r.lossPercent,100);eq(r.shortfallPercent,100);eq(r.surplus.p50,-400000);
+ }],
+ ['rejects invalid risk parameters and unsupported stressed values',()=>{
+ for(const bad of [{capacityLoss:-1},{demandVariation:101},{costIncrease:NaN},{capacityLoss:'10'}])
+ eq(simulateInvestmentRisk(example,{...zero,...bad}).status,'HOLD');
+ eq(simulateInvestmentRisk({...example,monthlyDemand:1000000},{...zero,demandVariation:1}).status,'HOLD');
+ eq(simulateInvestmentRisk(null,zero).status,'HOLD');
+ }]
+];
+ for(const [name,fn] of cases)assert.doesNotThrow(fn,name);
+});
+ test('risk controls and result are mounted in the investment workbench',async()=>{
+ const [html,js]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-workbench.mjs')]);
+ assert.match(html,/id="command-investment-risk"/);
+ assert.match(html,/not calibrated real-world probabilities/);
+ assert.match(js,/simulateInvestmentRisk\(inputs,inputs\)/);
+});

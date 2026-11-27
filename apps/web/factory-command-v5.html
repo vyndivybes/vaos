@@ -132,6 +132,24 @@
       <div id="command-departments" class="command-departments"></div>
      </section>
      <section id="command-ai" class="command-panel command-ai-panel" aria-label="JARVIS AI capability evidence"></section>
+     <section class="command-panel" aria-label="JARVIS factory questions">
+      <details>
+       <summary>Ask JARVIS · factory scenarios</summary>
+       <p>Read-only supported questions: production capacity, investment risk, equipment optimization, sustainability, maintenance forecast, factory replay, product passport, business intelligence.</p>
+       <form id="command-jarvis-form">
+        <label>Factory question <input id="command-jarvis-question" maxlength="300" required placeholder="Production capacity"></label>
+        <button>Ask JARVIS</button>
+       </form>
+       <button id="command-jarvis-listen" type="button">Enable local Hey JARVIS</button>
+       <button id="command-jarvis-stop" type="button" disabled>Stop voice</button>
+       <label><input id="command-jarvis-auto" type="checkbox"> Speak answers automatically (voice consent required)</label>
+       <button id="command-jarvis-speak" type="button" disabled>Read answer aloud</button>
+       <p id="command-jarvis-status" role="status">Microphone off. Local recognition only; no Windows TTS fallback.</p>
+       <p id="command-jarvis-answer" role="status"></p>
+       <a id="command-jarvis-panel" hidden>Open existing evidence panel</a>
+       <div id="command-jarvis-voice-settings"></div>
+      </details>
+     </section>
     </aside>
    </div>
    <div id="command-evidence" class="command-evidence" role="status">

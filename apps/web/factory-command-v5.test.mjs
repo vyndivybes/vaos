@@ -437,3 +437,46 @@ test('factory timeline is mounted in existing operations lab with cleanup and so
  assert.match(js,/replayFactoryTimeline\(Number\(timeline.value\)\)/);
  assert.match(js,/stopReplay\(\);stopFactoryReplay\(\)/);
 });
+
+test('factory JARVIS read-only intent routing and evidence boundary',async()=>{
+ const {factoryQueryIntent,answerFactoryQuery}=await import('./factory-command-v5-jarvis.mjs');
+ const eq=assert.equal;
+ 
+const cases=[
+ ['wake-prefixed and typed queries route to the same allowlisted intent',()=>{
+  eq(factoryQueryIntent('Hey JARVIS, production capacity?'),'capacity');
+  eq(factoryQueryIntent('Show maintenance forecast.'),'maintenance');
+  eq(factoryQueryIntent('Factory replay'),'replay');
+  eq(factoryQueryIntent('Show business intelligence'),'business');
+ }],
+ ['write requests, combined commands and unsupported queries fail closed',()=>{
+  for(const q of ['start autoclave','purchase machinery','release quality hold','show capacity and send email','actual production today','delete stock',''])eq(factoryQueryIntent(q),null);
+ }],
+ ['dispatches only the exact approved reader and keeps scenario authority false',()=>{
+  let calls=0;const r=answerFactoryQuery('capacity',{capacity:()=>{calls++;return 'Modeled output 88 bicycles/month.'}});
+  eq(r.status,'SCENARIO');eq(r.answer,'Scenario only. Modeled output 88 bicycles/month.');eq(calls,1);
+  eq(r.productionWriteAuthorized,false);eq(r.physicalFactoryVerified,false);
+ }],
+ ['missing inputs never fabricate results and arbitrary callback keys cannot be selected',()=>{
+  eq(answerFactoryQuery('maintenance',{}).status,'HOLD');
+  eq(answerFactoryQuery('capacity',{capacity:()=>null}).status,'HOLD');
+  eq(answerFactoryQuery('constructor',{constructor:()=>{throw Error('not permitted')}}).status,'HOLD');
+  eq(answerFactoryQuery('capacity',{capacity:()=>{throw Error('missing input')}}).status,'HOLD');
+ }],
+ ['business and passport queries refer to the existing evidence surfaces',()=>{
+  const b=answerFactoryQuery('business intelligence',{}),p=answerFactoryQuery('product passport',{});
+  eq(b.status,'HOLD');eq(b.panel,'command-business-bi');eq(p.status,'HOLD');eq(p.panel,'ops-frame');
+  eq(b.physicalFactoryVerified,false);eq(p.productionWriteAuthorized,false);
+ }]
+];
+ for(const [name,fn] of cases)assert.doesNotThrow(fn,name);
+});
+test('factory JARVIS uses existing local wake and neural voice paths',async()=>{
+ const [html,main,ui]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5.mjs'),read('./factory-command-v5-jarvis-ui.mjs')]);
+ assert.match(html,/id="command-jarvis-form"/);
+ assert.match(main,/setupFactoryJarvis\(document\)/);
+ assert.match(ui,/createWakeListener/);
+ assert.match(ui,/processLocally=true/);
+ assert.match(ui,/createNeuralSynthesis/);
+ assert.doesNotMatch(ui,/speechSynthesis/);
+});

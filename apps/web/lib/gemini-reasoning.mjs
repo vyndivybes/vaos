@@ -33,7 +33,7 @@ export async function generateGeminiReasoning({
           thinkingConfig: {thinkingLevel: 'minimal'},
         },
       }),
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(12_000),
     });
   } catch {

@@ -103,6 +103,7 @@ on:
       - 'apps/web/api/login-throttle.test.mjs'
       - 'apps/web/api-auth-coverage.test.mjs'
       - 'package.json'
+      - 'apps/web/lib/gemini-reasoning.mjs'
       - '.github/workflows/jarvis-controlled-release.yml'
   workflow_dispatch:
     inputs:

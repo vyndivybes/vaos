@@ -1,6 +1,7 @@
 // Bounded non-secret configuration bundle for Cloudflare Workers.
 // Legacy bindings take precedence during the staged migration.
 const NAMES = new Set([
+  'VAOS_FOUNDER_REASONING_CONTROL',
   'VAOS_FEDERATED_KNOWLEDGE_CONTROL',
   'VAOS_LANGGRAPH_CONTROL',
   'VAOS_PRODUCTION_OBSERVER_CONTROL',

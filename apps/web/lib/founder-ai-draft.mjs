@@ -1,3 +1,11 @@
+import {GEMINI_PROVIDER,isGeminiModel} from './gemini-reasoning.mjs';
+
+export function founderDraftModel(output) {
+ return output?.provider===GEMINI_PROVIDER && isGeminiModel(output.model)
+  ? {provider:GEMINI_PROVIDER,model:output.model}
+  : {provider:'cloudflare-workers-ai',model:FOUNDER_AI_MODEL};
+}
+
 // Stage 4 pilot: fail-closed model-assisted evidence echo. No free-form model prose is trusted.
 export const FOUNDER_AI_MODEL='@cf/meta/llama-3.1-8b-instruct-fp8';
 const FIELDS=['missionId','missionStatus','verifiedWorkPackages','totalWorkPackages','blockedWorkPackageIds','evidenceRefs'];
@@ -43,6 +51,6 @@ export async function runFounderAiDraft({ai,agentId,instruction,report}={}){
  ];
  const content=pieces.join(' ').replace(/\s+/g,' ');
  if(content.length>1200)throw Error('FOUNDER_AI_OUTPUT_TOO_LONG');
- return Object.freeze({content,provider:'cloudflare-workers-ai',model:FOUNDER_AI_MODEL,
+ return Object.freeze({content,...founderDraftModel(output),
   status:'AI_DRAFT_UNVERIFIED',modelInvoked:true,actionAuthorized:false});
 }

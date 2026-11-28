@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {generateGeminiReasoning} from './gemini-reasoning.mjs';
+
+const request = {apiKey: 'synthetic-test-key', prompt: 'Return {"total":4}', maxOutputTokens: 128};
+
+test('Gemini reasoning sends a bounded request and returns only answer text and model', async () => {
+  const answer = await generateGeminiReasoning({
+    ...request,
+    async fetchImpl(url, options) {
+      assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent');
+      assert.equal(options.headers['x-goog-api-key'], request.apiKey);
+      assert.equal(options.redirect, 'error');
+      const body = JSON.parse(options.body);
+      assert.equal(body.contents[0].parts[0].text, request.prompt);
+      assert.equal(body.generationConfig.maxOutputTokens, 128);
+      return Response.json({
+        modelVersion: 'gemini-3.6-flash',
+        candidates: [{
+          finishReason: 'STOP',
+          content: {parts: [{thought: true, text: 'internal'}, {text: '{"total":4}'}]},
+        }],
+      });
+    },
+  });
+  assert.deepEqual(answer, {response: '{"total":4}', model: 'gemini-3.6-flash'});
+});
+
+test('Gemini reasoning rejects missing keys, provider errors and truncated answers', async () => {
+  await assert.rejects(generateGeminiReasoning({
+    ...request, apiKey: '', fetchImpl: () => assert.fail('unexpected request'),
+  }), /GEMINI_KEY_UNAVAILABLE/);
+  await assert.rejects(generateGeminiReasoning({
+    ...request, fetchImpl: async () => new Response('private diagnostic', {status: 403}),
+  }), {message: 'GEMINI_HTTP_403'});
+  await assert.rejects(generateGeminiReasoning({
+    ...request, fetchImpl: async () => Response.json({
+      modelVersion: 'gemini-3.6-flash',
+      candidates: [{finishReason: 'MAX_TOKENS', content: {parts: [{text: '{'}]}}],
+    }),
+  }), /GEMINI_RESPONSE_INVALID/);
+});

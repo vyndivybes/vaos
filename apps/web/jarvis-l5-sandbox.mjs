@@ -60,9 +60,44 @@ async function loadOperationalWatch(){
    }
    tbody.append(tr);
   }
+  const draft=d.startupInternalDraft;
+  const draftList=byId('startup-drafts');draftList.replaceChildren();
+  const valid=draft?.classification==='INTERNAL_DRAFT'&&draft.generatedAt===d.observedAt
+   &&draft.externalDispatchExecuted===false&&draft.purchaseCommitted===false
+   &&draft.productionBusinessWriteExecuted===false&&Array.isArray(draft.drafts)&&draft.drafts.length===6;
+  byId('startup-draft-status').textContent=valid
+   ?'VAOS archive: '+new Date(draft.generatedAt).toLocaleString()+'. Internal drafts only; canonical VYNDI persistence not asserted.'
+   :'Current-hour draft evidence unavailable.';
+  if(valid)for(const item of draft.drafts){
+   const li=document.createElement('li');
+   li.textContent=item.title+' — '+item.state+': '+item.content;draftList.append(li);
+  }
   byId('operational-watch-detail').hidden=false;
  }catch(e){
+  byId('startup-draft-status').textContent='Draft evidence unavailable.';
   status.textContent='Operational watch unavailable or awaiting first hourly capture: '+String(e?.message||'UNKNOWN');
  }
 }
 loadOperationalWatch();
+
+const feedbackButton=byId('startup-feedback-run');
+feedbackButton.addEventListener('click',async()=>{
+ const status=byId('startup-feedback-status'),answer=byId('startup-feedback-answer');
+ feedbackButton.disabled=true;answer.hidden=true;answer.textContent='';
+ status.textContent='Preparing conditional startup advice…';
+ try{
+  const q='What should I do today to advance my company?';
+  const r=await fetch('/api/business-advisor?q='+encodeURIComponent(q)+'&lang=en',
+   {credentials:'same-origin',cache:'no-store'});
+  if(!r.ok)throw Error('ADVISOR_UNAVAILABLE');
+  const {data}=await r.json();
+  if(data?.status!=='STARTUP_ADVISORY'||data.readOnly!==true||data.advisoryOnly!==true
+    ||data.actionAuthorized!==false||data.startupPlan?.actualsVerified!==false
+    ||data.startupPlan?.forecastQualified!==false||typeof data.answer!=='string'
+    ||data.answer.length<25||data.answer.length>7500)throw Error('ADVISOR_UNVERIFIED');
+  answer.textContent=data.answer;answer.hidden=false;
+  status.textContent=data.modelInvoked===true?'Conditional advice with model review; not verified business actuals.'
+   :'Conditional planning advice; model review not available or not admitted.';
+ }catch{status.textContent='Startup feedback unavailable. Sign in as founder and retry; no business action was performed.';}
+ finally{feedbackButton.disabled=false;}
+});

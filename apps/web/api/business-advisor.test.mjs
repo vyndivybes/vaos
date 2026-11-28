@@ -273,3 +273,45 @@ test('startup planning survives a denied AI quota and rejects invalid model clai
  }
  assert.equal(invoked,1);
 });
+
+
+test('explicit VYNDI versus AI comparison keeps signed evidence, general guidance and unavailable sources separate',async()=>{
+ const jobs=[],prompts=[];
+ const h=createBusinessAdvisorHandler({getReader:()=>({execute:async job=>{
+  jobs.push(job.actionType);
+  if(job.actionType==='PRODUCTION.OBSERVE_WIP')throw Error('offline');
+  if(job.actionType==='FINANCE.OBSERVE_LEDGER')return {actionType:job.actionType,sourceAuthority:'getFinanceLedger',data:{ledger:[],journals:[]}};
+  return sources().execute(job);
+ }}),claim:async()=>({allowed:true,remaining:2})});
+ const req=mk('Compare VYNDI OS data with AI knowledge and report startup priorities');
+ req.env.AI={run:async(model,p)=>{prompts.push(p.prompt);return {response:JSON.stringify({priority:'CASH',rationale:'Protect limited resources until the evidence is reconciled.',feedback:'Validate the customer problem before expanding the prototype scope.'})}}};
+ req.env.VAOS_ARTIFACTS={};
+ const {res,x}=capture();await h(req,res);
+ assert.equal(x.code,200);
+ const d=x.body.data;
+ assert.equal(d.status,'STARTUP_ADVISORY');
+ assert.equal(d.comparison.schemaVersion,'VAOS_VYNDI_AI_COMPARISON_V1');
+ assert.equal(d.comparison.rows.length,5);
+ assert.equal(jobs.length,5);
+ assert.equal(d.comparison.rows.find(r=>r.domain==='production').evidenceState,'SOURCE_UNAVAILABLE');
+ assert.equal(d.comparison.rows.find(r=>r.domain==='finance').evidenceState,'NO_SELECTED_RECORDS');
+ assert.equal(d.comparison.rows.find(r=>r.domain==='commercial').evidenceState,'OBSERVED_BOUNDED');
+ assert.equal(d.comparison.rows.find(r=>r.domain==='commercial').sourceAuthority,'listSalesOrders');
+ assert.ok(d.comparison.rows.every(r=>r.actualsCertified===false&&r.actionAuthorized===false));
+ assert.equal(d.comparison.aiReview.priority,'CASH');
+ assert.ok(prompts[0].includes('SOURCE_COVERAGE'));
+ assert.ok(!prompts[0].includes('PRIVATE NAME'));
+ assert.ok(!prompts[0].includes('VYNDI OS data'));
+ assert.match(d.answer,/VYNDI.*AI/i);
+ assert.equal(d.forecastQualified,false);
+ assert.equal(d.actionAuthorized,false);
+});
+test('comparison remains useful with all sources and model unavailable without inventing evidence',async()=>{
+ const h=createBusinessAdvisorHandler({getReader:()=>{throw Error('offline')}});
+ const {res,x}=capture();await h(mk('Compare VYNDI OS data with AI knowledge and report'),res);
+ assert.equal(x.code,200);
+ assert.equal(x.body.data.comparison.rows.length,5);
+ assert.ok(x.body.data.comparison.rows.every(r=>r.evidenceState==='SOURCE_UNAVAILABLE'&&r.recordsObserved===null));
+ assert.equal(x.body.data.comparison.aiReview,null);
+ assert.match(x.body.data.answer,/conditional/i);
+});

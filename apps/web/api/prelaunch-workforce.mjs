@@ -31,12 +31,34 @@ export function createPrelaunchWorkforceHandler({getStore=defaultStore,getReader
     else createPrelaunchDraft({employeeId:'orchestrator',actionType:STARTUP_ROLES.orchestrator.first,objective:body.objective});
    }catch{return reply(422,{error:{code:'PRELAUNCH_INPUT_INVALID'}});}
   }
-  let store,snapshot,history;
-  try{store=getStore(req.env);[snapshot,history]=await Promise.all([store.snapshot(),store.prelaunchOutput({actorEmail:session.email})]);prelaunchRoster(snapshot);}
-  catch{return reply(503,{error:{code:'PRELAUNCH_REGISTER_UNAVAILABLE'}});}
+  let store;
+  try{store=getStore(req.env);}catch{return reply(503,{error:{code:'PRELAUNCH_REGISTER_UNAVAILABLE'}});}
+  // Planning from founder-entered assumptions needs no workforce or ERP read.
+  // Every successful preparation still requires the same durable, idempotent save.
+  async function save(outputs,unavailableRoles){
+   const output={schemaVersion:'VAOS_PRELAUNCH_RUN_V1',requestId:body.requestId,preparedAt:now().toISOString(),operation:body.operation,outputs,businessEffectsExecuted:false,
+    ...(unavailableRoles===undefined?{}:{unavailableRoles})};
+   try{
+    const saved=await store.prelaunchOutput({actorEmail:session.email,requestId:body.requestId,requestHash:sha256(JSON.stringify(body)),output});
+    if(saved?.data?.requestId!==body.requestId||saved.data.businessEffectsExecuted!==false)throw Error();
+    return reply(200,{data:saved.data});
+   }catch{return reply(503,{error:{code:'PRELAUNCH_OUTPUT_NOT_SAVED'}});}
+  }
+  if(req.method==='POST'&&body.operation==='PLAN_SCENARIO')return save([calculateStartupScenario(body.inputs)]);
+  let snapshot,history,roster;
+  try{
+   [snapshot,history]=await Promise.all([store.snapshot(),req.method==='GET'?store.prelaunchOutput({actorEmail:session.email}):null]);
+   roster=prelaunchRoster(snapshot);
+  }catch{return reply(503,{error:{code:'PRELAUNCH_REGISTER_UNAVAILABLE'}});}
+  const available=roster.filter(r=>r.roleFloorMet);
+  const unavailableRoles=roster.filter(r=>!r.roleFloorMet).map(r=>r.id);
+  const selected=req.method==='GET'?roster:body.operation==='PREPARE_ALL'?available:available.filter(r=>r.id===body.employeeId);
+  if(req.method==='POST'&&!selected.length)return reply(409,{error:{code:'PRELAUNCH_ROLE_UNAVAILABLE'}});
+  const domains=new Set(selected.map(r=>STARTUP_ROLES[r.id].domain).filter(Boolean));
   let reader;try{reader=getReader(req.env);}catch{}
   const observations={},raw={};
   await Promise.all(Object.entries(VOICE_DOMAIN_ACTIONS).map(async([domain,actionType])=>{
+   if(req.method==='POST'&&!domains.has(domain))return;
    const route=getVyndiBridgeRoute(actionType);
    observations[domain]={status:'HOLD',count:null,authority:null};
    if(!reader||route?.effectClass!=='read'||route.executionEnabled!==true)return;
@@ -48,30 +70,22 @@ export function createPrelaunchWorkforceHandler({getStore=defaultStore,getReader
    }catch{/* A missing source remains unavailable, never a fake empty ledger. */}
   }));
   let engineering=null;
-  try{
+  if(req.method==='GET'||domains.has('engineering'))try{
    const engineeringHandler=createEngineeringKnowledgeHandler({getReader:()=>({execute:async()=>{if(!raw.engineering)throw Error();return raw.engineering;}})});
    const sourceReq={...req,method:'GET',url:new URL('/api/engineering-knowledge?q=proposed%20geometry%20material%20configuration',req.url).href};
    const sourceRes={setHeader(){},status(){return this;},json(value){engineering=value.data;return value;}};
    await engineeringHandler(sourceReq,sourceRes);
   }catch{/* Startup worksheets remain available without a released design. */}
-  const roster=prelaunchRoster(snapshot);
   if(req.method==='GET')return reply(200,{data:{schemaVersion:'VAOS_PRELAUNCH_WORKSPACE_V1',operatingPhase:'PRELAUNCH',
    employees:roster,observations,engineering,history:history?.runs||[],businessRecordsRequiredForPreparation:false,
    catalogPreparationCount:roster.reduce((n,r)=>n+r.jobs.length,0),automaticBusinessEffectsAuthorized:false,
    notice:'No company operating history is expected. Available source rows are prelaunch records, not certified company transactions. Missing sources remain explicit.'}});
-  if(roster.some(r=>!r.roleFloorMet))return reply(409,{error:{code:'PRELAUNCH_ROLE_UNAVAILABLE'}});
   let outputs;
-  try{outputs=body.operation==='PLAN_SCENARIO'?[calculateStartupScenario(body.inputs)]:body.operation==='PREPARE_ALL'?
+  try{outputs=body.operation==='PREPARE_ALL'?
    startupBatch({snapshot,objective:body.objective,observations,engineering}):
    [createPrelaunchDraft({...body,observation:observations[STARTUP_ROLES[body.employeeId].domain],engineering})];}
   catch{return reply(422,{error:{code:'PRELAUNCH_INPUT_INVALID'}});}
-  const stamp=now().toISOString();
-  const output={schemaVersion:'VAOS_PRELAUNCH_RUN_V1',requestId:body.requestId,preparedAt:stamp,operation:body.operation,outputs,businessEffectsExecuted:false};
-  try{
-   const saved=await store.prelaunchOutput({actorEmail:session.email,requestId:body.requestId,requestHash:sha256(JSON.stringify(body)),output});
-   if(saved?.data?.requestId!==body.requestId||saved.data.businessEffectsExecuted!==false)throw Error();
-   return reply(200,{data:saved.data});
-  }catch{return reply(503,{error:{code:'PRELAUNCH_OUTPUT_NOT_SAVED'}});}
+  return save(outputs,body.operation==='PREPARE_ALL'?unavailableRoles:undefined);
  };
 }
 export default createPrelaunchWorkforceHandler();

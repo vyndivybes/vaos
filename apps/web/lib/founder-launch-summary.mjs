@@ -28,13 +28,18 @@ export function summarizeFounderLaunch({employees,history,observations}={}){
  const emptyLedgers=Object.values(sources).filter(x=>x?.status==='OBSERVED'&&x?.count===0).length;
  const team=current.find(run=>run?.operation==='PREPARE_ALL');
  const base={...BASE,workforceReady,sourceHolds,emptyLedgers,recordedDrafts:0,
-  sourceUnavailableDrafts:0,preparedAt:null,tracks:[],nextAction:null};
+  sourceUnavailableDrafts:0,unavailableRoles:[],preparedAt:null,tracks:[],nextAction:null};
  if(!team)return {...base,status:'NOT_PREPARED'};
  const outputs=team.outputs;
+ const unavailable=team.unavailableRoles===undefined?[]:team.unavailableRoles;
+ // Legacy full batches remain valid. Partial batches must explicitly account
+ // for all 16 roles exactly once (draft or unavailable); never infer completion.
  const valid=team.businessEffectsExecuted===false
   &&typeof team.preparedAt==='string'&&!Number.isNaN(Date.parse(team.preparedAt))
-  &&Array.isArray(outputs)&&outputs.length===16
-  &&new Set(outputs.map(row=>row?.employeeId)).size===16
+  &&Array.isArray(outputs)&&outputs.length>0&&outputs.length<=16
+  &&Array.isArray(unavailable)&&unavailable.every(id=>IDS.includes(id))
+  &&outputs.length+unavailable.length===16
+  &&new Set([...outputs.map(row=>row?.employeeId),...unavailable]).size===16
   &&outputs.every(row=>IDS.includes(row?.employeeId)&&row.status==='DRAFT_PREPARED'
    &&typeof row.title==='string'&&row.title.length>=3
    &&typeof row.actionType==='string'
@@ -47,7 +52,7 @@ export function summarizeFounderLaunch({employees,history,observations}={}){
  if(!valid)return {...base,status:'EVIDENCE_INCOMPLETE'};
  const map=new Map(outputs.map(o=>[o.employeeId,o]));
  const tracks=TRACKS.map(t=>({id:t.id,title:t.name,description:t.description,
-  roles:t.owners.map(employeeId=>{
+  roles:t.owners.filter(employeeId=>map.has(employeeId)).map(employeeId=>{
    const r=map.get(employeeId),e=roster.find(v=>v?.id===employeeId);
    return {employeeId,owner:e?.name||employeeId,title:r.title,actionType:r.actionType,
     status:'DRAFT_PREPARED',sourceState:r.sourceState,
@@ -55,11 +60,12 @@ export function summarizeFounderLaunch({employees,history,observations}={}){
     missingInputCount:r.missingInputs.length,
     roleFloorMet:e?.roleFloorMet===true};
   })}));
- const first=tracks[0].roles[0];
+ const first=tracks.flatMap(t=>t.roles).find(role=>role.roleFloorMet);
  return {...base,
-  status:workforceReady===16?'PREPARATION_RECORDED':'WORKFORCE_HOLD',
+  status:outputs.length<16?'PARTIAL_PREPARATION_RECORDED':workforceReady===16?'PREPARATION_RECORDED':'WORKFORCE_HOLD',
   canonicalStatus:'RECORDED_PREPARATION_ONLY',
-  recordedDrafts:16,
+  recordedDrafts:outputs.length,
+  unavailableRoles:[...unavailable],
   preparedAt:team.preparedAt,
   sourceUnavailableDrafts:outputs.filter(r=>r.sourceState==='SOURCE_UNAVAILABLE').length,
   tracks,

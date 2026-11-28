@@ -68,8 +68,9 @@ export function calculateStartupScenario(input){
 }
 
 export function startupBatch({snapshot,objective,observations={},engineering=null}){
- const roster=prelaunchRoster(snapshot);
- if(roster.some(r=>!r.roleFloorMet))throw Error('PRELAUNCH_ROLE_NOT_AVAILABLE');
+ // Independent preparation only: unavailable roles do not stop eligible roles.
+ const roster=prelaunchRoster(snapshot).filter(r=>r.roleFloorMet);
+ if(!roster.length)throw Error('PRELAUNCH_ROLE_NOT_AVAILABLE');
  return roster.map(r=>createPrelaunchDraft({employeeId:r.id,actionType:r.firstAction,objective,
   observation:observations[STARTUP_ROLES[r.id].domain],engineering}));
 }

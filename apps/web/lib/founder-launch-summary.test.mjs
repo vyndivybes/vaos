@@ -77,3 +77,15 @@ test('launcher is visible from main dashboard and shows existing startup drafts 
  assert.match(script,/Technical source evidence/);
  assert.doesNotMatch(script,/innerHTML\s*=/);
 });
+
+test('partial startup batch shows only real saved drafts and identifies unavailable roles',()=>{
+ const partial={...teamRun,outputs:outputs.filter(o=>o.employeeId!=='production'),unavailableRoles:['production']};
+ const brief=launch({history:[partial],employees:employees.map(e=>e.id==='production'?{...e,roleFloorMet:false}:e)});
+ assert.equal(brief.status,'PARTIAL_PREPARATION_RECORDED');
+ assert.equal(brief.recordedDrafts,15);
+ assert.deepEqual(brief.unavailableRoles,['production']);
+ assert.equal(brief.tracks.flatMap(t=>t.roles).length,15);
+ assert.equal(brief.businessEffectsExecuted,false);
+ assert.equal(launch({history:[{...partial,unavailableRoles:['finance']}]}).status,'EVIDENCE_INCOMPLETE');
+ assert.equal(launch({history:[{...partial,unavailableRoles:[]}]}).status,'EVIDENCE_INCOMPLETE');
+});

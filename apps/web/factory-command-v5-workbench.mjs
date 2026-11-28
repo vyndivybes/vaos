@@ -6,6 +6,12 @@ import {evaluateFactoryInvestment,simulateInvestmentRisk} from './factory-comman
 import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {compareCarbonScenarios} from './factory-twin-carbon-sim-v2.mjs';
 import {ASSESSMENT_GATES} from './factory-twin-standards.mjs';
+import {simulateStochasticFactoryDes} from './factory-twin-des-v3.mjs';
+import {DEFAULT_CURE_SEGMENTS,evaluatePrepregOutTime,simulateCfrpCureCycle} from './factory-twin-cure-physics.mjs';
+import {ALLOWED_FAULT_INJECTIONS,runSoftPlcCommissioningCycle} from './factory-twin-soft-plc.mjs';
+import {evaluateWorkcellKinematicsAndErgonomics,projectMetricFacilityPlan,validateOfflineGltfAsset} from './factory-twin-metric-cad.mjs';
+import {fetchVyndiFactorySnapshot} from './factory-twin-vyndi-thread.mjs';
+import {generatePassportSigningKeyPair,issueSignedProductPassport,verifySignedProductPassport} from './factory-twin-verifiable-dpp.mjs';
 
 const TRAINING=Object.freeze([
  ['prepreg-storage','A material lot arrives without a traceable storage record. What do you do?',
@@ -221,4 +227,138 @@ export function setupCommandWorkbench({selectFacility}){
   const link=document.createElement('a');link.href=url;link.download='vaos-commissioning-drafts.json';link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
+
+ // Waves 1–4 Industrial Engineering & Commissioning Workbench Controls
+ const desForm=$('command-des-form'),desResult=$('command-des-result');
+ if(desForm&&desResult){
+  desForm.onsubmit=event=>{
+   event.preventDefault();
+   const v=Object.fromEntries([...new FormData(desForm)].map(([k,val])=>[k,Number(val)]));
+   const r=simulateStochasticFactoryDes(v);
+   desResult.textContent=r.status==='SCENARIO'?
+    'SCENARIO DES · Steady output P10 '+r.steadyGoodPerShift.p10+' / P50 '+r.steadyGoodPerShift.p50+' / P90 '+r.steadyGoodPerShift.p90+
+    ' bicycles/shift (~'+r.projectedMonthlyGoodP50+'/month P50) · Mould wait '+r.meanMouldWaitMinutes+' min · WIP carryover '+
+    r.meanEndWipCarryover+' · Primary constraint: '+r.primaryConstraint:'HOLD · '+r.reason;
+  };
+ }
+
+ const cureForm=$('command-cure-physics-form'),cureResult=$('command-cure-physics-result');
+ if(cureForm&&cureResult){
+  cureForm.onsubmit=event=>{
+   event.preventDefault();
+   const fd=new FormData(cureForm);
+   const dwell=Number(fd.get('dwellTempC')),thick=Number(fd.get('layupThicknessMm'));
+   const segs=DEFAULT_CURE_SEGMENTS.map((s,idx)=>idx===3?{...s,endTempC:dwell}:idx===4?{...s,startTempC:dwell,endTempC:dwell}:idx===5?{...s,startTempC:dwell}:s);
+   const r=simulateCfrpCureCycle({layupThicknessMm:thick,segments:segs});
+   cureResult.textContent=r.status==='SCENARIO'?
+    'SCENARIO CURE · α='+(r.finalDegreeOfCure*100).toFixed(1)+'% · Tg='+r.finalTgC+' °C · Peak core '+r.peakPartTempC+
+    ' °C (ΔTexo +'+r.peakExothermDeltaC+' °C) · '+(r.windowPass?'Within reference cure window':'Review warnings: '+r.warnings.join('; ')):'HOLD · '+r.reason;
+  };
+ }
+
+ const outForm=$('command-outtime-form'),outResult=$('command-outtime-result');
+ if(outForm&&outResult){
+  outForm.onsubmit=event=>{
+   event.preventDefault();
+   const fd=new FormData(outForm);
+   const r=evaluatePrepregOutTime({
+    lotId:String(fd.get('lotId')||''),
+    freezerDaysRemaining:Number(fd.get('freezerDaysRemaining')),
+    exposures:[{hours:Number(fd.get('hours')),ambientTempC:Number(fd.get('ambientTempC'))}]
+   });
+   outResult.textContent=r.status==='SCENARIO'?
+    'SCENARIO OUT-TIME · '+r.lotId+' · Eq. 22 °C exposure '+r.equivalentHoursAt22C+' / '+r.maxOutHoursAt22C+
+    ' h (remaining '+r.remainingEquivalentHours+' h) · Disposition: '+r.disposition:'HOLD · '+r.reason;
+  };
+ }
+
+ const metricSummary=$('command-metric-summary');
+ if(metricSummary){
+  const m=projectMetricFacilityPlan();
+  if(m.status==='SCENARIO'){
+   metricSummary.textContent='Proposed 1:1 metric plan: '+m.hallLengthM+' m × '+m.hallWidthM+' m hall · '+
+    m.rooms.length+' rooms ('+m.totalModeledZoneAreaM2+' m²) · Main aisles '+m.mainAisleWidthM+' m.';
+  }
+ }
+
+ const plcFault=$('command-softplc-fault'),plcForm=$('command-softplc-form'),plcResult=$('command-softplc-result');
+ if(plcFault&&plcForm&&plcResult){
+  for(const f of ALLOWED_FAULT_INJECTIONS)addOption(plcFault,f,f.replaceAll('_',' '));
+  plcForm.onsubmit=event=>{
+   event.preventDefault();
+   const fd=new FormData(plcForm);
+   const r=runSoftPlcCommissioningCycle({fault:String(fd.get('fault')),injectAtMinute:Number(fd.get('injectAtMinute'))});
+   plcResult.textContent=r.status==='SCENARIO'?
+    'VIRTUAL PLC · State '+r.finalState+(r.activeAlarm?' ('+r.activeAlarm+')':'')+' · Heater cutoff '+(r.heaterCutOffConfirmed?'verified':'not confirmed')+
+    ' · Fail-safe '+(r.failSafeVerified?'PASS':'REVIEW'):'HOLD · '+r.reason;
+  };
+ }
+
+ const kinForm=$('command-kinematics-form'),kinResult=$('command-kinematics-result');
+ if(kinForm&&kinResult){
+  kinForm.onsubmit=event=>{
+   event.preventDefault();
+   const fd=new FormData(kinForm);
+   const r=evaluateWorkcellKinematicsAndErgonomics({
+    cellId:String(fd.get('cellId')),
+    ergonomics:{trunkFlexDeg:Number(fd.get('trunkFlexDeg')),shoulderElevDeg:Number(fd.get('shoulderElevDeg')),
+     wristTwist:false,loadKg:Number(fd.get('loadKg')),repsPerMinute:2}
+   });
+   kinResult.textContent=r.status==='SCENARIO'?
+    'SCENARIO CELL · '+r.cellId+' · Reach '+(r.reachFeasible?'feasible':'exceeded')+' · Collision '+(r.collisionDetected?'DETECTED':'clear')+
+    ' · RULA '+r.rulaScore+'/7 ('+r.rulaActionLevel+')':'HOLD · '+r.reason;
+  };
+ }
+
+ const gltfInput=$('command-gltf-file'),gltfResult=$('command-gltf-result');
+ if(gltfInput&&gltfResult){
+  gltfInput.onchange=async()=>{
+   const file=gltfInput.files?.[0];
+   if(!file)return;
+   try{
+    const buf=new Uint8Array(await file.arrayBuffer());
+    const payload=file.name.toLowerCase().endsWith('.gltf')?new TextDecoder().decode(buf):buf;
+    const r=validateOfflineGltfAsset(payload,{expectedAssetId:'CAD-01'});
+    gltfResult.textContent=r.status==='SCENARIO'?
+     'VALIDATED OFFLINE CAD · glTF '+r.gltfVersion+' · '+r.meshCount+' mesh(es), '+r.nodeCount+' node(s) · Self-contained (no external URIs).':
+     'HOLD · '+r.reason;
+   }catch{gltfResult.textContent='HOLD · Could not read CAD file.'}
+   finally{gltfInput.value=''}
+  };
+ }
+
+ const vyndiBtn=$('command-vyndi-snapshot-btn'),vyndiStatus=$('command-vyndi-snapshot-status'),vyndiList=$('command-vyndi-snapshot-list');
+ if(vyndiBtn&&vyndiStatus&&vyndiList){
+  vyndiBtn.onclick=async()=>{
+   vyndiBtn.disabled=true;vyndiStatus.textContent='Querying signed VYNDI OS factory domains…';
+   try{
+    const snap=await fetchVyndiFactorySnapshot();
+    vyndiStatus.textContent=snap.summary;
+    vyndiList.replaceChildren(...snap.domains.map(d=>{
+     const li=document.createElement('li');
+     li.textContent=d.label+': '+d.status+(d.recordCount!==null?' ('+d.recordCount+' records)':' ('+d.reason+')');
+     return li;
+    }));
+   }finally{vyndiBtn.disabled=false}
+  };
+ }
+
+ const dppBtn=$('command-signed-dpp-btn'),dppResult=$('command-signed-dpp-result');
+ if(dppBtn&&dppResult){
+  dppBtn.onclick=async()=>{
+   dppBtn.disabled=true;
+   try{
+    const keys=await generatePassportSigningKeyPair();
+    const cure=simulateCfrpCureCycle();
+    const issued=await issueSignedProductPassport({
+     frameSerial:'DEMO-F001',model:'Road',workOrder:'WO-101',prepregLot:'PP-101',
+     cureSummary:cure,privateKey:keys.privateKey
+    });
+    const check=await verifySignedProductPassport(issued,keys.publicKey);
+    dppResult.textContent=issued.status+' · P-256 signature '+(check.valid?'VERIFIED':'INVALID')+
+     ' · SHA-256 '+issued.proof.payloadSha256.slice(0,16)+'… · Missing release gates: '+issued.claims.missingReleaseGates.length;
+   }catch{dppResult.textContent='HOLD · WebCrypto P-256 signing unavailable.'}
+   finally{dppBtn.disabled=false}
+  };
+ }
 }

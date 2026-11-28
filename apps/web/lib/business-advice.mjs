@@ -19,7 +19,61 @@ const advisors=[
 ];
 const planning=/\b(plan|planning|forecast|predict|projection|scenario|what if|better way|optimis|optimiz|improv|recommend|advis|strategy|strategic|compare|benchmark|industry|market trend|business analysis|web research|research online)/i;
 const deny=/\b(approve|reject|pay|transfer|execute|dispatch|submit|delete|deploy|authorize|authorise|secret|api key|password|token)\b/i;
-export function isAdvisoryQuestion(q){return typeof q==='string'&&q.trim().length>=5&&q.length<=300&&!deny.test(q)&& (planning.test(q)||planAdaptiveReads(q).domains.length>=2);}
+
+/** Startup advice is a conditional plan, never an observation of actual performance. */
+export function startupPlanningTopic(q){
+ if(typeof q!=='string'||q.length>300||q.trim().length<5||deny.test(q))return null;
+ const context=/\b(startup|start-up|prelaunch|pre-launch|(?:start|launch|grow|advance|run) (?:my|our|the) (?:company|business))\b/i;
+ const intent=/\b(plan(?:s|ning)?|projections?|forecast(?:s|ing)?|strategy|roadmap|milestones?|priorities|feedback|next steps|what should (?:i|we) do)\b/i;
+ const direct=/\bwhat should (?:i|we) do (?:today|next)\b.*\b(?:company|business|startup)\b/i;
+ if(!(direct.test(q)||(context.test(q)&&intent.test(q))))return null;
+ if(/\b(cash|runway|finance|funding|budget|costs?|capital)\b/i.test(q))return 'CASH';
+ if(/\b(customers?|sales|demand|pricing|market|leads?)\b/i.test(q))return 'CUSTOMER';
+ if(/\b(product|prototype|engineering|production|manufacturing|design)\b/i.test(q))return 'PRODUCT';
+ if(/\b(operations|staffing|hiring|supplier|procurement|workforce)\b/i.test(q))return 'OPERATIONS';
+ return 'GENERAL';
+}
+const startupActions=Object.freeze({
+ CASH:{label:'Cash and funding',today:'List available cash, unavoidable expenses, supplier quotations and funding dependencies; separate confirmed funds from proposed funds.',
+  milestones:['Establish opening cash, monthly burn and a spending ceiling.','Compare a lean prototype budget with a phased funding plan; resolve material cost uncertainty.','Review actual cash movement against the plan and revise the next gate.']},
+ CUSTOMER:{label:'Customer validation',today:'Define the target customer, interview prospects and record willingness to pay without treating interest as an order.',
+  milestones:['Validate the customer problem, positioning and price assumptions.','Compare demand signals, conversion assumptions and prototype feedback.','Review signed demand evidence before deciding how much capacity to reserve.']},
+ PRODUCT:{label:'Product validation',today:'Identify the next prototype experiment and the engineering, quality and material evidence needed to run it.',
+  milestones:['Complete the product requirements and risk-ranked validation plan.','Validate a prototype within the available budget and document test results.','Review design, quality and cost evidence before the next controlled engineering gate.']},
+ OPERATIONS:{label:'Operational readiness',today:'Map essential roles, supplier options, dependencies and the next accountable deliverable.',
+  milestones:['Define owners, processes, supplier shortlist and essential resources.','Collect lead-time evidence and compare make-or-buy alternatives.','Review readiness and cost against demand before expanding commitments.']},
+});
+export function buildStartupPlanningAdvice(focus){
+ if(!['GENERAL',...Object.keys(startupActions)].includes(focus))throw Error('STARTUP_TOPIC_INVALID');
+ const primary=focus==='GENERAL'?'CASH':focus;
+ const chosen=startupActions[primary];
+ return {schemaVersion:'VAOS_STARTUP_ADVISORY_V1',classification:'ASSUMPTION_BASED_PLAN',
+  focus,priority:primary,today:chosen.today,
+  tracks:Object.entries(startupActions).map(([id,v])=>({id,label:v.label,nextAction:v.today})),
+  milestones:chosen.milestones.map((action,i)=>({horizonDays:[30,60,90][i],action})),
+  outlooks:[
+   {scenario:'CONSERVATIVE',assumption:'Funding or validation is delayed and demand remains unconfirmed.',implication:'Protect cash, narrow scope and defer nonessential spending.'},
+   {scenario:'BASE',assumption:'Funding and prototype validation progress in stages with credible customer feedback.',implication:'Advance one milestone at a time; reforecast after reviewing evidence.'},
+   {scenario:'OPTIMISTIC',assumption:'Funding, validated prototype results and signed demand meet the planned gates.',implication:'Evaluate controlled capacity expansion; do not commit before approval.'}
+  ],
+  projectionInputs:['Opening cash','Confirmed funding and receipt dates','Monthly fixed expenses','Planned units by month','Unit selling price and variable cost','Collection and supplier payment timing','Capacity and validation constraints'],
+  projectionMethods:['Monthly closing cash = opening cash + receipts - payments','Contribution per unit = selling price - variable cost','Break-even units = fixed costs / positive contribution per unit'],
+  forecastQualified:false,actualsVerified:false,actionAuthorized:false,aiReview:null};
+}
+export function formatStartupPlanningAdvice(plan){
+ const parts=['Startup planning — conditional advice, not verified operating performance.',
+  'DO FIRST — '+plan.today,
+  '30/60/90-DAY PLAN — '+plan.milestones.map(m=>'Day '+m.horizonDays+': '+m.action).join(' '),
+  'SIX-MONTH OPERATING OUTLOOK — '+plan.outlooks.map(o=>o.scenario+': If '+o.assumption+' '+o.implication).join(' '),
+  'PROJECTION INPUTS — '+plan.projectionInputs.join('; ')+'. No numerical forecast is asserted without these founder-supplied assumptions.',
+  'PROJECTION METHOD — '+plan.projectionMethods.join('; ')+'.',
+  'FEEDBACK — Validate the riskiest assumption first, record the result, compare planned versus actual evidence, and revise the plan at each milestone.'];
+ if(plan.aiReview)parts.push('AI REVIEW — Unverified advisory feedback. Suggested priority: '+plan.aiReview.priority+'. '+plan.aiReview.rationale+' '+plan.aiReview.feedback);
+ parts.push('LIMITS — No ERP history is required for this proposal. No actual revenue, cash balance, approval or business action is claimed.');
+ return parts.join('\n\n');
+}
+
+export function isAdvisoryQuestion(q){return typeof q==='string'&&q.trim().length>=5&&q.length<=300&&!deny.test(q)&& (startupPlanningTopic(q)!==null||planning.test(q)||planAdaptiveReads(q).domains.length>=2);}
 export function chooseAdviceSources(question){
  const adaptive=planAdaptiveReads(question);
  // Compound questions query multiple relevant signed business sources, even if

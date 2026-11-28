@@ -3,13 +3,14 @@ import {apiError} from '../lib/api-contracts.mjs';
 import {makeCommercialReader} from './voice-commercial.mjs';
 import {getVyndiBridgeRoute} from '../../../packages/contracts/vyndi-write-bridge.mjs';
 import {claimVoiceAiDailyBudget} from '../lib/voice-ai-focus.mjs';
-import {rankAdvisoryOptions} from '../lib/business-advice-ai.mjs';
+import {rankAdvisoryOptions,reviewStartupPlan} from '../lib/business-advice-ai.mjs';
 import {qualifyPublicHeadlines} from '../lib/public-research-evidence.mjs';
 import {buildPlanningCycle} from '../lib/business-planning-cycle.mjs';
 import {shouldIncludeEngineering,buildOperatingDecisionSupport} from '../lib/operating-decision-support.mjs';
 import {createEngineeringKnowledgeHandler} from './engineering-knowledge.mjs';
 import {ADVISORY_LANGUAGES,isAdvisoryQuestion,chooseAdviceSources,externalTopic,
-  observeAdviceDomain,buildAdvisoryReport,checkTranslation,isPublicIndustryResearchQuestion} from '../lib/business-advice.mjs';
+  observeAdviceDomain,buildAdvisoryReport,checkTranslation,isPublicIndustryResearchQuestion,
+  startupPlanningTopic,buildStartupPlanningAdvice,formatStartupPlanningAdvice} from '../lib/business-advice.mjs';
 
 const FOUNDER='shyamsundhar1982@gmail.com';
 const CONTROL='founder-readonly-browser-v1';
@@ -105,6 +106,31 @@ export function createBusinessAdvisorHandler({getReader=makeCommercialReader,
     publicResearch,agenticRecommendation:'DETERMINISTIC_ONLY',
     language:'en',translationQualified:lang==='en',voiceLanguage:lang,
     observedAt:now().toISOString()}});
+  }
+  // Startup planning is deliberately independent of signed historical ERP records.
+  // An optional AI review uses the existing bounded quota and generic focus only.
+  const focus=startupPlanningTopic(question);
+  if(focus){
+   const startupPlan=buildStartupPlanningAdvice(focus);
+   let modelAttempted=false;
+   if(typeof req.env?.AI?.run==='function'&&req.env?.VAOS_ARTIFACTS){
+    try{
+     const quota=await claim(req.env.VAOS_ARTIFACTS);
+     if(quota?.allowed===true){
+      modelAttempted=true;
+      startupPlan.aiReview=await reviewStartupPlan({ai:req.env.AI,focus});
+     }
+    }catch{/* Deterministic advisory remains available. */}
+   }
+   const answer=formatStartupPlanningAdvice(startupPlan);
+   return res.status(200).json({data:{status:'STARTUP_ADVISORY',startupPlan,answer,
+    spokenAnswer:('Conditional startup plan. First: '+startupPlan.today+' Review the assumptions before commitments.').slice(0,440),
+    sourceSystem:'BUSINESS_ADVISORY',readOnly:true,advisoryOnly:true,actionAuthorized:false,
+    forecastQualified:false,sourceCoverage:{observed:0,requested:0},webSources:[],technicalSources:[],
+    modelAttempted,modelInvoked:startupPlan.aiReview!==null,
+    agenticRecommendation:startupPlan.aiReview?'MODEL_ASSISTED_UNVERIFIED':'DETERMINISTIC_ONLY',
+    language:'en',voiceLanguage:lang,translationQualified:lang==='en',
+    languageNote:'Conditional English startup plan; not a verified forecast',observedAt:now().toISOString()}});
   }
   let reader=null;try{reader=getReader(req.env);}catch{}
   const specs=chooseAdviceSources(question);

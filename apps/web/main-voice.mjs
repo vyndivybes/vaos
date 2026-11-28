@@ -5,7 +5,7 @@ import {formatFederatedVoiceEvidence} from './lib/federated-voice-report.mjs';
 import {resolveVoiceIntent} from './lib/voice-intelligence.mjs';
 import {createG5ResponseTiming,formatG5ResponseTiming} from './lib/g5-response-timing.mjs';
 import {createG6Conversation,createG6BargeInListener} from './lib/g6-conversation.mjs';
-import {isAdvisoryQuestion,isPublicIndustryResearchQuestion} from './lib/business-advice.mjs?v=20261105-public-research';
+import {isAdvisoryQuestion,isPublicIndustryResearchQuestion,startupPlanningTopic} from './lib/business-advice.mjs?v=20261105-public-research';
 import {planAdaptiveReads} from './lib/adaptive-read-planner.mjs';
 import {createWakeListener,extractFinalTranscript} from './lib/hey-vaos.mjs?v=20261116-hands-free';
 import {createVoiceReadback} from './lib/voice-readback.mjs?v=20261105-voice-error-detail';
@@ -37,6 +37,7 @@ export function sanitizeVoiceTranscript(value){
 export function classifyDashboardQuestion(value){
  const q=sanitizeVoiceTranscript(value);
  if(!q)return {kind:'DENY',question:q};
+ if(!MODIFICATION.test(q)&&startupPlanningTopic(q))return {kind:'ADVISORY',question:q,domain:'advisory'};
  if(!MODIFICATION.test(q)&&/\b(startup|prelaunch|start (?:my |the )?company|company readiness|first records|next startup actions)\b/i.test(q))return {kind:'STARTUP',question:q};
  const route=resolveVoiceIntent(q);
  if(route.reason==='BLOCKED_OR_UNBOUNDED')return {kind:'DENY',question:q};
@@ -61,7 +62,7 @@ export function shouldUseAdaptiveAnswer(intent,selected){
  if(selected!==true||!intent||intent.kind==='DENY'||intent.kind==='STARTUP')return false;
  if(intent.domain==='conversation')return false;
  // Public news/trend questions use the source-attributed RSS advisor, even with Adaptive selected.
- if(intent.kind==='ADVISORY'&&isPublicIndustryResearchQuestion(intent.question||''))return false;
+ if(intent.kind==='ADVISORY'&&(isPublicIndustryResearchQuestion(intent.question||'')||startupPlanningTopic(intent.question||'')))return false;
  if(['governance','missions'].includes(intent.domain)||intent.domain==='engineering')return false;
  if(intent.kind==='ADVISORY'||intent.domain==='group')return true;
  if(/\b(?:weather|rain|temperature|snow|humidity|storm)\b/i.test(intent.question||''))return true;
@@ -118,7 +119,8 @@ export function formatReadOnlyResult(kind,data){
  }
  if(kind==='ADVISORY'){
   if(data?.readOnly!==true||data?.actionAuthorized!==false||data?.advisoryOnly!==true
-   ||data?.sourceSystem!=='BUSINESS_ADVISORY'||!['OBSERVED','HOLD'].includes(data.status)
+   ||data?.sourceSystem!=='BUSINESS_ADVISORY'||!['OBSERVED','HOLD','STARTUP_ADVISORY'].includes(data.status)
+   ||(data.status==='STARTUP_ADVISORY'&&(data.startupPlan?.schemaVersion!=='VAOS_STARTUP_ADVISORY_V1'||data.startupPlan?.forecastQualified!==false||data.startupPlan?.actionAuthorized!==false))
    ||typeof data.answer!=='string'||data.answer.length<25||data.answer.length>7500)
    throw Error('BUSINESS_ADVISORY_INVALID');
   const refs=Array.isArray(data.webSources)?data.webSources.filter(x=>x&&typeof x.title==='string'
@@ -621,6 +623,7 @@ function init(){
    }
    const diagnostic=typeof data?.diagnosticCode==='string'&&/^[A-Z][A-Z_]{4,55}$/.test(data.diagnosticCode)?' ['+data.diagnosticCode+']':'';
    if(normalized.status==='READY')setStatus('JARVIS is ready. Ask a company question.');
+   else if(normalized.status==='STARTUP_ADVISORY')setStatus('Conditional startup plan. No actual performance verified or business changes performed.');
    else {
    const measured=g5Timing.record(Math.min(300000,Math.max(0,performance.now()-requestedAt)),
      normalized.status==='OBSERVED'?'OBSERVED':'HOLD');

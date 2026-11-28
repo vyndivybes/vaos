@@ -37,3 +37,30 @@ export async function rankAdvisoryOptions({ai,domain,observations=[]}={}){
  catch{throw Error('ADVISORY_AI_OUTPUT_REJECTED');}
  return validateAdvisoryRanking(data);
 }
+
+/** Review only a fixed generic startup category. Never submit founder text,
+ * private company data, exact figures, credentials or business records. */
+export async function reviewStartupPlan({ai,focus}={}){
+ const priorities=['CASH','CUSTOMER','PRODUCT','OPERATIONS'];
+ if(typeof ai?.run!=='function'||!['GENERAL',...priorities].includes(focus))throw Error('STARTUP_AI_INPUT_REJECTED');
+ const prompt=[
+  'Act as a startup planning reviewer. No tools, actions, approvals, company facts or forecasts.',
+  'Review a generic pre-operational company with unverified funding, demand and product readiness.',
+  'FOCUS='+focus,
+  'Choose CASH, CUSTOMER, PRODUCT or OPERATIONS. Suggest a conditional rationale and a practical test of the riskiest assumption.',
+  'Return ONLY JSON with exactly priority, rationale, feedback. No numerals, currency, promises or approvals.',
+  'Each rationale and feedback must contain 20 to 220 characters.'
+ ].join('\n');
+ const out=await ai.run(FOUNDER_AI_MODEL,{prompt,max_tokens:256,temperature:0,stream:false});
+ if(out?.choices?.[0]?.message?.tool_calls?.length||out?.choices?.[0]?.finish_reason==='tool_calls'||out?.tool_calls?.length)
+  throw Error('STARTUP_AI_TOOL_CALL_REJECTED');
+ const raw=out?.response??out?.choices?.[0]?.text??out?.choices?.[0]?.message?.content;
+ if(typeof raw!=='string'||raw.length>850)throw Error('STARTUP_AI_OUTPUT_REJECTED');
+ let d;try{d=JSON.parse(raw.trim());}catch{throw Error('STARTUP_AI_OUTPUT_REJECTED');}
+ const safe=value=>typeof value==='string'&&value.trim().length>=20&&value.length<=220
+  &&!/[\d₹$€<>\x00-\x1f\x7f]/.test(value)
+  &&!/\b(approved|certified|guaranteed|automatically|execute|transfer funds|purchase now|pay now|release design|send|dispatch)\b/i.test(value);
+ if(!d||typeof d!=='object'||Array.isArray(d)||Object.keys(d).sort().join(',')!=='feedback,priority,rationale'
+  ||!priorities.includes(d.priority)||!safe(d.rationale)||!safe(d.feedback))throw Error('STARTUP_AI_OUTPUT_REJECTED');
+ return {priority:d.priority,rationale:d.rationale.trim(),feedback:d.feedback.trim(),provider:'WORKERS_AI',model:FOUNDER_AI_MODEL,authority:'ADVISORY_ONLY',actionAuthorized:false};
+}

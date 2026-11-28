@@ -8,7 +8,10 @@ const draft={generatedAt:'2026-11-23T01:00:00.000Z'};
 function storage(){
  const data=new Map([[STARTUP_DRAFT_LATEST_KEY,JSON.stringify(draft)]]);
  return {data,get:async key=>data.has(key)?{text:async()=>data.get(key)}:null,
-  put:async(k,v)=>data.set(k,v)};
+  put:async(k,v,options)=>{
+    if(options?.onlyIf?.etagDoesNotMatch==='*'&&data.has(k))return null;
+    data.set(k,v);return {key:k};
+  }};
 }
 test('hourly founder-authorized sync archives real canonical receipts exactly once',async()=>{
  const bucket=storage(),calls=[];
@@ -67,4 +70,17 @@ test('failure diagnostics identify the stage without disclosing upstream error c
  const raw=bucket.data.get(STARTUP_DRAFT_SYNC_LATEST_KEY);
  assert.equal(JSON.parse(raw).failureStage,'CANONICAL_SYNC');
  assert.equal(raw.includes('private upstream content'),false);
+});
+
+test('concurrent hourly invocations admit at most one remote dispatch',async()=>{
+ const bucket=storage();let count=0;
+ const opts={cron:'0 * * * *',scheduledTime:at,bucket,control:()=> 'founder-signed-internal-v1',
+   serviceBinding:{fetch:()=>{}},signer:()=>({}),
+   sync:async()=>{count++;return{status:'PASS',persistedCount:6,
+     recordIds:['a','b','c','d','e','f'],externalDispatchExecuted:false,
+     purchaseCommitted:false,operationalErpWritesEnabled:false};}};
+ const results=await Promise.all([runHourlyVyndiInternalDraftSync(opts),runHourlyVyndiInternalDraftSync(opts)]);
+ assert.equal(count,1);
+ assert.equal(results.filter(x=>x.status==='PASS').length,1);
+ assert.equal(JSON.parse(bucket.data.get(STARTUP_DRAFT_SYNC_LATEST_KEY)).status,'PASS');
 });

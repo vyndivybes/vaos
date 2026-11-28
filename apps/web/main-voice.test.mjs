@@ -375,3 +375,9 @@ test('explicit startup planning uses the dedicated conditional advisor in either
  assert.equal(formatReadOnlyResult('ADVISORY',data).status,'STARTUP_ADVISORY');
  assert.throws(()=>formatReadOnlyResult('ADVISORY',{...data,startupPlan:{...data.startupPlan,forecastQualified:true}}));
 });
+
+test('VYNDI versus AI comparison uses the dedicated advisory route in either voice mode',()=>{
+ const intent=classifyDashboardQuestion('Compare VYNDI OS data with AI knowledge and report');
+ assert.equal(intent.kind,'ADVISORY');
+ assert.equal(shouldUseAdaptiveAnswer(intent,true),false);
+});

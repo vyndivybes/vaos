@@ -73,7 +73,50 @@ export function formatStartupPlanningAdvice(plan){
  return parts.join('\n\n');
 }
 
-export function isAdvisoryQuestion(q){return typeof q==='string'&&q.trim().length>=5&&q.length<=300&&!deny.test(q)&& (startupPlanningTopic(q)!==null||planning.test(q)||planAdaptiveReads(q).domains.length>=2);}
+
+/** Compare bounded company evidence with general practices, not an audited benchmark. */
+export function isVyndiAiComparison(q){
+ return typeof q==='string'&&q.length>=5&&q.length<=300&&!deny.test(q)
+  &&/\b(?:vyndi\s*os|vyndi)\b/i.test(q)
+  &&/\b(?:ai|artificial intelligence|best practices?|general knowledge)\b/i.test(q)
+  &&/\b(?:compare|comparison|benchmark|contrast|gap analysis)\b/i.test(q);
+}
+export const VYNDI_COMPARISON_DOMAINS=Object.freeze(['finance','commercial','procurement','inventory','production']);
+const comparisonGuidance=Object.freeze({
+ finance:{practice:'Reconcile opening cash, cash receipts, liabilities and monthly burn before committing expenditure.',gap:'Ledger and journal counts do not establish available cash or runway.',next:'Prepare a cash-flow scenario from confirmed opening funds and dated payment obligations.'},
+ commercial:{practice:'Validate customer demand, price sensitivity and conversion before scaling capacity.',gap:'Selected order records and status labels do not prove real sales or collected revenue.',next:'Separate prelaunch or test orders from signed customer demand; test willingness to pay.'},
+ procurement:{practice:'Compare qualified suppliers, actual quotations, lead times and released material requirements.',gap:'Shortage lines do not establish supplier quotations, purchase commitments or approved material requirements.',next:'Reconcile shortage lines with the applicable BOM and request internal quotation comparisons.'},
+ inventory:{practice:'Verify quantities, reservations, condition and traceability before relying on available stock.',gap:'Selected inventory balance records do not establish physical stock or usable released material.',next:'Reconcile the relevant physical stock and reservations against controlled material requirements.'},
+ production:{practice:'Validate prototype design, process capability, capacity and quality gates before committing build dates.',gap:'Selected job cards do not establish finished units, validated yield or approved engineering release.',next:'Identify the next prototype milestone and its material, engineering and inspection dependencies.'}
+});
+export function buildVyndiAiComparison({observations=[],aiReview=null}={}){
+ const rows=VYNDI_COMPARISON_DOMAINS.map(domain=>{
+  const o=observations.find(x=>x?.domain===domain);
+  const count=o?.observation?.recordsObserved;
+  const observed=o?.status==='OBSERVED'&&Number.isSafeInteger(count)&&count>=0&&count<=1000
+   &&typeof o.sourceAuthority==='string'&&/^[a-zA-Z][a-zA-Z0-9_]{1,100}$/.test(o.sourceAuthority);
+  const g=comparisonGuidance[domain];
+  return {domain,evidenceState:observed?(count===0?'NO_SELECTED_RECORDS':'OBSERVED_BOUNDED'):'SOURCE_UNAVAILABLE',
+   recordsObserved:observed?count:null,sourceAuthority:observed?o.sourceAuthority:null,
+   recordedEvidence:observed?(count===0?'No selected records returned; completeness is not established.':String(o.observation.summary||'Selected records observed.').slice(0,180)):'Signed source unavailable; no conclusion about actual performance.',
+   guidanceClass:'GENERAL_PRACTICE_NOT_VERIFIED_BENCHMARK',generalPractice:g.practice,
+   evidenceGap:g.gap,nextAction:g.next,actualsCertified:false,actionAuthorized:false};
+ });
+ return {schemaVersion:'VAOS_VYNDI_AI_COMPARISON_V1',classification:'CONDITIONAL_EVIDENCE_COMPARISON',
+  rows,sourceCoverage:{observed:rows.filter(r=>r.evidenceState!=='SOURCE_UNAVAILABLE').length,requested:rows.length},
+  aiReview,forecastQualified:false,actualsCertified:false,actionAuthorized:false};
+}
+export function formatVyndiAiComparison(report){
+ const rows=report.rows.map(r=>r.domain.toUpperCase()+' — '+r.evidenceState+'. VYNDI OS: '+r.recordedEvidence+
+  ' AI/general guidance: '+r.generalPractice+' Evidence gap: '+r.evidenceGap+' Next: '+r.nextAction);
+ return ['VYNDI OS / AI KNOWLEDGE COMPARISON — Conditional review; recorded observations are bounded and may include prelaunch or simulated data.',
+  ...rows,
+  report.aiReview?'AI REVIEW — Model-generated advice, not independent evidence: '+report.aiReview.rationale+' '+report.aiReview.feedback:
+   'AI REVIEW — Model review unavailable or not admitted; general practices and evidence-gap analysis remain available.',
+  'LIMITS — No independently verified industry benchmark, actuals certification, numerical forecast or business authorization.'].join('\n\n');
+}
+
+export function isAdvisoryQuestion(q){return typeof q==='string'&&q.trim().length>=5&&q.length<=300&&!deny.test(q)&& (isVyndiAiComparison(q)||startupPlanningTopic(q)!==null||planning.test(q)||planAdaptiveReads(q).domains.length>=2);}
 export function chooseAdviceSources(question){
  const adaptive=planAdaptiveReads(question);
  // Compound questions query multiple relevant signed business sources, even if

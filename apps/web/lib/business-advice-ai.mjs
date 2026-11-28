@@ -40,13 +40,17 @@ export async function rankAdvisoryOptions({ai,domain,observations=[]}={}){
 
 /** Review only a fixed generic startup category. Never submit founder text,
  * private company data, exact figures, credentials or business records. */
-export async function reviewStartupPlan({ai,focus}={}){
+export async function reviewStartupPlan({ai,focus,coverage=[]}={}){
  const priorities=['CASH','CUSTOMER','PRODUCT','OPERATIONS'];
  if(typeof ai?.run!=='function'||!['GENERAL',...priorities].includes(focus))throw Error('STARTUP_AI_INPUT_REJECTED');
+ if(!Array.isArray(coverage)||coverage.length>5||coverage.some(x=>!x||!allowed.includes(x.domain)||!['OBSERVED_BOUNDED','NO_SELECTED_RECORDS','SOURCE_UNAVAILABLE'].includes(x.evidenceState)))throw Error('STARTUP_AI_INPUT_REJECTED');
+ const safeCoverage=coverage.map(x=>({domain:x.domain,evidenceState:x.evidenceState}));
  const prompt=[
   'Act as a startup planning reviewer. No tools, actions, approvals, company facts or forecasts.',
   'Review a generic pre-operational company with unverified funding, demand and product readiness.',
   'FOCUS='+focus,
+  'SOURCE_COVERAGE='+JSON.stringify(safeCoverage),
+  'Coverage labels are not operating performance. Compare general practices to the evidence gaps; do not invent facts or treat missing data as zero.',
   'Choose CASH, CUSTOMER, PRODUCT or OPERATIONS. Suggest a conditional rationale and a practical test of the riskiest assumption.',
   'Return ONLY JSON with exactly priority, rationale, feedback. No numerals, currency, promises or approvals.',
   'Each rationale and feedback must contain 20 to 220 characters.'

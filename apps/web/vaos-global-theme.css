@@ -9,25 +9,27 @@
 }
 :root{
  color-scheme:dark;
- --vaos-bg:#080e18;
- --vaos-surface:#111c2d;
- --vaos-panel:#172a3d;
- --vaos-elevated:#1c3446;
- --vaos-line:#304b61;
- --vaos-ink:#eff8ff;
- --vaos-muted:#b2c4d0;
- --vaos-accent:#78d6c3;
- --vaos-accent-hover:#a7ebd8;
- --vaos-gold:#e6bd7e;
+ --vaos-bg:#0b141a;
+ --vaos-surface:#101d26;
+ --vaos-panel:#152531;
+ --vaos-elevated:#1b303f;
+ --vaos-line:#1f394a;
+ --vaos-ink:#edf6fc;
+ --vaos-muted:#9eb6c7;
+ --vaos-accent:#38d9c8;
+ --vaos-accent-hover:#6be8da;
+ --vaos-gold:#f0b857;
  --vaos-focus:#f0ce98;
  --vaos-radius:12px;
+ --vaos-shadow:0 12px 32px rgba(2,8,14,.42);
  --vaos-font:Manrope,'Segoe UI',system-ui,sans-serif
 }
 body{
  font-family:var(--vaos-font);
  color:var(--vaos-ink);
- background:radial-gradient(ellipse at 70% -20%,#173044 0,transparent 55%),var(--vaos-bg);
- -webkit-font-smoothing:antialiased
+ background:radial-gradient(ellipse at 68% -18%,rgba(56,217,200,.10) 0,transparent 52%),var(--vaos-bg);
+ -webkit-font-smoothing:antialiased;
+ text-rendering:optimizeLegibility
 }
 body.va-premium{
  --p-bg:var(--vaos-bg);
@@ -35,39 +37,48 @@ body.va-premium{
  --p-raised:var(--vaos-panel);
  --p-ink:var(--vaos-ink);
  --p-muted:var(--vaos-muted);
- --p-line:rgba(156,194,210,.2);
+ --p-line:rgba(148,195,218,.18);
  --p-accent:var(--vaos-accent);
  --p-deep:var(--vaos-elevated);
  font-family:var(--vaos-font);
- background:radial-gradient(ellipse at 70% -20%,#173044 0,transparent 55%),var(--vaos-bg);
+ background:radial-gradient(ellipse at 68% -18%,rgba(56,217,200,.10) 0,transparent 52%),var(--vaos-bg);
  color:var(--vaos-ink)
 }
 :is(.vc-topbar,.av-top,header.topbar,.va-app-header,.control-header){
- background:linear-gradient(100deg,#0d1928,#122236);
+ background:rgba(11,20,26,.92);
+ backdrop-filter:blur(10px);
  border-bottom:1px solid var(--vaos-line);
  color:var(--vaos-ink)
 }
 :is(.vc-topbar,.av-top,header.topbar,.va-app-header,.control-header) nav a{
  color:var(--vaos-muted);
- text-underline-offset:4px
+ text-underline-offset:4px;
+ transition:color .16s ease
 }
 :is(.vc-topbar,.av-top,header.topbar,.va-app-header,.control-header) nav a:hover,
 :is(.vc-topbar,.av-top,header.topbar,.va-app-header,.control-header) nav a[aria-current="page"]{
  color:var(--vaos-accent)
 }
 :is(.vc-brand,.av-home,header.topbar .brand,.va-app-brand,.header-brand){
- color:var(--vaos-ink)
+ color:var(--vaos-ink);
+ letter-spacing:-.01em
 }
-:is(.vc-command,.vc-stage,.av-panel,.av-import,.av-evidence){
- border-color:var(--vaos-line)
+:is(.vc-command,.vc-stage,.av-panel,.av-import,.av-evidence,.panel,.card){
+ border-color:var(--vaos-line);
+ box-shadow:var(--vaos-shadow)
 }
 :is(.vc-stage-heading,.av-panel-head){
- background:linear-gradient(110deg,var(--vaos-elevated),var(--vaos-surface))
+ background:linear-gradient(110deg,var(--vaos-elevated),var(--vaos-surface));
+ border-bottom:1px solid var(--vaos-line)
+}
+:is(table,td,th,dd,.kpi,.metric,.stat,.va-stat){
+ font-variant-numeric:tabular-nums
 }
 :is(.vc-command button.vc-primary,.av-primary){
- background:linear-gradient(110deg,var(--vaos-accent),#5abab0);
+ background:linear-gradient(110deg,var(--vaos-accent),#24b5a7);
  border-color:var(--vaos-accent);
- color:#071b25
+ color:#06171d;
+ font-weight:700
 }
 :is(.vc-command button.vc-primary,.av-primary):hover{
  background:var(--vaos-accent-hover)
@@ -76,7 +87,18 @@ body.va-premium{
  outline:2px solid var(--vaos-focus);
  outline-offset:3px
 }
-::selection{background:#4fae9a;color:#061521}
+::selection{background:#38d9c8;color:#061521}
+body::before{
+ content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;
+ background:radial-gradient(620px circle at 50% 22%,rgba(56,217,200,.09),transparent 62%);
+}
+[data-jarvis-scene]{
+ perspective:1100px;
+}
+:is(.vc-stage,.av-panel,.panel,.card){
+ transition:transform .24s ease,border-color .2s ease;
+}
 @media (prefers-reduced-motion:reduce){
- *,*::before,*::after{scroll-behavior:auto!important}
+ *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}
+ [data-jarvis-scene] > *{transform:none!important}
 }

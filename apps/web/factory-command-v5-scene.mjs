@@ -16,7 +16,7 @@ const fallbackControls=({fallback,focus})=>{
    node.classList.toggle('is-selected',node.dataset.room===id);
   }
  };
- return {select:place,setQuality:()=>{},setPlaying:()=>{},setOverlayMode:()=>{},reset:()=>place('overview'),dispose:()=>{}};
+ return {select:place,setQuality:()=>{},setPlaying:()=>{},setOverlayMode:()=>{},setLightingMode:()=>{},reset:()=>place('overview'),dispose:()=>{}};
 };
 /**
  * Camera-controlled local Three.js scene with a permanently viable SVG fallback.
@@ -282,6 +282,25 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   }
   drawRequested();
  }
+ function setLightingMode(mode){
+  if(mode==='night'){
+   scene.background.setHex(0x071018);scene.fog.color.setHex(0x071018);
+   ambient.intensity=.55;key.intensity=.85;key.color.setHex(0x9dc7e8);
+   fill.intensity=.42;fill.color.setHex(0x8ec2de);cleanLight.intensity=5.2;finishLight.intensity=4.6;
+   renderer.toneMappingExposure=.96;
+  }else if(mode==='thermal'){
+   scene.background.setHex(0x0d0a1a);scene.fog.color.setHex(0x0d0a1a);
+   ambient.intensity=.65;key.intensity=1.2;key.color.setHex(0xff7a45);
+   fill.intensity=.9;fill.color.setHex(0x5468ff);cleanLight.intensity=4.5;finishLight.intensity=5.5;
+   renderer.toneMappingExposure=1.12;
+  }else{
+   scene.background.setHex(0x0f1e27);scene.fog.color.setHex(0x0f1e27);
+   ambient.intensity=1.35;key.intensity=2.25;key.color.setHex(0xfff0d8);
+   fill.intensity=.68;fill.color.setHex(0x8ec2de);cleanLight.intensity=3.2;finishLight.intensity=2.8;
+   renderer.toneMappingExposure=1.08;
+  }
+  drawRequested();
+ }
  // Soft glowing selection halo around the active room.
  const outline=new THREE.Group();
  const haloMat=new THREE.MeshBasicMaterial({color:0xffe397,transparent:true,opacity:.82});
@@ -442,6 +461,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   startXR:mode=>xr.start(mode),
   reset:()=>markZone('overview'),
   setOverlayMode,
+  setLightingMode,
   setPlaying:next=>{playing=!!next;if(playing)start=performance.now();drawRequested()},
   setQuality:next=>{
    quality=next==='eco'?'eco':'balanced';

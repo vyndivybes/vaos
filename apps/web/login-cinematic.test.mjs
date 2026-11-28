@@ -30,7 +30,7 @@ test('login layout uses a single column on narrow displays and static art for re
   assert.match(css, /prefers-reduced-motion: reduce/);
 });
 
-test('parallax renders the latest pointer position per frame and stops when motion is reduced', () => {
+test('parallax eases toward the latest pointer position and stops when motion is reduced', () => {
   const events = new Map();
   const styles = new Map();
   const frames = [];
@@ -45,21 +45,30 @@ test('parallax renders the latest pointer position per frame and stops when moti
   };
   startSceneParallax({ style: { setProperty: (name, value) => styles.set(name, value) } }, win);
 
+  let time = 0;
+  const tick = () => frames.shift()(time += 1000 / 60);
+  const settle = () => {
+    for (let remaining = 40; frames.length && remaining > 0; remaining--) tick();
+    assert.equal(frames.length, 0);
+  };
   const move = events.get('pointermove');
   move({ clientX: 0, clientY: 0, pointerType: 'mouse' });
   move({ clientX: 1000, clientY: 800, pointerType: 'mouse' });
   assert.equal(frames.length, 1);
-  frames.shift()();
+  tick();
+  const firstOffset = parseFloat(styles.get('--scene-x'));
+  assert.ok(firstOffset > 0 && firstOffset < 26);
+  settle();
   assert.equal(styles.get('--scene-x'), '26.00px');
   assert.equal(styles.get('--scene-rx'), '-6.00deg');
 
   events.get('pointerleave')();
-  frames.shift()();
+  settle();
   assert.equal(styles.get('--scene-x'), '0.00px');
 
   motion.matches = true;
   events.get('motion-change')();
-  frames.shift()();
+  tick();
   move({ clientX: 1000, clientY: 800, pointerType: 'mouse' });
   assert.equal(frames.length, 0);
   assert.equal(styles.get('--scene-x'), '0.00px');

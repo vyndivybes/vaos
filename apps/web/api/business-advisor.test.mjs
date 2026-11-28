@@ -239,3 +239,93 @@ test('when news feed is unreachable JARVIS reports an external research HOLD, no
  assert.doesNotMatch(x.body.data.answer,/clear production-critical shortage lines/i);
  assert.equal(x.body.data.actionAuthorized,false);
 });
+
+
+test('startup planning is useful without ERP history and AI can challenge a plan without private inputs',async()=>{
+ const calls=[];let erp=0;
+ const h=createBusinessAdvisorHandler({getReader:()=>{erp++;throw Error('offline')},claim:async()=>({allowed:true,remaining:2})});
+ const req=mk('What should I do today to advance my company?');
+ req.env.AI={run:async(model,params)=>{calls.push(params.prompt);return {response:JSON.stringify({priority:'CASH',rationale:'Protect limited resources before making commitments.',feedback:'Check customer willingness to pay and validate the assumptions with interviews.'})}}};
+ req.env.VAOS_ARTIFACTS={};
+ const {x,res}=capture();await h(req,res);
+ assert.equal(x.code,200);assert.equal(erp,0);
+ const d=x.body.data;
+ assert.equal(d.status,'STARTUP_ADVISORY');assert.equal(d.actionAuthorized,false);
+ assert.equal(d.startupPlan.milestones.length,3);assert.equal(d.startupPlan.outlooks.length,3);
+ assert.equal(d.startupPlan.forecastQualified,false);
+ assert.equal(d.startupPlan.aiReview.priority,'CASH');
+ assert.equal(d.agenticRecommendation,'MODEL_ASSISTED_UNVERIFIED');
+ assert.equal(calls.length,1);assert.ok(!calls[0].includes('advance my company'));
+ assert.match(d.answer,/conditional/i);
+});
+test('startup planning survives a denied AI quota and rejects invalid model claims',async()=>{
+ const req=mk('Plan startup cash runway and projections');let invoked=0;
+ req.env.AI={run:async()=>{invoked++;return{response:JSON.stringify({priority:'CASH',rationale:'Guaranteed profit of 50 percent.',feedback:'Automatically execute payments now.'})}}};
+ req.env.VAOS_ARTIFACTS={};
+ for(const allowed of [false,true]){
+  const h=createBusinessAdvisorHandler({getReader:()=>{throw Error('must not read ERP')},claim:async()=>({allowed})});
+  const {x,res}=capture();await h(req,res);
+  assert.equal(x.code,200);assert.equal(x.body.data.status,'STARTUP_ADVISORY');
+  assert.equal(x.body.data.startupPlan.aiReview,null);
+  assert.equal(x.body.data.agenticRecommendation,'DETERMINISTIC_ONLY');
+  assert.equal(x.body.data.startupPlan.forecastQualified,false);
+  assert.ok(!x.body.data.answer.includes('Guaranteed profit'));
+ }
+ assert.equal(invoked,1);
+});
+
+
+test('explicit VYNDI versus AI comparison keeps signed evidence, general guidance and unavailable sources separate',async()=>{
+ const jobs=[],prompts=[];
+ const h=createBusinessAdvisorHandler({getReader:()=>({execute:async job=>{
+  jobs.push(job.actionType);
+  if(job.actionType==='PRODUCTION.OBSERVE_WIP')throw Error('offline');
+  if(job.actionType==='FINANCE.OBSERVE_LEDGER')return {actionType:job.actionType,sourceAuthority:'getAccountingWorkbench',data:{ledger:[],journals:[]}};
+  return sources().execute(job);
+ }}),claim:async()=>({allowed:true,remaining:2})});
+ const req=mk('Compare VYNDI OS data with AI knowledge and report startup priorities');
+ req.env.AI={run:async(model,p)=>{prompts.push(p.prompt);return {response:JSON.stringify({priority:'CASH',rationale:'Protect limited resources until the evidence is reconciled.',feedback:'Validate the customer problem before expanding the prototype scope.'})}}};
+ req.env.VAOS_ARTIFACTS={};
+ const {res,x}=capture();await h(req,res);
+ assert.equal(x.code,200);
+ const d=x.body.data;
+ assert.equal(d.status,'STARTUP_ADVISORY');
+ assert.equal(d.comparison.schemaVersion,'VAOS_VYNDI_AI_COMPARISON_V1');
+ assert.equal(d.comparison.rows.length,5);
+ assert.equal(jobs.length,5);
+ assert.equal(d.comparison.rows.find(r=>r.domain==='production').evidenceState,'SOURCE_UNAVAILABLE');
+ assert.equal(d.comparison.rows.find(r=>r.domain==='finance').evidenceState,'NO_SELECTED_RECORDS');
+ assert.equal(d.comparison.rows.find(r=>r.domain==='commercial').evidenceState,'OBSERVED_BOUNDED');
+ assert.equal(d.comparison.rows.find(r=>r.domain==='commercial').sourceAuthority,'listSalesOrders');
+ assert.ok(d.comparison.rows.every(r=>r.actualsCertified===false&&r.actionAuthorized===false));
+ assert.equal(d.comparison.aiReview.priority,'CASH');
+ assert.ok(prompts[0].includes('SOURCE_COVERAGE'));
+ assert.ok(!prompts[0].includes('PRIVATE NAME'));
+ assert.ok(!prompts[0].includes('VYNDI OS data'));
+ assert.match(d.answer,/VYNDI.*AI/i);
+ assert.equal(d.forecastQualified,false);
+ assert.equal(d.actionAuthorized,false);
+});
+test('comparison remains useful with all sources and model unavailable without inventing evidence',async()=>{
+ const h=createBusinessAdvisorHandler({getReader:()=>{throw Error('offline')}});
+ const {res,x}=capture();await h(mk('Compare VYNDI OS data with AI knowledge and report'),res);
+ assert.equal(x.code,200);
+ assert.equal(x.body.data.comparison.rows.length,5);
+ assert.ok(x.body.data.comparison.rows.every(r=>r.evidenceState==='SOURCE_UNAVAILABLE'&&r.recordsObserved===null));
+ assert.equal(x.body.data.comparison.aiReview,null);
+ assert.match(x.body.data.answer,/conditional/i);
+});
+
+test('innovation report proposes measurable low-cost experiments without inventing ROI or root causes',async()=>{
+ const h=createBusinessAdvisorHandler({getReader:()=>{throw Error('offline')}});
+ const {res,x}=capture();await h(mk('Find innovation and value addition opportunities for VYNDI'),res);
+ assert.equal(x.code,200);
+ const d=x.body.data;
+ assert.equal(d.innovation.schemaVersion,'VAOS_STARTUP_INNOVATION_V1');
+ assert.equal(d.innovation.opportunities.length,5);
+ assert.ok(d.innovation.opportunities.every(o=>o.hypothesis&&o.experiment&&o.metric&&o.expectedValue&&o.baseline===null&&o.measuredResult===null&&o.estimatedSavingsINR===null&&o.rootCauseVerified===false&&o.actionAuthorized===false));
+ assert.match(d.answer,/innovation opportunities/i);
+ assert.match(d.answer,/digital twin/i);
+ assert.equal(d.innovation.benefitsVerified,false);
+ assert.equal(d.actionAuthorized,false);
+});

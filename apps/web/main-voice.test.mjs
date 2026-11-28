@@ -364,3 +364,26 @@ test('site.open stays a local browser navigation and never calls the companion',
  assert.match(source,/toolPlan\?\.kind==='site\.open'/);
  assert.match(source,/window\.location\.assign\(toolPlan\.input\.url\)/);
 });
+
+test('explicit startup planning uses the dedicated conditional advisor in either voice mode',()=>{
+ const intent=classifyDashboardQuestion('What should I do today to advance my company?');
+ assert.equal(intent.kind,'ADVISORY');
+ assert.equal(shouldUseAdaptiveAnswer(intent,true),false);
+ assert.equal(classifyDashboardQuestion('Plan startup cash runway and projections').kind,'ADVISORY');
+ const data={sourceSystem:'BUSINESS_ADVISORY',status:'STARTUP_ADVISORY',readOnly:true,advisoryOnly:true,actionAuthorized:false,
+  answer:'Conditional startup plan with no actual performance asserted.',startupPlan:{schemaVersion:'VAOS_STARTUP_ADVISORY_V1',forecastQualified:false,actionAuthorized:false}};
+ assert.equal(formatReadOnlyResult('ADVISORY',data).status,'STARTUP_ADVISORY');
+ assert.throws(()=>formatReadOnlyResult('ADVISORY',{...data,startupPlan:{...data.startupPlan,forecastQualified:true}}));
+});
+
+test('VYNDI versus AI comparison uses the dedicated advisory route in either voice mode',()=>{
+ const intent=classifyDashboardQuestion('Compare VYNDI OS data with AI knowledge and report');
+ assert.equal(intent.kind,'ADVISORY');
+ assert.equal(shouldUseAdaptiveAnswer(intent,true),false);
+});
+
+test('VYNDI value addition and innovation use the signed evidence advisory path',()=>{
+ const intent=classifyDashboardQuestion('Find innovation and value addition opportunities for VYNDI');
+ assert.equal(intent.kind,'ADVISORY');
+ assert.equal(shouldUseAdaptiveAnswer(intent,true),false);
+});

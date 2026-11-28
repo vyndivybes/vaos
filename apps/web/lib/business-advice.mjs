@@ -19,7 +19,130 @@ const advisors=[
 ];
 const planning=/\b(plan|planning|forecast|predict|projection|scenario|what if|better way|optimis|optimiz|improv|recommend|advis|strategy|strategic|compare|benchmark|industry|market trend|business analysis|web research|research online)/i;
 const deny=/\b(approve|reject|pay|transfer|execute|dispatch|submit|delete|deploy|authorize|authorise|secret|api key|password|token)\b/i;
-export function isAdvisoryQuestion(q){return typeof q==='string'&&q.trim().length>=5&&q.length<=300&&!deny.test(q)&& (planning.test(q)||planAdaptiveReads(q).domains.length>=2);}
+
+/** Startup advice is a conditional plan, never an observation of actual performance. */
+export function startupPlanningTopic(q){
+ if(typeof q!=='string'||q.length>300||q.trim().length<5||deny.test(q))return null;
+ const context=/\b(startup|start-up|prelaunch|pre-launch|(?:start|launch|grow|advance|run) (?:my|our|the) (?:company|business))\b/i;
+ const intent=/\b(plan(?:s|ning)?|projections?|forecast(?:s|ing)?|strategy|roadmap|milestones?|priorities|feedback|next steps|what should (?:i|we) do)\b/i;
+ const direct=/\bwhat should (?:i|we) do (?:today|next)\b.*\b(?:company|business|startup)\b/i;
+ if(!(direct.test(q)||(context.test(q)&&intent.test(q))))return null;
+ if(/\b(cash|runway|finance|funding|budget|costs?|capital)\b/i.test(q))return 'CASH';
+ if(/\b(customers?|sales|demand|pricing|market|leads?)\b/i.test(q))return 'CUSTOMER';
+ if(/\b(product|prototype|engineering|production|manufacturing|design)\b/i.test(q))return 'PRODUCT';
+ if(/\b(operations|staffing|hiring|supplier|procurement|workforce)\b/i.test(q))return 'OPERATIONS';
+ return 'GENERAL';
+}
+const startupActions=Object.freeze({
+ CASH:{label:'Cash and funding',today:'List available cash, unavoidable expenses, supplier quotations and funding dependencies; separate confirmed funds from proposed funds.',
+  milestones:['Establish opening cash, monthly burn and a spending ceiling.','Compare a lean prototype budget with a phased funding plan; resolve material cost uncertainty.','Review actual cash movement against the plan and revise the next gate.']},
+ CUSTOMER:{label:'Customer validation',today:'Define the target customer, interview prospects and record willingness to pay without treating interest as an order.',
+  milestones:['Validate the customer problem, positioning and price assumptions.','Compare demand signals, conversion assumptions and prototype feedback.','Review signed demand evidence before deciding how much capacity to reserve.']},
+ PRODUCT:{label:'Product validation',today:'Identify the next prototype experiment and the engineering, quality and material evidence needed to run it.',
+  milestones:['Complete the product requirements and risk-ranked validation plan.','Validate a prototype within the available budget and document test results.','Review design, quality and cost evidence before the next controlled engineering gate.']},
+ OPERATIONS:{label:'Operational readiness',today:'Map essential roles, supplier options, dependencies and the next accountable deliverable.',
+  milestones:['Define owners, processes, supplier shortlist and essential resources.','Collect lead-time evidence and compare make-or-buy alternatives.','Review readiness and cost against demand before expanding commitments.']},
+});
+export function buildStartupPlanningAdvice(focus){
+ if(!['GENERAL',...Object.keys(startupActions)].includes(focus))throw Error('STARTUP_TOPIC_INVALID');
+ const primary=focus==='GENERAL'?'CASH':focus;
+ const chosen=startupActions[primary];
+ return {schemaVersion:'VAOS_STARTUP_ADVISORY_V1',classification:'ASSUMPTION_BASED_PLAN',
+  focus,priority:primary,today:chosen.today,
+  tracks:Object.entries(startupActions).map(([id,v])=>({id,label:v.label,nextAction:v.today})),
+  milestones:chosen.milestones.map((action,i)=>({horizonDays:[30,60,90][i],action})),
+  outlooks:[
+   {scenario:'CONSERVATIVE',assumption:'Funding or validation is delayed and demand remains unconfirmed.',implication:'Protect cash, narrow scope and defer nonessential spending.'},
+   {scenario:'BASE',assumption:'Funding and prototype validation progress in stages with credible customer feedback.',implication:'Advance one milestone at a time; reforecast after reviewing evidence.'},
+   {scenario:'OPTIMISTIC',assumption:'Funding, validated prototype results and signed demand meet the planned gates.',implication:'Evaluate controlled capacity expansion; do not commit before approval.'}
+  ],
+  projectionInputs:['Opening cash','Confirmed funding and receipt dates','Monthly fixed expenses','Planned units by month','Unit selling price and variable cost','Collection and supplier payment timing','Capacity and validation constraints'],
+  projectionMethods:['Monthly closing cash = opening cash + receipts - payments','Contribution per unit = selling price - variable cost','Break-even units = fixed costs / positive contribution per unit'],
+  forecastQualified:false,actualsVerified:false,actionAuthorized:false,aiReview:null};
+}
+export function formatStartupPlanningAdvice(plan){
+ const parts=['Startup planning — conditional advice, not verified operating performance.',
+  'DO FIRST — '+plan.today,
+  '30/60/90-DAY PLAN — '+plan.milestones.map(m=>'Day '+m.horizonDays+': '+m.action).join(' '),
+  'SIX-MONTH OPERATING OUTLOOK — '+plan.outlooks.map(o=>o.scenario+': If '+o.assumption+' '+o.implication).join(' '),
+  'PROJECTION INPUTS — '+plan.projectionInputs.join('; ')+'. No numerical forecast is asserted without these founder-supplied assumptions.',
+  'PROJECTION METHOD — '+plan.projectionMethods.join('; ')+'.',
+  'FEEDBACK — Validate the riskiest assumption first, record the result, compare planned versus actual evidence, and revise the plan at each milestone.'];
+ if(plan.aiReview)parts.push('AI REVIEW — Unverified advisory feedback. Suggested priority: '+plan.aiReview.priority+'. '+plan.aiReview.rationale+' '+plan.aiReview.feedback);
+ parts.push('LIMITS — No ERP history is required for this proposal. No actual revenue, cash balance, approval or business action is claimed.');
+ return parts.join('\n\n');
+}
+
+
+/** Compare bounded company evidence with general practices, not an audited benchmark. */
+export function isVyndiAiComparison(q){
+ return typeof q==='string'&&q.length>=5&&q.length<=300&&!deny.test(q)
+  &&(
+   (/\b(?:vyndi\s*os|vyndi)\b/i.test(q)&&/\b(?:ai|artificial intelligence|best practices?|general knowledge)\b/i.test(q)&&/\b(?:compare|comparison|benchmark|contrast|gap analysis)\b/i.test(q))
+   ||(/\b(?:vyndi\s*os|vyndi|startup|our company|my company|our business|my business)\b/i.test(q)&&/\b(?:innovation|innovate|value addition|value creation|problem.solving|improvement opportunities|continuous improvement)\b/i.test(q))
+  );
+}
+export const VYNDI_COMPARISON_DOMAINS=Object.freeze(['finance','commercial','procurement','inventory','production']);
+const comparisonGuidance=Object.freeze({
+ finance:{practice:'Reconcile opening cash, cash receipts, liabilities and monthly burn before committing expenditure.',gap:'Ledger and journal counts do not establish available cash or runway.',next:'Prepare a cash-flow scenario from confirmed opening funds and dated payment obligations.'},
+ commercial:{practice:'Validate customer demand, price sensitivity and conversion before scaling capacity.',gap:'Selected order records and status labels do not prove real sales or collected revenue.',next:'Separate prelaunch or test orders from signed customer demand; test willingness to pay.'},
+ procurement:{practice:'Compare qualified suppliers, actual quotations, lead times and released material requirements.',gap:'Shortage lines do not establish supplier quotations, purchase commitments or approved material requirements.',next:'Reconcile shortage lines with the applicable BOM and request internal quotation comparisons.'},
+ inventory:{practice:'Verify quantities, reservations, condition and traceability before relying on available stock.',gap:'Selected inventory balance records do not establish physical stock or usable released material.',next:'Reconcile the relevant physical stock and reservations against controlled material requirements.'},
+ production:{practice:'Validate prototype design, process capability, capacity and quality gates before committing build dates.',gap:'Selected job cards do not establish finished units, validated yield or approved engineering release.',next:'Identify the next prototype milestone and its material, engineering and inspection dependencies.'}
+});
+export function buildVyndiAiComparison({observations=[],aiReview=null}={}){
+ const rows=VYNDI_COMPARISON_DOMAINS.map(domain=>{
+  const o=observations.find(x=>x?.domain===domain);
+  const count=o?.observation?.recordsObserved;
+  const observed=o?.status==='OBSERVED'&&Number.isSafeInteger(count)&&count>=0&&count<=1000
+   &&typeof o.sourceAuthority==='string'&&/^[a-zA-Z][a-zA-Z0-9_]{1,100}$/.test(o.sourceAuthority);
+  const g=comparisonGuidance[domain];
+  return {domain,evidenceState:observed?(count===0?'NO_SELECTED_RECORDS':'OBSERVED_BOUNDED'):'SOURCE_UNAVAILABLE',
+   recordsObserved:observed?count:null,sourceAuthority:observed?o.sourceAuthority:null,
+   recordedEvidence:observed?(count===0?'No selected records returned; completeness is not established.':String(o.observation.summary||'Selected records observed.').slice(0,180)):'Signed source unavailable; no conclusion about actual performance.',
+   guidanceClass:'GENERAL_PRACTICE_NOT_VERIFIED_BENCHMARK',generalPractice:g.practice,
+   evidenceGap:g.gap,nextAction:g.next,actualsCertified:false,actionAuthorized:false};
+ });
+ return {schemaVersion:'VAOS_VYNDI_AI_COMPARISON_V1',classification:'CONDITIONAL_EVIDENCE_COMPARISON',
+  rows,sourceCoverage:{observed:rows.filter(r=>r.evidenceState!=='SOURCE_UNAVAILABLE').length,requested:rows.length},
+  aiReview,forecastQualified:false,actualsCertified:false,actionAuthorized:false};
+}
+export function formatVyndiAiComparison(report){
+ const rows=report.rows.map(r=>r.domain.toUpperCase()+' — '+r.evidenceState+'. VYNDI OS: '+r.recordedEvidence+
+  ' AI/general guidance: '+r.generalPractice+' Evidence gap: '+r.evidenceGap+' Next: '+r.nextAction);
+ return ['VYNDI OS / AI KNOWLEDGE COMPARISON — Conditional review; recorded observations are bounded and may include prelaunch or simulated data.',
+  ...rows,
+  report.aiReview?'AI REVIEW — Model-generated advice, not independent evidence: '+report.aiReview.rationale+' '+report.aiReview.feedback:
+   'AI REVIEW — Model review unavailable or not admitted; general practices and evidence-gap analysis remain available.',
+  'LIMITS — No independently verified industry benchmark, actuals certification, numerical forecast or business authorization.'].join('\n\n');
+}
+
+
+const innovationExperiments=Object.freeze({
+ finance:{owner:'finance',idea:'Stage-gated cash allocation',hypothesis:'Funding timing or untracked commitments may constrain the prototype more than the headline budget.',experiment:'Use the existing budget worksheet to compare a lean prototype path with phased funding; include dated receipts and obligations.',metric:'Lowest projected monthly closing cash and funding gap',expectedValue:'Earlier detection of cash shortfalls and avoidable commitments.',alternative:'Defer optional scope and compare a milestone-funded plan.'},
+ commercial:{owner:'commercial',idea:'Customer discovery before capacity investment',hypothesis:'Product positioning or price may not yet match a validated buyer need.',experiment:'Compare two value propositions in founder-approved customer interviews; record stated willingness to pay separately from orders.',metric:'Qualified interest and willingness-to-pay responses per interview',expectedValue:'Better product-market fit and reduced premature inventory investment.',alternative:'Test a narrower rider segment before a wider launch.'},
+ procurement:{owner:'procurement',idea:'Material yield and sourcing alternatives',hypothesis:'Material utilization or supplier constraints may affect prototype cost and readiness.',experiment:'Compare proposed composite cut nesting and qualified material/supplier alternatives in a worksheet; verify equivalence through engineering review.',metric:'Calculated scrap fraction, quoted cost and dated lead time for equivalent requirements',expectedValue:'Potential material waste reduction and more resilient supply.',alternative:'Compare smaller qualified batches with consolidated sourcing.'},
+ inventory:{owner:'inventory',idea:'Lean traceability and point-of-use kits',hypothesis:'Unclear location, lot status or reservation may cause avoidable search and handling.',experiment:'Create a sample digital kit and lot traceability workflow using existing records or a clearly synthetic fixture; test retrieval and reconciliation.',metric:'Retrieval time and stock-to-kit discrepancy count',expectedValue:'Potential reduction in search effort and traceability errors.',alternative:'Compare a centralized store with staged point-of-use kits.'},
+ production:{owner:'production',idea:'Digital twin bottleneck and quality experiments',hypothesis:'Station imbalance, material delay or inspection rework may limit future throughput; the actual constraint is not yet established.',experiment:'Use the existing digital twin to simulate baseline, station balancing and inspection-gate placement under declared assumptions; do not alter production.',metric:'Simulated throughput, queue time and utilization; later compare measured prototype yield',expectedValue:'Better capacity decisions and lower risk of investing in the wrong bottleneck.',alternative:'Compare staged prototype cells with parallel assembly and earlier quality checks.'}
+});
+export function buildStartupInnovation(comparison){
+ const opportunities=comparison.rows.map(row=>{
+  const e=innovationExperiments[row.domain];
+  return {domain:row.domain,sourceEvidenceState:row.evidenceState,...e,
+   classification:'PROPOSED_EXPERIMENT',firstStep:row.evidenceState==='SOURCE_UNAVAILABLE'?'Obtain the relevant baseline or use a labelled synthetic scenario.':'Verify the selected records and establish the baseline.',
+   baseline:null,measuredResult:null,estimatedSavingsINR:null,rootCauseVerified:false,actionAuthorized:false};
+ });
+ return {schemaVersion:'VAOS_STARTUP_INNOVATION_V1',opportunities,
+  method:'Define problem, establish baseline, test causal hypotheses, compare alternatives, measure results, review and revise.',
+  benefitsVerified:false,experimentsExecuted:false,actionAuthorized:false};
+}
+export function formatStartupInnovation(innovation){
+ return ['INNOVATION OPPORTUNITIES — Proposed low-cost experiments; benefits and causes remain unverified.',
+  ...innovation.opportunities.map(o=>o.idea.toUpperCase()+' — '+o.hypothesis+' Test: '+o.experiment+' Measure: '+o.metric+'. Potential value: '+o.expectedValue+' Alternative: '+o.alternative+' Owner: '+o.owner+'.'),
+  'VALIDATION — Establish the baseline, compare results and retain evidence before claiming savings or adopting a change.'].join('\n\n');
+}
+
+export function isAdvisoryQuestion(q){return typeof q==='string'&&q.trim().length>=5&&q.length<=300&&!deny.test(q)&& (isVyndiAiComparison(q)||startupPlanningTopic(q)!==null||planning.test(q)||planAdaptiveReads(q).domains.length>=2);}
 export function chooseAdviceSources(question){
  const adaptive=planAdaptiveReads(question);
  // Compound questions query multiple relevant signed business sources, even if

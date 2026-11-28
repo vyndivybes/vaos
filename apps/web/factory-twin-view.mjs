@@ -20,7 +20,7 @@ export function mountFactoryTwin(host,source){
   ['Rotate left',()=>{yaw-=.25;threeScene?.orbit(-.25);}],['Rotate right',()=>{yaw+=.25;threeScene?.orbit(.25);} ],
   ['Zoom in',()=>{zoom=Math.min(2.4,zoom*1.2);threeScene?.zoom(.9);}],['Zoom out',()=>{zoom=Math.max(.5,zoom/1.2);threeScene?.zoom(1.1);}],
   ['Reset view',()=>{yaw=.65;pitch=.52;zoom=1;threeScene?.reset();}],
-  ['Pause motion',()=>{paused=!paused;pause.textContent=paused?'Resume motion':'Pause motion';}]
+  ['Pause motion',()=>{paused=!paused;syncAnimation();pause.textContent=paused?'Resume motion':'Pause motion';}]
  ];
  let pause;
  for(const [title,action] of controls){
@@ -190,7 +190,7 @@ export function mountFactoryTwin(host,source){
   vividToggle.textContent='Enable 3D';
   vividToggle.setAttribute('aria-label','Enable optional Three.js scenario factory');
   vividStatus.textContent='2D factory view. Scenario only.';
-  if(!disposed){draw();if(!reduced&&!raf)raf=requestAnimationFrame(animate);}
+  if(!disposed){draw();syncAnimation();}
  }
  async function toggleThree(){
   if(threePending||disposed)return;
@@ -227,13 +227,22 @@ export function mountFactoryTwin(host,source){
  }
  const observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>draw()):null;
  observer?.observe(canvas);
- const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
- const animate=time=>{
-  if(disposed)return;
-  if(!paused&&!document.hidden&&!threeScene)draw(time);
-  raf=requestAnimationFrame(animate);
- };
- describeStation();draw();
- if(!reduced)raf=requestAnimationFrame(animate);
- return ()=>{disposed=true;++threeRevision;threeScene?.dispose();threeScene=null;cancelAnimationFrame(raf);observer?.disconnect();canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerUp);canvas.removeEventListener('wheel',wheel);canvas.removeEventListener('keydown',key);host.replaceChildren();};
+ const motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+ const canAnimate=()=>!disposed&&!paused&&!document.hidden&&!threeScene&&!motionPreference?.matches;
+ function syncAnimation(){
+  if(canAnimate()){
+   if(!raf)raf=requestAnimationFrame(animate);
+  }else if(raf){
+   cancelAnimationFrame(raf);raf=0;
+  }
+ }
+ function animate(time){
+  raf=0;
+  if(canAnimate())draw(time);
+  syncAnimation();
+ }
+ motionPreference?.addEventListener?.('change',syncAnimation);
+ document.addEventListener('visibilitychange',syncAnimation);
+ describeStation();draw();syncAnimation();
+ return ()=>{disposed=true;motionPreference?.removeEventListener?.('change',syncAnimation);document.removeEventListener('visibilitychange',syncAnimation);++threeRevision;threeScene?.dispose();threeScene=null;cancelAnimationFrame(raf);observer?.disconnect();canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerUp);canvas.removeEventListener('wheel',wheel);canvas.removeEventListener('keydown',key);host.replaceChildren();};
 }

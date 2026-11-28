@@ -42,6 +42,7 @@ import dashboards from './api/dashboards.mjs';
 import founderInbox from './api/founder-inbox.mjs';
 import founderAgentReport from './api/founder-agent-report.mjs';
 import founderChat from './api/founder-chat.mjs';
+import designGuidance from './api/design-guidance.mjs';
 import jarvisMultimodal from './api/jarvis-multimodal.mjs';
 import jarvisProjectMemory from './api/jarvis-project-memory.mjs';
 import prelaunchWorkforce from './api/prelaunch-workforce.mjs';
@@ -163,6 +164,7 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/founder-inbox': founderInbox,
   '/api/founder-agent-report': founderAgentReport,
   '/api/founder-chat': founderChat,
+  '/api/design-guidance': designGuidance,
   '/api/jarvis-multimodal': jarvisMultimodal,
   '/api/jarvis-project-memory': jarvisProjectMemory,
   '/api/founder-conversation': founderConversation,

@@ -4,6 +4,12 @@ on:
     branches: [main]
     paths:
       - 'package-lock.json'
+      - 'packages/design-intelligence/**'
+      - 'apps/web/api/design-guidance.mjs'
+      - 'apps/web/api/design-guidance.test.mjs'
+      - 'apps/web/factory-command-v5-jarvis-ui.mjs'
+      - 'apps/web/factory-command-v5.html'
+      - 'apps/web/factory-twin-view.mjs'
       - 'integrations/insight-providers/**'
       - 'intelligence/financial-scorecard.mjs'
       - 'intelligence/financial-intelligence.test.mjs'

@@ -10,7 +10,7 @@ test('Gemini reasoning sends a bounded request and returns only answer text and 
     async fetchImpl(url, options) {
       assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent');
       assert.equal(options.headers['x-goog-api-key'], request.apiKey);
-      assert.equal(options.redirect, 'error');
+      assert.equal(options.redirect, 'manual');
       const body = JSON.parse(options.body);
       assert.equal(body.contents[0].parts[0].text, request.prompt);
       assert.equal(body.generationConfig.maxOutputTokens, 128);
@@ -39,4 +39,14 @@ test('Gemini reasoning rejects missing keys, provider errors and truncated answe
       candidates: [{finishReason: 'MAX_TOKENS', content: {parts: [{text: '{'}]}}],
     }),
   }), /GEMINI_RESPONSE_INVALID/);
+});
+
+test('Gemini redirects are rejected without following their location', async () => {
+  await assert.rejects(generateGeminiReasoning({
+    ...request,
+    fetchImpl: async (_url, options) => {
+      assert.equal(options.redirect, 'manual');
+      return Response.redirect('https://example.invalid/', 307);
+    },
+  }), {message: 'GEMINI_HTTP_307'});
 });

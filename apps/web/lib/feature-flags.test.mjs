@@ -37,7 +37,17 @@ test('Workers AI voice control uses the existing bundle without adding a plain-t
  assert.equal(Object.hasOwn(config.vars,'VAOS_AURA_VOICE_CONTROL'),false);
  assert.equal(Object.hasOwn(config.vars,'VAOS_GEMINI_FREE_TTS_API_KEY'),false);
  assert.equal(featureControl(config.vars,'VAOS_AURA_VOICE_CONTROL'),'founder-workers-free-v1');
- for(const [name,value] of Object.entries(flags))assert.equal(featureControl(config.vars,name),value);
+ // Incident containment (#545): keep all other production controls unchanged.
+ for(const [name,value] of Object.entries(flags)) {
+  if(name==='VAOS_PRODUCTION_OBSERVER_CONTROL')continue;
+  assert.equal(featureControl(config.vars,name),value);
+ }
+});
+
+test('production observer stays in readiness-only shadow mode until upstream signed reads are qualified',async()=>{
+ const config=JSON.parse(await readFile(new URL('../../../wrangler.jsonc',import.meta.url),'utf8'));
+ assert.equal(Object.hasOwn(config.vars,'VAOS_PRODUCTION_OBSERVER_CONTROL'),false);
+ assert.equal(featureControl(config.vars,'VAOS_PRODUCTION_OBSERVER_CONTROL'),'shadow-v1');
 });
 
 test('Neural founder read flag fits the existing feature bundle without consuming a new Worker variable',async()=>{

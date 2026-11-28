@@ -147,13 +147,18 @@ test('G5: mission Q&A reads protected real summary, not generic model HOLD',asyn
   getMissionSummary:async()=>{called++;return summary;},
   getReader:()=>{throw Error('unrelated business read');}
  });
- const {state,res}=response();
- await h(req('Which assigned missions remain unfinished and why?'),res);
- assert.equal(state.code,200);
- assert.equal(state.body.data.status,'OBSERVED');
- assert.equal(state.body.data.sourceSystem,'VAOS_MISSION_CONTROL');
- assert.match(state.body.data.answer,/mission-test1/);
- assert.equal(called,1);
+ const questions=['Which assigned missions remain unfinished and why?',
+  'What needs my attention today?', 'What is our project status?'];
+ for(const question of questions){
+  const {state,res}=response();
+  await h(req(question),res);
+  assert.equal(state.code,200);
+  assert.equal(state.body.data.status,'OBSERVED');
+  assert.equal(state.body.data.sourceSystem,'VAOS_MISSION_CONTROL');
+  assert.equal(state.body.data.actionAuthorized,false);
+  assert.match(state.body.data.answer,/mission-test1/);
+ }
+ assert.equal(called,questions.length);
 });
 
 test('G5: unavailable mission datastore does not generate fake completed mission histories',async()=>{

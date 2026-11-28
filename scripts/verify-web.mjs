@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { registry } from "../packages/design-intelligence/registry.mjs";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -38,6 +40,10 @@ assert.match(cloudflareIdentityMigration, /cloudflare-primary/);
 const ignoredRoots = new Set([".git", "node_modules", ".wrangler-dry-run", ".runtime", ".data"]);
 const textExtensions = /\.(?:mjs|js|json|jsonc|md|sql|yml|yaml|toml|txt)$/i;
 const providerFootprints = [];
+const upstreamSkills = "packages/design-intelligence/upstream/skills";
+const upstreamMarkdown = new Map(registry.skills.flatMap(({id, files}) =>
+  Object.entries(files).filter(([file]) => file.endsWith(".md")).map(([file, sha]) =>
+    [upstreamSkills + "/" + id + "/" + file, sha])));
 
 function scanProviderFootprints(directory) {
   for (const entry of readdirSync(directory)) {
@@ -51,8 +57,11 @@ function scanProviderFootprints(directory) {
     }
     if (relative.toLowerCase().includes(blockedProvider)) providerFootprints.push(relative);
     if (textExtensions.test(relative)) {
-      const contents = readFileSync(absolute, "utf8").toLowerCase();
-      if (contents.includes(blockedProvider)) providerFootprints.push(relative);
+      const contents = readFileSync(absolute, "utf8");
+      // Unmodified upstream reference text can mention vendors without adding a hosted runtime.
+      const pinned = upstreamMarkdown.get(relative);
+      if (pinned && createHash("sha256").update(contents.replaceAll("\r\n", "\n")).digest("hex") === pinned) continue;
+      if (contents.toLowerCase().includes(blockedProvider)) providerFootprints.push(relative);
     }
   }
 }

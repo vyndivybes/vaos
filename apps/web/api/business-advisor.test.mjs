@@ -280,7 +280,7 @@ test('explicit VYNDI versus AI comparison keeps signed evidence, general guidanc
  const h=createBusinessAdvisorHandler({getReader:()=>({execute:async job=>{
   jobs.push(job.actionType);
   if(job.actionType==='PRODUCTION.OBSERVE_WIP')throw Error('offline');
-  if(job.actionType==='FINANCE.OBSERVE_LEDGER')return {actionType:job.actionType,sourceAuthority:'getFinanceLedger',data:{ledger:[],journals:[]}};
+  if(job.actionType==='FINANCE.OBSERVE_LEDGER')return {actionType:job.actionType,sourceAuthority:'getAccountingWorkbench',data:{ledger:[],journals:[]}};
   return sources().execute(job);
  }}),claim:async()=>({allowed:true,remaining:2})});
  const req=mk('Compare VYNDI OS data with AI knowledge and report startup priorities');
@@ -314,4 +314,18 @@ test('comparison remains useful with all sources and model unavailable without i
  assert.ok(x.body.data.comparison.rows.every(r=>r.evidenceState==='SOURCE_UNAVAILABLE'&&r.recordsObserved===null));
  assert.equal(x.body.data.comparison.aiReview,null);
  assert.match(x.body.data.answer,/conditional/i);
+});
+
+test('innovation report proposes measurable low-cost experiments without inventing ROI or root causes',async()=>{
+ const h=createBusinessAdvisorHandler({getReader:()=>{throw Error('offline')}});
+ const {res,x}=capture();await h(mk('Find innovation and value addition opportunities for VYNDI'),res);
+ assert.equal(x.code,200);
+ const d=x.body.data;
+ assert.equal(d.innovation.schemaVersion,'VAOS_STARTUP_INNOVATION_V1');
+ assert.equal(d.innovation.opportunities.length,5);
+ assert.ok(d.innovation.opportunities.every(o=>o.hypothesis&&o.experiment&&o.metric&&o.expectedValue&&o.baseline===null&&o.measuredResult===null&&o.estimatedSavingsINR===null&&o.rootCauseVerified===false&&o.actionAuthorized===false));
+ assert.match(d.answer,/innovation opportunities/i);
+ assert.match(d.answer,/digital twin/i);
+ assert.equal(d.innovation.benefitsVerified,false);
+ assert.equal(d.actionAuthorized,false);
 });

@@ -10,12 +10,27 @@ import {createWakeListener} from './lib/hey-vaos.mjs';
 import {createNeuralSynthesis,NeuralUtterance,mountNeuralConnection,speechOutputReady,authorizeVoiceOutput,voiceOutputAuthorized,neuralSpeechFailureMessage} from './lib/local-neural-speech.mjs';
 import {createVoiceReadback} from './lib/voice-readback.mjs';
 
+export async function requestFactoryDesignGuidance(question, { fetcher = fetch, signal } = {}) {
+ const task = /^design guidance:\s*(.+)$/i.exec(question.trim())?.[1];
+ if(!task)return null;
+ const response=await fetcher('/api/design-guidance',{
+  method:'POST',credentials:'same-origin',signal,
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({task:'Factory Digital Twin UI: '+task})
+ });
+ if(!response.ok)return 'Factory design guidance is unavailable.';
+ const {data}=await response.json();
+ const guidance=data?.actionAuthorized===false&&Array.isArray(data.skills)
+  ? data.skills.map(skill=>skill.guidance).join(' '):'';
+ return guidance ? 'Design guidance. '+guidance : 'No design skill matched this question.';
+}
+
 export function setupFactoryJarvis(root){
  const $=id=>root.getElementById(id);
  const form=$('command-jarvis-form'),question=$('command-jarvis-question'),answer=$('command-jarvis-answer'),status=$('command-jarvis-status');
  const listen=$('command-jarvis-listen'),stop=$('command-jarvis-stop'),speak=$('command-jarvis-speak'),auto=$('command-jarvis-auto');
  const panelLink=$('command-jarvis-panel');
- let disposed=false,locale=null,voiceGeneration=0,lastAnswer='';
+ let disposed=false,locale=null,voiceGeneration=0,lastAnswer='',designRequest=null;
  const fields=id=>{
   const node=$(id);if(!node?.checkValidity())return null;
   return Object.fromEntries([...new FormData(node)].map(([k,v])=>[k,k==='assetId'?v:Number(v)]));
@@ -51,9 +66,22 @@ export function setupFactoryJarvis(root){
   if(!lastAnswer||!speechOutputReady()||!voiceOutputAuthorized()){status.textContent='Neural speech unavailable or not authorized. Text answer remains available.';return false}
   wake.pause();const started=player.speak(lastAnswer);stop.disabled=false;return started;
  }
- function submit(q){
+ async function submit(q){
   player.cancel();
-  const r=answerFactoryQuery(q,readers);lastAnswer=r.answer;answer.textContent=r.answer;
+  designRequest?.abort();designRequest=null;
+  let r;
+  if(/^design guidance:\s*\S/i.test(q.trim())){
+   const controller=new AbortController();designRequest=controller;
+   lastAnswer='';speak.disabled=true;panelLink.hidden=true;
+   answer.textContent='Checking design guidance…';
+   let advice;
+   try{advice=await requestFactoryDesignGuidance(q,{signal:controller.signal});}
+   catch{advice='Factory design guidance is unavailable.';}
+   if(disposed||controller.signal.aborted)return;
+   designRequest=null;
+   r={answer:advice,panel:null};
+  }else r=answerFactoryQuery(q,readers);
+  lastAnswer=r.answer;answer.textContent=r.answer;
   panelLink.hidden=!r.panel;if(r.panel)panelLink.href='#'+r.panel;else panelLink.removeAttribute('href');
   speak.disabled=false;
   if(auto.checked&&readAloud())return;
@@ -73,5 +101,5 @@ export function setupFactoryJarvis(root){
  const visibility=()=>{if(root.hidden){voiceGeneration++;wake.onVisibilityChange();player.cancel();stop.disabled=true}};
  root.addEventListener('visibilitychange',visibility);
  mountNeuralConnection($('command-jarvis-voice-settings'));
- return ()=>{disposed=true;voiceGeneration++;wake.disable();player.cancel();synthesis.dispose();root.removeEventListener('visibilitychange',visibility)};
+ return ()=>{disposed=true;designRequest?.abort();voiceGeneration++;wake.disable();player.cancel();synthesis.dispose();root.removeEventListener('visibilitychange',visibility)};
 }

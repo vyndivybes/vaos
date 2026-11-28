@@ -239,3 +239,37 @@ test('when news feed is unreachable JARVIS reports an external research HOLD, no
  assert.doesNotMatch(x.body.data.answer,/clear production-critical shortage lines/i);
  assert.equal(x.body.data.actionAuthorized,false);
 });
+
+
+test('startup planning is useful without ERP history and AI can challenge a plan without private inputs',async()=>{
+ const calls=[];let erp=0;
+ const h=createBusinessAdvisorHandler({getReader:()=>{erp++;throw Error('offline')},claim:async()=>({allowed:true,remaining:2})});
+ const req=mk('What should I do today to advance my company?');
+ req.env.AI={run:async(model,params)=>{calls.push(params.prompt);return {response:JSON.stringify({priority:'CASH',rationale:'Protect limited resources before making commitments.',feedback:'Check customer willingness to pay and validate the assumptions with interviews.'})}}};
+ req.env.VAOS_ARTIFACTS={};
+ const {x,res}=capture();await h(req,res);
+ assert.equal(x.code,200);assert.equal(erp,0);
+ const d=x.body.data;
+ assert.equal(d.status,'STARTUP_ADVISORY');assert.equal(d.actionAuthorized,false);
+ assert.equal(d.startupPlan.milestones.length,3);assert.equal(d.startupPlan.outlooks.length,3);
+ assert.equal(d.startupPlan.forecastQualified,false);
+ assert.equal(d.startupPlan.aiReview.priority,'CASH');
+ assert.equal(d.agenticRecommendation,'MODEL_ASSISTED_UNVERIFIED');
+ assert.equal(calls.length,1);assert.ok(!calls[0].includes('advance my company'));
+ assert.match(d.answer,/conditional/i);
+});
+test('startup planning survives a denied AI quota and rejects invalid model claims',async()=>{
+ const req=mk('Plan startup cash runway and projections');let invoked=0;
+ req.env.AI={run:async()=>{invoked++;return{response:JSON.stringify({priority:'CASH',rationale:'Guaranteed profit of 50 percent.',feedback:'Automatically execute payments now.'})}}};
+ req.env.VAOS_ARTIFACTS={};
+ for(const allowed of [false,true]){
+  const h=createBusinessAdvisorHandler({getReader:()=>{throw Error('must not read ERP')},claim:async()=>({allowed})});
+  const {x,res}=capture();await h(req,res);
+  assert.equal(x.code,200);assert.equal(x.body.data.status,'STARTUP_ADVISORY');
+  assert.equal(x.body.data.startupPlan.aiReview,null);
+  assert.equal(x.body.data.agenticRecommendation,'DETERMINISTIC_ONLY');
+  assert.equal(x.body.data.startupPlan.forecastQualified,false);
+  assert.ok(!x.body.data.answer.includes('Guaranteed profit'));
+ }
+ assert.equal(invoked,1);
+});

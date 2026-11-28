@@ -48,3 +48,23 @@ test('uncertain remote outcomes never get a PASS receipt or automatic replay',as
  assert.equal(JSON.parse(bucket.data.get(STARTUP_DRAFT_SYNC_LATEST_KEY)).status,'HOLD');
  assert.equal(count,1);
 });
+
+test('ambiguous same-hour remote attempt is durably fenced before a second dispatch',async()=>{
+ const bucket=storage();let count=0;
+ const opts={cron:'0 * * * *',scheduledTime:at,bucket,control:()=> 'founder-signed-internal-v1',
+   serviceBinding:{fetch:()=>{}},signer:()=>({}),
+   sync:async()=>{count++;throw Error('remote source unknown');}};
+ assert.equal((await runHourlyVyndiInternalDraftSync(opts)).status,'HOLD');
+ assert.equal((await runHourlyVyndiInternalDraftSync(opts)).reason,'INTERNAL_SYNC_PRIOR_AMBIGUOUS_OUTCOME');
+ assert.equal(count,1);
+});
+test('failure diagnostics identify the stage without disclosing upstream error content',async()=>{
+ const bucket=storage();
+ const opts={cron:'0 * * * *',scheduledTime:at,bucket,control:()=> 'founder-signed-internal-v1',
+   serviceBinding:{fetch:()=>{}},signer:()=>({}),
+   sync:async()=>{throw Error('private upstream content');}};
+ assert.equal((await runHourlyVyndiInternalDraftSync(opts)).status,'HOLD');
+ const raw=bucket.data.get(STARTUP_DRAFT_SYNC_LATEST_KEY);
+ assert.equal(JSON.parse(raw).failureStage,'CANONICAL_SYNC');
+ assert.equal(raw.includes('private upstream content'),false);
+});

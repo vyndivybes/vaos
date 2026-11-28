@@ -329,3 +329,17 @@ test('innovation report proposes measurable low-cost experiments without inventi
  assert.equal(d.innovation.benefitsVerified,false);
  assert.equal(d.actionAuthorized,false);
 });
+
+test('natural founder launch and operating questions return concrete first-week actions without ERP or model availability',async()=>{
+ const h=createBusinessAdvisorHandler({getReader:()=>{throw Error('ERP must not gate startup advice')}});
+ for(const q of ['How do I start and run my company?','How should I run my business?','Help me start my company','What is my startup feedback today?']){
+  const {x,res}=capture();await h(mk(q),res);
+  assert.equal(x.code,200,q);assert.equal(x.body.data.status,'STARTUP_ADVISORY',q);
+  assert.match(x.body.data.answer,/FIRST WEEK/);
+  assert.match(x.body.data.answer,/evidence/i);
+  assert.equal(x.body.data.startupPlan.actualsVerified,false);
+  assert.equal(x.body.data.actionAuthorized,false);
+ }
+ const {x,res}=capture();await h(mk('Help me start my company and approve a purchase order'),res);
+ assert.equal(x.code,422);
+});

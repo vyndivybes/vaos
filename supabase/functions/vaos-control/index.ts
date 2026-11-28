@@ -105,6 +105,11 @@ Deno.serve(async (req: Request) => {
       p_actor_email:payload.actorEmail,p_agent_id:payload.agentId,
       p_mission_id:payload.missionId,p_content:payload.content,
       p_source_hash:payload.sourceHash,p_evidence_refs:payload.evidenceRefs}
+    if (payload.provider !== undefined || payload.model !== undefined) {
+      rpcName = 'vaos_founder_chat_append_with_model'
+      args.p_provider = payload.provider ?? null
+      args.p_model = payload.model ?? null
+    }
   } else if (operation === 'founderConversationHistory') {
     rpcName = 'vaos_founder_conversation_history'
     args = {p_server_key:serverKey,p_actor_email:payload.actorEmail,

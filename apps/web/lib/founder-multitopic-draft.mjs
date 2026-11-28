@@ -1,6 +1,6 @@
 // Stage 7: multi-topic classification only. Models cannot author mission facts.
 // All outward-facing text is constructed from the currently verified mission snapshot.
-import {FOUNDER_AI_MODEL} from './founder-ai-draft.mjs';
+import {FOUNDER_AI_MODEL,founderDraftModel} from './founder-ai-draft.mjs';
 
 const ORDER=Object.freeze(['status','verification','blockers','evidence','closure']);
 const PATTERNS=Object.freeze({
@@ -83,6 +83,5 @@ export async function runFounderMultiTopicDraft({ai,agentId,instruction,report,c
   ' This is an unverified, read-only AI-assisted classification. No business action or approval is authorized.')
   .replace(/\s+/g,' ');
  if(content.length>1200)throw Error('FOUNDER_MULTITOPIC_DRAFT_TOO_LONG');
- return Object.freeze({content,status:'AI_DRAFT_UNVERIFIED',model:FOUNDER_AI_MODEL,
-  provider:'cloudflare-workers-ai',modelInvoked:true,actionAuthorized:false});
+ return Object.freeze({content,status:'AI_DRAFT_UNVERIFIED',...founderDraftModel(output),modelInvoked:true,actionAuthorized:false});
 }

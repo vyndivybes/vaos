@@ -1,7 +1,7 @@
 // Stage 6: bounded contextual follow-up. Previous requests are context, never authority.
 // The model may choose a topic; ALL factual wording is rendered from independently
 // verified current mission facts. No free-form model prose, tools, or business writes.
-import {FOUNDER_AI_MODEL} from './founder-ai-draft.mjs';
+import {FOUNDER_AI_MODEL,founderDraftModel} from './founder-ai-draft.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const FIELDS=['missionId','missionStatus','verifiedWorkPackages','totalWorkPackages','blockedWorkPackageIds','evidenceRefs'];
 const FOCUS=new Set(['status','verification','blockers','evidence','closure']);
@@ -98,6 +98,5 @@ export async function runFounderContextDraft({ai,agentId,instruction,report,cont
  const content=(base+variants[parsed.focus]+
   ' No business action or approval is authorized.').replace(/\s+/g,' ');
  if(content.length>1200)throw Error('FOUNDER_CONTEXT_DRAFT_TOO_LONG');
- return Object.freeze({content,status:'AI_DRAFT_UNVERIFIED',model:FOUNDER_AI_MODEL,
-  provider:'cloudflare-workers-ai',modelInvoked:true,actionAuthorized:false});
+ return Object.freeze({content,status:'AI_DRAFT_UNVERIFIED',...founderDraftModel(output),modelInvoked:true,actionAuthorized:false});
 }

@@ -105,3 +105,68 @@ test('founder report cannot be repointed at an unrelated mission',async()=>{
  const out=response();await f.handler(req(),out.res);assert.equal(out.o.status,409);
  assert.equal(f.calls.length,1);
 });
+
+test('synthetic Gemini probe invokes only fixed test data and requires the correct answer', async () => {
+ const calls=[];
+ const handler=createFounderChatHandler({
+  getInbox:()=>assert.fail('synthetic probe accessed founder data'),
+  runGemini:async input=>{
+   calls.push(input);
+   return {model:'gemini-3.6-flash',response:JSON.stringify({acceptedJobs:calls.length===1?11:12})};
+  },
+ });
+ const input=req({body:{operation:'QUALIFY_GEMINI_SYNTHETIC'}});
+ input.env.GEMINI_API_KEY='synthetic-key';
+ const accepted=response();
+ await handler(input,accepted.res);
+ assert.equal(accepted.o.status,200);
+ assert.deepEqual(accepted.o.body.data,{provider:'google-gemini',model:'gemini-3.6-flash',
+  status:'PASS',synthetic:true,actionAuthorized:false});
+ assert.match(calls[0].prompt,/synthetic jobs/);
+ const rejected=response();
+ await handler(input,rejected.res);
+ assert.equal(rejected.o.status,503);
+ const overridden=response();
+ await handler({...input,body:{...input.body,prompt:'send this'}},overridden.res);
+ assert.equal(overridden.o.status,422);
+ assert.equal(calls.length,2);
+});
+
+test('opted-in founder reasoning persists the Gemini model and replays without inference', async () => {
+ let saved;
+ let calls=0;
+ const handler=createFounderChatHandler({
+  getInbox:()=>({list:async()=>({messages:[original]})}),
+  getMission:()=>({snapshot:async()=>snapshot}),
+  getReplies:()=>({
+   get:async()=>({reply:saved}),
+   claim:async()=>({outcome:'CLAIMED'}),
+   append:async draft=>{
+    assert.equal(draft.provider,'google-gemini');
+    assert.equal(draft.model,'gemini-3.6-flash-001');
+    saved={...goodReply,...draft};
+    return {outcome:'RECORDED',reply:saved};
+   },
+  }),
+  runGemini:async ({apiKey,prompt})=>{
+   calls++;
+   assert.equal(apiKey,'synthetic-key');
+   const facts=JSON.parse(prompt.split('FACTS_JSON:\n')[1].split('\nUNTRUSTED_FOUNDER_REQUEST:')[0]);
+   return {model:'gemini-3.6-flash-001',response:JSON.stringify(facts)};
+  },
+ });
+ const input=req();
+ input.env.GEMINI_API_KEY='synthetic-key';
+ input.env.VAOS_FEATURE_FLAGS=JSON.stringify({VAOS_FOUNDER_REASONING_CONTROL:'gemini-founder-v1'});
+ const generated=response();
+ await handler(input,generated.res);
+ assert.equal(generated.o.status,201);
+ assert.equal(generated.o.body.data.reply.model,'gemini-3.6-flash-001');
+ assert.equal(generated.o.body.data.actionAuthorized,false);
+ const replay=response();
+ await handler(req(),replay.res);
+ assert.equal(replay.o.status,200);
+ assert.equal(replay.o.body.data.reply.provider,'google-gemini');
+ assert.equal(replay.o.body.data.modelInvoked,false);
+ assert.equal(calls,1);
+});

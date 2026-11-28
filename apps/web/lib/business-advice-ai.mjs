@@ -51,7 +51,7 @@ export async function reviewStartupPlan({ai,focus,coverage=[]}={}){
   'FOCUS='+focus,
   'SOURCE_COVERAGE='+JSON.stringify(safeCoverage),
   'Coverage labels are not operating performance. Compare general practices to the evidence gaps; do not invent facts or treat missing data as zero.',
-  'Choose CASH, CUSTOMER, PRODUCT or OPERATIONS. Suggest a conditional rationale and a practical test of the riskiest assumption.',
+  'Choose CASH, CUSTOMER, PRODUCT or OPERATIONS. Suggest a conditional rationale and a creative, low-cost, measurable experiment or alternative that tests the riskiest assumption. Do not claim an innovation is novel, proven or profitable.',
   'Return ONLY JSON with exactly priority, rationale, feedback. No numerals, currency, promises or approvals.',
   'Each rationale and feedback must contain 20 to 220 characters.'
  ].join('\n');

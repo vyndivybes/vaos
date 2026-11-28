@@ -12,7 +12,8 @@ import {createEngineeringKnowledgeHandler} from './engineering-knowledge.mjs';
 import {ADVISORY_LANGUAGES,isAdvisoryQuestion,chooseAdviceSources,externalTopic,
   observeAdviceDomain,buildAdvisoryReport,checkTranslation,isPublicIndustryResearchQuestion,
   startupPlanningTopic,buildStartupPlanningAdvice,formatStartupPlanningAdvice,
-  isVyndiAiComparison,VYNDI_COMPARISON_DOMAINS,buildVyndiAiComparison,formatVyndiAiComparison} from '../lib/business-advice.mjs';
+  isVyndiAiComparison,VYNDI_COMPARISON_DOMAINS,buildVyndiAiComparison,formatVyndiAiComparison,
+  buildStartupInnovation,formatStartupInnovation} from '../lib/business-advice.mjs';
 
 const FOUNDER='shyamsundhar1982@gmail.com';
 const CONTROL='founder-readonly-browser-v1';
@@ -138,8 +139,9 @@ export function createBusinessAdvisorHandler({getReader=makeCommercialReader,
     }catch{/* General guidance remains available. */}
    }
    startupPlan.aiReview=comparison.aiReview;
-   const answer=formatVyndiAiComparison(comparison)+'\n\n'+formatStartupPlanningAdvice(startupPlan);
-   return res.status(200).json({data:{status:'STARTUP_ADVISORY',comparison,startupPlan,answer,
+   const innovation=buildStartupInnovation(comparison);
+   const answer=formatVyndiAiComparison(comparison)+'\n\n'+formatStartupInnovation(innovation)+'\n\n'+formatStartupPlanningAdvice({...startupPlan,aiReview:null});
+   return res.status(200).json({data:{status:'STARTUP_ADVISORY',comparison,innovation,startupPlan,answer,
     spokenAnswer:('VYNDI comparison: '+comparison.sourceCoverage.observed+' of '+comparison.sourceCoverage.requested+' sources returned bounded observations. '+startupPlan.today+' Review the evidence gaps before committing resources.').slice(0,440),
     sourceSystem:'BUSINESS_ADVISORY',readOnly:true,advisoryOnly:true,actionAuthorized:false,
     forecastQualified:false,sourceCoverage:comparison.sourceCoverage,webSources:[],technicalSources:[],

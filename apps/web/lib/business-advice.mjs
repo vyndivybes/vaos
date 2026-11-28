@@ -77,9 +77,10 @@ export function formatStartupPlanningAdvice(plan){
 /** Compare bounded company evidence with general practices, not an audited benchmark. */
 export function isVyndiAiComparison(q){
  return typeof q==='string'&&q.length>=5&&q.length<=300&&!deny.test(q)
-  &&/\b(?:vyndi\s*os|vyndi)\b/i.test(q)
-  &&/\b(?:ai|artificial intelligence|best practices?|general knowledge)\b/i.test(q)
-  &&/\b(?:compare|comparison|benchmark|contrast|gap analysis)\b/i.test(q);
+  &&(
+   (/\b(?:vyndi\s*os|vyndi)\b/i.test(q)&&/\b(?:ai|artificial intelligence|best practices?|general knowledge)\b/i.test(q)&&/\b(?:compare|comparison|benchmark|contrast|gap analysis)\b/i.test(q))
+   ||(/\b(?:vyndi\s*os|vyndi|startup|our company|my company|our business|my business)\b/i.test(q)&&/\b(?:innovation|innovate|value addition|value creation|problem.solving|improvement opportunities|continuous improvement)\b/i.test(q))
+  );
 }
 export const VYNDI_COMPARISON_DOMAINS=Object.freeze(['finance','commercial','procurement','inventory','production']);
 const comparisonGuidance=Object.freeze({
@@ -114,6 +115,31 @@ export function formatVyndiAiComparison(report){
   report.aiReview?'AI REVIEW — Model-generated advice, not independent evidence: '+report.aiReview.rationale+' '+report.aiReview.feedback:
    'AI REVIEW — Model review unavailable or not admitted; general practices and evidence-gap analysis remain available.',
   'LIMITS — No independently verified industry benchmark, actuals certification, numerical forecast or business authorization.'].join('\n\n');
+}
+
+
+const innovationExperiments=Object.freeze({
+ finance:{owner:'finance',idea:'Stage-gated cash allocation',hypothesis:'Funding timing or untracked commitments may constrain the prototype more than the headline budget.',experiment:'Use the existing budget worksheet to compare a lean prototype path with phased funding; include dated receipts and obligations.',metric:'Lowest projected monthly closing cash and funding gap',expectedValue:'Earlier detection of cash shortfalls and avoidable commitments.',alternative:'Defer optional scope and compare a milestone-funded plan.'},
+ commercial:{owner:'commercial',idea:'Customer discovery before capacity investment',hypothesis:'Product positioning or price may not yet match a validated buyer need.',experiment:'Compare two value propositions in founder-approved customer interviews; record stated willingness to pay separately from orders.',metric:'Qualified interest and willingness-to-pay responses per interview',expectedValue:'Better product-market fit and reduced premature inventory investment.',alternative:'Test a narrower rider segment before a wider launch.'},
+ procurement:{owner:'procurement',idea:'Material yield and sourcing alternatives',hypothesis:'Material utilization or supplier constraints may affect prototype cost and readiness.',experiment:'Compare proposed composite cut nesting and qualified material/supplier alternatives in a worksheet; verify equivalence through engineering review.',metric:'Calculated scrap fraction, quoted cost and dated lead time for equivalent requirements',expectedValue:'Potential material waste reduction and more resilient supply.',alternative:'Compare smaller qualified batches with consolidated sourcing.'},
+ inventory:{owner:'inventory',idea:'Lean traceability and point-of-use kits',hypothesis:'Unclear location, lot status or reservation may cause avoidable search and handling.',experiment:'Create a sample digital kit and lot traceability workflow using existing records or a clearly synthetic fixture; test retrieval and reconciliation.',metric:'Retrieval time and stock-to-kit discrepancy count',expectedValue:'Potential reduction in search effort and traceability errors.',alternative:'Compare a centralized store with staged point-of-use kits.'},
+ production:{owner:'production',idea:'Digital twin bottleneck and quality experiments',hypothesis:'Station imbalance, material delay or inspection rework may limit future throughput; the actual constraint is not yet established.',experiment:'Use the existing digital twin to simulate baseline, station balancing and inspection-gate placement under declared assumptions; do not alter production.',metric:'Simulated throughput, queue time and utilization; later compare measured prototype yield',expectedValue:'Better capacity decisions and lower risk of investing in the wrong bottleneck.',alternative:'Compare staged prototype cells with parallel assembly and earlier quality checks.'}
+});
+export function buildStartupInnovation(comparison){
+ const opportunities=comparison.rows.map(row=>{
+  const e=innovationExperiments[row.domain];
+  return {domain:row.domain,sourceEvidenceState:row.evidenceState,...e,
+   classification:'PROPOSED_EXPERIMENT',firstStep:row.evidenceState==='SOURCE_UNAVAILABLE'?'Obtain the relevant baseline or use a labelled synthetic scenario.':'Verify the selected records and establish the baseline.',
+   baseline:null,measuredResult:null,estimatedSavingsINR:null,rootCauseVerified:false,actionAuthorized:false};
+ });
+ return {schemaVersion:'VAOS_STARTUP_INNOVATION_V1',opportunities,
+  method:'Define problem, establish baseline, test causal hypotheses, compare alternatives, measure results, review and revise.',
+  benefitsVerified:false,experimentsExecuted:false,actionAuthorized:false};
+}
+export function formatStartupInnovation(innovation){
+ return ['INNOVATION OPPORTUNITIES — Proposed low-cost experiments; benefits and causes remain unverified.',
+  ...innovation.opportunities.map(o=>o.idea.toUpperCase()+' — '+o.hypothesis+' Test: '+o.experiment+' Measure: '+o.metric+'. Potential value: '+o.expectedValue+' Alternative: '+o.alternative+' Owner: '+o.owner+'.'),
+  'VALIDATION — Establish the baseline, compare results and retain evidence before claiming savings or adopting a change.'].join('\n\n');
 }
 
 export function isAdvisoryQuestion(q){return typeof q==='string'&&q.trim().length>=5&&q.length<=300&&!deny.test(q)&& (isVyndiAiComparison(q)||startupPlanningTopic(q)!==null||planning.test(q)||planAdaptiveReads(q).domains.length>=2);}

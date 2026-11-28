@@ -381,3 +381,9 @@ test('VYNDI versus AI comparison uses the dedicated advisory route in either voi
  assert.equal(intent.kind,'ADVISORY');
  assert.equal(shouldUseAdaptiveAnswer(intent,true),false);
 });
+
+test('VYNDI value addition and innovation use the signed evidence advisory path',()=>{
+ const intent=classifyDashboardQuestion('Find innovation and value addition opportunities for VYNDI');
+ assert.equal(intent.kind,'ADVISORY');
+ assert.equal(shouldUseAdaptiveAnswer(intent,true),false);
+});

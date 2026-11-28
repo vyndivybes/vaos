@@ -264,6 +264,8 @@ test('G5 regression: governed explanations and engineering release questions can
   assert.equal(shouldUseAdaptiveAnswer(intent,true),false);
  }
  for(const question of [
+  'What needs my attention today?',
+  'What is our project status?',
   'Can you tell me which assigned missions remain unfinished and why?',
   'What happened in the latest completed departmental mission?',
   'If a departmental task is interrupted after saving its report how is the result recovered?'

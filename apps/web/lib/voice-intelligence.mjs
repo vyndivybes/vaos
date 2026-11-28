@@ -76,6 +76,8 @@ export function resolveVoiceIntent(question){
    ||/^(?:hello|good morning|good afternoon|good evening)[.!?\s]*$/i.test(q))
   return {domain:'conversation',reason:'GREETING'};
  if(isMissionRecoveryQuestion(q))return {domain:'missions',reason:'MISSION_RECOVERY_EXPLANATION'};
+ if(/^(?:what needs my attention(?: today)?|what is our project status|show project status)[.!?]*$/i.test(q))
+  return {domain:'missions',reason:'MISSION_OVERVIEW'};
  const native=[
   ['finance',/வரவு|செலவு|நிதி|பணம்|വരുമാനം|ചെലവ്|ധനം|वित्त|खर्च|पैसा|राजस्व/],
   ['procurement',/கொள்முதல்|சப்ளையர்|பொருள் பற்றாக்குறை|വാങ്ങൽ|വിതരണക്കാര|सप्लायर|खरीद|कमी/],

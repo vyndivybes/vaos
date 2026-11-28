@@ -110,3 +110,11 @@ test('founder-only watch API reads one archived snapshot with no mutation route'
  assert.equal(payload.startupInternalDraft.schemaVersion,'VAOS_INTERNAL_STARTUP_DRAFT_V1');
  assert.equal(payload.startupInternalDraft.externalDispatchExecuted,false);
 });
+
+test('complete active workforce with valid contracts does not trigger a false roster hold',()=>{
+ const report=buildJarvisOperationalWatch({...inputs,observedAt:stamp});
+ assert.equal(report.holds.includes('WORKFORCE_RECORD_HOLD'),false);
+ const missing={...snapshot,workforce:{...snapshot.workforce,digitalEmployees:employees.map((e,i)=>i===0?{...e,status:'INACTIVE'}:e)}};
+ assert.equal(buildJarvisOperationalWatch({snapshot:missing,providers:inputs.providers,observedAt:stamp}).holds.includes('WORKFORCE_RECORD_HOLD'),true);
+ assert.equal(report.operationalRuntimeCertified,false);
+});

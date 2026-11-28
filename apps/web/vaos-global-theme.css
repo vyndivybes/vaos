@@ -90,19 +90,13 @@ body.va-premium{
 ::selection{background:#38d9c8;color:#061521}
 body::before{
  content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;
- background:radial-gradient(620px circle at var(--scene-px,50%) var(--scene-py,22%),rgba(56,217,200,.09),transparent 62%);
+ background:radial-gradient(620px circle at 50% 22%,rgba(56,217,200,.09),transparent 62%);
 }
 [data-jarvis-scene]{
  perspective:1100px;
 }
 :is(.vc-stage,.av-panel,.panel,.card){
  transition:transform .24s ease,border-color .2s ease;
-}
-@media (hover:hover) and (pointer:fine){
- [data-jarvis-scene] > :is(.jarvis-title-band,.vc-stage-heading){
-  transform:rotateX(calc(var(--scene-rx,0deg) * .35)) rotateY(calc(var(--scene-ry,0deg) * .35));
-  transform-style:preserve-3d;
- }
 }
 @media (prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}

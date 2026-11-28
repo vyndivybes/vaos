@@ -286,7 +286,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   if(mode==='night'){
    scene.background.setHex(0x071018);scene.fog.color.setHex(0x071018);
    ambient.intensity=.55;key.intensity=.85;key.color.setHex(0x9dc7e8);
-   fill.intensity=.42;cleanLight.intensity=5.2;finishLight.intensity=4.6;
+   fill.intensity=.42;fill.color.setHex(0x8ec2de);cleanLight.intensity=5.2;finishLight.intensity=4.6;
    renderer.toneMappingExposure=.96;
   }else if(mode==='thermal'){
    scene.background.setHex(0x0d0a1a);scene.fog.color.setHex(0x0d0a1a);

@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { createFactoryTelemetryIngestHandler } from './api/factory-telemetry-ingest.mjs';
 import { createFactoryDppSignHandler } from './api/factory-dpp-sign.mjs';
-import { REQUIRED_RELEASE_EVIDENCE_KEYS, verifySignedProductPassport } from './factory-twin-verifiable-dpp.mjs';
+import { REQUIRED_RELEASE_EVIDENCE_KEYS, verifySignedProductPassport, generatePassportSigningKeyPair } from './factory-twin-verifiable-dpp.mjs';
 import { extractOfflineGlbGeometry } from './factory-twin-metric-cad.mjs';
 import { resolveOperationsThreadRecord } from './factory-command-v5-operations.mjs';
 
@@ -188,13 +188,18 @@ test('Wave 4.5: durable PostgreSQL OT historian enforces RLS, immutability, and 
 
 test('Wave 4.5: server-side DPP endpoint signs claims from server Digital Thread and rejects client release smuggling', async () => {
   const founder = () => ({ email: 'shyamsundhar1982@gmail.com' });
+  const liveKeys = await generatePassportSigningKeyPair();
   const handler = createFactoryDppSignHandler({
     sessionVerifier: founder,
+    liveKeyPairProvider: async () => ({...liveKeys, keyId:'test-only-live-key'}),
     readThread: async (_env, _sig, { mode, serial }) => {
       if (mode === 'VERIFIED_LIVE' && serial === 'LIVE-F900') {
         const releaseEvidence = Object.fromEntries(REQUIRED_RELEASE_EVIDENCE_KEYS.map((k) => [k, `VYNDI-VERIFIED-${k}`]));
         return {
+          sourceMode: 'VERIFIED_LIVE',
+          authority: 'VYNDI_OS',
           frames: [{
+            sourceMode: 'VERIFIED_LIVE',
             serial: 'LIVE-F900',
             workOrder: 'WO-LIVE-900',
             model: 'Aero Road',

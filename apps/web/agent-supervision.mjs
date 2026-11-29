@@ -17,12 +17,31 @@ function rows(selector, entries) {
   }
 }
 
+const rosterFilter = document.querySelector('#supervision-filter');
+function filterRoster() {
+  const terms = rosterFilter.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const list = [...document.querySelectorAll('#supervision-agents tr')];
+  let shown = 0;
+  for (const row of list) {
+    row.hidden = !terms.every(term => row.textContent.toLowerCase().includes(term));
+    if (!row.hidden) shown++;
+  }
+  document.querySelector('#supervision-roster-count').textContent = shown + ' of ' + list.length + ' registered agents shown';
+}
+rosterFilter.addEventListener('input', filterRoster);
+
 function render(monitor) {
+  const qualified = monitor.agents.filter(a => a.qualified === true).length;
+  document.querySelector('#supervision-registered').textContent = String(monitor.agents.length);
+  document.querySelector('#supervision-qualified').textContent = String(qualified);
+  document.querySelector('#supervision-held').textContent = String(monitor.agents.length - qualified);
+  document.querySelector('#supervision-pending').textContent = String(monitor.pendingApprovals.length);
   report.hidden = false;
   observedMission = monitor.mission?.id || null;
   document.querySelector('#supervision-observed').textContent = `Observed: ${monitor.observedAt}`;
   rows('#supervision-agents', monitor.agents.map(a => [a.name || a.id, a.lifecycle,
     `${a.qualificationLevel ?? 'Unknown'} / ${a.qualified ? 'qualified' : 'held'}`, a.heartbeatAt]));
+  filterRoster();
   const approvals = document.querySelector('#supervision-approvals'); approvals.replaceChildren();
   for (const a of monitor.pendingApprovals.length ? monitor.pendingApprovals : [{ id: 'No pending approvals' }]) {
     const li = document.createElement('li'); li.textContent = [a.id, a.actionType].filter(Boolean).join(' · '); approvals.appendChild(li);

@@ -61,10 +61,14 @@ test('parallax eases toward the latest pointer position and stops when motion is
   settle();
   assert.equal(styles.get('--scene-x'), '26.00px');
   assert.equal(styles.get('--scene-rx'), '-6.00deg');
+  assert.equal(styles.get('--scene-light-x'), '100.00%');
+  assert.equal(styles.get('--scene-light-y'), '100.00%');
 
   events.get('pointerleave')();
   settle();
   assert.equal(styles.get('--scene-x'), '0.00px');
+  assert.equal(styles.get('--scene-light-x'), '50.00%');
+  assert.equal(styles.get('--scene-light-y'), '50.00%');
 
   motion.matches = true;
   events.get('motion-change')();
@@ -94,4 +98,12 @@ test('all VAOS public screens use the approved product name and official identit
     assert.match(html, /<link rel="icon" type="image\/webp" href="\/assets\/vayu-shastr-original\.webp"/, page + ' lacks branded favicon');
     assert.doesNotMatch(html, /VYNDI Agentic Operating System/i, page + ' still uses obsolete product description');
   }
+});
+
+test('authenticated cinematic stages layer cursor lighting behind content', () => {
+  const css = load('./vaos-shell.css');
+  assert.match(css, /radial-gradient\(circle at var\(--scene-light-x, 50%\) var\(--scene-light-y, 50%\)/);
+  assert.match(css, /--stage-cursor-glow:/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\), \(hover: none\), \(pointer: coarse\)/);
+  assert.match(css, /--stage-cursor-glow:\s*transparent/);
 });

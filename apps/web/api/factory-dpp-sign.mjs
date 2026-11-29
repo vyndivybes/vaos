@@ -23,6 +23,44 @@ function getIsolatePreviewKeyPair() {
   return isolatePreviewKeyPairPromise;
 }
 
+/**
+ * Imports a commissioned persistent ECDSA P-256 signing key from env.VAOS_DPP_SIGNING_PRIVATE_JWK
+ * as non-extractable, returning only the signing handle and sanitized public JWK (never exposing `d`).
+ */
+export async function resolveCommissionedDppSigningKey(env) {
+  const raw = env?.VAOS_DPP_SIGNING_PRIVATE_JWK;
+  if (typeof raw !== 'string' || !raw.trim() || raw.length > 4096) return null;
+  let jwk;
+  try {
+    jwk = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (
+    !jwk || typeof jwk !== 'object' || Array.isArray(jwk) ||
+    jwk.kty !== 'EC' || jwk.crv !== 'P-256' ||
+    typeof jwk.d !== 'string' || typeof jwk.x !== 'string' || typeof jwk.y !== 'string'
+  ) {
+    return null;
+  }
+  try {
+    const privateKey = await crypto.subtle.importKey(
+      'jwk',
+      { kty: 'EC', crv: 'P-256', d: jwk.d, x: jwk.x, y: jwk.y, ext: false },
+      { name: 'ECDSA', namedCurve: 'P-256' },
+      false,
+      ['sign'],
+    );
+    const publicKeyJwk = Object.freeze({ kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y });
+    const keyId = typeof jwk.kid === 'string' && /^[A-Za-z0-9._-]{4,64}$/.test(jwk.kid)
+      ? jwk.kid
+      : 'vaos-server-dpp-p256-v1';
+    return { privateKey, publicKeyJwk, keyId, keyPersistence: 'COMMISSIONED_SERVER_KEY' };
+  } catch {
+    return null;
+  }
+}
+
 async function defaultThreadReader(env, signal, { mode, serial }) {
   const { SUPABASE_URL, VAOS_DB_RPC_SECRET } = env ?? {};
   if (!SUPABASE_URL || !VAOS_DB_RPC_SECRET) return null;
@@ -46,12 +84,13 @@ async function defaultThreadReader(env, signal, { mode, serial }) {
 /**
  * Wave 4.5 — Server-Side Verifiable Digital Product Passport (DPP) Issuer.
  * Never accepts client-supplied QA or release evidence; derives passport claims strictly
- * from server-side Digital Thread projections and signs on the server with ECDSA P-256.
+ * from server-side Digital Thread projections and requires a commissioned persistent
+ * ECDSA P-256 key (`VAOS_DPP_SIGNING_PRIVATE_JWK`) for `VERIFIED_LIVE` passports.
  */
 export function createFactoryDppSignHandler({
   sessionVerifier = verifySessionToken,
   readThread = defaultThreadReader,
-  keyPairProvider = getIsolatePreviewKeyPair,
+  keyPairProvider = null,
   now = () => new Date().toISOString(),
 } = {}) {
   return async function handler(req, res) {
@@ -132,8 +171,32 @@ export function createFactoryDppSignHandler({
       return res.status(404).json(apiError('FRAME_NOT_FOUND', 'Frame serial not found in selected source mode'));
     }
 
-    const keys = await keyPairProvider(req.env);
-    const publicKeyJwk = await crypto.subtle.exportKey('jwk', keys.publicKey);
+    let signingMaterial = await resolveCommissionedDppSigningKey(req.env);
+    if (!signingMaterial) {
+      if (keyPairProvider) {
+        const injected = await keyPairProvider(req.env);
+        signingMaterial = {
+          privateKey: injected.privateKey,
+          publicKeyJwk: await crypto.subtle.exportKey('jwk', injected.publicKey),
+          keyId: mode === 'VERIFIED_LIVE' ? 'vaos-server-dpp-p256-v1' : 'vaos-server-scenario-dpp-p256-v1',
+          keyPersistence: 'INJECTED_TEST_KEY',
+        };
+      } else if (mode === 'VERIFIED_LIVE') {
+        return res.status(409).json(apiError(
+          'DPP_SIGNING_KEY_UNCOMMISSIONED',
+          'A commissioned persistent ECDSA P-256 signing key (VAOS_DPP_SIGNING_PRIVATE_JWK) is required for VERIFIED_LIVE passports',
+        ));
+      } else {
+        const previewKeys = await getIsolatePreviewKeyPair();
+        signingMaterial = {
+          privateKey: previewKeys.privateKey,
+          publicKeyJwk: await crypto.subtle.exportKey('jwk', previewKeys.publicKey),
+          keyId: 'vaos-server-scenario-dpp-p256-v1',
+          keyPersistence: 'EPHEMERAL_PREVIEW_KEY',
+        };
+      }
+    }
+
     const cureSummary = mode === 'SCENARIO' ? simulateCfrpCureCycle() : null;
 
     const passport = await issueSignedProductPassport({
@@ -143,8 +206,8 @@ export function createFactoryDppSignHandler({
       prepregLot: frameRecord.lotId,
       cureSummary,
       releaseEvidence,
-      privateKey: keys.privateKey,
-      keyId: mode === 'VERIFIED_LIVE' ? 'vaos-server-dpp-p256-v1' : 'vaos-server-scenario-dpp-p256-v1',
+      privateKey: signingMaterial.privateKey,
+      keyId: signingMaterial.keyId,
       issuedAt: now(),
     });
 
@@ -155,9 +218,10 @@ export function createFactoryDppSignHandler({
     return res.status(200).json({
       data: {
         serverSigned: true,
+        keyPersistence: signingMaterial.keyPersistence,
         sourceMode: mode,
         passport,
-        publicKeyJwk,
+        publicKeyJwk: signingMaterial.publicKeyJwk,
         productionWriteAuthorized: false,
       },
     });

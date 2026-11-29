@@ -236,17 +236,36 @@ test('Wave 4.5: server-side DPP endpoint signs claims from server Digital Thread
   assert.equal(verified.valid, true);
   assert.equal(verified.complianceCertified, false);
 
-  // Verified live frame with all 7 server-sourced gates produces VERIFIED_DPP
+  // Verified live frame without commissioned persistent signing key must fail closed with 409
+  const uncommissionedLive = mockRes();
+  await handler({
+    method: 'POST',
+    url: 'https://vaos.local/api/factory-dpp-sign',
+    headers: { origin: 'https://vaos.local', 'content-type': 'application/json', cookie: 'vaos_session=ok' },
+    body: { frameSerial: 'LIVE-F900', mode: 'VERIFIED_LIVE' },
+    env: {},
+  }, uncommissionedLive);
+  assert.equal(uncommissionedLive.code, 409);
+
+  // Verified live frame with commissioned persistent non-extractable P-256 JWK produces VERIFIED_DPP without leaking private `d`
+  const persistentKeys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const persistentPrivateJwk = await crypto.subtle.exportKey('jwk', persistentKeys.privateKey);
   const live = mockRes();
   await handler({
     method: 'POST',
     url: 'https://vaos.local/api/factory-dpp-sign',
     headers: { origin: 'https://vaos.local', 'content-type': 'application/json', cookie: 'vaos_session=ok' },
     body: { frameSerial: 'LIVE-F900', mode: 'VERIFIED_LIVE' },
+    env: { VAOS_DPP_SIGNING_PRIVATE_JWK: JSON.stringify({ ...persistentPrivateJwk, kid: 'vaos-prod-dpp-2026' }) },
   }, live);
   assert.equal(live.code, 200);
+  assert.equal(live.body.data.keyPersistence, 'COMMISSIONED_SERVER_KEY');
+  assert.equal(live.body.data.publicKeyJwk.d, undefined);
   assert.equal(live.body.data.passport.status, 'VERIFIED_DPP');
+  assert.equal(live.body.data.passport.proof.keyId, 'vaos-prod-dpp-2026');
   assert.equal(live.body.data.passport.claims.complianceCertified, true);
+  const livePubKey = await crypto.subtle.importKey('jwk', live.body.data.publicKeyJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+  assert.equal((await verifySignedProductPassport(live.body.data.passport, livePubKey)).valid, true);
 });
 
 test('Wave 4.5: offline GLB geometry extractor and Operations Lab live/scenario thread resolver', () => {

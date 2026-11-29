@@ -194,7 +194,10 @@ test('Wave 4.5: server-side DPP endpoint signs claims from server Digital Thread
       if (mode === 'VERIFIED_LIVE' && serial === 'LIVE-F900') {
         const releaseEvidence = Object.fromEntries(REQUIRED_RELEASE_EVIDENCE_KEYS.map((k) => [k, `VYNDI-VERIFIED-${k}`]));
         return {
+          sourceMode: 'VERIFIED_LIVE',
+          authority: 'VYNDI_OS',
           frames: [{
+            sourceMode: 'VERIFIED_LIVE',
             serial: 'LIVE-F900',
             workOrder: 'WO-LIVE-900',
             model: 'Aero Road',

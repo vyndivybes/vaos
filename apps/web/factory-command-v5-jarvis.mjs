@@ -1,5 +1,6 @@
 /** Explicit read-only factory command vocabulary, no arbitrary execution. */
 const COMMANDS=Object.freeze({
+ materialBalance:/^(?:show |what is )?(?:scenario )?material balance$/,
  capacity:/^(?:show |what is )?(?:production )?capacity$/,
  investment:/^(?:show |what is )?(?:investment economics|investment risk|break even|payback)$/,
  optimization:/^(?:show )?(?:equipment optimization|production optimization|capacity optimization)$/,
@@ -13,6 +14,12 @@ export function factoryQueryIntent(value){
  if(typeof value!=='string'||value.length>300)return null;
  const q=value.toLowerCase().trim().replace(/^(?:hey )?(?:jarvis|vaos)[ ,:]+/,'').replace(/[?.!]+$/,'').replace(/\s+/g,' ').trim();
  return Object.entries(COMMANDS).find(([,pattern])=>pattern.test(q))?.[0]??null;
+}
+export function formatDesMaterialBalance(result){
+ if(result?.status!=='SCENARIO'||result.materialBalanceVerified!==true)return null;
+ return result.releasedKits+' released kits per replication; mean good output '+result.totalGoodOutput.mean+
+  ', mean scrap '+result.meanScrapped+', mean ending WIP '+result.meanEndWipCarryover+
+  '. Material balance verified across '+result.replications+' simulated replications. Not measured production.';
 }
 export function answerFactoryQuery(question,readers={}){
  const authority={physicalFactoryVerified:false,productionWriteAuthorized:false};

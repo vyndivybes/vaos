@@ -39,6 +39,20 @@ async function callVaosControl(env, signal, operation, payload = {}) {
   return response.json();
 }
 
+function projectCurrentObservation(device, latest, sequence, checkedAt) {
+  const timestamp = typeof latest?.observedAt === 'string' ? Date.parse(latest.observedAt) : NaN;
+  const fresh = Boolean(latest && Number.isFinite(timestamp) && timestamp <= checkedAt + 30000 && checkedAt - timestamp <= 120000);
+  return {
+    deviceId: device.id,
+    name: device.name,
+    status: fresh ? 'OBSERVED' : 'HOLD',
+    reason: fresh ? null : latest ? 'STALE_FRAME' : 'NO_OBSERVATION',
+    lastSequence: sequence ?? null,
+    observedAt: latest?.observedAt ?? null,
+    readings: fresh ? latest.readings : null,
+  };
+}
+
 function hasDurableBackend(env) {
   return Boolean(env?.SUPABASE_URL && env?.VAOS_DB_RPC_SECRET);
 }
@@ -78,24 +92,18 @@ export function createFactoryTelemetryIngestHandler({
           const byDevice = new Map(
             (Array.isArray(snap?.states) ? snap.states : []).map((s) => [s.deviceId, s]),
           );
+          const checkedAt = now();
           const devices = PROPOSED_EQUIPMENT.map((d) => {
             const latest = byDevice.get(d.id) ?? null;
-            return {
-              deviceId: d.id,
-              name: d.name,
-              status: latest ? 'OBSERVED' : 'HOLD',
-              lastSequence: latest?.lastSequence ?? null,
-              observedAt: latest?.observedAt ?? null,
-              readings: latest?.readings ?? null,
-            };
+            return projectCurrentObservation(d, latest, latest?.lastSequence, checkedAt);
           });
           return res.status(200).json({
             data: {
               schemaVersion: 'VAOS_OT_HISTORIAN_SNAPSHOT_V1',
-              checkedAt: new Date(now()).toISOString(),
+              checkedAt: new Date(checkedAt).toISOString(),
               persistenceMode: 'DURABLE_SUPABASE',
               registeredGateways: Number.isInteger(snap?.registeredGateways) ? snap.registeredGateways : 0,
-              observedDevices: byDevice.size,
+              observedDevices: devices.filter(d => d.status === 'OBSERVED').length,
               totalProposedDevices: PROPOSED_EQUIPMENT.length,
               actuationEnabled: false,
               productionWriteAuthorized: false,
@@ -107,24 +115,17 @@ export function createFactoryTelemetryIngestHandler({
         }
       }
 
-      const devices = PROPOSED_EQUIPMENT.map((d) => {
-        const latest = latestByDevice.get(d.id) ?? null;
-        return {
-          deviceId: d.id,
-          name: d.name,
-          status: latest ? 'OBSERVED' : 'HOLD',
-          lastSequence: sequenceByDevice.get(d.id) ?? null,
-          observedAt: latest?.observedAt ?? null,
-          readings: latest?.readings ?? null,
-        };
-      });
+      const checkedAt = now();
+      const devices = PROPOSED_EQUIPMENT.map((d) => projectCurrentObservation(
+        d, latestByDevice.get(d.id) ?? null, sequenceByDevice.get(d.id), checkedAt,
+      ));
       return res.status(200).json({
         data: {
           schemaVersion: 'VAOS_OT_HISTORIAN_SNAPSHOT_V1',
-          checkedAt: new Date(now()).toISOString(),
+          checkedAt: new Date(checkedAt).toISOString(),
           persistenceMode: 'ISOLATE_MEMORY',
           registeredGateways: gatewayPublicKeys.size,
-          observedDevices: latestByDevice.size,
+          observedDevices: devices.filter(d => d.status === 'OBSERVED').length,
           totalProposedDevices: PROPOSED_EQUIPMENT.length,
           actuationEnabled: false,
           productionWriteAuthorized: false,

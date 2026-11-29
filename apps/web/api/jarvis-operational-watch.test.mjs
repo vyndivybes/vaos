@@ -110,3 +110,35 @@ test('founder-only watch API reads one archived snapshot with no mutation route'
  assert.equal(payload.startupInternalDraft.schemaVersion,'VAOS_INTERNAL_STARTUP_DRAFT_V1');
  assert.equal(payload.startupInternalDraft.externalDispatchExecuted,false);
 });
+
+test('existing autonomy lab exposes archived drafts and founder-requested advice without claiming canonical writes',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const {runInNewContext}=await import('node:vm');
+ const nodes=new Map(),requests=[];
+ const element=()=>({textContent:'',hidden:true,disabled:false,children:[],events:{},
+  addEventListener(k,fn){this.events[k]=fn},replaceChildren(){this.children=[]},append(x){this.children.push(x)}});
+ const byId=id=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)};
+ const report=buildJarvisOperationalWatch({...inputs,observedAt:stamp});
+ const data={...report,startupInternalDraft:buildStartupInternalDraft(report)};
+ const source=await readFile(new URL('../jarvis-l5-sandbox.mjs',import.meta.url),'utf8');
+ const html=await readFile(new URL('../jarvis-l5-sandbox.html',import.meta.url),'utf8');
+ assert.match(html,/id="startup-feedback-run"/);
+ assert.match(html,/id="startup-drafts"/);
+ runInNewContext(source,{document:{getElementById:byId,createElement:element},fetch:async url=>{
+  requests.push(url);
+  return {ok:true,json:async()=>({data:url.includes('business-advisor')?{
+   status:'STARTUP_ADVISORY',readOnly:true,advisoryOnly:true,actionAuthorized:false,
+   startupPlan:{actualsVerified:false,forecastQualified:false},modelInvoked:false,
+   answer:'Conditional plan: review actual cash and customer evidence.'
+  }:data})};
+ }});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(byId('startup-drafts').children.length,6);
+ assert.match(byId('startup-draft-status').textContent,/canonical VYNDI persistence not asserted/);
+ assert.equal(requests.length,1);
+ await byId('startup-feedback-run').events.click();
+ assert.equal(requests.length,2);
+ assert.match(byId('startup-feedback-answer').textContent,/actual cash/);
+ assert.equal(byId('startup-feedback-answer').hidden,false);
+ assert.match(byId('startup-feedback-status').textContent,/model review not available/);
+});

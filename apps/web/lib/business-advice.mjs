@@ -26,7 +26,8 @@ export function startupPlanningTopic(q){
  const context=/\b(startup|start-up|prelaunch|pre-launch|(?:start|launch|grow|advance|run) (?:my|our|the) (?:company|business))\b/i;
  const intent=/\b(plan(?:s|ning)?|projections?|forecast(?:s|ing)?|strategy|roadmap|milestones?|priorities|feedback|next steps|what should (?:i|we) do)\b/i;
  const direct=/\bwhat should (?:i|we) do (?:today|next)\b.*\b(?:company|business|startup)\b/i;
- if(!(direct.test(q)||(context.test(q)&&intent.test(q))))return null;
+ const launchHelp=/\b(?:how (?:do|can|should) (?:i|we)|help (?:me|us)(?: to)?)\s+(?:start|launch|grow|advance|run)(?:\s+and\s+run)?\s+(?:my|our|the)\s+(?:company|business)\b/i;
+ if(!(direct.test(q)||launchHelp.test(q)||(context.test(q)&&intent.test(q))))return null;
  if(/\b(cash|runway|finance|funding|budget|costs?|capital)\b/i.test(q))return 'CASH';
  if(/\b(customers?|sales|demand|pricing|market|leads?)\b/i.test(q))return 'CUSTOMER';
  if(/\b(product|prototype|engineering|production|manufacturing|design)\b/i.test(q))return 'PRODUCT';
@@ -50,6 +51,15 @@ export function buildStartupPlanningAdvice(focus){
  return {schemaVersion:'VAOS_STARTUP_ADVISORY_V1',classification:'ASSUMPTION_BASED_PLAN',
   focus,priority:primary,today:chosen.today,
   tracks:Object.entries(startupActions).map(([id,v])=>({id,label:v.label,nextAction:v.today})),
+  firstWeek:[
+   {day:1,owner:'Founder / Finance',deliverable:'Opening cash and funding register: actual cash, confirmed receipts, unavoidable expenses, spending ceiling and funding gaps. Keep proposed funding separate.'},
+   {day:2,owner:'Engineering / Quality',deliverable:'Product requirements, candidate BOM, prototype validation gate and missing test evidence; separate simulation from actual records.'},
+   {day:3,owner:'Procurement',deliverable:'Draft supplier shortlist, material requirements, quotation and lead-time comparison; no supplier commitment.'},
+   {day:4,owner:'Commercial',deliverable:'Target customer and interview plan; record price and demand evidence separately from orders.'},
+   {day:5,owner:'Operations / Project',deliverable:'One accountable milestone, dependencies, resource requirements and due date; defer unvalidated expansion.'},
+   {day:6,owner:'Finance / Risk',deliverable:'Compare cash runway and prototype alternatives using founder-confirmed assumptions; list risks and decisions.'},
+   {day:7,owner:'Founder / JARVIS',deliverable:'Review actual evidence versus plan, mark completed only with proof, and choose the next gated milestone.'}
+  ],
   milestones:chosen.milestones.map((action,i)=>({horizonDays:[30,60,90][i],action})),
   outlooks:[
    {scenario:'CONSERVATIVE',assumption:'Funding or validation is delayed and demand remains unconfirmed.',implication:'Protect cash, narrow scope and defer nonessential spending.'},
@@ -63,6 +73,7 @@ export function buildStartupPlanningAdvice(focus){
 export function formatStartupPlanningAdvice(plan){
  const parts=['Startup planning — conditional advice, not verified operating performance.',
   'DO FIRST — '+plan.today,
+  'FIRST WEEK — '+(plan.firstWeek||[]).map(d=>'Day '+d.day+' ['+d.owner+']: '+d.deliverable).join('\n'),
   '30/60/90-DAY PLAN — '+plan.milestones.map(m=>'Day '+m.horizonDays+': '+m.action).join(' '),
   'SIX-MONTH OPERATING OUTLOOK — '+plan.outlooks.map(o=>o.scenario+': If '+o.assumption+' '+o.implication).join(' '),
   'PROJECTION INPUTS — '+plan.projectionInputs.join('; ')+'. No numerical forecast is asserted without these founder-supplied assumptions.',

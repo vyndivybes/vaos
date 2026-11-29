@@ -92,7 +92,11 @@ export async function syncVyndiInternalDrafts({
        body,
      });
    }catch{throw fail('VYNDI_INTERNAL_DRAFT_SOURCE_UNVERIFIED');}
-   if(!response?.ok)throw fail('VYNDI_INTERNAL_DRAFT_SOURCE_UNVERIFIED');
+   if(!response?.ok){
+     const error=fail('VYNDI_INTERNAL_DRAFT_SOURCE_UNVERIFIED');
+     if(Number.isInteger(response?.status)&&response.status>=400&&response.status<=599)error.httpStatus=response.status;
+     throw error;
+   }
    let result;
    try{result=await response.json()}catch{throw fail('VYNDI_INTERNAL_DRAFT_SOURCE_UNVERIFIED');}
    const expectedSha=await sha(record.content);

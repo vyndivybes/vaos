@@ -1539,6 +1539,75 @@ body.vaos-shell .vaos-workspace-directory [hidden] {
   display: none;
 }
 
+
+/* JARVIS hologram is decorative; operational voice state remains in the text controls. */
+body.vaos-shell #vaos-main-voice .jarvis-hologram {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-block: 0 18px;
+}
+body.vaos-shell #vaos-main-voice .jarvis-hologram-stage {
+  position: relative;
+  min-height: 164px;
+  height: clamp(164px, 18vw, 260px);
+  overflow: hidden;
+  border: 1px solid #254451;
+  border-radius: 14px;
+  background: radial-gradient(circle at center, #164854 0%, #102a36 28%, #08151f 66%);
+}
+body.vaos-shell #vaos-main-voice .jarvis-hologram-stage::before {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 82px;
+  height: 82px;
+  border: 1px solid #70d5e5;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 28px #70d5e56b, inset 0 0 22px #70d5e546;
+  pointer-events: none;
+}
+body.vaos-shell #vaos-main-voice .jarvis-hologram-stage:has(canvas)::before {
+  opacity: 0;
+}
+body.vaos-shell #vaos-main-voice .jarvis-hologram-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+body.vaos-shell #vaos-main-voice .jarvis-hologram-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+body.vaos-shell #jarvis-hologram-toggle {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--shell-line);
+  border-radius: 8px;
+  color: var(--shell-text);
+  background: var(--shell-surface);
+}
+body.vaos-shell #jarvis-hologram-toggle[aria-pressed="true"] {
+  border-color: var(--shell-accent);
+  background: var(--shell-accent-bg);
+}
+body.vaos-shell #jarvis-hologram-notice {
+  flex: 1 1 160px;
+  margin: 0;
+  color: var(--shell-muted);
+  font-size: .75rem;
+}
+@media (min-width: 1920px) {
+  body.vaos-shell #vaos-main-voice .jarvis-hologram-stage {
+    height: clamp(260px, 16vw, 420px);
+  }
+}
+
 /* VAOS workstation foundation — wide command surface, existing routes and evidence.
  * This is a viewport-based enhancement, not a RAM or GPU capability assumption.
  */

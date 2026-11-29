@@ -104,3 +104,20 @@ test('shared interaction tokens drive both global and authenticated shell contro
   assert.match(shell, /var\(--vaos-motion-ease,/);
   assert.match(global, /prefers-reduced-motion:\s*reduce/);
 });
+
+test('agent command center exposes source-backed metrics, a roster and governed mission controls',async()=>{
+ const [html,js,css]=await Promise.all([read('./agent-supervision.html'),read('./agent-supervision.mjs'),read('./vaos-shell.css')]);
+ for(const id of ['supervision-registered','supervision-qualified','supervision-held','supervision-pending','supervision-roster','supervision-filter','supervision-roster-count','supervision-run','supervision-agents','supervision-handoffs']){
+  assert.ok(html.includes('id="'+id+'"'),id);
+ }
+ assert.match(html,/Runtime liveness is unverified/);
+ assert.match(js,/monitor\.agents\.length/);
+ assert.match(js,/monitor\.pendingApprovals\.length/);
+ assert.match(js,/filterRoster/);
+ assert.match(js,/textContent/);
+ assert.match(js,/operation: 'RUN_SAFE'/);
+ assert.match(js,/!monitor\.controls\.runSafeEnabled/);
+ assert.match(css,/\.agent-command-grid/);
+ assert.match(css,/\.agent-metric-grid/);
+ assert.match(css,/\.agent-roster-card/);
+});

@@ -44,3 +44,21 @@ test('no new credentials, authority endpoints, mutating calls, or synthetic evid
  }
  assert.match(scene,/No edges, runtime connectivity, source observations or authority are inferred/);
 });
+
+test('immersive Three.js renders at native display density within GPU limits', async () => {
+ const {spatialPixelRatio}=await import('./spatial-three.mjs');
+ assert.equal(spatialPixelRatio(2,1920,1080,16384,'immersive'),2);
+ assert.equal(spatialPixelRatio(3,1280,720,16384,'immersive'),3);
+ assert.equal(spatialPixelRatio(2,1920,1080,16384,'subtle'),1.5);
+ assert.equal(spatialPixelRatio(2,3840,2160,4096,'immersive'),4096/3840);
+ assert.equal(spatialPixelRatio(NaN,1920,1080,16384,'immersive'),1);
+ assert.equal(spatialPixelRatio(2,8192,4096,4096,'immersive'),.5);
+ const source=await read('./spatial-three.mjs');
+ assert.match(source,/powerPreference:'high-performance'/);
+ assert.match(source,/renderer\.setPixelRatio\(spatialPixelRatio\(/);
+});
+
+test('disabled motion does not schedule an endless Three.js redraw', async () => {
+ const source=await read('./spatial-three.mjs');
+ assert.match(source,/if\(!shouldReduce\(\)&&motionMode!=='off'&&\(/);
+});

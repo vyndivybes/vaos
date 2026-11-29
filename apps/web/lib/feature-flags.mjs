@@ -24,6 +24,7 @@ const NAMES = new Set([
   'VAOS_A01_MISSION_CONTROL',
   'VAOS_A03_READ_CANARY_CONTROL',
   'VAOS_A03_ARCHIVE_CONTROL',
+  'VAOS_DESIGN_INTELLIGENCE',
 ]);
 
 export function featureControl(env, name) {

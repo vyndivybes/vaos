@@ -121,3 +121,12 @@ footer{border-top:1px solid var(--line);padding:20px clamp(16px,3vw,42px);displa
 #personal-google-connect{font-size:11px;border:1px solid #b19b73;padding:10px 13px;border-radius:8px;color:#e8ca93}
 #personal-google-connect:hover{background:rgba(225,188,124,.12)}
 @media(max-width:560px){#personal-google-service{max-width:none;width:100%}#personal-google-search{flex-direction:column}}
+
+/* Large workstation surfaces retain one source graph and its existing inspector. */
+@media screen and (min-width: 1920px){
+ body.vaos-shell[data-vaos-view="neural-knowledge"] main{width:100%;max-width:none;padding-inline:clamp(24px,2vw,64px)}
+ body.vaos-shell[data-vaos-view="neural-knowledge"] .hub{grid-template-columns:minmax(260px,15%) minmax(0,1fr) minmax(300px,20%);gap:18px}
+ body.vaos-shell[data-vaos-view="neural-knowledge"] .graph-stage{min-height:clamp(560px,58vh,1200px)}
+ body.vaos-shell[data-vaos-view="neural-knowledge"] #graph-svg{height:clamp(560px,58vh,1200px)}
+ body.vaos-shell[data-vaos-view="neural-knowledge"] .source-list{max-height:clamp(560px,58vh,1200px)}
+}

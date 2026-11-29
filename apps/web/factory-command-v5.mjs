@@ -391,7 +391,7 @@ async function init(){
  $('command-auth').hidden=true;$('command-main').hidden=false;
  renderKPIs();renderDepartments();renderFacilities();renderBottom();renderAI();setTime();
  const focusWorkcell=id=>{selectFacility(id);$('command-stage').scrollIntoView()};
- setupCommandWorkbench({selectFacility:focusWorkcell});
+ setupCommandWorkbench({selectFacility:focusWorkcell,getScene:()=>scene});
  const stopOperations=setupFactoryOperations($('command-operations-lab'),{focusWorkcell});
  const stopFactoryJarvis=setupFactoryJarvis(document);
  const stopReferenceSimulation=mountReferenceFactorySimulation($('command-reference-simulation'));

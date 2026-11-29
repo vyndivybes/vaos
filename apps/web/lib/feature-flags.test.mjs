@@ -83,4 +83,10 @@ test('A01 read-only cron and founder-controlled investigation/archive gates are 
  assert.equal(Object.hasOwn(config.vars,'VAOS_L5_SIMULATION_CONTROL'),false);
  assert.equal(Object.hasOwn(config.vars,'VAOS_DESIGN_INTELLIGENCE'),false);
  assert.equal(featureControl(config.vars,'VAOS_DESIGN_INTELLIGENCE'),'advice-v1');
+ assert.equal(Object.hasOwn(config.vars,'ACTIVEPIECES_SYNTHETIC_QUALIFY'),false);
+ assert.equal(featureControl(config.vars,'ACTIVEPIECES_SYNTHETIC_QUALIFY'),'approved-20261009');
+ assert.equal(Object.hasOwn(config.vars,'STIRLING_SYNTHETIC_QUALIFY'),false);
+ assert.equal(featureControl(config.vars,'STIRLING_SYNTHETIC_QUALIFY'),'approved-20261010');
+ assert.equal(Object.hasOwn(config.vars,'VAOS_GOOGLE_CONTROL'),false);
+ assert.equal(featureControl(config.vars,'VAOS_GOOGLE_CONTROL'),'founder-oauth-readonly-v1');
 });

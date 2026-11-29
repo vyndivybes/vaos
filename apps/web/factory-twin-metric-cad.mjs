@@ -261,3 +261,147 @@ export function evaluateWorkcellKinematicsAndErgonomics({
     caveat: 'Offline geometric kinematic & posture check; ISO 10218-2 safeguarding and physical E-stop verification remain mandatory.',
   });
 }
+
+const GLB_BIN_CHUNK = 0x004e4942; // 'BIN\0'
+
+function decodeDataUriBytes(uri) {
+  const m = typeof uri === 'string' && uri.match(/^data:application\/octet-stream;base64,([A-Za-z0-9+/=]+)$/i);
+  if (!m) return null;
+  try {
+    const raw = atob(m[1]);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Extracts validated, self-contained POSITION (+ optional indices) geometry from a .glb or embedded .gltf
+ * for safe offline Three.js workcell preview mounting (zero external network fetches).
+ */
+export function extractOfflineGlbGeometry(input, { expectedAssetId = 'CAD-01' } = {}) {
+  const checked = validateOfflineGltfAsset(input, { expectedAssetId });
+  if (checked.status !== 'SCENARIO') return checked;
+
+  let json = null;
+  let binChunk = null;
+
+  if (input instanceof Uint8Array || input instanceof ArrayBuffer) {
+    const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const jsonLen = view.getUint32(12, true);
+    json = JSON.parse(new TextDecoder('utf-8').decode(bytes.subarray(20, 20 + jsonLen)));
+    const binHeaderOffset = 20 + jsonLen;
+    if (binHeaderOffset + 8 <= bytes.byteLength) {
+      const binLen = view.getUint32(binHeaderOffset, true);
+      const binType = view.getUint32(binHeaderOffset + 4, true);
+      if (binType !== GLB_BIN_CHUNK || binHeaderOffset + 8 + binLen > bytes.byteLength) {
+        return hold('GLB_BIN_CHUNK_INVALID');
+      }
+      binChunk = bytes.subarray(binHeaderOffset + 8, binHeaderOffset + 8 + binLen);
+    }
+  } else {
+    json = JSON.parse(input);
+    if (Array.isArray(json.buffers) && json.buffers[0]?.uri) {
+      binChunk = decodeDataUriBytes(json.buffers[0].uri);
+    }
+  }
+
+  if (!binChunk || binChunk.byteLength === 0) {
+    return hold('GLTF_BINARY_BUFFER_MISSING');
+  }
+
+  const prim = json.meshes?.[0]?.primitives?.[0];
+  const posAccessorIdx = prim?.attributes?.POSITION;
+  if (!Number.isInteger(posAccessorIdx) || !Array.isArray(json.accessors) || !Array.isArray(json.bufferViews)) {
+    return hold('GLTF_POSITION_ACCESSOR_MISSING');
+  }
+
+  const posAcc = json.accessors[posAccessorIdx];
+  const posView = json.bufferViews[posAcc?.bufferView];
+  if (
+    !posAcc || !posView ||
+    posAcc.componentType !== 5126 || posAcc.type !== 'VEC3' ||
+    !Number.isInteger(posAcc.count) || posAcc.count < 3 || posAcc.count > 250000
+  ) {
+    return hold('GLTF_POSITION_FORMAT_UNSUPPORTED');
+  }
+
+  const posByteOffset = (posView.byteOffset ?? 0) + (posAcc.byteOffset ?? 0);
+  const posByteLength = posAcc.count * 12;
+  if (posByteOffset < 0 || posByteOffset + posByteLength > binChunk.byteLength) {
+    return hold('GLTF_BUFFER_OUT_OF_BOUNDS');
+  }
+
+  const positions = new Float32Array(posAcc.count * 3);
+  const dataView = new DataView(binChunk.buffer, binChunk.byteOffset, binChunk.byteLength);
+  const stride = posView.byteStride ? posView.byteStride : 12;
+  if (stride < 12 || posByteOffset + (posAcc.count - 1) * stride + 12 > binChunk.byteLength) {
+    return hold('GLTF_STRIDE_OUT_OF_BOUNDS');
+  }
+
+  const minM = [Infinity, Infinity, Infinity];
+  const maxM = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < posAcc.count; i++) {
+    const base = posByteOffset + i * stride;
+    const x = dataView.getFloat32(base, true);
+    const y = dataView.getFloat32(base + 4, true);
+    const z = dataView.getFloat32(base + 8, true);
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
+      return hold('GLTF_NONFINITE_VERTEX');
+    }
+    positions[i * 3] = x;
+    positions[i * 3 + 1] = y;
+    positions[i * 3 + 2] = z;
+    if (x < minM[0]) minM[0] = x;
+    if (y < minM[1]) minM[1] = y;
+    if (z < minM[2]) minM[2] = z;
+    if (x > maxM[0]) maxM[0] = x;
+    if (y > maxM[1]) maxM[1] = y;
+    if (z > maxM[2]) maxM[2] = z;
+  }
+
+  let indices = null;
+  if (Number.isInteger(prim.indices)) {
+    const idxAcc = json.accessors[prim.indices];
+    const idxView = json.bufferViews[idxAcc?.bufferView];
+    if (!idxAcc || !idxView || idxAcc.type !== 'SCALAR' || !Number.isInteger(idxAcc.count) || idxAcc.count < 3 || idxAcc.count > 750000) {
+      return hold('GLTF_INDEX_ACCESSOR_INVALID');
+    }
+    const bpe = idxAcc.componentType === 5121 ? 1 : idxAcc.componentType === 5123 ? 2 : idxAcc.componentType === 5125 ? 4 : 0;
+    if (!bpe) return hold('GLTF_INDEX_COMPONENT_UNSUPPORTED');
+    const idxOffset = (idxView.byteOffset ?? 0) + (idxAcc.byteOffset ?? 0);
+    if (idxOffset < 0 || idxOffset + idxAcc.count * bpe > binChunk.byteLength) {
+      return hold('GLTF_INDEX_BUFFER_OUT_OF_BOUNDS');
+    }
+    indices = bpe === 4 ? new Uint32Array(idxAcc.count) : new Uint16Array(idxAcc.count);
+    for (let i = 0; i < idxAcc.count; i++) {
+      const off = idxOffset + i * bpe;
+      const v = bpe === 1 ? dataView.getUint8(off) : bpe === 2 ? dataView.getUint16(off, true) : dataView.getUint32(off, true);
+      if (v >= posAcc.count) return hold('GLTF_INDEX_VERTEX_OUT_OF_RANGE');
+      indices[i] = v;
+    }
+  }
+
+  const triangleCount = Math.floor((indices ? indices.length : posAcc.count) / 3);
+  const dimensionsM = Object.freeze([
+    Number((maxM[0] - minM[0]).toFixed(4)),
+    Number((maxM[1] - minM[1]).toFixed(4)),
+    Number((maxM[2] - minM[2]).toFixed(4)),
+  ]);
+
+  return Object.freeze({
+    kind: 'EXTRACTED_OFFLINE_GLTF_MESH_V1',
+    status: 'SCENARIO',
+    ...AUTHORITY,
+    assetId: expectedAssetId,
+    vertexCount: posAcc.count,
+    triangleCount,
+    dimensionsM,
+    positions,
+    indices,
+    selfContainedVerified: true,
+  });
+}

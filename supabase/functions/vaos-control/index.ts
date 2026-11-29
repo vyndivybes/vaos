@@ -122,6 +122,23 @@ Deno.serve(async (req: Request) => {
   } else if (operation === 'factoryDigitalThreadRead') {
     rpcName = 'vaos_factory_digital_thread_read'
     args = { p_server_key: serverKey, p_mode: payload.mode, p_kind: payload.kind, p_id: payload.id }
+  } else if (operation === 'factoryOtGatewayGet') {
+    rpcName = 'vaos_factory_ot_gateway_get'
+    args = { p_server_key: serverKey, p_gateway_id: payload.gatewayId }
+  } else if (operation === 'factoryOtTelemetryRecord') {
+    rpcName = 'vaos_factory_ot_telemetry_record'
+    args = {
+      p_server_key: serverKey,
+      p_gateway_id: payload.gatewayId,
+      p_device_id: payload.deviceId,
+      p_sequence: payload.sequence,
+      p_observed_at: payload.observedAt,
+      p_readings: payload.readings,
+      p_payload_sha256: payload.payloadSha256,
+    }
+  } else if (operation === 'factoryOtHistorianSnapshot') {
+    rpcName = 'vaos_factory_ot_historian_snapshot'
+    args = { p_server_key: serverKey }
   } else if (operation === 'operationalCommissioningSnapshot') {
     rpcName = 'vaos_operational_commissioning_snapshot'
     args = { p_server_key: serverKey }

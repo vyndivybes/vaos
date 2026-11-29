@@ -16,7 +16,7 @@ const fallbackControls=({fallback,focus})=>{
    node.classList.toggle('is-selected',node.dataset.room===id);
   }
  };
- return {select:place,setQuality:()=>{},setPlaying:()=>{},setOverlayMode:()=>{},setLightingMode:()=>{},reset:()=>place('overview'),dispose:()=>{}};
+ return {select:place,mountCadMesh:()=>({mounted:false,reason:'FALLBACK_BLUEPRINT'}),setQuality:()=>{},setPlaying:()=>{},setOverlayMode:()=>{},setLightingMode:()=>{},reset:()=>place('overview'),dispose:()=>{}};
 };
 /**
  * Camera-controlled local Three.js scene with a permanently viable SVG fallback.
@@ -456,8 +456,47 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  renderer.shadowMap.needsUpdate=true;
  resize();
  markZone('overview');
+ let customCadMesh=null;
+ function mountCadMesh(cadGeo,zoneId='curing'){
+  if(disposed||!cadGeo||cadGeo.status!=='SCENARIO'||!(cadGeo.positions instanceof Float32Array))
+   return {mounted:false,reason:'INVALID_CAD_GEOMETRY'};
+  const target=facilities.find(z=>z.id===zoneId)||facilities.find(z=>z.id==='curing')||facilities[0];
+  if(!target)return {mounted:false,reason:'TARGET_WORKCELL_MISSING'};
+  if(customCadMesh){
+   customCadMesh.parent?.remove(customCadMesh);
+   customCadMesh.geometry?.dispose?.();
+   geometrySet.delete(customCadMesh.geometry);
+   customCadMesh=null;
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(cadGeo.positions,3));
+  if(cadGeo.indices)geo.setIndex(new THREE.BufferAttribute(cadGeo.indices,1));
+  geo.computeVertexNormals();
+  geo.computeBoundingBox();
+  const bb=geo.boundingBox;
+  const span=bb?Math.max(bb.max.x-bb.min.x,bb.max.y-bb.min.y,bb.max.z-bb.min.z,.001):1;
+  const scale=Math.min(1.6/span,4);
+  const cadMat=material(0x38bdf8,{metalness:.48,roughness:.28});
+  const mesh=new THREE.Mesh(geo,cadMat);
+  mesh.scale.setScalar(scale);
+  if(bb){
+   const cx=(bb.min.x+bb.max.x)/2,cy=bb.min.y,cz=(bb.min.z+bb.max.z)/2;
+   mesh.position.set(target.x-cx*scale,0.92-cy*scale,target.z-cz*scale);
+  }else{
+   mesh.position.set(target.x,1.05,target.z);
+  }
+  mesh.castShadow=true;mesh.receiveShadow=true;
+  mesh.userData={zoneId:target.id,cadPreview:true,simulatedOnly:true};
+  geometrySet.add(geo);
+  target.group.add(mesh);
+  customCadMesh=mesh;
+  markZone(target.id);
+  drawRequested();
+  return {mounted:true,zoneId:target.id,vertexCount:cadGeo.vertexCount,triangleCount:cadGeo.triangleCount};
+ }
  return {
   select:markZone,
+  mountCadMesh,
   startXR:mode=>xr.start(mode),
   reset:()=>markZone('overview'),
   setOverlayMode,

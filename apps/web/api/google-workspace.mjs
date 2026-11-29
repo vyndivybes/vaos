@@ -2,6 +2,7 @@
 // hardened founder authentication, dedicated Google client and AES-256-GCM vault.
 // OAuth tokens never enter Slack, GitHub, URLs, logs or public response bodies.
 import {parseCookies,SESSION_COOKIE,verifySessionToken} from '../lib/auth.mjs';
+import {featureControl} from '../lib/feature-flags.mjs';
 
 const ORIGIN='https://vaos.vayushastr.workers.dev';
 const FOUNDER='shyamsundhar1982@gmail.com';
@@ -37,7 +38,7 @@ function tokenKeyReady(key){
  key.usages?.includes('encrypt')&&key.usages?.includes('decrypt');
 }
 export function googleWorkspaceReadiness(env){
- const ready=env?.VAOS_GOOGLE_CONTROL==='founder-oauth-readonly-v1' &&
+ const ready=featureControl(env,'VAOS_GOOGLE_CONTROL')==='founder-oauth-readonly-v1' &&
  env?.VAOS_AUTH_HARDENED_CONTROL==='dedicated-hmac-v1' &&
  typeof env.GOOGLE_OAUTH_CLIENT_ID==='string'&&
  /^[a-zA-Z0-9_.-]{12,180}\.apps\.googleusercontent\.com$/.test(env.GOOGLE_OAUTH_CLIENT_ID) &&

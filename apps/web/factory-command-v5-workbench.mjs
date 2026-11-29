@@ -9,7 +9,7 @@ import {ASSESSMENT_GATES} from './factory-twin-standards.mjs';
 import {simulateStochasticFactoryDes} from './factory-twin-des-v3.mjs';
 import {DEFAULT_CURE_SEGMENTS,evaluatePrepregOutTime,simulateCfrpCureCycle} from './factory-twin-cure-physics.mjs';
 import {ALLOWED_FAULT_INJECTIONS,runSoftPlcCommissioningCycle} from './factory-twin-soft-plc.mjs';
-import {evaluateWorkcellKinematicsAndErgonomics,projectMetricFacilityPlan,validateOfflineGltfAsset} from './factory-twin-metric-cad.mjs';
+import {evaluateWorkcellKinematicsAndErgonomics,extractOfflineGlbGeometry,projectMetricFacilityPlan,validateOfflineGltfAsset} from './factory-twin-metric-cad.mjs';
 import {fetchVyndiFactorySnapshot} from './factory-twin-vyndi-thread.mjs';
 import {generatePassportSigningKeyPair,issueSignedProductPassport,verifySignedProductPassport} from './factory-twin-verifiable-dpp.mjs';
 
@@ -44,7 +44,7 @@ export function compareFacilityPlacement(id,x,z){
  return {baseline:distance(false),alternative:distance(true)};
 }
 
-export function setupCommandWorkbench({selectFacility}){
+export function setupCommandWorkbench({selectFacility,getScene=()=>null}){
  const $=id=>document.getElementById(id);
  const addOption=(select,value,label)=>select.add(new Option(label,value));
  const getSaved=key=>{try{return JSON.parse(localStorage.getItem(key))??{}}catch{return {}}};
@@ -319,9 +319,14 @@ export function setupCommandWorkbench({selectFacility}){
     const buf=new Uint8Array(await file.arrayBuffer());
     const payload=file.name.toLowerCase().endsWith('.gltf')?new TextDecoder().decode(buf):buf;
     const r=validateOfflineGltfAsset(payload,{expectedAssetId:'CAD-01'});
-    gltfResult.textContent=r.status==='SCENARIO'?
-     'VALIDATED OFFLINE CAD · glTF '+r.gltfVersion+' · '+r.meshCount+' mesh(es), '+r.nodeCount+' node(s) · Self-contained (no external URIs).':
-     'HOLD · '+r.reason;
+    if(r.status!=='SCENARIO'){gltfResult.textContent='HOLD · '+r.reason;return}
+    const geo=extractOfflineGlbGeometry(payload,{expectedAssetId:'CAD-01'});
+    const targetRoom=placement?.value||'curing';
+    const mounted=geo.status==='SCENARIO'?getScene?.()?.mountCadMesh?.(geo,targetRoom):null;
+    const mountNote=mounted?.mounted?
+     ' · Mounted in 3D workcell ('+mounted.zoneId+', '+mounted.triangleCount+' tris).':
+     geo.status==='SCENARIO'?' · Extracted '+geo.triangleCount+' triangles ('+geo.dimensionsM.join('×')+' m).':'';
+    gltfResult.textContent='VALIDATED OFFLINE CAD · glTF '+r.gltfVersion+' · '+r.meshCount+' mesh(es), '+r.nodeCount+' node(s) · Self-contained (no external URIs)'+mountNote;
    }catch{gltfResult.textContent='HOLD · Could not read CAD file.'}
    finally{gltfInput.value=''}
   };
@@ -348,14 +353,34 @@ export function setupCommandWorkbench({selectFacility}){
   dppBtn.onclick=async()=>{
    dppBtn.disabled=true;
    try{
-    const keys=await generatePassportSigningKeyPair();
-    const cure=simulateCfrpCureCycle();
-    const issued=await issueSignedProductPassport({
-     frameSerial:'DEMO-F001',model:'Road',workOrder:'WO-101',prepregLot:'PP-101',
-     cureSummary:cure,privateKey:keys.privateKey
-    });
-    const check=await verifySignedProductPassport(issued,keys.publicKey);
-    dppResult.textContent=issued.status+' · P-256 signature '+(check.valid?'VERIFIED':'INVALID')+
+    let issued=null,pubKey=null,originLabel='SERVER';
+    try{
+     const resp=await fetch('/api/factory-dpp-sign',{
+      method:'POST',
+      credentials:'same-origin',
+      headers:{'content-type':'application/json'},
+      body:JSON.stringify({frameSerial:'DEMO-F001',mode:'SCENARIO'})
+     });
+     if(resp.ok){
+      const json=await resp.json();
+      if(json?.data?.passport&&json.data.publicKeyJwk){
+       issued=json.data.passport;
+       pubKey=await crypto.subtle.importKey('jwk',json.data.publicKeyJwk,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+      }
+     }
+    }catch{}
+    if(!issued||!pubKey){
+     originLabel='OFFLINE';
+     const keys=await generatePassportSigningKeyPair();
+     const cure=simulateCfrpCureCycle();
+     issued=await issueSignedProductPassport({
+      frameSerial:'DEMO-F001',model:'Road',workOrder:'WO-101',prepregLot:'PP-101',
+      cureSummary:cure,privateKey:keys.privateKey
+     });
+     pubKey=keys.publicKey;
+    }
+    const check=await verifySignedProductPassport(issued,pubKey);
+    dppResult.textContent=issued.status+' ('+originLabel+') · P-256 signature '+(check.valid?'VERIFIED':'INVALID')+
      ' · SHA-256 '+issued.proof.payloadSha256.slice(0,16)+'… · Missing release gates: '+issued.claims.missingReleaseGates.length;
    }catch{dppResult.textContent='HOLD · WebCrypto P-256 signing unavailable.'}
    finally{dppBtn.disabled=false}

@@ -52,6 +52,7 @@ export function createFactoryDppSignHandler({
   sessionVerifier = verifySessionToken,
   readThread = defaultThreadReader,
   keyPairProvider = getIsolatePreviewKeyPair,
+  liveKeyPairProvider = null,
   now = () => new Date().toISOString(),
 } = {}) {
   return async function handler(req, res) {
@@ -90,12 +91,19 @@ export function createFactoryDppSignHandler({
       return res.status(422).json(apiError('VALIDATION_ERROR', 'Valid frameSerial and mode (SCENARIO or VERIFIED_LIVE) required'));
     }
 
+    if (mode === 'VERIFIED_LIVE' && typeof liveKeyPairProvider !== 'function') {
+      return res.status(503).json(apiError('DPP_LIVE_SIGNING_UNQUALIFIED', 'A separately qualified persistent live signing key is required'));
+    }
+
     let frameRecord = null;
     let releaseEvidence = {};
     try {
       const projection = await readThread(req.env, req.signal, { mode, serial: rawSerial });
       if (projection && Array.isArray(projection.frames) && projection.frames.length > 0) {
-        const f = projection.frames[0];
+        const f = projection.frames.find(frame => frame?.serial === rawSerial);
+        if (!f || (mode === 'VERIFIED_LIVE' && (projection.sourceMode !== 'VERIFIED_LIVE' || projection.authority !== 'VYNDI_OS' || f.sourceMode !== 'VERIFIED_LIVE'))) {
+          return res.status(422).json(apiError('DPP_SOURCE_IDENTITY_MISMATCH', 'Source identity or evidence mode does not match the requested frame'));
+        }
         frameRecord = {
           serial: f.serial || rawSerial,
           workOrder: f.workOrder,
@@ -132,8 +140,14 @@ export function createFactoryDppSignHandler({
       return res.status(404).json(apiError('FRAME_NOT_FOUND', 'Frame serial not found in selected source mode'));
     }
 
-    const keys = await keyPairProvider(req.env);
-    const publicKeyJwk = await crypto.subtle.exportKey('jwk', keys.publicKey);
+    let keys, publicKeyJwk;
+    try {
+      keys = mode === 'VERIFIED_LIVE' ? await liveKeyPairProvider(req.env) : await keyPairProvider(req.env);
+      if (!keys?.privateKey || !keys?.publicKey || (mode === 'VERIFIED_LIVE' && (typeof keys.keyId !== 'string' || !keys.keyId.trim()))) throw new Error('KEY_UNAVAILABLE');
+      publicKeyJwk = await crypto.subtle.exportKey('jwk', keys.publicKey);
+    } catch {
+      return res.status(503).json(apiError('DPP_SIGNING_KEY_UNAVAILABLE', 'Signing key unavailable'));
+    }
     const cureSummary = mode === 'SCENARIO' ? simulateCfrpCureCycle() : null;
 
     const passport = await issueSignedProductPassport({
@@ -144,7 +158,7 @@ export function createFactoryDppSignHandler({
       cureSummary,
       releaseEvidence,
       privateKey: keys.privateKey,
-      keyId: mode === 'VERIFIED_LIVE' ? 'vaos-server-dpp-p256-v1' : 'vaos-server-scenario-dpp-p256-v1',
+      keyId: mode === 'VERIFIED_LIVE' ? keys.keyId : 'vaos-server-scenario-dpp-p256-v1',
       issuedAt: now(),
     });
 

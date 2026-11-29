@@ -1630,6 +1630,49 @@ body.vaos-shell[data-vaos-view="engineering-viewer"] .engineering-camera-control
  }
 }
 
+
+/* Dedicated Agent Command Centre — a distinct operational composition. */
+body.vaos-shell[data-vaos-view="agent-supervision"] .agent-command{width:100%;max-width:1800px;margin-inline:auto;padding:clamp(16px,2.5vw,40px)}
+body.vaos-shell .agent-command-hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,30%);align-items:center;gap:22px;padding:clamp(24px,4vw,62px);overflow:hidden;border:1px solid #2b5a6b;border-radius:20px;color:#edf9fc;background:radial-gradient(ellipse at 82% 50%,#1c5263 0%,transparent 55%),linear-gradient(125deg,#0b192b,#102e3c)}
+body.vaos-shell .agent-command-hero .agent-command-heading h1{font-size:clamp(34px,4vw,68px);line-height:1.06;letter-spacing:-.055em;color:#f0faff!important;margin:12px 0}
+body.vaos-shell .agent-command-heading>p:not(.agent-kicker){max-width:660px;font-size:clamp(14px,1.25vw,18px);color:#bcd8e3;line-height:1.6}
+body.vaos-shell .agent-kicker{font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--shell-accent);margin:0}
+body.vaos-shell .agent-command-hero .agent-kicker{color:#8cf5e6}
+body.vaos-shell .agent-command-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+body.vaos-shell .agent-command-tags span{padding:7px 12px;border:1px solid #52808c;border-radius:100px;color:#d4f2f5;font-size:12px}
+body.vaos-shell .agent-command-emblem{display:grid;justify-items:center;color:#8cf5e6;gap:10px}
+body.vaos-shell .agent-command-emblem svg{width:100%;max-width:290px;filter:drop-shadow(0 0 22px #50e4d955)}
+body.vaos-shell .agent-command-emblem span{font-size:10px;letter-spacing:.2em}
+body.vaos-shell .agent-command-lookup{display:grid;grid-template-columns:minmax(180px,.55fr) minmax(0,1.45fr);align-items:center;gap:16px;margin-top:18px!important;padding:16px 20px!important}
+body.vaos-shell .agent-command-lookup label{margin:0}
+body.vaos-shell .agent-command-lookup small{color:var(--shell-muted)}
+body.vaos-shell .agent-command-report{margin-top:20px}
+body.vaos-shell .agent-report-heading,.agent-card-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+body.vaos-shell .agent-report-heading h2,.agent-card-head h2{margin:6px 0;font-size:clamp(20px,2vw,28px);letter-spacing:-.025em}
+body.vaos-shell .agent-report-heading>p{font-size:12px;color:var(--shell-muted)}
+body.vaos-shell .agent-metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+body.vaos-shell .agent-metric{display:grid;gap:6px;padding:clamp(16px,2vw,28px);border:1px solid var(--shell-line);border-radius:var(--shell-radius);background:var(--shell-surface);box-shadow:0 4px 16px #132b2710}
+body.vaos-shell .agent-metric span{font-size:13px;font-weight:700;color:var(--shell-muted)}
+body.vaos-shell .agent-metric strong{font-size:clamp(32px,3.5vw,55px);line-height:1.05;letter-spacing:-.05em;color:var(--shell-text);font-variant-numeric:tabular-nums}
+body.vaos-shell .agent-metric small{font-size:12px;color:var(--shell-muted)}
+body.vaos-shell .agent-command-grid{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(250px,1fr);gap:16px;align-items:start}
+body.vaos-shell .agent-roster-card{min-width:0;padding:clamp(16px,2vw,28px);border:1px solid var(--shell-line);border-radius:var(--shell-radius);background:var(--shell-surface)}
+body.vaos-shell .agent-roster-card h2{font-size:22px;letter-spacing:-.02em}
+body.vaos-shell .agent-roster-search{display:grid;gap:4px;font-size:12px;color:var(--shell-muted)}
+body.vaos-shell .agent-roster-search input{min-height:var(--vaos-control-min,44px);width:min(100%,280px);border:1px solid var(--shell-line);border-radius:8px;padding:9px 12px;background:var(--shell-canvas);color:var(--shell-text)}
+body.vaos-shell #supervision-roster-count{color:var(--shell-muted);font-size:12px;margin:12px 0}
+body.vaos-shell .agent-roster-card .mission-table th{background:var(--shell-raised);color:var(--shell-text)}
+body.vaos-shell .agent-roster-card .mission-table td{color:var(--shell-text);border-color:var(--shell-line);font-size:13px}
+body.vaos-shell .agent-roster-card .mission-table tr[hidden]{display:none}
+body.vaos-shell .agent-approval-card ul{list-style:none;padding:0;display:grid;gap:10px}
+body.vaos-shell .agent-approval-card li{padding:12px;border:1px solid var(--shell-line);border-radius:8px;overflow-wrap:anywhere}
+body.vaos-shell .agent-mission-card{grid-column:1/-1}
+body.vaos-shell .agent-mission-card #supervision-run{min-height:44px}
+body.vaos-shell .agent-roster-card .mission-footnote{color:var(--shell-muted);font-size:12px;line-height:1.5}
+@media (min-width:1920px){body.vaos-shell[data-vaos-view="agent-supervision"] .agent-command{max-width:none;padding-inline:clamp(32px,3vw,96px)}}
+@media (max-width:1100px){body.vaos-shell .agent-command-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){body.vaos-shell .agent-command-hero,body.vaos-shell .agent-command-lookup{grid-template-columns:minmax(0,1fr)}body.vaos-shell .agent-command-emblem{max-width:150px}body.vaos-shell .agent-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body.vaos-shell .agent-roster-search{width:100%}}
+
 /* VAOS workstation foundation — wide command surface, existing routes and evidence.
  * This is a viewport-based enhancement, not a RAM or GPU capability assumption.
  */

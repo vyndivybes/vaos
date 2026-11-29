@@ -60,6 +60,39 @@ const toggle = document.createElement('summary');
 toggle.textContent = 'All workspaces';
 const directory = document.createElement('div');
 directory.className = 'vaos-workspace-directory';
+const search = document.createElement('input');
+search.type = 'search';
+search.className = 'vaos-workspace-search';
+search.placeholder = 'Find workspace…';
+search.setAttribute('aria-label', 'Find workspace');
+search.autocomplete = 'off';
+const status = document.createElement('p');
+status.className = 'vaos-workspace-search-status';
+status.setAttribute('role', 'status');
+directory.append(search, status);
+
+function filterWorkspaces() {
+  const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  let total = 0;
+  for (const list of directory.querySelectorAll('ul')) {
+    let visible = 0;
+    for (const row of list.querySelectorAll('li:not(.vaos-workspace-group)')) {
+      const haystack = (list.getAttribute('aria-label') + ' ' + row.textContent).toLowerCase();
+      row.hidden = !terms.every(term => haystack.includes(term));
+      if (!row.hidden) visible++;
+    }
+    list.hidden = visible === 0;
+    total += visible;
+  }
+  status.textContent = total === 0 ? 'No matching workspaces' : total + (total === 1 ? ' workspace' : ' workspaces');
+}
+search.addEventListener('input', filterWorkspaces);
+menu.addEventListener('toggle', () => {
+  if (!menu.open) {
+    search.value = '';
+    filterWorkspaces();
+  }
+});
 for (const [group, links] of workspaces) {
   const list = document.createElement('ul');
   list.setAttribute('aria-label', group);
@@ -75,6 +108,7 @@ for (const [group, links] of workspaces) {
   directory.append(list);
 }
 
+filterWorkspaces();
 menu.append(toggle, directory);
 nav.append(menu);
 
@@ -88,6 +122,13 @@ if (existing) {
 header.dataset.vaosReady = '';
 
 document.addEventListener('keydown', event => {
+  const editing = event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
+  if (!event.defaultPrevented && !event.repeat && !event.isComposing && !editing && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    menu.open = true;
+    search.focus();
+    return;
+  }
   if (event.key === 'Escape' && menu.open) {
     menu.open = false;
     toggle.focus();

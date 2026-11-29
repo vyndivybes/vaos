@@ -40,10 +40,11 @@ const NEXT_QA={
 };
 
 export function evaluatePrepregLot(lot){
- if(!lot||typeof lot!=='object'||!Number.isFinite(lot.days)||!Number.isFinite(lot.outHours)){
+ if(!lot||typeof lot!=='object'||!Number.isFinite(lot.days)||!Number.isFinite(lot.outHours)||lot.outHours<0||
+  !Number.isFinite(lot.maxOutHours)||lot.maxOutHours<=0||typeof lot.review!=='boolean'){
   return {status:'QUARANTINE',reason:'INVALID_LOT_DATA',releaseAllowed:false};
  }
- const maxOut=Number.isFinite(lot.maxOutHours)&&lot.maxOutHours>0?lot.maxOutHours:24;
+ const maxOut=lot.maxOutHours;
  if(lot.days<0)return {status:'QUARANTINE',reason:'EXPIRED',releaseAllowed:false,maxOutHours:maxOut};
  if(lot.outHours>maxOut)return {status:'QUARANTINE',reason:'OUT_TIME_EXCEEDED',releaseAllowed:false,maxOutHours:maxOut};
  if(lot.review)return {status:'QUARANTINE',reason:'QA_REVIEW_HOLD',releaseAllowed:false,maxOutHours:maxOut};
@@ -94,7 +95,7 @@ export function resolveOperationsThreadRecord(data,expectedSerial){
 }
 
 export function calculateReferenceSchedule({queued,missedSlots,paintDown,operators}){
- if(![queued,missedSlots,operators].every(Number.isInteger)||queued<0||queued>1000||
+ if(typeof paintDown!=='boolean'||![queued,missedSlots,operators].every(Number.isInteger)||queued<0||queued>1000||
   missedSlots<0||missedSlots>2||operators<0||operators>1000)return null;
  const scenario=compareCarbonScenarios({},{availableOperators:operators});
  if(scenario.status!=='SCENARIO')return null;

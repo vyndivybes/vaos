@@ -46,3 +46,9 @@ test('core release paths use the current Node 24-capable setup action',()=>{
     assert.match(source,/runs-on: ubuntu-latest/,name+' requires supported GitHub-hosted runner');
   }
 });
+
+test('G8 operational watch changes enter the protected exact-SHA release pipeline',()=>{
+  for(const path of ['platform/execution/jarvis-operational-watch.mjs','apps/web/api/jarvis-operational-watch.mjs','apps/web/api/jarvis-operational-watch.test.mjs']){
+    assert.ok(workflow.split('\n').some(line=>line.trim()==="- '"+path+"'"),path+' must trigger controlled release');
+  }
+});

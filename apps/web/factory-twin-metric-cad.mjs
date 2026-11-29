@@ -5,6 +5,7 @@
  */
 
 import { COMMAND_FACILITIES } from './factory-command-v5-facilities.mjs';
+import { intersectsKeepout, validKeepout } from './factory-twin-collision.mjs';
 
 const AUTHORITY = Object.freeze({
   physicalFactoryVerified: false,
@@ -201,21 +202,10 @@ export function evaluateWorkcellKinematicsAndErgonomics({
     Math.hypot(tcp[0] - targetPointMm[0], tcp[1] - targetPointMm[1], tcp[2] - targetPointMm[2]).toFixed(2),
   );
 
-  // Check joint points and midpoints against keepout AABB
-  let collisionDetected = false;
-  if (keepoutBoxMm?.min?.length === 3 && keepoutBoxMm?.max?.length === 3) {
-    const inside = (pt) =>
-      pt[0] >= keepoutBoxMm.min[0] && pt[0] <= keepoutBoxMm.max[0] &&
-      pt[1] >= keepoutBoxMm.min[1] && pt[1] <= keepoutBoxMm.max[1] &&
-      pt[2] >= keepoutBoxMm.min[2] && pt[2] <= keepoutBoxMm.max[2];
-    for (let i = 0; i < jointsMm.length; i++) {
-      if (inside(jointsMm[i])) collisionDetected = true;
-      if (i > 0) {
-        const mid = jointsMm[i].map((v, k) => 0.5 * (v + jointsMm[i - 1][k]));
-        if (inside(mid)) collisionDetected = true;
-      }
-    }
-  }
+  // Continuous segment/AABB intersection catches obstacles between sampled joints.
+  if (!validKeepout(keepoutBoxMm)) return hold('INVALID_KEEPOUT_GEOMETRY');
+  const collisionDetected = jointsMm.slice(1).some((joint, i) =>
+    intersectsKeepout(jointsMm[i], joint, keepoutBoxMm));
 
   // RULA-inspired biomechanical posture score (1 = acceptable .. 7 = immediate redesign required)
   const e = ergonomics ?? {};

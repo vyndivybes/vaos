@@ -478,3 +478,16 @@ body.ft-immersive-mode #ft-immersive{background:#f6d4a3;color:#1e2830;border-col
 .ft-v5-launch>a span{font-size:.66rem;color:#b5f0ed;font-weight:650;letter-spacing:0}
 .ft-v5-launch>p{margin:0;flex:1;color:#b9d6e4;font-size:.78rem;line-height:1.45}
 .ft-v5-launch>a:focus-visible{outline:3px solid #aaf7e6;outline-offset:3px}
+
+/* High-resolution workstation: expand the existing factory, not its authority. */
+@media screen and (min-width: 1920px) {
+ body.vaos-shell[data-vaos-view="factory-twin"]:not(.ft-immersive-mode) #ft-main{
+  width:100%;max-width:none;padding-inline:clamp(24px,2vw,64px);
+ }
+ body.vaos-shell[data-vaos-view="factory-twin"]:not(.ft-immersive-mode) .ft-layout{
+  grid-template-columns:minmax(0,1fr) minmax(360px,22%);gap:20px;
+ }
+ body.vaos-shell[data-vaos-view="factory-twin"]:not(.ft-immersive-mode) .ft-canvas{
+  min-height:clamp(580px,58vh,1250px);
+ }
+}

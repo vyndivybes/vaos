@@ -33,3 +33,18 @@ export function compareEngineeringVertices(first,second,{limit=1000}={}){
  return {method:'SAMPLED_ONE_WAY_NEAREST_VERTEX',firstSampleCount:a.length,secondSampleCount:b.length,maxDistance,meanDistance:sum/a.length,
   notice:'Sampled vertex comparison in the declared common units. It is not a surface tolerance, symmetric Hausdorff distance, fit/alignment, FEA result or acceptance decision.'};
 }
+
+export const ENGINEERING_VIEWS=Object.freeze({
+ FRONT:Object.freeze([0,0]),TOP:Object.freeze([0,Math.PI/2]),
+ SIDE:Object.freeze([Math.PI/2,0]),ISOMETRIC:Object.freeze([.35,.15])
+});
+/** The projection uses CSS pixels; backing resolution follows the display.
+ * A conservative 8192-pixel canvas edge avoids unsupported browser allocations.
+ */
+export function engineeringViewport(cssWidth,cssHeight,deviceRatio=1){
+ const w=Number.isFinite(cssWidth)&&cssWidth>0?cssWidth:1;
+ const h=Number.isFinite(cssHeight)&&cssHeight>0?cssHeight:1;
+ const native=Number.isFinite(deviceRatio)&&deviceRatio>0?deviceRatio:1;
+ const ratio=Math.min(native,8192/Math.max(w,h));
+ return {width:Math.max(1,Math.floor(w*ratio)),height:Math.max(1,Math.floor(h*ratio)),scale:.75*Math.min(w,h)};
+}

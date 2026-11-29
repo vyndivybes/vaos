@@ -53,3 +53,11 @@
 @media(max-width:1020px){.universe-stage{grid-template-columns:1fr}.universe-inspector{border-left:0;border-top:1px solid rgba(149,185,207,.15);max-height:none;display:grid;grid-template-columns:1fr 1fr;gap:20px}}
 @media(max-width:640px){.universe-head{padding:20px 16px}.universe-sourcebar,.universe-tools,.universe-private{padding:12px}.universe-metrics{grid-template-columns:repeat(2,1fr)}.universe-inspector{display:block;padding:16px}#universe-svg{height:390px}.universe-tools label{flex:1 1 45%}.universe-source{font-size:10px}}
 @media(prefers-reduced-motion:no-preference){.universe-source:hover,.universe-result:hover{transform:translateY(-1px);transition:transform .15s}.universe-canvas{animation:universeGlow 14s ease-in-out infinite alternate}@keyframes universeGlow{to{background-color:#0c1b2d}}}
+
+/* Workstation evidence explorer: larger canvas, independent inspector, no synthetic records. */
+@media screen and (min-width: 1920px){
+ .universe-stage{grid-template-columns:minmax(0,1fr) minmax(340px,23%);min-height:clamp(600px,62vh,1250px)}
+ #universe-svg{height:clamp(600px,62vh,1250px)}
+ .universe-inspector{max-height:clamp(660px,70vh,1350px)}
+ .universe-controlset button{min-height:44px;padding-inline:15px}
+}

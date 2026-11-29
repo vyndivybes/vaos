@@ -8,8 +8,16 @@ export const CAMERA_PRESETS=Object.freeze({
 });
 export const RENDER_QUALITY=Object.freeze({
  eco:Object.freeze({pixelRatio:1,shadows:false,animatedIndicators:false}),
- balanced:Object.freeze({pixelRatio:1.35,shadows:false,animatedIndicators:true})
+ balanced:Object.freeze({pixelRatio:1.35,shadows:false,animatedIndicators:true}),
+ ultra:Object.freeze({pixelRatio:Infinity,shadows:false,animatedIndicators:true})
 });
+/** Ultra uses the native pixel density, constrained only by graphics buffer limits. */
+export function factoryPixelRatio(profile,deviceRatio,width,height,maxBuffer){
+ const quality=Object.hasOwn(RENDER_QUALITY,profile)?RENDER_QUALITY[profile]:RENDER_QUALITY.balanced;
+ const native=Number.isFinite(deviceRatio)&&deviceRatio>0?deviceRatio:1;
+ const largest=Math.max(1,width,height);
+ return Math.min(native,quality.pixelRatio,maxBuffer/largest);
+}
 const sane=(value,fallback)=>Number.isFinite(value)?value:fallback;
 const within=(n,min,max)=>Math.min(max,Math.max(min,n));
 export function clampFactoryCamera(raw={}){

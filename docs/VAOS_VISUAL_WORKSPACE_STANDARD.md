@@ -40,3 +40,19 @@ Keep module-specific data visualizations and operational controls. The theme is 
 ## Production acceptance
 
 Passing source and CI tests demonstrates code behavior but does not prove an authenticated browser journey. After deployment, use a founder session to verify the Visual Command default is a **single executive view without nested chrome**, then test graph navigation, factory rotate/zoom, simulation, the BI Studio and read-only specialist links. Record browser errors and accessibility findings separately from deployment status.
+
+## Workstation design and interaction contract
+
+The global theme owns shared typography, radius, control size, keyboard focus dimensions and motion timing. The authenticated shell consumes these tokens with standalone fallbacks; keep workspace-specific semantic palettes and evidence colors intact.
+
+- Shared interaction duration: 140 ms for feedback and 220 ms for standard transitions, with the existing responsive easing curve.
+- Shared control target: 44 CSS px for designated touch-friendly controls, 8 px control radius, 2 px focus outline with 3 px offset.
+- Wide-screen enhancements start at 1920 CSS px. Preserve the existing narrow layout, browser zoom, keyboard access, and reduced-motion behavior.
+- Use the existing native rendering engines. Do not introduce a duplicate framework or a paid dependency for presentation alone.
+- The optional JARVIS particle visualization follows existing voice UI state; it does not measure audio amplitude or activate the microphone.
+- Factory Ultra mode uses native display density within WebGL hardware limits; the engineering viewer remains a local sampled canvas preview, not a STEP solid reconstruction.
+- For source graphs, retain selected focus when bounding the view and compute shortest-hop lineage without inferring new edges.
+
+### Release evidence checklist
+
+Validate the exact candidate commit through web smoke, Cloudflare smoke, and Factory Twin qualification. Separately record authenticated browser journeys at 1366×768, 1920×1080 and 3840×2160 CSS viewports, keyboard navigation, reduced motion, source-state labels, and graphics fallback/recovery. Check for console errors, clipping, stale state, and duplicate navigation. Record actual device GPU performance independently. CI success is not production deployment or founder visual acceptance.

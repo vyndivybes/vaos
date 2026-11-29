@@ -10,10 +10,10 @@
   --shell-accent-bg: #e4eee4;
   --shell-width: 1440px;
   --shell-rail-width: 205px;
-  --shell-radius: 12px;
+  --shell-radius: var(--vaos-radius, 12px);
   --shell-stage: #111b17;
   --shell-amber: #ffd693;
-  --shell-font: Manrope, "Segoe UI", system-ui, sans-serif;
+  --shell-font: var(--vaos-font, Manrope, "Segoe UI", system-ui, sans-serif);
 }
 
 @font-face {
@@ -68,8 +68,8 @@ body.vaos-shell.knowledge-workspace {
 }
 
 body.vaos-shell :is(a, button, input, select, textarea, summary):focus-visible {
-  outline: 2px solid var(--shell-accent) !important;
-  outline-offset: 3px !important;
+  outline: var(--vaos-focus-width, 2px) solid var(--shell-accent) !important;
+  outline-offset: var(--vaos-focus-offset, 3px) !important;
 }
 
 body.vaos-shell [data-vaos-header][data-vaos-ready] {
@@ -272,7 +272,7 @@ body.vaos-shell.va-premium.workspace-body .workspace-brief {
 }
 
 body.vaos-shell.va-premium.workspace-body .workspace-brief .fc-metrics {
-  border-radius: 8px;
+  border-radius: var(--vaos-control-radius, 8px);
 }
 
 @media (min-width: 1000px) {
@@ -650,7 +650,7 @@ body.vaos-shell.workspace-body[data-jarvis-home] .control-sidebar .nav-item {
     max-height: min(75vh, 650px);
     overflow: auto;
     border: 1px solid var(--shell-line) !important;
-    border-radius: 8px;
+    border-radius: var(--vaos-control-radius, 8px);
     box-shadow: 0 10px 30px #172a2126 !important;
   }
 
@@ -959,7 +959,7 @@ body.vaos-shell .login-status[data-state=error] {
     max-height: min(75vh,650px);
     overflow: auto;
     border: 1px solid var(--shell-line) !important;
-    border-radius: 8px;
+    border-radius: var(--vaos-control-radius, 8px);
     box-shadow: 0 10px 30px #172a2126 !important;
   }
   body.vaos-shell.workspace-body[data-modules-open] .control-sidebar { display: block; }
@@ -1063,6 +1063,7 @@ body.vaos-shell #personal-google-connect { color: var(--shell-accent) !important
 
 /* The scene sits behind the page title. Forms and navigation remain in the document plane. */
 body.vaos-shell[data-vaos-view] [data-jarvis-scene] {
+  --stage-cursor-glow: rgba(112, 231, 211, .13);
   --stage-ink: #fff8ec;
   --stage-muted: #e6e9dc;
   --stage-amber: var(--shell-amber);
@@ -1091,6 +1092,7 @@ body.vaos-shell[data-vaos-view] [data-jarvis-scene]::after {
 
 body.vaos-shell[data-vaos-view] [data-jarvis-scene]::before {
   background:
+    radial-gradient(circle at var(--scene-light-x, 50%) var(--scene-light-y, 50%), var(--stage-cursor-glow) 0%, transparent 46%),
     linear-gradient(90deg, #101b17 12%, #101b17f2 40%, #101b1799 61%, #101b1729 86%),
     url('/assets/jarvis-stage.webp') right 49% / clamp(720px, 90vw, 1250px) auto no-repeat
     !important;
@@ -1177,7 +1179,7 @@ body.vaos-shell[data-vaos-view] :is(.sp-hero, .vc-hero)[data-jarvis-scene] h1 {
 }
 
 body.vaos-shell[data-vaos-view] .sp-hero[data-jarvis-scene]::before {
-  background: linear-gradient(90deg, #101b17, #172b22 62%, #24352d) !important;
+  background: radial-gradient(circle at var(--scene-light-x, 50%) var(--scene-light-y, 50%), var(--stage-cursor-glow) 0%, transparent 46%), linear-gradient(90deg, #101b17, #172b22 62%, #24352d) !important;
 }
 
 @media (max-width: 680px) {
@@ -1187,6 +1189,7 @@ body.vaos-shell[data-vaos-view] .sp-hero[data-jarvis-scene]::before {
 
   body.vaos-shell[data-vaos-view] [data-jarvis-scene]::before {
     background:
+      radial-gradient(circle at var(--scene-light-x, 50%) var(--scene-light-y, 50%), var(--stage-cursor-glow) 0%, transparent 46%),
       linear-gradient(90deg, #101b17f5, #101b17be 74%, #101b1770),
       url('/assets/jarvis-stage.webp') right center / 680px auto no-repeat
       !important;
@@ -1217,15 +1220,15 @@ body.vaos-shell {
   --vaos-design-variance: 8;
   --vaos-motion-intensity: 5;
   --vaos-visual-density: 5;
-  --vaos-interaction-quick: 140ms;
-  --vaos-interaction-standard: 220ms;
-  --vaos-motion-ease: cubic-bezier(.22, 1, .36, 1);
+  --shell-interaction-quick: var(--vaos-interaction-quick, 140ms);
+  --shell-interaction-standard: var(--vaos-interaction-standard, 220ms);
+  --shell-motion-ease: var(--vaos-motion-ease, cubic-bezier(.22, 1, .36, 1));
 }
 
 body.vaos-shell [data-vaos-header] .vaos-primary-nav :is(a, summary) {
   transition:
-    color var(--vaos-interaction-quick) var(--vaos-motion-ease),
-    background-color var(--vaos-interaction-quick) var(--vaos-motion-ease);
+    color var(--shell-interaction-quick) var(--shell-motion-ease),
+    background-color var(--shell-interaction-quick) var(--shell-motion-ease);
 }
 
 body.vaos-shell [data-vaos-header] .vaos-primary-nav a[aria-current="page"] {
@@ -1234,7 +1237,7 @@ body.vaos-shell [data-vaos-header] .vaos-primary-nav a[aria-current="page"] {
 
 body.vaos-shell .vaos-workspace-menu[open] .vaos-workspace-directory {
   transform-origin: top right;
-  animation: vaos-taste-reveal var(--vaos-interaction-standard) var(--vaos-motion-ease) both;
+  animation: vaos-taste-reveal var(--shell-interaction-standard) var(--shell-motion-ease) both;
 }
 
 @keyframes vaos-taste-reveal {
@@ -1262,7 +1265,7 @@ body.vaos-shell .vaos-workspace-menu[open] .vaos-workspace-directory {
     gap: 2px;
   }
   body.vaos-shell [data-vaos-header] .vaos-primary-nav :is(a, summary) {
-    min-height: 44px;
+    min-height: var(--vaos-control-min, 44px);
     padding: 10px 5px;
     font-size: .75rem !important;
     text-align: center;
@@ -1311,7 +1314,7 @@ body.vaos-shell.workspace-body[data-jarvis-home] .vaos-action-rail a {
  background:var(--shell-surface);
  color:var(--shell-text);
  text-decoration:none;
- transition:background-color var(--vaos-interaction-quick) var(--vaos-motion-ease);
+ transition:background-color var(--shell-interaction-quick) var(--shell-motion-ease);
 }
 body.vaos-shell.workspace-body[data-jarvis-home] .vaos-action-rail a:hover,
 body.vaos-shell.workspace-body[data-jarvis-home] .vaos-action-rail a:focus-visible {
@@ -1435,7 +1438,7 @@ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-metrics sp
  line-height:1.4;
 }
 body.vaos-shell.workspace-body[data-jarvis-home] #vaos-voice-ask {
- min-height:44px;
+ min-height:var(--vaos-control-min, 44px);
 }
 @media(max-width:1119px) {
  body.vaos-shell.workspace-body[data-jarvis-home] .vaos-action-rail {
@@ -1485,6 +1488,7 @@ body.vaos-shell.workspace-body[data-jarvis-home] #vaos-voice-ask {
 /* The overview and Founder Command use a light stage with the existing scene motion. */
 body.vaos-shell[data-vaos-view="workspace"] .workspace-hero[data-jarvis-scene],
 body.vaos-shell[data-vaos-view="founder-console"] .va-command-intro[data-jarvis-scene] {
+  --stage-cursor-glow: rgba(255, 255, 255, .50);
   --stage-ink: #152544;
   --stage-muted: #40516a;
   --stage-amber: #264b86;
@@ -1495,6 +1499,7 @@ body.vaos-shell[data-vaos-view="founder-console"] .va-command-intro[data-jarvis-
 body.vaos-shell[data-vaos-view="workspace"] .workspace-hero[data-jarvis-scene]::before,
 body.vaos-shell[data-vaos-view="founder-console"] .va-command-intro[data-jarvis-scene]::before {
   background:
+    radial-gradient(circle at var(--scene-light-x, 50%) var(--scene-light-y, 50%), var(--stage-cursor-glow) 0%, transparent 46%),
     radial-gradient(ellipse at 78% 35%, #97c7fa 0%, transparent 46%),
     radial-gradient(ellipse at 89% 82%, #c7b5ef 0%, transparent 47%),
     radial-gradient(ellipse at 62% 100%, #f6d6cc 0%, transparent 39%) !important;
@@ -1507,4 +1512,160 @@ body.vaos-shell[data-vaos-view="founder-console"] .va-command-intro[data-jarvis-
 
 body.vaos-shell[data-vaos-view="founder-console"] .va-command-intro[data-jarvis-scene] > a {
   background: #e9f1ff;
+}
+
+
+/* Workspace search uses the existing shell tokens and native keyboard controls. */
+body.vaos-shell .vaos-workspace-directory .vaos-workspace-search {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--vaos-control-min, 44px);
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--shell-line);
+  border-radius: var(--vaos-control-radius, 8px);
+  color: var(--shell-text);
+  background: var(--shell-surface);
+  font: inherit;
+}
+body.vaos-shell .vaos-workspace-directory .vaos-workspace-search-status {
+  grid-column: 1 / -1;
+  color: var(--shell-muted);
+  font-size: .75rem;
+  margin: 0 0 8px;
+}
+body.vaos-shell .vaos-workspace-directory [hidden] {
+  display: none;
+}
+
+
+/* JARVIS hologram is decorative; operational voice state remains in the text controls. */
+body.vaos-shell #vaos-main-voice .jarvis-hologram {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-block: 0 18px;
+}
+body.vaos-shell #vaos-main-voice .jarvis-hologram-stage {
+  position: relative;
+  min-height: 164px;
+  height: clamp(164px, 18vw, 260px);
+  overflow: hidden;
+  border: 1px solid #254451;
+  border-radius: 14px;
+  background: radial-gradient(circle at center, #164854 0%, #102a36 28%, #08151f 66%);
+}
+body.vaos-shell #vaos-main-voice .jarvis-hologram-stage::before {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 82px;
+  height: 82px;
+  border: 1px solid #70d5e5;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 28px #70d5e56b, inset 0 0 22px #70d5e546;
+  pointer-events: none;
+}
+body.vaos-shell #vaos-main-voice .jarvis-hologram-stage:has(canvas)::before {
+  opacity: 0;
+}
+body.vaos-shell #vaos-main-voice .jarvis-hologram-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+body.vaos-shell #vaos-main-voice .jarvis-hologram-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+body.vaos-shell #jarvis-hologram-toggle {
+  min-height: var(--vaos-control-min, 44px);
+  padding: 8px 14px;
+  border: 1px solid var(--shell-line);
+  border-radius: var(--vaos-control-radius, 8px);
+  color: var(--shell-text);
+  background: var(--shell-surface);
+}
+body.vaos-shell #jarvis-hologram-toggle[aria-pressed="true"] {
+  border-color: var(--shell-accent);
+  background: var(--shell-accent-bg);
+}
+body.vaos-shell #jarvis-hologram-notice {
+  flex: 1 1 160px;
+  margin: 0;
+  color: var(--shell-muted);
+  font-size: .75rem;
+}
+@media (min-width: 1920px) {
+  body.vaos-shell #vaos-main-voice .jarvis-hologram-stage {
+    height: clamp(260px, 16vw, 420px);
+  }
+}
+
+
+/* Engineering inspection — native-density canvas with shared shell styling. */
+body.vaos-shell[data-vaos-view="engineering-viewer"] .engineering-viewport {
+ display:block;width:100%;height:clamp(320px,54vh,760px);
+ border:1px solid var(--shell-line);border-radius:12px;
+ background:var(--shell-canvas);touch-action:none;
+}
+body.vaos-shell[data-vaos-view="engineering-viewer"] .engineering-camera-controls {
+ display:flex;gap:8px;flex-wrap:wrap;margin-block:12px;
+}
+body.vaos-shell[data-vaos-view="engineering-viewer"] .engineering-camera-controls button {
+ min-height:var(--vaos-control-min, 44px);padding:8px 16px;
+}
+@media screen and (min-width:1920px){
+ body.vaos-shell[data-vaos-view="engineering-viewer"] main{
+  width:100%;max-width:none;padding-inline:clamp(24px,2vw,64px);
+ }
+ body.vaos-shell[data-vaos-view="engineering-viewer"] .engineering-viewport{
+  height:clamp(600px,65vh,1400px);
+ }
+}
+
+/* VAOS workstation foundation — wide command surface, existing routes and evidence.
+ * This is a viewport-based enhancement, not a RAM or GPU capability assumption.
+ */
+@media (min-width: 1920px) {
+  body.vaos-shell.workspace-body[data-jarvis-home] .control-main {
+    width: 100% !important;
+    max-width: none !important;
+    padding-inline: clamp(32px, 3vw, 96px) !important;
+    box-sizing: border-box;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero,
+  body.vaos-shell.workspace-body[data-jarvis-home] #command-view,
+  body.vaos-shell.workspace-body[data-jarvis-home] .workspace-details,
+  body.vaos-shell.workspace-body[data-jarvis-home] .kinetic-intro,
+  body.vaos-shell.workspace-body[data-jarvis-home] .vaos-action-rail,
+  body.vaos-shell.workspace-body[data-jarvis-home] .workspace-search,
+  body.vaos-shell.workspace-body[data-jarvis-home] .command-status {
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box;
+    margin-inline: auto !important;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench {
+    grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr);
+    gap: clamp(24px, 2vw, 56px);
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home] .vaos-action-rail a {
+    padding: 22px clamp(18px, 1.3vw, 32px);
+  }
+}
+
+/* Keep the shared cursor-light layer still on touch and reduced-motion devices. */
+@media (prefers-reduced-motion: reduce), (hover: none), (pointer: coarse) {
+  body.vaos-shell[data-vaos-view] [data-jarvis-scene],
+  body.vaos-shell[data-vaos-view="workspace"] .workspace-hero[data-jarvis-scene],
+  body.vaos-shell[data-vaos-view="founder-console"] .va-command-intro[data-jarvis-scene] {
+    --stage-cursor-glow: transparent;
+  }
 }

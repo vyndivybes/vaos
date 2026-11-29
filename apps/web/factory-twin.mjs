@@ -8,7 +8,7 @@ import {setupTruthTrustTime} from './factory-twin-truth-time.mjs';
 import {setupFactoryOperationsV2} from './factory-twin-operations-v2.mjs';
 import {setupFutureFactorySystems} from './factory-twin-future-ui.mjs';
 import {STARTER_EQUIPMENT_LAYOUT} from './factory-twin-layout-v2.mjs';
-import {CAMERA_PRESETS,RENDER_QUALITY,stepFactoryCamera,clampFactoryCamera,resolveCameraTarget} from './factory-twin-cinematic.mjs';
+import {CAMERA_PRESETS,RENDER_QUALITY,stepFactoryCamera,clampFactoryCamera,resolveCameraTarget,factoryPixelRatio} from './factory-twin-cinematic.mjs';
 import {starterLayout,validateFactoryLayout,calculateFactoryScenario,factoryReview,FACTORY_PROCESS,zoneAgents} from './factory-twin-planning.mjs';
 import {readFactorySourceHealth} from './factory-twin-source.mjs';
 import {setupFactoryCommandV4} from './factory-twin-command-v4.mjs';
@@ -75,13 +75,12 @@ function setupImmersiveView(){
 async function mountFactory3D(){
  const THREE=await import('./vendor/three.module.min.js');
  const host=$('ft-canvas');
- const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});
+ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
  const quality=$('ft-render-quality');
  const lightingButton=$('ft-scene-lighting'),lightingStatus=$('ft-light-status');
  const prefersReducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
  let renderProfile=window.matchMedia?.('(max-width: 700px)').matches?'eco':'balanced';
  if(quality)quality.value=renderProfile;
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,RENDER_QUALITY[renderProfile].pixelRatio));
  renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
  renderer.toneMappingExposure=1.2;
@@ -211,6 +210,11 @@ async function mountFactory3D(){
  relocateFactoryEquipment=entries=>{for(const item of entries){const marker=equipmentMarkers.get(item.id);if(marker)marker.position.set(item.x,.97,item.z)}requestDraw()};
  function resize(){
   const width=Math.max(1,host.clientWidth),height=Math.max(1,host.clientHeight);
+  if(disposed||contextLost)return;
+  const gl=renderer.getContext(),dims=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+  const limit=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),dims[0],dims[1]);
+  if(!Number.isFinite(limit)||limit<=0)return;
+  renderer.setPixelRatio(factoryPixelRatio(renderProfile,window.devicePixelRatio,width,height,limit));
   renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();requestDraw();
  }
  let equipmentDrag=null;
@@ -289,8 +293,7 @@ async function mountFactory3D(){
   $('ft-camera-'+name)?.addEventListener('click',handler);
  }
  function onQualityChange(){
-  renderProfile=quality.value==='eco'?'eco':'balanced';
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,RENDER_QUALITY[renderProfile].pixelRatio));
+  renderProfile=Object.hasOwn(RENDER_QUALITY,quality.value)?quality.value:'balanced';
   resize();
  }
  quality?.addEventListener('change',onQualityChange);
@@ -301,7 +304,7 @@ async function mountFactory3D(){
  function onContextRestored(){contextLost=false;animationFrameSeen=false;
   firstFrameStartedAt=performance.now();
   $('ft-print-plan')?.classList.add('ft-screen-fallback');
-  reportGraphicsStatus('Recovering Three.js factory scene…');requestDraw();}
+  reportGraphicsStatus('Recovering Three.js factory scene…');resize();}
  renderer.domElement.addEventListener('webglcontextlost',onContextLost);
  renderer.domElement.addEventListener('webglcontextrestored',onContextRestored);
  const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):null;

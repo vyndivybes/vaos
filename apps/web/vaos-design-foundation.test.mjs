@@ -65,3 +65,42 @@ test('JARVIS home offers real command shortcuts and keeps live evidence controls
   assert.match(css, /@media\(max-width:600px\)/);
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
 });
+
+test('wide workstation layout expands the JARVIS command surface without replacing navigation', async () => {
+  const css = await read('./vaos-shell.css');
+  const wide = css.slice(css.indexOf('VAOS workstation foundation'));
+  assert.ok(css.includes('VAOS workstation foundation'));
+  assert.match(wide, /@media \(min-width: 1920px\)/);
+  assert.match(wide, /\.workspace-hero/);
+  assert.match(wide, /#command-view/);
+  assert.match(wide, /\.vaos-action-rail/);
+  assert.match(wide, /max-width: none !important/);
+  assert.match(wide, /grid-template-columns: minmax\(0, 1\.35fr\) minmax\(360px, 1fr\)/);
+  assert.doesNotMatch(wide, /display:\s*none|https?:\/\//);
+});
+
+test('workspace directory has a labeled filter and announces the number of matches', async () => {
+  const [shell, css] = await Promise.all([read('./vaos-shell.mjs'), read('./vaos-shell.css')]);
+  assert.match(shell, /search\.type = 'search'/);
+  assert.match(shell, /search\.setAttribute\('aria-label', 'Find workspace'\)/);
+  assert.match(shell, /status\.setAttribute\('role', 'status'\)/);
+  assert.match(shell, /search\.addEventListener\('input', filterWorkspaces\)/);
+  assert.match(shell, /row\.hidden = !/);
+  assert.match(shell, /list\.hidden = visible === 0/);
+  assert.match(shell, /search\.value = ''/);
+  assert.match(css, /\.vaos-workspace-search/);
+  assert.match(css, /\.vaos-workspace-directory \[hidden\]/);
+});
+
+test('shared interaction tokens drive both global and authenticated shell controls', async () => {
+  const [global, shell] = await Promise.all([read('./vaos-global-theme.css'), read('./vaos-shell.css')]);
+  for (const [token, value] of [['--vaos-interaction-quick','140ms'],['--vaos-interaction-standard','220ms'],['--vaos-control-min','44px'],['--vaos-control-radius','8px'],['--vaos-focus-width','2px'],['--vaos-focus-offset','3px']]) {
+    assert.match(global, new RegExp(token + ':\\s*' + value + '\\s*;'));
+    assert.ok(shell.includes('var(' + token + ','), 'shell must consume ' + token + ' with a standalone fallback');
+  }
+  assert.match(global, /--vaos-motion-ease:\s*cubic-bezier/);
+  assert.match(shell, /--shell-font:\s*var\(--vaos-font,/);
+  assert.match(shell, /--shell-radius:\s*var\(--vaos-radius,/);
+  assert.match(shell, /var\(--vaos-motion-ease,/);
+  assert.match(global, /prefers-reduced-motion:\s*reduce/);
+});

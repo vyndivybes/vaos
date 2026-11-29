@@ -104,3 +104,24 @@ test('GitHub inventory includes only authenticated repository-owner relationship
  assert.equal(g.edges.length,2);
  assert.equal(mergeKnowledgeSources([g]).edges.length,2);
 });
+
+test('bounded graph retains selected focus and its nearest neighbors before farther nodes',()=>{
+ const g=mergeKnowledgeSources([observed('graphify',[n('far','Far'),n('near','Near'),n('focus','Focus')],[
+  {from:'near',to:'far',relation:'CALLS'},{from:'focus',to:'near',relation:'CALLS'}
+ ])]);
+ const view=selectKnowledgeView(g,{focus:'graphify::focus',depth:2,limit:2});
+ assert.equal(view.focus,'graphify::focus');
+ assert.deepEqual(view.nodes.map(x=>x.nativeId),['focus','near']);
+ assert.equal(view.totalMatchedNodes,3);
+ assert.equal(view.truncated,true);
+ assert.equal(view.edges.length,1);
+});
+test('lineage layout uses shortest hop distance independent of asserted edge ordering',()=>{
+ const nodes=['a','b','c','d'].map(id=>({id,source:'graphify'}));
+ const edges=[{from:'a',to:'b'},{from:'b',to:'c'},{from:'c',to:'d'},{from:'a',to:'d'}];
+ const positions=es=>new Map(layoutKnowledgeView({nodes,edges:es,focus:'a'},{mode:'lineage'}).map(p=>[p.id,p.x]));
+ const forward=positions(edges),reverse=positions([...edges].reverse());
+ assert.deepEqual(forward,reverse);
+ assert.equal(forward.get('b'),forward.get('d'));
+ assert.ok(forward.get('c')>forward.get('b'));
+});

@@ -21,6 +21,13 @@
  --vaos-gold:#f0b857;
  --vaos-focus:#f0ce98;
  --vaos-radius:12px;
+ --vaos-control-radius:8px;
+ --vaos-control-min:44px;
+ --vaos-focus-width:2px;
+ --vaos-focus-offset:3px;
+ --vaos-interaction-quick:140ms;
+ --vaos-interaction-standard:220ms;
+ --vaos-motion-ease:cubic-bezier(.22,1,.36,1);
  --vaos-shadow:0 12px 32px rgba(2,8,14,.42);
  --vaos-font:Manrope,'Segoe UI',system-ui,sans-serif
 }
@@ -53,7 +60,7 @@ body.va-premium{
 :is(.vc-topbar,.av-top,header.topbar,.va-app-header,.control-header) nav a{
  color:var(--vaos-muted);
  text-underline-offset:4px;
- transition:color .16s ease
+ transition:color var(--vaos-interaction-quick) var(--vaos-motion-ease)
 }
 :is(.vc-topbar,.av-top,header.topbar,.va-app-header,.control-header) nav a:hover,
 :is(.vc-topbar,.av-top,header.topbar,.va-app-header,.control-header) nav a[aria-current="page"]{
@@ -84,8 +91,8 @@ body.va-premium{
  background:var(--vaos-accent-hover)
 }
 :is(a,button,input,select,textarea,summary):focus-visible{
- outline:2px solid var(--vaos-focus);
- outline-offset:3px
+ outline:var(--vaos-focus-width) solid var(--vaos-focus);
+ outline-offset:var(--vaos-focus-offset)
 }
 ::selection{background:#38d9c8;color:#061521}
 body::before{
@@ -96,7 +103,7 @@ body::before{
  perspective:1100px;
 }
 :is(.vc-stage,.av-panel,.panel,.card){
- transition:transform .24s ease,border-color .2s ease;
+ transition:transform var(--vaos-interaction-standard) var(--vaos-motion-ease),border-color var(--vaos-interaction-quick) var(--vaos-motion-ease);
 }
 @media (prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}

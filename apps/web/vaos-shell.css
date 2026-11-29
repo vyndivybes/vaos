@@ -1608,6 +1608,28 @@ body.vaos-shell #jarvis-hologram-notice {
   }
 }
 
+
+/* Engineering inspection — native-density canvas with shared shell styling. */
+body.vaos-shell[data-vaos-view="engineering-viewer"] .engineering-viewport {
+ display:block;width:100%;height:clamp(320px,54vh,760px);
+ border:1px solid var(--shell-line);border-radius:12px;
+ background:var(--shell-canvas);touch-action:none;
+}
+body.vaos-shell[data-vaos-view="engineering-viewer"] .engineering-camera-controls {
+ display:flex;gap:8px;flex-wrap:wrap;margin-block:12px;
+}
+body.vaos-shell[data-vaos-view="engineering-viewer"] .engineering-camera-controls button {
+ min-height:44px;padding:8px 16px;
+}
+@media screen and (min-width:1920px){
+ body.vaos-shell[data-vaos-view="engineering-viewer"] main{
+  width:100%;max-width:none;padding-inline:clamp(24px,2vw,64px);
+ }
+ body.vaos-shell[data-vaos-view="engineering-viewer"] .engineering-viewport{
+  height:clamp(600px,65vh,1400px);
+ }
+}
+
 /* VAOS workstation foundation — wide command surface, existing routes and evidence.
  * This is a viewport-based enhancement, not a RAM or GPU capability assumption.
  */

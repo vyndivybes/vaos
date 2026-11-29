@@ -134,7 +134,10 @@ export function createFactoryDppSignHandler({
     try {
       const projection = await readThread(req.env, req.signal, { mode, serial: rawSerial });
       if (projection && Array.isArray(projection.frames) && projection.frames.length > 0) {
-        const f = projection.frames[0];
+        const f = projection.frames.find(frame => frame?.serial === rawSerial);
+        if (!f || (mode === 'VERIFIED_LIVE' && (projection.sourceMode !== 'VERIFIED_LIVE' || projection.authority !== 'VYNDI_OS' || f.sourceMode !== 'VERIFIED_LIVE'))) {
+          return res.status(422).json(apiError('DPP_SOURCE_IDENTITY_MISMATCH', 'Source identity or evidence mode does not match the requested frame'));
+        }
         frameRecord = {
           serial: f.serial || rawSerial,
           workOrder: f.workOrder,

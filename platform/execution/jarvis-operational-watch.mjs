@@ -60,21 +60,21 @@ export async function runHourlyJarvisWatch({
   const draftBytes=JSON.stringify(draft);
   if(draftBytes.length>16000)throw Error('STARTUP_DRAFT_OVERSIZE');
   const draftHistory=startupDraftHistoryKey(observedAt);
-  const existingDraft=await bucket.get(draftHistory);
-  if(existingDraft){
-   if(await existingDraft.text()!==draftBytes)throw Error('STARTUP_DRAFT_HISTORY_CONFLICT');
-  }else{
-   await bucket.put(draftHistory,draftBytes,{httpMetadata:{contentType:'application/json'}});
-  }
+  // Check both immutable histories before any write or pointer publication.
+  // A partial retry must match the exact deterministic evidence bytes.
+  const [existingDraft,previous]=await Promise.all([bucket.get(draftHistory),bucket.get(history)]);
+  if(existingDraft&&await existingDraft.text()!==draftBytes)throw Error('STARTUP_DRAFT_HISTORY_CONFLICT');
+  if(previous&&await previous.text()!==bytes)throw Error('WATCH_HISTORY_CONFLICT');
+  if(control()!=='hourly-evidence-v1')return {status:'HOLD',reason:'WATCH_STOPPED'};
+  if(!existingDraft)await bucket.put(draftHistory,draftBytes,{httpMetadata:{contentType:'application/json'}});
+  if(!previous)await bucket.put(history,bytes,{httpMetadata:{contentType:'application/json'}});
+  // Read durable evidence back before publishing pointers. Do not advertise
+  // partially recorded or mismatched evidence as the latest operational state.
+  const [storedDraft,storedWatch]=await Promise.all([bucket.get(draftHistory),bucket.get(history)]);
+  if(!storedDraft||!storedWatch||await storedDraft.text()!==draftBytes||await storedWatch.text()!==bytes)
+   throw Error('WATCH_HISTORY_READBACK_MISMATCH');
+  if(control()!=='hourly-evidence-v1')return {status:'HOLD',reason:'WATCH_STOPPED'};
   await bucket.put(STARTUP_DRAFT_LATEST_KEY,draftBytes,{httpMetadata:{contentType:'application/json'}});
-  const previous=await bucket.get(history);
-  if(previous){
-   const existing=JSON.parse(await previous.text());
-   if(existing?.schemaVersion!==report.schemaVersion||existing.observedAt!==observedAt
-     ||existing.productionWriteAuthorized!==false)throw Error('WATCH_HISTORY_CONFLICT');
-  }else{
-   await bucket.put(history,bytes,{httpMetadata:{contentType:'application/json'}});
-  }
   await bucket.put(WATCH_LATEST_KEY,bytes,{httpMetadata:{contentType:'application/json'}});
   return {status:'ARCHIVED',observedAt,registeredEmployees:report.employeeCount,
    holds:report.holds.length,providers:report.providers.map(x=>({providerId:x.providerId,status:x.status})),

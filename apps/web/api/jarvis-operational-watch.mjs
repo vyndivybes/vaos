@@ -2,7 +2,7 @@
 import {parseCookies,SESSION_COOKIE,verifySessionToken} from '../lib/auth.mjs';
 import {apiError} from '../lib/api-contracts.mjs';
 import {WATCH_LATEST_KEY} from '../../../platform/execution/jarvis-operational-watch.mjs';
-import {STARTUP_DRAFT_LATEST_KEY} from '../../../intelligence/startup-internal-draft.mjs';
+import {startupDraftHistoryKey,buildStartupInternalDraft} from '../../../intelligence/startup-internal-draft.mjs';
 const FOUNDER='shyamsundhar1982@gmail.com';
 export function createJarvisOperationalWatchHandler(){
  return async(req,res)=>{
@@ -25,7 +25,7 @@ export function createJarvisOperationalWatchHandler(){
      ||report.bridge?.routeCount!==30||!Array.isArray(report.providers)||report.providers.length!==2
      ||report.productionWriteAuthorized!==false||report.fullyAutonomous!==false)
     throw Error('WATCH_RECORD_INVALID');
-   const draftObj=await bucket.get(STARTUP_DRAFT_LATEST_KEY);
+   const draftObj=await bucket.get(startupDraftHistoryKey(report.observedAt));
    let startupInternalDraft=null;
    if(draftObj){
     const draft=JSON.parse(await draftObj.text());
@@ -34,8 +34,9 @@ export function createJarvisOperationalWatchHandler(){
       ||draft.autonomousInternalWritePolicyApproved!==true||draft.externalDispatchExecuted!==false
       ||draft.purchaseCommitted!==false||draft.productionBusinessWriteExecuted!==false
       ||!Array.isArray(draft.drafts)||draft.drafts.length!==6
-      ||typeof draft.generatedAt!=='string'||!Number.isFinite(Date.parse(draft.generatedAt))
+      ||typeof draft.generatedAt!=='string'||draft.generatedAt!==report.observedAt||!Number.isFinite(Date.parse(draft.generatedAt))
       ||Date.parse(draft.generatedAt)>Date.now()+60000)throw Error('STARTUP_DRAFT_ARCHIVE_INVALID');
+    if(JSON.stringify(draft)!==JSON.stringify(buildStartupInternalDraft(report)))throw Error('STARTUP_DRAFT_SOURCE_MISMATCH');
     startupInternalDraft=draft;
    }
    return res.status(200).json({data:{...report,startupInternalDraft}});

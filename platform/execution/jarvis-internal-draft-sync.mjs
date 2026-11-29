@@ -1,7 +1,7 @@
 import {createSupabaseControlStore} from '../persistence/supabase-store.mjs';
 import {resolveDurableControlConfig} from '../../apps/web/lib/durable-control-provider.mjs';
 import {featureControl} from '../../apps/web/lib/feature-flags.mjs';
-import {STARTUP_DRAFT_LATEST_KEY} from '../../intelligence/startup-internal-draft.mjs';
+import {startupDraftHistoryKey} from '../../intelligence/startup-internal-draft.mjs';
 import {syncVyndiInternalDrafts} from './vyndi-internal-draft-sync.mjs';
 
 export const STARTUP_DRAFT_SYNC_LATEST_KEY='runtime/startup-internal/sync/latest.json';
@@ -35,7 +35,7 @@ export async function runHourlyVyndiInternalDraftSync({
      return{status:'HOLD',reason:'INTERNAL_SYNC_PRIOR_AMBIGUOUS_OUTCOME'};
    }
    failureStage='DRAFT_READ';
-   const obj=await bucket.get(STARTUP_DRAFT_LATEST_KEY);
+   const obj=await bucket.get(startupDraftHistoryKey(observedAt));
    if(!obj)throw Error('INTERNAL_SYNC_DRAFT_SOURCE_MISSING');
    const draft=JSON.parse(await obj.text());
    if(draft?.generatedAt!==observedAt)throw Error('INTERNAL_SYNC_DRAFT_HOUR_MISMATCH');
@@ -73,11 +73,13 @@ export async function runHourlyVyndiInternalDraftSync({
    await bucket.put(STARTUP_DRAFT_SYNC_LATEST_KEY,bytes,{httpMetadata:{contentType:'application/json'}});
    return {status:'PASS',observedAt,persistedCount:6,
      externalDispatchExecuted:false,productionErpWritesEnabled:false};
- }catch{
+ }catch(error){
+   const upstreamHttpStatus=failureStage==='CANONICAL_SYNC'&&error?.code==='VYNDI_INTERNAL_DRAFT_SOURCE_UNVERIFIED'&&Number.isInteger(error.httpStatus)&&error.httpStatus>=400&&error.httpStatus<=599?error.httpStatus:undefined;
    // No blind replay after uncertain remote effects. Investigate source and
    // canonical VYNDI readback first; never claim persisted evidence on error.
    const safe={schemaVersion:'VAOS_VYNDI_INTERNAL_DRAFT_SYNC_V1',
      status:'HOLD',observedAt,reason:'INTERNAL_SYNC_NOT_INDEPENDENTLY_VERIFIED',failureStage,
+     ...(upstreamHttpStatus===undefined?{}:{upstreamHttpStatus}),
      externalDispatchExecuted:false,purchaseCommitted:false};
    try{await bucket.put(STARTUP_DRAFT_SYNC_LATEST_KEY,JSON.stringify(safe),
      {httpMetadata:{contentType:'application/json'}})}catch{}

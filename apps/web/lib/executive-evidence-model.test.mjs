@@ -70,3 +70,19 @@ test('OBSERVED primary source with unavailable related ledgers is PARTIAL, not h
  assert.equal(view.rows[0].expectedRelatedSources,3);
  assert.equal(view.counts.observed,0);
 });
+
+test('department comparison can sort by name, attention count and latest reported timestamp without coercing unknowns',()=>{
+ const view=deriveEvidenceView(packet([
+  {employeeId:'finance',department:'Finance',status:'OBSERVED',currentAttentionCount:0,observedAt:'2026-11-08T10:00:00Z'},
+  {employeeId:'qa',department:'Quality',status:'OBSERVED',currentAttentionCount:5,observedAt:'2026-11-08T09:00:00Z'},
+  {employeeId:'crm',department:'Commercial',status:'HOLD',currentAttentionCount:99}
+ ]),{from:'2026-10-10',to:'2026-11-08'});
+ const ids=sort=>filterEvidenceRows(view.rows,{sort}).map(r=>r.id);
+ assert.deepEqual(ids('name'),['crm','finance','qa']);
+ assert.deepEqual(ids('attention-count'),['qa','finance','crm']);
+ assert.deepEqual(ids('latest'),['finance','qa','crm']);
+ assert.deepEqual(ids('priority'),['crm','finance','qa']);
+ assert.deepEqual(view.rows.map(r=>r.id),['crm','finance','qa']);
+ assert.throws(()=>ids('unsupported'));
+ assert.deepEqual(filterEvidenceRows(view.rows,{state:'observed',sort:'attention-count'}).map(r=>r.id),['qa','finance']);
+});

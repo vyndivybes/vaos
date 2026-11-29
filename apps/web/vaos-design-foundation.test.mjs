@@ -91,3 +91,16 @@ test('workspace directory has a labeled filter and announces the number of match
   assert.match(css, /\.vaos-workspace-search/);
   assert.match(css, /\.vaos-workspace-directory \[hidden\]/);
 });
+
+test('shared interaction tokens drive both global and authenticated shell controls', async () => {
+  const [global, shell] = await Promise.all([read('./vaos-global-theme.css'), read('./vaos-shell.css')]);
+  for (const [token, value] of [['--vaos-interaction-quick','140ms'],['--vaos-interaction-standard','220ms'],['--vaos-control-min','44px'],['--vaos-control-radius','8px'],['--vaos-focus-width','2px'],['--vaos-focus-offset','3px']]) {
+    assert.match(global, new RegExp(token + ':\\s*' + value + '\\s*;'));
+    assert.ok(shell.includes('var(' + token + ','), 'shell must consume ' + token + ' with a standalone fallback');
+  }
+  assert.match(global, /--vaos-motion-ease:\s*cubic-bezier/);
+  assert.match(shell, /--shell-font:\s*var\(--vaos-font,/);
+  assert.match(shell, /--shell-radius:\s*var\(--vaos-radius,/);
+  assert.match(shell, /var\(--vaos-motion-ease,/);
+  assert.match(global, /prefers-reduced-motion:\s*reduce/);
+});

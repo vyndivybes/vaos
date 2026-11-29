@@ -65,7 +65,7 @@ test('hourly watch archives sanitized evidence once and never calls a business e
  const run=()=>runHourlyJarvisWatch({cron:'0 * * * *',scheduledTime:date,
   control:()=> 'hourly-evidence-v1',bucket,readInputs:async()=>inputs});
  const a=await run();assert.equal(a.status,'ARCHIVED');
- assert.deepEqual(calls,[startupDraftHistoryKey(stamp),STARTUP_DRAFT_LATEST_KEY,watchHistoryKey(stamp),WATCH_LATEST_KEY]);
+ assert.deepEqual(calls,[startupDraftHistoryKey(stamp),watchHistoryKey(stamp),STARTUP_DRAFT_LATEST_KEY,WATCH_LATEST_KEY]);
  assert.equal((await run()).status,'ALREADY_ARCHIVED');
  assert.equal(calls.length,4);
  const draft=JSON.parse(objects.get(STARTUP_DRAFT_LATEST_KEY));
@@ -141,4 +141,46 @@ test('existing autonomy lab exposes archived drafts and founder-requested advice
  assert.match(byId('startup-feedback-answer').textContent,/actual cash/);
  assert.equal(byId('startup-feedback-answer').hidden,false);
  assert.match(byId('startup-feedback-status').textContent,/model review not available/);
+});
+
+test('G8: conflicting immutable watch history prevents publishing either latest pointer',async()=>{
+ const report=buildJarvisOperationalWatch({...inputs,observedAt:stamp});
+ const conflict={...report,holds:[...report.holds,'CONFLICTING_HISTORY']};
+ const objects=new Map([[watchHistoryKey(stamp),JSON.stringify(conflict)]]);
+ const writes=[];
+ const bucket={get:async k=>objects.has(k)?{text:async()=>objects.get(k)}:null,
+  put:async(k,v)=>{writes.push(k);objects.set(k,v)}};
+ const result=await runHourlyJarvisWatch({cron:'0 * * * *',scheduledTime:date,
+  control:()=> 'hourly-evidence-v1',bucket,readInputs:async()=>inputs});
+ assert.equal(result.status,'HOLD');
+ assert.deepEqual(writes,[]);
+ assert.equal(objects.get(watchHistoryKey(stamp)),JSON.stringify(conflict));
+});
+test('G8: a failed history readback holds both latest pointers',async()=>{
+ const objects=new Map(),writes=[];
+ const bucket={get:async k=>objects.has(k)?{text:async()=>objects.get(k)}:null,
+  put:async(k,v)=>{writes.push(k);objects.set(k,k===watchHistoryKey(stamp)?'CORRUPTED':v)}};
+ const result=await runHourlyJarvisWatch({cron:'0 * * * *',scheduledTime:date,
+  control:()=> 'hourly-evidence-v1',bucket,readInputs:async()=>inputs});
+ assert.equal(result.status,'HOLD');
+ assert.equal(writes.includes(WATCH_LATEST_KEY),false);
+ assert.equal(writes.includes(STARTUP_DRAFT_LATEST_KEY),false);
+});
+test('G8: founder readback selects draft from the same immutable hour, not the mutable latest draft',async()=>{
+ const report=buildJarvisOperationalWatch({...inputs,observedAt:stamp});
+ const draft=buildStartupInternalDraft(report);
+ const requested=[];
+ const handler=createJarvisOperationalWatchHandler();
+ const app=createCloudflareApp({apiHandlers:{'/api/jarvis-operational-watch':handler},
+  assetFetcher:async()=>new Response('',{status:404}),
+  runtimeEnv:{VAOS_ARTIFACTS:{get:async key=>{
+   requested.push(key);
+   const data=key===WATCH_LATEST_KEY?report:key===startupDraftHistoryKey(stamp)?draft:null;
+   return data?{text:async()=>JSON.stringify(data)}:null;
+  }}}});
+ const res=await app.fetch(new Request('https://vaos.example/api/jarvis-operational-watch',{
+  headers:{cookie:SESSION_COOKIE+'='+createSessionToken('shyamsundhar1982@gmail.com')}}));
+ assert.equal(res.status,200);
+ assert.equal((await res.json()).data.startupInternalDraft.generatedAt,stamp);
+ assert.deepEqual(requested,[WATCH_LATEST_KEY,startupDraftHistoryKey(stamp)]);
 });

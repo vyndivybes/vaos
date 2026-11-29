@@ -1509,6 +1509,31 @@ body.vaos-shell[data-vaos-view="founder-console"] .va-command-intro[data-jarvis-
   background: #e9f1ff;
 }
 
+
+/* Workspace search uses the existing shell tokens and native keyboard controls. */
+body.vaos-shell .vaos-workspace-directory .vaos-workspace-search {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--shell-line);
+  border-radius: 8px;
+  color: var(--shell-text);
+  background: var(--shell-surface);
+  font: inherit;
+}
+body.vaos-shell .vaos-workspace-directory .vaos-workspace-search-status {
+  grid-column: 1 / -1;
+  color: var(--shell-muted);
+  font-size: .75rem;
+  margin: 0 0 8px;
+}
+body.vaos-shell .vaos-workspace-directory [hidden] {
+  display: none;
+}
+
 /* VAOS workstation foundation — wide command surface, existing routes and evidence.
  * This is a viewport-based enhancement, not a RAM or GPU capability assumption.
  */

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {
   SPATIAL_SPECTRUM, categoryForSpatialNode, projectSpatialLayout, makeSpatialStars
 } from './spatial-visual-model.mjs';
@@ -90,7 +91,7 @@ test('all scene modules pass Node ESM syntax verification',()=>{
   './factory-three-model.mjs','./factory-three.mjs',
   './factory-twin-view.mjs','./spatial-command.mjs'
  ]){
-  const result=spawnSync(process.execPath,['--check',new URL(file,import.meta.url).pathname],{encoding:'utf8'});
+  const result=spawnSync(process.execPath,['--check',fileURLToPath(new URL(file,import.meta.url))],{encoding:'utf8'});
   assert.equal(result.status,0,file+' has invalid syntax: '+result.stderr);
  }
 });

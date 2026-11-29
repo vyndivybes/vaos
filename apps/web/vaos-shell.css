@@ -1508,3 +1508,34 @@ body.vaos-shell[data-vaos-view="founder-console"] .va-command-intro[data-jarvis-
 body.vaos-shell[data-vaos-view="founder-console"] .va-command-intro[data-jarvis-scene] > a {
   background: #e9f1ff;
 }
+
+/* VAOS workstation foundation — wide command surface, existing routes and evidence.
+ * This is a viewport-based enhancement, not a RAM or GPU capability assumption.
+ */
+@media (min-width: 1920px) {
+  body.vaos-shell.workspace-body[data-jarvis-home] .control-main {
+    width: 100% !important;
+    max-width: none !important;
+    padding-inline: clamp(32px, 3vw, 96px) !important;
+    box-sizing: border-box;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero,
+  body.vaos-shell.workspace-body[data-jarvis-home] #command-view,
+  body.vaos-shell.workspace-body[data-jarvis-home] .workspace-details,
+  body.vaos-shell.workspace-body[data-jarvis-home] .kinetic-intro,
+  body.vaos-shell.workspace-body[data-jarvis-home] .vaos-action-rail,
+  body.vaos-shell.workspace-body[data-jarvis-home] .workspace-search,
+  body.vaos-shell.workspace-body[data-jarvis-home] .command-status {
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box;
+    margin-inline: auto !important;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench {
+    grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr);
+    gap: clamp(24px, 2vw, 56px);
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home] .vaos-action-rail a {
+    padding: 22px clamp(18px, 1.3vw, 32px);
+  }
+}

@@ -148,3 +148,9 @@ footer{display:flex;justify-content:space-between;gap:20px;border-top:1px solid 
   transition:none!important;animation:none!important;
  }
 }
+
+/* On a workstation, allocate the available width to the existing evidence and scenario views. */
+@media(min-width:1920px){
+ #av-main{width:100%;max-width:none;padding-inline:clamp(32px,3vw,96px)}
+ .av-display{padding:clamp(24px,2vw,48px)}
+}

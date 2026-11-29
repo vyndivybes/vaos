@@ -79,6 +79,20 @@ export function resolveReferenceStation(raw,origin){
  }catch{return null}
 }
 
+export function resolveOperationsThreadRecord(data,expectedSerial){
+ if(!data||typeof data!=='object'||!Array.isArray(data.frames))return null;
+ const frame=data.frames[0];
+ if(!frame||frame.serial!==expectedSerial)return null;
+ if(data.sourceMode==='VERIFIED_LIVE'&&data.authority==='VYNDI_OS'&&frame.sourceMode==='VERIFIED_LIVE'&&
+  frame.physicalFactoryVerified===true&&typeof frame.sourceReceipt==='string'&&frame.sourceReceipt.trim().length>0){
+  return {mode:'VERIFIED_LIVE',label:'Verified VYNDI OS record · Read-only',frame,sourceReceipt:frame.sourceReceipt};
+ }
+ if(data.sourceMode==='SCENARIO'&&data.authority==='VAOS_SCENARIO'&&frame.sourceMode==='SCENARIO'){
+  return {mode:'SCENARIO',label:'Shared scenario record · Read-only',frame,sourceReceipt:null};
+ }
+ return null;
+}
+
 export function calculateReferenceSchedule({queued,missedSlots,paintDown,operators}){
  if(![queued,missedSlots,operators].every(Number.isInteger)||queued<0||queued>1000||
   missedSlots<0||missedSlots>2||operators<0||operators>1000)return null;
@@ -182,9 +196,9 @@ export function setupFactoryOperations(root,{focusWorkcell}){
  const threadStatus=$('ops-thread-status'),threadSummary=$('ops-thread-summary');
  const recall=$('ops-thread-recall'),recallLot=$('ops-thread-recall-lot'),recallBatch=$('ops-thread-recall-batch');
  const recallStatus=$('ops-thread-recall-status'),recallResults=$('ops-thread-recall-results');
- let threadRequest,recallRequest;
- const readThread=(kind,id,signal)=>{
-  const query=new URLSearchParams({[kind]:id,mode:'SCENARIO'});
+ let threadRequest,recallRequest,activeThreadMode='SCENARIO';
+ const readThread=(kind,id,signal,mode='SCENARIO')=>{
+  const query=new URLSearchParams({[kind]:id,mode});
   return fetch('/api/factory-digital-thread?'+query,{signal,cache:'no-store'});
  };
  async function renderRecall(kind,id){
@@ -193,28 +207,31 @@ export function setupFactoryOperations(root,{focusWorkcell}){
   recallRequest=request;
   const target=(kind==='lot'?'lot ':'cure batch ')+id;
   recallResults.replaceChildren();
-  recallStatus.textContent='Looking up scenario frames for '+target+'…';
+  const modeLabel=activeThreadMode==='VERIFIED_LIVE'?'verified':'scenario';
+  recallStatus.textContent='Looking up '+modeLabel+' frames for '+target+'…';
   try{
-   const response=await readThread(kind,id,request.signal);
+   const response=await readThread(kind,id,request.signal,activeThreadMode);
    if(request.signal.aborted)return;
-   if(response.status===404){recallStatus.textContent='No matching scenario frames for '+target+'.';return}
+   if(response.status===404){recallStatus.textContent='No matching '+modeLabel+' frames for '+target+'.';return}
    if(!response.ok)throw Error();
    const {data}=await response.json();
    if(request.signal.aborted)return;
    const field=kind==='lot'?'lotId':'cureBatch';
-   if(data?.sourceMode!=='SCENARIO'||data.authority!=='VAOS_SCENARIO'||
+   const expectedAuth=activeThreadMode==='VERIFIED_LIVE'?'VYNDI_OS':'VAOS_SCENARIO';
+   if(data?.sourceMode!==activeThreadMode||data.authority!==expectedAuth||
     typeof data.truncated!=='boolean'||!Array.isArray(data.frames)||
-    !data.frames.every(frame=>frame?.sourceMode==='SCENARIO'&&frame[field]===id&&typeof frame.serial==='string'))throw Error();
+    !data.frames.every(frame=>frame?.sourceMode===activeThreadMode&&frame[field]===id&&typeof frame.serial==='string'))throw Error();
+   const prefix=activeThreadMode==='VERIFIED_LIVE'?'Verified results':'Scenario results';
    recallStatus.textContent=data.truncated?
-    'Scenario results for '+target+' · Showing the first '+data.frames.length+' matching frames. More matches exist.':
-    'Scenario results for '+target+' · '+data.frames.length+(data.frames.length===1?' matching frame.':' matching frames.');
+    prefix+' for '+target+' · Showing the first '+data.frames.length+' matching frames. More matches exist.':
+    prefix+' for '+target+' · '+data.frames.length+(data.frames.length===1?' matching frame.':' matching frames.');
    recallResults.replaceChildren(...data.frames.map(frame=>{
     const item=document.createElement('li');
     item.textContent=frame.serial;
     return item;
    }));
   }catch{
-   if(!request.signal.aborted)recallStatus.textContent='Scenario recall lookup unavailable for '+target+'.';
+   if(!request.signal.aborted)recallStatus.textContent='Recall lookup unavailable for '+target+'.';
   }
  }
  async function renderDigitalThread(frameSerial){
@@ -222,27 +239,35 @@ export function setupFactoryOperations(root,{focusWorkcell}){
   recallRequest?.abort();
   const request=new AbortController();
   threadRequest=request;
-  threadStatus.textContent='Loading shared scenario record…';
+  threadStatus.textContent='Loading Digital Thread record…';
   threadSummary.replaceChildren();
   recall.hidden=true;
   recallStatus.textContent='';
   recallResults.replaceChildren();
   try{
-   const response=await readThread('serial',frameSerial,request.signal);
+   let response=await readThread('serial',frameSerial,request.signal,'VERIFIED_LIVE');
    if(request.signal.aborted)return;
-   if(response.status===404){threadStatus.textContent='No shared scenario record for this frame.';return}
+   if(response.status===404){
+    response=await readThread('serial',frameSerial,request.signal,'SCENARIO');
+    if(request.signal.aborted)return;
+   }
+   if(response.status===404){threadStatus.textContent='No shared Digital Thread record for this frame.';return}
    if(!response.ok)throw Error();
    const {data}=await response.json();
    if(request.signal.aborted)return;
-   const frame=data?.frames?.[0];
-   if(data?.sourceMode!=='SCENARIO'||data.authority!=='VAOS_SCENARIO'||
-    frame?.serial!==frameSerial||frame.sourceMode!=='SCENARIO')throw Error();
-   threadStatus.textContent='Shared scenario record · Read-only';
+   const resolved=resolveOperationsThreadRecord(data,frameSerial);
+   if(!resolved)throw Error();
+   activeThreadMode=resolved.mode;
+   const {frame}=resolved;
+   threadStatus.textContent=resolved.label;
    const lot=frame.lot&&{...frame.lot,days:frame.lot.daysToExpiry,review:frame.lot.reviewHold};
-   rows(threadSummary,[['Work order',frame.workOrder],['Prepreg lot',frame.lotId],['Ply kit',frame.plyKit],
+   const summaryRows=[['Work order',frame.workOrder],['Prepreg lot',frame.lotId],['Ply kit',frame.plyKit],
     ['Mould revision',frame.mouldId],['Cure batch',frame.cureBatch??'Unassigned'],
     ['Stage',getCommandFacility(frame.stage)?.label??frame.stage],
-    ['Frame QA',frame.frameQuality],['Final QA',frame.finalQuality],...prepregLotRows(lot)]);
+    ['Frame QA',frame.frameQuality],['Final QA',frame.finalQuality]];
+   if(resolved.sourceReceipt)summaryRows.push(['Source receipt',resolved.sourceReceipt]);
+   summaryRows.push(...prepregLotRows(lot));
+   rows(threadSummary,summaryRows);
    recallLot.textContent='Recall by lot '+frame.lotId;
    recallLot.onclick=()=>void renderRecall('lot',frame.lotId);
    recallBatch.hidden=!frame.cureBatch;

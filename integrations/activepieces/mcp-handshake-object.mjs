@@ -10,6 +10,7 @@ import { createActivepiecesToolClient } from './mcp-tool-client.mjs';
 import { credentialKeyReady, sealActivepiecesCredentials, openActivepiecesCredentials } from './credential-vault.mjs';
 import { probeActivepiecesMcpReadback, refreshActivepiecesMcpTokens } from './mcp-oauth-handshake.mjs';
 import { checkActivepiecesDiscovery } from './oauth-network-probe.mjs';
+import { featureControl } from '../../apps/web/lib/feature-flags.mjs';
 import { DurableObject } from 'cloudflare:workers';
 
 // One-time authorization-code handshake coordinator. Never stores tokens.
@@ -128,7 +129,7 @@ export class ActivepiecesMcpHandshake extends DurableObject {
   }
   async qualifyScheduledOnce(){
     // This is an explicit, one-off commissioning order, not a general agent action.
-    if(this.env.ACTIVEPIECES_SYNTHETIC_QUALIFY!=='approved-20261009')
+    if(featureControl(this.env,'ACTIVEPIECES_SYNTHETIC_QUALIFY')!=='approved-20261009')
       return {status:'DISABLED',productionActivation:false};
     const prior=await this.ctx.storage.get('ap-qual-state');
     if(prior && prior.status==='PASS')return qualifyEvidence(this.ctx.storage);

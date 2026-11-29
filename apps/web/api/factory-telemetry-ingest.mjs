@@ -13,17 +13,49 @@ function fromHex(hex) {
   return out;
 }
 
+function toHex(buffer) {
+  return Array.from(new Uint8Array(buffer), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function callVaosControl(env, signal, operation, payload = {}) {
+  const { SUPABASE_URL, VAOS_DB_RPC_SECRET } = env ?? {};
+  if (!SUPABASE_URL || !VAOS_DB_RPC_SECRET) return null;
+  const url = new URL('/functions/v1/vaos-control', SUPABASE_URL);
+  if (url.protocol !== 'https:') throw new Error('INSECURE_SUPABASE_URL');
+  const signals = signal ? [signal, AbortSignal.timeout(8000)] : [AbortSignal.timeout(8000)];
+  const response = await fetch(url, {
+    method: 'POST',
+    redirect: 'error',
+    signal: AbortSignal.any(signals),
+    headers: { 'Content-Type': 'application/json', 'x-vaos-server-key': VAOS_DB_RPC_SECRET },
+    body: JSON.stringify({ operation, payload }),
+  });
+  if (!response.ok) {
+    const errBody = await response.json().catch(() => ({}));
+    const err = new Error(errBody?.error?.code || 'STORAGE_UNAVAILABLE');
+    err.code = errBody?.error?.code || 'STORAGE_UNAVAILABLE';
+    throw err;
+  }
+  return response.json();
+}
+
+function hasDurableBackend(env) {
+  return Boolean(env?.SUPABASE_URL && env?.VAOS_DB_RPC_SECRET);
+}
+
 /**
- * Wave 4 — Authenticated Read-Only OT Telemetry Ingest & Historian Status Endpoint.
+ * Wave 4 + Wave 4.5 — Authenticated Read-Only OT Telemetry Ingest & Durable Historian Endpoint.
  * Enforces:
  * 1) Founder session authentication (401/403).
- * 2) Cryptographic ECDSA P-256 SHA-256 gateway signature verification over canonical body.
- * 3) Monotonic per-device sequence anti-replay & SI-unit bounds via validateDeviceEnvelope().
+ * 2) Enrolled ECDSA P-256 SHA-256 gateway lookup (via durable Supabase RPC or injected test keys).
+ * 3) Monotonic per-device sequence anti-replay & SI-unit bounds via validateDeviceEnvelope()
+ *    plus advisory-locked PostgreSQL anti-replay across Worker isolates.
  * 4) Zero actuation / zero write-back to shop-floor controllers.
  */
 export function createFactoryTelemetryIngestHandler({
   sessionVerifier = verifySessionToken,
   gatewayPublicKeys = new Map(),
+  controlRpc = callVaosControl,
   now = () => Date.now(),
 } = {}) {
   const sequenceByDevice = new Map();
@@ -37,7 +69,44 @@ export function createFactoryTelemetryIngestHandler({
     if (!session) return res.status(401).json(apiError('UNAUTHENTICATED', 'Sign in required'));
     if (session.email !== FOUNDER) return res.status(403).json(apiError('FOUNDER_ONLY', 'Founder identity required'));
 
+    const durable = gatewayPublicKeys.size === 0 && hasDurableBackend(req.env);
+
     if (req.method === 'GET') {
+      if (durable) {
+        try {
+          const snap = await controlRpc(req.env, req.signal, 'factoryOtHistorianSnapshot', {});
+          const byDevice = new Map(
+            (Array.isArray(snap?.states) ? snap.states : []).map((s) => [s.deviceId, s]),
+          );
+          const devices = PROPOSED_EQUIPMENT.map((d) => {
+            const latest = byDevice.get(d.id) ?? null;
+            return {
+              deviceId: d.id,
+              name: d.name,
+              status: latest ? 'OBSERVED' : 'HOLD',
+              lastSequence: latest?.lastSequence ?? null,
+              observedAt: latest?.observedAt ?? null,
+              readings: latest?.readings ?? null,
+            };
+          });
+          return res.status(200).json({
+            data: {
+              schemaVersion: 'VAOS_OT_HISTORIAN_SNAPSHOT_V1',
+              checkedAt: new Date(now()).toISOString(),
+              persistenceMode: 'DURABLE_SUPABASE',
+              registeredGateways: Number.isInteger(snap?.registeredGateways) ? snap.registeredGateways : 0,
+              observedDevices: byDevice.size,
+              totalProposedDevices: PROPOSED_EQUIPMENT.length,
+              actuationEnabled: false,
+              productionWriteAuthorized: false,
+              devices,
+            },
+          });
+        } catch {
+          return res.status(503).json(apiError('OT_HISTORIAN_UNAVAILABLE', 'Durable OT historian is unavailable'));
+        }
+      }
+
       const devices = PROPOSED_EQUIPMENT.map((d) => {
         const latest = latestByDevice.get(d.id) ?? null;
         return {
@@ -53,6 +122,7 @@ export function createFactoryTelemetryIngestHandler({
         data: {
           schemaVersion: 'VAOS_OT_HISTORIAN_SNAPSHOT_V1',
           checkedAt: new Date(now()).toISOString(),
+          persistenceMode: 'ISOLATE_MEMORY',
           registeredGateways: gatewayPublicKeys.size,
           observedDevices: latestByDevice.size,
           totalProposedDevices: PROPOSED_EQUIPMENT.length,
@@ -73,8 +143,34 @@ export function createFactoryTelemetryIngestHandler({
     if (typeof gatewayId !== 'string' || !gatewayId.trim() || typeof signatureHex !== 'string') {
       return res.status(403).json(apiError('GATEWAY_NOT_QUALIFIED', 'Signed OT gateway headers required'));
     }
+    const cleanGatewayId = gatewayId.trim();
 
-    const gatewayRecord = gatewayPublicKeys.get(gatewayId.trim());
+    let gatewayRecord = gatewayPublicKeys.get(cleanGatewayId) ?? null;
+    let durablePrevSeqMap = null;
+    if (!gatewayRecord && durable) {
+      try {
+        const stored = await controlRpc(req.env, req.signal, 'factoryOtGatewayGet', { gatewayId: cleanGatewayId });
+        if (stored?.enabled && stored.publicKeyJwk && Array.isArray(stored.allowedDevices)) {
+          const publicKey = await crypto.subtle.importKey(
+            'jwk',
+            stored.publicKeyJwk,
+            { name: 'ECDSA', namedCurve: 'P-256' },
+            false,
+            ['verify'],
+          );
+          gatewayRecord = {
+            publicKey,
+            allowedDevices: new Set(stored.allowedDevices),
+          };
+          durablePrevSeqMap = stored.previousSequences && typeof stored.previousSequences === 'object'
+            ? stored.previousSequences
+            : {};
+        }
+      } catch {
+        return res.status(503).json(apiError('OT_HISTORIAN_UNAVAILABLE', 'OT gateway registry unavailable'));
+      }
+    }
+
     if (!gatewayRecord?.publicKey || !(gatewayRecord.allowedDevices instanceof Set)) {
       return res.status(403).json(apiError('GATEWAY_UNREGISTERED', 'OT edge gateway is not enrolled'));
     }
@@ -117,7 +213,10 @@ export function createFactoryTelemetryIngestHandler({
       return res.status(403).json(apiError('GATEWAY_SIGNATURE_INVALID', 'Cryptographic gateway signature check failed'));
     }
 
-    const prevSeq = sequenceByDevice.get(packet.deviceId) ?? 0;
+    const prevSeq = durablePrevSeqMap
+      ? Number(durablePrevSeqMap[packet.deviceId] ?? 0)
+      : (sequenceByDevice.get(packet.deviceId) ?? 0);
+
     const validated = validateDeviceEnvelope(packet, {
       now: now(),
       previousSequence: prevSeq,
@@ -133,17 +232,38 @@ export function createFactoryTelemetryIngestHandler({
       return res.status(422).json(apiError('TELEMETRY_ENVELOPE_REJECTED', validated.reason || 'Envelope rejected'));
     }
 
-    sequenceByDevice.set(validated.deviceId, validated.sequence);
-    latestByDevice.set(validated.deviceId, validated);
+    if (durablePrevSeqMap) {
+      const payloadSha256 = toHex(await crypto.subtle.digest('SHA-256', canonicalBytes));
+      try {
+        await controlRpc(req.env, req.signal, 'factoryOtTelemetryRecord', {
+          gatewayId: cleanGatewayId,
+          deviceId: validated.deviceId,
+          sequence: validated.sequence,
+          observedAt: validated.observedAt,
+          readings: validated.readings,
+          payloadSha256,
+        });
+      } catch (err) {
+        const msg = String(err?.message || err?.code || '');
+        if (msg.includes('OT_SEQUENCE_REPLAY')) {
+          return res.status(422).json(apiError('TELEMETRY_ENVELOPE_REJECTED', 'SEQUENCE_REPLAY_DETECTED'));
+        }
+        return res.status(503).json(apiError('OT_HISTORIAN_WRITE_FAILED', 'Durable historian write failed'));
+      }
+    } else {
+      sequenceByDevice.set(validated.deviceId, validated.sequence);
+      latestByDevice.set(validated.deviceId, validated);
+    }
 
     return res.status(200).json({
       data: {
         status: 'OBSERVED',
-        gatewayId: gatewayId.trim(),
+        gatewayId: cleanGatewayId,
         deviceId: validated.deviceId,
         sequence: validated.sequence,
         observedAt: validated.observedAt,
         readings: validated.readings,
+        durablePersisted: Boolean(durablePrevSeqMap),
         physicalVerified: true,
         actuationEnabled: false,
         productionWriteAuthorized: false,

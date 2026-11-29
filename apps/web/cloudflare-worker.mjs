@@ -14,6 +14,7 @@ import session from './api/session.mjs';
 import factoryDigitalThread from './api/factory-digital-thread.mjs';
 import factoryVyndiSnapshot from './api/factory-vyndi-snapshot.mjs';
 import factoryTelemetryIngest from './api/factory-telemetry-ingest.mjs';
+import factoryDppSign from './api/factory-dpp-sign.mjs';
 import authCutoverReadiness from './api/auth-cutover-readiness.mjs';
 import logout from './api/logout.mjs';
 import controlPlane from './api/control-plane.mjs';
@@ -116,6 +117,7 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/factory-digital-thread': factoryDigitalThread,
   '/api/factory-vyndi-snapshot': factoryVyndiSnapshot,
   '/api/factory-telemetry-ingest': factoryTelemetryIngest,
+  '/api/factory-dpp-sign': factoryDppSign,
   '/api/auth-cutover-readiness': authCutoverReadiness,
   '/api/logout': logout,
   '/api/control-plane': controlPlane,
@@ -440,7 +442,7 @@ export default {
       if(result.status==='HOLD')throw new Error('PRODUCTION_OBSERVATION_HOLD');
     }).catch(()=>console.warn('VAOS_PRODUCTION_L5_OBSERVATION_HOLD'));
     const synthetic = Promise.resolve().then(async()=>{
-      if(env.ACTIVEPIECES_SYNTHETIC_QUALIFY!=='approved-20261009')return;
+      if(featureControl(env,'ACTIVEPIECES_SYNTHETIC_QUALIFY')!=='approved-20261009')return;
       const ns=env.ACTIVEPIECES_HANDSHAKE;
       if(!ns)throw new Error('AP_SYNTHETIC_BINDING_UNAVAILABLE');
       const stub=ns.get(ns.idFromName('vaos-activepieces-v1'));
@@ -455,7 +457,7 @@ export default {
       console.warn('VAOS_ACTIVEPIECES_SYNTHETIC_QUALIFICATION_UNAVAILABLE');
     });
     const stirling = Promise.resolve().then(async()=>{
-      if(env.STIRLING_SYNTHETIC_QUALIFY!=='approved-20261010')return;
+      if(featureControl(env,'STIRLING_SYNTHETIC_QUALIFY')!=='approved-20261010')return;
       const report=await runStirlingLiveQualification({env});
       // Only bounded machine-readable outcome fields; no API keys, tokens or PDF bytes.
       console.log('VAOS_STIRLING_CLOUD_QUALIFICATION',JSON.stringify({

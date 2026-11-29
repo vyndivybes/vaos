@@ -1,4 +1,5 @@
-import {factoryQueryIntent,answerFactoryQuery} from './factory-command-v5-jarvis.mjs';
+import {factoryQueryIntent,answerFactoryQuery,formatDesMaterialBalance} from './factory-command-v5-jarvis.mjs';
+import {simulateStochasticFactoryDes} from './factory-twin-des-v3.mjs';
 import {simulateCarbonFactory} from './factory-twin-carbon-sim-v2.mjs';
 import {evaluateFactoryInvestment,simulateInvestmentRisk} from './factory-command-v5-economics.mjs';
 import {optimizeFactoryResources} from './factory-command-v5-optimization.mjs';
@@ -39,6 +40,7 @@ export function setupFactoryJarvis(root){
  const fmt=n=>n===null?'unavailable':Number(n.toFixed(2)).toLocaleString('en-IN');
  const money=n=>n===null?'unavailable':new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n);
  const readers={
+  materialBalance:()=>{const v=fields('command-des-form');return v?formatDesMaterialBalance(simulateStochasticFactoryDes({...v,replications:10})):null},
   capacity:()=>{const b=capacity(),r=b&&simulateCarbonFactory(b);return r?.status==='SCENARIO'?r.goodBicyclesPerShift+' good bicycles per shift, '+r.projectedGoodPerMonth+' per month. Limiting factor: '+r.constraint+'.':null},
   investment:()=>{const b=capacity(),v=fields('command-investment-form'),c=b&&simulateCarbonFactory(b);if(!v||c?.status!=='SCENARIO')return null;
    const i={...v,monthlyCapacity:c.projectedGoodPerMonth},r=evaluateFactoryInvestment(i),risk=simulateInvestmentRisk(i,i);

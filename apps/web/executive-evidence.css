@@ -118,3 +118,16 @@
 @media(max-width:480px){.evi-signal-grid{grid-template-columns:1fr 1fr}
  .evi-signal-card{padding:10px;min-height:110px}
  .evi-signal-value{font-size:26px}}
+
+/* Workstation comparison: source metadata remains visible and unknown is explicit. */
+.evi-source-row{display:grid;grid-template-columns:minmax(0,1fr) auto}
+.evi-source-metrics{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;font-size:11px;font-variant-numeric:tabular-nums}
+.evi-source-metrics small{font-size:10px;color:var(--shell-muted,#b9bdb8);overflow-wrap:anywhere}
+.evi-source-metrics span{color:inherit}
+@media(min-width:1920px){
+ .evi-content{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px}
+ .evi-chart-actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+ .evi-filter-chip{padding:16px 14px}
+ .evi-source-list{max-height:72vh}
+ .evi-chart-card,.evi-rows-host,.evi-inspector{padding:24px}
+}

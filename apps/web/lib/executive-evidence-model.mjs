@@ -89,10 +89,22 @@ export function deriveEvidenceView(packet,{from,to}={}){
   total:rows.length,counts,rows,status:rows.length?'READ_SUCCEEDED_SOURCE_UNVERIFIED':'NO_DEPARTMENT_EVIDENCE',
   businessTruthCertified:false,sourceCompletenessVerified:false,actionAuthorized:false,readOnly:true});
 }
-export function filterEvidenceRows(rows,{state='all',query=''}={}){
+export function filterEvidenceRows(rows,{state='all',query='',sort='priority'}={}){
  if(!Array.isArray(rows))error('ROWS_INVALID');
  if(!['all','observed','attention','partial','other'].includes(state))error('FILTER_INVALID');
+ if(!['priority','name','attention-count','latest'].includes(sort))error('SORT_INVALID');
  const q=typeof query==='string'?query.trim().toLowerCase().slice(0,90):'';
- return rows.filter(r=>(state==='all'||r.category===state)&&
+ const filtered=rows.filter(r=>(state==='all'||r.category===state)&&
   (!q||[r.id,r.name,r.status,r.sourceRef].some(v=>String(v||'').toLowerCase().includes(q))));
+ const byName=(a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id);
+ const descendingKnown=(a,b)=>{
+  const knownA=Number.isFinite(a),knownB=Number.isFinite(b);
+  return knownA&&knownB?b-a:knownA?-1:knownB?1:0;
+ };
+ return filtered.sort((a,b)=>{
+  if(sort==='name')return byName(a,b);
+  if(sort==='attention-count')return descendingKnown(a.currentAttentionCount,b.currentAttentionCount)||byName(a,b);
+  if(sort==='latest')return descendingKnown(a.observedAt===null?NaN:Date.parse(a.observedAt),b.observedAt===null?NaN:Date.parse(b.observedAt))||byName(a,b);
+  return priority(a)-priority(b)||byName(a,b);
+ });
 }

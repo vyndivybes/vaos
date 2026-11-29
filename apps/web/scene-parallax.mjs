@@ -16,6 +16,8 @@ export function startSceneParallax(scene, win = globalThis.window) {
     scene.style.setProperty('--scene-y', `${(ny * 18).toFixed(2)}px`);
     scene.style.setProperty('--scene-rx', `${(-ny * 6).toFixed(2)}deg`);
     scene.style.setProperty('--scene-ry', `${(nx * 8).toFixed(2)}deg`);
+    scene.style.setProperty('--scene-light-x', `${((nx + 1) * 50).toFixed(2)}%`);
+    scene.style.setProperty('--scene-light-y', `${((ny + 1) * 50).toFixed(2)}%`);
   }
 
   function render(time) {

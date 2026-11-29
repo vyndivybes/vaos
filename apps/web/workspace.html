@@ -83,6 +83,13 @@
             <h2>Ask about your business</h2>
             <span class="va-voice-badge">Read-only answers</span>
           </div>
+          <div class="jarvis-hologram">
+            <div id="jarvis-hologram-stage" class="jarvis-hologram-stage" aria-hidden="true"></div>
+            <div class="jarvis-hologram-controls">
+              <button type="button" id="jarvis-hologram-toggle" aria-pressed="false">Enable 3D hologram</button>
+              <p id="jarvis-hologram-notice" role="status">Optional visualization. Voice controls are unchanged.</p>
+            </div>
+          </div>
           <label class="va-voice-label" for="vaos-voice-question">Your question</label>
           <div class="va-voice-compose">
             <input id="vaos-voice-question" type="text" maxlength="300" autocomplete="off"
@@ -712,6 +719,7 @@
   <script type="module" src="/ontology-health.mjs?v=20261105-evidence-v1"></script>
   <script type="module" src="/workspace.mjs?v=20261012-erp-group"></script>
   <script type="module" src="/main-voice.mjs?v=20261116-hands-free"></script>
+<script type="module" src="/jarvis-hologram.mjs"></script>
 <script type="module" src="/vaos-interface.mjs"></script>
   <script type="module" src="/kinetic-wall.mjs"></script>
 </body>

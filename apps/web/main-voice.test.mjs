@@ -389,3 +389,25 @@ test('VYNDI value addition and innovation use the signed evidence advisory path'
  assert.equal(intent.kind,'ADVISORY');
  assert.equal(shouldUseAdaptiveAnswer(intent,true),false);
 });
+
+test('JARVIS hologram has an explicit opt-in and maps only existing voice UI states',async()=>{
+ const {hologramProfile}=await import('./jarvis-hologram.mjs');
+ assert.equal(hologramProfile('listening').active,true);
+ assert.equal(hologramProfile('working').active,true);
+ assert.equal(hologramProfile('speaking').active,true);
+ assert.equal(hologramProfile('ready').active,false);
+ assert.deepEqual(hologramProfile('unknown'),hologramProfile('ready'));
+ assert.equal(hologramProfile('speaking',true).active,false);
+ const {readFile}=await import('node:fs/promises');
+ const read=name=>readFile(new URL(name,import.meta.url),'utf8');
+ const [html,code,css]=await Promise.all([read('./workspace.html'),read('./jarvis-hologram.mjs'),read('./vaos-shell.css')]);
+ assert.match(html,/id="jarvis-hologram-toggle"[^>]*aria-pressed="false"/);
+ assert.match(html,/id="jarvis-hologram-stage"[^>]*aria-hidden="true"/);
+ assert.match(html,/src="\/jarvis-hologram\.mjs"/);
+ assert.match(code,/await import\('\.\/vendor\/three\.module\.min\.js'\)/);
+ assert.match(code,/attributeFilter:\s*\['data-voice-state'\]/);
+ assert.match(code,/renderer\.dispose\(\)/);
+ assert.match(code,/webglcontextlost/);
+ assert.doesNotMatch(code,/getUserMedia|SpeechRecognition|fetch\(|\/api\/|localStorage|sessionStorage/);
+ assert.match(css,/\.jarvis-hologram-stage/);
+});

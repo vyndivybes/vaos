@@ -42,3 +42,18 @@ test('recovery cannot target production and content mismatches cannot pass',()=>
  const rows=[{name:'empty_ledger',rows:0,sha256:'a'.repeat(64)}];assert.equal(compareTableFingerprints(rows,rows).allMatched,true);
  assert.equal(compareTableFingerprints(rows,[{...rows[0],sha256:'b'.repeat(64)}]).allMatched,false);
 });
+
+test('engineering preview fits both viewport dimensions and preserves native display density',async()=>{
+ const {engineeringViewport}=await import('../apps/web/lib/engineering-mesh.mjs');
+ assert.deepEqual(engineeringViewport(1920,1080,2),{width:3840,height:2160,scale:810});
+ assert.deepEqual(engineeringViewport(800,1200,1),{width:800,height:1200,scale:600});
+ assert.deepEqual(engineeringViewport(100,50,NaN),{width:100,height:50,scale:37.5});
+ assert.deepEqual(engineeringViewport(4000,2000,3),{width:8192,height:4096,scale:1500});
+});
+test('engineering camera presets support direct and voice-driven inspection',async()=>{
+ const {ENGINEERING_VIEWS}=await import('../apps/web/lib/engineering-mesh.mjs');
+ assert.deepEqual(ENGINEERING_VIEWS.FRONT,[0,0]);
+ assert.deepEqual(ENGINEERING_VIEWS.TOP,[0,Math.PI/2]);
+ assert.deepEqual(ENGINEERING_VIEWS.SIDE,[Math.PI/2,0]);
+ assert.deepEqual(ENGINEERING_VIEWS.ISOMETRIC,[.35,.15]);
+});

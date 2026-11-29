@@ -6,6 +6,14 @@
  */
 import {SPATIAL_SPECTRUM,projectSpatialLayout,makeSpatialStars} from './spatial-visual-model.mjs';
 
+/** Native density in immersive mode; only the reported GPU buffer limit constrains it. */
+export function spatialPixelRatio(deviceRatio,width,height,maxBufferSize,motionMode){
+ const native=Number.isFinite(deviceRatio)&&deviceRatio>0?deviceRatio:1;
+ const requested=motionMode==='immersive'?native:Math.min(native,1.5);
+ const largest=Math.max(1,width,height);
+ return Math.min(requested,maxBufferSize/largest);
+}
+
 export async function mountSpatialThree(stage,layout,{
  onSelect,reducedMotion=false,motion='subtle',onUnavailable
 }={}) {
@@ -16,7 +24,7 @@ export async function mountSpatialThree(stage,layout,{
  let renderer;
  try{
   renderer=new THREE.WebGLRenderer({
-   alpha:true,antialias:true,powerPreference:'low-power',preserveDrawingBuffer:false
+   alpha:true,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:false
   });
  }catch{throw Error('WEBGL_NOT_AVAILABLE');}
  renderer.domElement.className='sp-three-canvas';
@@ -112,7 +120,7 @@ export async function mountSpatialThree(stage,layout,{
    pivot.rotation.y+=(targetY-pivot.rotation.y)*.24;
   }
   renderer.render(scene,camera);
-  if(Math.abs(targetX-pivot.rotation.x)>.002||Math.abs(targetY-pivot.rotation.y)>.002){
+  if(!shouldReduce()&&motionMode!=='off'&&(Math.abs(targetX-pivot.rotation.x)>.002||Math.abs(targetY-pivot.rotation.y)>.002)){
    requestDraw();
   }
  }
@@ -122,7 +130,11 @@ export async function mountSpatialThree(stage,layout,{
  function resize(){
   if(disposed)return;
   const width=Math.max(1,stage.clientWidth),height=Math.max(1,stage.clientHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  const gl=renderer.getContext();
+  const viewport=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+  const maxBuffer=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),viewport[0],viewport[1]);
+  if(!Number.isFinite(maxBuffer)||maxBuffer<=0)return;
+  renderer.setPixelRatio(spatialPixelRatio(window.devicePixelRatio,width,height,maxBuffer,motionMode));
   renderer.setSize(width,height,false);
   camera.aspect=width/height;
   camera.updateProjectionMatrix();
@@ -157,7 +169,7 @@ export async function mountSpatialThree(stage,layout,{
  function setMotion(next){
   motionMode=['off','subtle','immersive'].includes(next)?next:'subtle';
   if(motionMode==='off'||shouldReduce())reset();
-  else requestDraw();
+  resize();
  }
  function visibility(){requestDraw();}
  function contextLost(event){

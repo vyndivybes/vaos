@@ -163,6 +163,8 @@ export function runSoftPlcCommissioningCycle({
     }
   }
 
+  if (fault !== 'NONE' && activeAlarm === null) return hold('FAULT_NOT_EXERCISED');
+
   const failSafeVerified = fault === 'NONE'
     ? state === 'COMPLETE' && activeAlarm === null
     : (state === 'SAFE_HOLD' || state === 'FAULT_ABORT_COOLDOWN') && heaterDutyPct === 0 && activeAlarm !== null;

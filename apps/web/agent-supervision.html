@@ -19,24 +19,35 @@
   <a href="/agent-supervision.html" aria-current="page">Agent monitoring</a>
   <a href="/founder-console.html" >Founder Command</a>
 </nav></details>
-<main class="mission-shell">
-<details class="va-ops-explain"><summary>About this workspace</summary><p>Check the registered digital employees, their qualification and approval holds, and verified handoff evidence. Agent registration does not prove runtime liveness. A narrowly scoped read-only handoff may be coordinated only when the existing eligibility controls permit it. The main <a href="/workspace">VAOS dashboard and voice assistant</a> remain your daily starting point.</p></details>
-    <section class="jarvis-title-band" data-jarvis-scene><h1>Team monitor</h1>
-    <p class="mission-intro">Check your registered team, review approval holds or look up a mission. You can run one eligible read-only handoff when its controls allow it.</p></section>
-    <form id="supervision-form" class="mission-lookup"><label for="supervision-mission">Mission ID (optional)</label>
-      <div class="mission-lookup-row"><input id="supervision-mission" type="text" maxlength="96" autocomplete="off" placeholder="Fleet overview or assigned mission ID" />
-      <button type="submit">Refresh team</button></div></form>
-    <p id="supervision-message" class="mission-message" role="status" aria-live="polite">Loading team records…</p>
-    <section id="supervision-report" class="mission-report" hidden>
-      <h2>Team status</h2><p id="supervision-observed"></p>
-      <p>Lifecycle and qualification come from persisted records. Runtime liveness is unverified; a listed agent is not proof of a running process.</p>
-      <div class="mission-table-scroll"><table class="mission-table"><thead><tr><th>Agent</th><th>Lifecycle</th><th>Qualification</th><th>Last heartbeat</th></tr></thead><tbody id="supervision-agents"></tbody></table></div>
-      <h2>Approval holds</h2><ul id="supervision-approvals"></ul>
-      <h2>Mission coordination</h2><p id="supervision-mission-state"></p>
-      <div class="mission-table-scroll"><table class="mission-table"><thead><tr><th>Handoff</th><th>Owner / job</th><th>State</th><th>Control eligibility</th></tr></thead><tbody id="supervision-handoffs"></tbody></table></div>
-      <div class="mission-lookup-row"><button id="supervision-run" type="button" disabled>Run one read-only handoff</button></div>
-      <p id="supervision-control-state"></p>
-      <p class="mission-footnote">Control records mission evidence and requires a separate verifier. Business writes, lifecycle changes, approval decisions and mission closure retain their existing VAOS gates.</p>
+<main class="mission-shell agent-command">
+    <section class="agent-command-hero" aria-labelledby="agent-command-title">
+      <div class="agent-command-heading"><p class="agent-kicker">VAOS / AI WORKFORCE</p><h1 id="agent-command-title">Agent command centre</h1><p>Inspect your digital workforce, qualification records and governed handoffs in one operational workspace.</p><div class="agent-command-tags"><span>Persisted records</span><span>Runtime liveness is unverified</span></div></div>
+      <div class="agent-command-emblem" aria-hidden="true"><svg viewBox="0 0 240 180" focusable="false"><g fill="none" stroke="currentColor" stroke-width=".8" opacity=".45"><ellipse cx="120" cy="90" rx="100" ry="41" transform="rotate(-24 120 90)"/><ellipse cx="120" cy="90" rx="100" ry="41" transform="rotate(24 120 90)"/><circle cx="120" cy="90" r="61"/><path d="M120 29v122M59 90h122"/></g><circle cx="120" cy="90" r="25" fill="#102b3a" stroke="#8cf5e6" stroke-width="2"/><circle cx="120" cy="90" r="13" fill="#8cf5e6"/><g fill="#8cf5e6"><circle cx="43" cy="110" r="4"/><circle cx="190" cy="48" r="4"/><circle cx="175" cy="128" r="4"/><circle cx="72" cy="52" r="4"/></g></svg><span>WORKFORCE / CONTROL</span></div>
     </section>
-  </main><script type="module" src="/agent-supervision.mjs"></script>
+    <form id="supervision-form" class="mission-lookup agent-command-lookup"><div><label for="supervision-mission">Mission lookup</label><small>Leave blank to inspect the registered workforce.</small></div><div class="mission-lookup-row"><input id="supervision-mission" type="text" maxlength="96" autocomplete="off" placeholder="Fleet overview or assigned mission ID"/><button type="submit">Refresh team</button></div></form>
+    <p id="supervision-message" class="mission-message" role="status" aria-live="polite">Loading team records…</p>
+    <section id="supervision-report" class="agent-command-report" hidden aria-label="Workforce evidence">
+      <div class="agent-report-heading"><div><p class="agent-kicker">01 / SOURCE OBSERVATION</p><h2>Workforce overview</h2></div><p id="supervision-observed"></p></div>
+      <div class="agent-metric-grid" aria-label="Registered workforce measurements">
+        <article class="agent-metric"><span>Registered agents</span><strong id="supervision-registered">—</strong><small>Registry records</small></article>
+        <article class="agent-metric"><span>Qualified agents</span><strong id="supervision-qualified">—</strong><small>Recorded qualification</small></article>
+        <article class="agent-metric"><span>Not qualified</span><strong id="supervision-held">—</strong><small>Not recorded as qualified</small></article>
+        <article class="agent-metric"><span>Pending approvals</span><strong id="supervision-pending">—</strong><small>Recorded approval queue</small></article>
+      </div>
+      <div class="agent-command-grid">
+        <section class="agent-roster-card" id="supervision-roster" aria-labelledby="agent-roster-title">
+          <div class="agent-card-head"><div><p class="agent-kicker">02 / WORKFORCE</p><h2 id="agent-roster-title">Digital employee roster</h2></div><label class="agent-roster-search">Filter roster<input type="search" id="supervision-filter" placeholder="Name, lifecycle, qualification…" maxlength="100" autocomplete="off"/></label></div>
+          <p id="supervision-roster-count" role="status" aria-live="polite"></p>
+          <div class="mission-table-scroll"><table class="mission-table"><thead><tr><th scope="col">Agent</th><th scope="col">Lifecycle</th><th scope="col">Qualification</th><th scope="col">Last heartbeat</th></tr></thead><tbody id="supervision-agents"></tbody></table></div>
+          <p class="mission-footnote">Lifecycle and qualification come from persisted records. Runtime liveness is unverified; a listed agent is not proof of a running process.</p>
+        </section>
+        <section class="agent-roster-card agent-approval-card" aria-labelledby="agent-approvals-title"><p class="agent-kicker">03 / GOVERNANCE</p><h2 id="agent-approvals-title">Approval holds</h2><ul id="supervision-approvals"></ul></section>
+        <section class="agent-roster-card agent-mission-card" aria-labelledby="agent-mission-title"><div class="agent-card-head"><div><p class="agent-kicker">04 / ORCHESTRATION</p><h2 id="agent-mission-title">Mission coordination</h2></div><div class="mission-lookup-row"><button id="supervision-run" type="button" disabled>Run one read-only handoff</button></div></div><p id="supervision-mission-state"></p>
+          <div class="mission-table-scroll"><table class="mission-table"><thead><tr><th scope="col">Handoff</th><th scope="col">Owner / job</th><th scope="col">State</th><th scope="col">Control eligibility</th></tr></thead><tbody id="supervision-handoffs"></tbody></table></div>
+          <p id="supervision-control-state"></p><p class="mission-footnote">Control records mission evidence and requires a separate verifier. Business writes, lifecycle changes, approval decisions and mission closure retain their existing VAOS gates.</p>
+        </section>
+      </div>
+    </section>
+    <details class="va-ops-explain"><summary>About this workspace</summary><p>Check registered digital employees, their qualification, approval holds and verified handoff evidence. Agent registration does not prove runtime liveness. A narrowly scoped read-only handoff may be coordinated only when the existing eligibility controls permit it.</p></details>
+  </main><script type="module" src="/agent-supervision.mjs?v=20261130-command-center"></script>
 <script type="module" src="/vaos-interface.mjs"></script></body></html>

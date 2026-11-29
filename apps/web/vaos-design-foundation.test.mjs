@@ -78,3 +78,16 @@ test('wide workstation layout expands the JARVIS command surface without replaci
   assert.match(wide, /grid-template-columns: minmax\(0, 1\.35fr\) minmax\(360px, 1fr\)/);
   assert.doesNotMatch(wide, /display:\s*none|https?:\/\//);
 });
+
+test('workspace directory has a labeled filter and announces the number of matches', async () => {
+  const [shell, css] = await Promise.all([read('./vaos-shell.mjs'), read('./vaos-shell.css')]);
+  assert.match(shell, /search\.type = 'search'/);
+  assert.match(shell, /search\.setAttribute\('aria-label', 'Find workspace'\)/);
+  assert.match(shell, /status\.setAttribute\('role', 'status'\)/);
+  assert.match(shell, /search\.addEventListener\('input', filterWorkspaces\)/);
+  assert.match(shell, /row\.hidden = !/);
+  assert.match(shell, /list\.hidden = visible === 0/);
+  assert.match(shell, /search\.value = ''/);
+  assert.match(css, /\.vaos-workspace-search/);
+  assert.match(css, /\.vaos-workspace-directory \[hidden\]/);
+});

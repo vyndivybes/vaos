@@ -218,7 +218,7 @@ function runSingleReplication(config, rng) {
     runStageForJob(job, 5); // assembly
     runStageForJob(job, 6); // finalQA
 
-    while (rng() > firstPassYield) {
+    while (job.readyAt <= horizon && rng() > firstPassYield) {
       if (job.reworkCount < maxReworkPasses && rng() <= reworkRecoveryProb) {
         job.reworkCount++;
         reworkedEvents++;
@@ -259,6 +259,7 @@ function runSingleReplication(config, rng) {
   const steadyShifts = Math.max(1, shifts - warmupShifts);
   return {
     goodFinished,
+    releasedKits: totalJobs,
     goodPerSteadyShift: postWarmupGood / steadyShifts,
     scrapped,
     reworkedEvents,
@@ -379,6 +380,8 @@ export function simulateStochasticFactoryDes(raw = {}) {
     autoclaves,
     cureBatchSize,
     assemblyStations,
+    releasedKits: shifts * kitsPerShift,
+    materialBalanceVerified: runs.every(r => r.goodFinished + r.scrapped + r.wipCarryoverAtEnd === r.releasedKits),
     steadyGoodPerShift: Object.freeze({
       p10: pct(steadyRates, 0.1),
       p50: pct(steadyRates, 0.5),

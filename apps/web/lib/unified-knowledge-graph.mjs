@@ -76,11 +76,13 @@ export function selectKnowledgeView(graph,{sources=[],search='',focus=null,direc
   ids.has(e.from)&&ids.has(e.to)&&(!now||(!e.validFrom||e.validFrom<=now)&&
    (!e.validTo||e.validTo>=now)));
  let visible=new Set(ids);
+ const distance=new Map();
  if(focus){
   visible=new Set(ids.has(focus)?[focus]:[]);
   const maxDepth=Number.isInteger(depth)?Math.max(0,Math.min(5,depth)):2;
   const directionMode=['both','ancestors','descendants'].includes(direction)?direction:'both';
-  let frontier=[focus];
+  if(ids.has(focus))distance.set(focus,0);
+  let frontier=ids.has(focus)?[focus]:[];
   for(let layer=0;layer<maxDepth;layer++){
    const next=[];
    for(const edge of candidateEdges){
@@ -88,7 +90,7 @@ export function selectKnowledgeView(graph,{sources=[],search='',focus=null,direc
     const allowBackward=directionMode!=='descendants';
     for(const [a,b,enabled] of [[edge.from,edge.to,allowForward],[edge.to,edge.from,allowBackward]]){
      if(enabled&&frontier.includes(a)&&!visible.has(b)){
-      visible.add(b);next.push(b);
+      visible.add(b);distance.set(b,layer+1);next.push(b);
      }
     }
    }
@@ -100,6 +102,7 @@ export function selectKnowledgeView(graph,{sources=[],search='',focus=null,direc
  const matched=selected.filter(n=>visible.has(n.id)&&(!query||
   [n.label,n.nativeId,n.kind,n.source,n.sourceRef].some(s=>String(s||'').toLowerCase().includes(query))));
  const cap=Number.isInteger(limit)?Math.max(1,Math.min(300,limit)):180;
+ if(focus)matched.sort((a,b)=>(distance.get(a.id)??Infinity)-(distance.get(b.id)??Infinity));
  const nodes=matched.slice(0,cap);
  const allowed=new Set(nodes.map(n=>n.id));
  const allEdges=candidateEdges.filter(e=>allowed.has(e.from)&&allowed.has(e.to));
@@ -130,14 +133,20 @@ export function layoutKnowledgeView(view,{mode='constellation'}={}){
  }
  if(mode==='lineage'&&view.focus){
   const hops=new Map([[view.focus,0]]);
-  for(let j=0;j<6;j++){
-   let updated=false;
-   for(const e of view.edges||[]){
-    const a=hops.get(e.from),b=hops.get(e.to);
-    if(a!==undefined&&b===undefined){hops.set(e.to,a+1);updated=true;}
-    if(b!==undefined&&a===undefined){hops.set(e.from,b+1);updated=true;}
+  const neighbors=new Map(nodes.map(v=>[v.id,[]]));
+  for(const e of view.edges||[]){
+   if(!neighbors.has(e.from)||!neighbors.has(e.to))continue;
+   neighbors.get(e.from).push(e.to);
+   neighbors.get(e.to).push(e.from);
+  }
+  let frontier=[view.focus];
+  for(let j=0;j<5&&frontier.length;j++){
+   const next=[];
+   for(const id of frontier)for(const other of neighbors.get(id)||[]){
+    if(hops.has(other))continue;
+    hops.set(other,j+1);next.push(other);
    }
-   if(!updated)break;
+   frontier=next;
   }
   const levels=new Map();
   for(const v of nodes){const k=Math.min(5,hops.get(v.id)??5);if(!levels.has(k))levels.set(k,[]);levels.get(k).push(v.id);}

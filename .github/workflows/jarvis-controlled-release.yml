@@ -90,6 +90,8 @@ on:
       - 'apps/web/cloudflare-worker.mjs'
       - 'platform/execution/windmill-production-health.mjs'
       - 'platform/execution/jarvis-operational-watch.mjs'
+      - 'platform/execution/jarvis-internal-draft-sync*'
+      - 'platform/execution/vyndi-internal-draft-sync*'
       - 'apps/web/api/jarvis-operational-watch.mjs'
       - 'apps/web/api/jarvis-operational-watch.test.mjs'
       - 'apps/web/agent-exchange.*'

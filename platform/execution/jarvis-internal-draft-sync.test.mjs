@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runHourlyVyndiInternalDraftSync,STARTUP_DRAFT_SYNC_LATEST_KEY}
   from './jarvis-internal-draft-sync.mjs';
-import {STARTUP_DRAFT_LATEST_KEY} from '../../intelligence/startup-internal-draft.mjs';
+import {STARTUP_DRAFT_LATEST_KEY,startupDraftHistoryKey} from '../../intelligence/startup-internal-draft.mjs';
 const at=Date.parse('2026-11-23T01:00:00.000Z');
 const draft={generatedAt:'2026-11-23T01:00:00.000Z'};
 function storage(){
- const data=new Map([[STARTUP_DRAFT_LATEST_KEY,JSON.stringify(draft)]]);
+ const data=new Map([[startupDraftHistoryKey(draft.generatedAt),JSON.stringify(draft)]]);
  return {data,get:async key=>data.has(key)?{text:async()=>data.get(key)}:null,
   put:async(k,v,options)=>{
     if(options?.onlyIf?.etagDoesNotMatch==='*'&&data.has(k))return null;
@@ -83,4 +83,37 @@ test('concurrent hourly invocations admit at most one remote dispatch',async()=>
  assert.equal(count,1);
  assert.equal(results.filter(x=>x.status==='PASS').length,1);
  assert.equal(JSON.parse(bucket.data.get(STARTUP_DRAFT_SYNC_LATEST_KEY)).status,'PASS');
+});
+
+test('scheduled internal sync uses its archived hour, never a newer mutable draft pointer',async()=>{
+ const bucket=storage(),seen=[];
+ bucket.data.set(STARTUP_DRAFT_LATEST_KEY,JSON.stringify({generatedAt:'2026-11-23T02:00:00.000Z'}));
+ const result=await runHourlyVyndiInternalDraftSync({cron:'0 * * * *',scheduledTime:at,bucket,
+  control:()=> 'founder-signed-internal-v1',serviceBinding:{fetch:()=>{}},signer:()=>({}),
+  sync:async ({draft})=>{seen.push(draft.generatedAt);return{status:'PASS',persistedCount:6,
+   recordIds:['a','b','c','d','e','f'],externalDispatchExecuted:false,purchaseCommitted:false,operationalErpWritesEnabled:false};}});
+ assert.equal(result.status,'PASS');
+ assert.deepEqual(seen,['2026-11-23T01:00:00.000Z']);
+});
+test('missing immutable hour cannot be replaced by latest even if latest matches',async()=>{
+ const bucket=storage();let calls=0;
+ bucket.data.delete(startupDraftHistoryKey(draft.generatedAt));
+ bucket.data.set(STARTUP_DRAFT_LATEST_KEY,JSON.stringify(draft));
+ const result=await runHourlyVyndiInternalDraftSync({cron:'0 * * * *',scheduledTime:at,bucket,
+  control:()=> 'founder-signed-internal-v1',serviceBinding:{fetch:()=>{}},signer:()=>({}),
+  sync:async()=>{calls++;throw Error('unexpected');}});
+ assert.equal(result.status,'HOLD');assert.equal(calls,0);
+});
+test('canonical HTTP failure records bounded status only and retains no-replay fence',async()=>{
+ const bucket=storage();let calls=0;
+ const opts={cron:'0 * * * *',scheduledTime:at,bucket,control:()=> 'founder-signed-internal-v1',
+  serviceBinding:{fetch:()=>{}},signer:()=>({}),sync:async()=>{
+   calls++;throw Object.assign(Error('private content'),{code:'VYNDI_INTERNAL_DRAFT_SOURCE_UNVERIFIED',httpStatus:402});
+ }};
+ assert.equal((await runHourlyVyndiInternalDraftSync(opts)).status,'HOLD');
+ const raw=bucket.data.get(STARTUP_DRAFT_SYNC_LATEST_KEY);
+ assert.equal(JSON.parse(raw).upstreamHttpStatus,402);
+ assert.equal(raw.includes('private content'),false);
+ assert.equal((await runHourlyVyndiInternalDraftSync(opts)).reason,'INTERNAL_SYNC_PRIOR_AMBIGUOUS_OUTCOME');
+ assert.equal(calls,1);
 });

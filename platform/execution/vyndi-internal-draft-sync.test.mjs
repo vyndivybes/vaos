@@ -57,3 +57,11 @@ test('internal draft synchronizer refuses wrong classification and aborts on fir
    /VYNDI_INTERNAL_DRAFT_SOURCE_UNVERIFIED/);
  assert.equal(sent,1,'ambiguous remote outcome must stop batch and never retry');
 });
+
+test('canonical bridge HTTP failures carry only bounded numeric status and never retry',async()=>{
+ let calls=0;
+ const signer={signVyndiBridgeRequest:async({keyId})=>({keyId,signature:'signed'})};
+ const serviceBinding={fetch:async()=>{calls++;return new Response('private upstream text',{status:402});}};
+ await assert.rejects(syncVyndiInternalDrafts({draft,signer,serviceBinding,now:()=>Date.parse(time)}),e=>e.code==='VYNDI_INTERNAL_DRAFT_SOURCE_UNVERIFIED'&&e.httpStatus===402&&!e.message.includes('private'));
+ assert.equal(calls,1);
+});

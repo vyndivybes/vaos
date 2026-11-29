@@ -75,7 +75,13 @@ export function mountExecutiveEvidence(host,{fetchImpl=globalThis.fetch,onState=
  searchLabel.append(search);
  controls.append(periodLabel,button);root.append(controls);
  const filters=el('div','evi-controls evi-filters');
- filters.append(filterLabel,searchLabel);
+ const sortLabel=el('label','evi-field','Sort departments');
+ const sort=el('select','evi-sort');
+ for(const [id,name] of [['priority','Source status priority'],['name','Department name'],['attention-count','Most attention records'],['latest','Latest source report']]){
+  const option=el('option','',name);option.value=id;sort.append(option);
+ }
+ sortLabel.append(sort);
+ filters.append(filterLabel,searchLabel,sortLabel);
 
  const notice=el('p','evi-notice','Choose a reporting period to see which VYNDI OS sources need attention.');notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
  const provenance=el('p','evi-provenance','Signed, read-only data from VYNDI OS.');
@@ -126,7 +132,7 @@ export function mountExecutiveEvidence(host,{fetchImpl=globalThis.fetch,onState=
   if(!view)return;
   for(const chip of chartButtons)chip.setAttribute('aria-pressed',String(chip.dataset.category===state.value));
   const heading=el('div','evi-card-heading');
-  const filtered=filterEvidenceRows(view.rows,{state:state.value,query:search.value});
+  const filtered=filterEvidenceRows(view.rows,{state:state.value,query:search.value,sort:sort.value});
   heading.append(el('h3','','Departments'),
    el('p','',filtered.length+' matching of '+view.total+' returned departments · '+view.period.from+' to '+view.period.to));
   const active=filtered.find(row=>row.id===selectedId)||filtered[0];
@@ -142,7 +148,10 @@ export function mountExecutiveEvidence(host,{fetchImpl=globalThis.fetch,onState=
    const first=el('span','evi-source-name',row.name);
    first.append(el('small','',row.id));
    const second=el('span','evi-source-state',row.status+(row.coverageStatus==='PARTIAL_OR_UNAVAILABLE'?' · PARTIAL COVERAGE':''));
-   entry.append(first,second);
+   const metrics=el('span','evi-source-metrics');
+   metrics.append(el('span','',row.currentAttentionCount===null?'Attention: not supplied':'Attention: '+row.currentAttentionCount),
+    el('small','',row.observedAt===null?'Reported: not supplied':'Reported: '+row.observedAt));
+   entry.append(first,second,metrics);
    entry.addEventListener('click',()=>{
     selectedId=row.id;
     for(const button of list.children)button.setAttribute('aria-pressed',String(button===entry));
@@ -224,6 +233,7 @@ export function mountExecutiveEvidence(host,{fetchImpl=globalThis.fetch,onState=
  signalsButton.addEventListener('click',()=>{void readSignals();});
  state.addEventListener('change',drawRows);
  search.addEventListener('input',drawRows);
+ sort.addEventListener('change',drawRows);
  showDetails(null);
  return ()=>{
   disposed=true;controller?.abort();signalsController?.abort();host.replaceChildren();

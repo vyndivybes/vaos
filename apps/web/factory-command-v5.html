@@ -335,6 +335,67 @@
       </details>
       <a href="#command-evidence">Check source status</a>
      </article>
+     <article>
+      <h3>Stochastic DES &amp; CFRP cure physics</h3>
+      <p>Multi-shift discrete-event scenario with mould-pool locking and Kamal-Sourour thermochemical cure kinetics.</p>
+      <form id="command-des-form">
+       <label>Mould count <input name="mouldCount" type="number" min="1" max="200" value="10" required></label>
+       <label>Modeled shifts <input name="shifts" type="number" min="2" max="60" value="10" required></label>
+       <label>Kits released / shift <input name="kitsPerShift" type="number" min="0" max="200" value="12" required></label>
+       <label>Cycle variance scale <input name="varianceScale" type="number" min="0" max="3" step="0.1" value="1" required></label>
+       <button>Run stochastic DES</button>
+      </form>
+      <p id="command-des-result" role="status"></p>
+      <details>
+       <summary>CFRP cure kinetics &amp; prepreg out-time</summary>
+       <form id="command-cure-physics-form">
+        <label>Laminate thickness (mm) <input name="layupThicknessMm" type="number" min="0.4" max="40" step="0.1" value="3.2" required></label>
+        <label>Primary cure dwell (°C) <input name="dwellTempC" type="number" min="90" max="180" step="1" value="128" required></label>
+        <button>Evaluate cure kinetics (α &amp; Tg)</button>
+       </form>
+       <p id="command-cure-physics-result" role="status"></p>
+       <form id="command-outtime-form">
+        <label>Prepreg lot <input name="lotId" value="PP-101" maxlength="40" required></label>
+        <label>Freezer shelf days left <input name="freezerDaysRemaining" type="number" min="-365" max="730" value="21" required></label>
+        <label>Ambient exposure (hours) <input name="hours" type="number" min="0" max="2000" step="0.5" value="14" required></label>
+        <label>Ambient temperature (°C) <input name="ambientTempC" type="number" min="-30" max="50" step="0.5" value="24" required></label>
+        <button>Check Arrhenius out-time</button>
+       </form>
+       <p id="command-outtime-result" role="status"></p>
+      </details>
+     </article>
+     <article>
+      <h3>Virtual PLC, metric CAD &amp; kinematics</h3>
+      <p id="command-metric-summary" role="status"></p>
+      <form id="command-softplc-form">
+       <label>Fault injection <select id="command-softplc-fault" name="fault"></select></label>
+       <label>Inject at minute <input name="injectAtMinute" type="number" min="1" max="180" value="55" required></label>
+       <button>Run virtual PLC scan</button>
+      </form>
+      <p id="command-softplc-result" role="status"></p>
+      <details>
+       <summary>Workcell kinematics, RULA ergonomics &amp; glTF check</summary>
+       <form id="command-kinematics-form">
+        <label>Workcell <select name="cellId"><option value="TRIM-01">TRIM-01 · CNC trim</option><option value="LAY-01">LAY-01 · Layup</option><option value="ROBOT-01">ROBOT-01 · Offline cell</option></select></label>
+        <label>Trunk flexion (°) <input name="trunkFlexDeg" type="number" min="0" max="120" value="15" required></label>
+        <label>Shoulder elevation (°) <input name="shoulderElevDeg" type="number" min="0" max="180" value="25" required></label>
+        <label>Handled load (kg) <input name="loadKg" type="number" min="0" max="100" step="0.1" value="2.2" required></label>
+        <button>Evaluate reach &amp; RULA posture</button>
+       </form>
+       <p id="command-kinematics-result" role="status"></p>
+       <label>Validate offline glTF 2.0 / GLB CAD file <input id="command-gltf-file" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json"></label>
+       <p id="command-gltf-result" role="status"></p>
+      </details>
+     </article>
+     <article>
+      <h3>VYNDI OS digital thread &amp; signed DPP</h3>
+      <p>Signed read-only VYNDI OS MES/PLM domain check and ECDSA P-256 verifiable passport preview.</p>
+      <button id="command-vyndi-snapshot-btn" type="button">Query signed VYNDI OS factory domains</button>
+      <p id="command-vyndi-snapshot-status" role="status">Not queried in this session.</p>
+      <ul id="command-vyndi-snapshot-list"></ul>
+      <button id="command-signed-dpp-btn" type="button">Issue &amp; verify P-256 preview passport</button>
+      <p id="command-signed-dpp-result" role="status"></p>
+     </article>
     </div>
    </section>
    <section id="command-operations-lab" class="command-panel command-workbench command-operations-lab" aria-labelledby="ops-title">

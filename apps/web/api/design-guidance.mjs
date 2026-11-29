@@ -1,5 +1,6 @@
 import { parseCookies, SESSION_COOKIE, verifySessionToken } from '../lib/auth.mjs';
 import { apiError } from '../lib/api-contracts.mjs';
+import { featureControl } from '../lib/feature-flags.mjs';
 import { selectDesignSkills } from '../../../packages/design-intelligence/index.mjs';
 import { registry } from '../../../packages/design-intelligence/registry.mjs';
 
@@ -17,7 +18,7 @@ export function createDesignGuidanceHandler({ verifySession = verifySessionToken
     if (session.email !== 'shyamsundhar1982@gmail.com') {
       return res.status(403).json(apiError('FOUNDER_ONLY', 'Founder identity required'));
     }
-    if (req.env?.VAOS_DESIGN_INTELLIGENCE !== 'advice-v1') {
+    if (featureControl(req.env, 'VAOS_DESIGN_INTELLIGENCE') !== 'advice-v1') {
       return res.status(409).json(apiError('DESIGN_GUIDANCE_DISABLED', 'Design guidance has not been commissioned'));
     }
     const url = URL.canParse(req.url) ? new URL(req.url) : null;

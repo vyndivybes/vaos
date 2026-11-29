@@ -25,6 +25,8 @@ test('founder can obtain bounded Factory Digital Twin layout advice', async () =
   assert.equal(result.headers['Cache-Control'],'no-store');
   assert.deepEqual(result.body.data.skills.map(({id})=>id), ['mobile-native','emil-design-eng']);
   assert.equal(result.body.data.actionAuthorized,false);
+  const bundled = await request({env:{VAOS_FEATURE_FLAGS:JSON.stringify({VAOS_DESIGN_INTELLIGENCE:'advice-v1'})}});
+  assert.equal(bundled.status,200);
 });
 test('advice requires authentication, founder access and commissioning', async () => {
   assert.equal((await request({session:null})).status,401);

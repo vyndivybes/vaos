@@ -1063,6 +1063,7 @@ body.vaos-shell #personal-google-connect { color: var(--shell-accent) !important
 
 /* The scene sits behind the page title. Forms and navigation remain in the document plane. */
 body.vaos-shell[data-vaos-view] [data-jarvis-scene] {
+  --stage-cursor-glow: rgba(112, 231, 211, .13);
   --stage-ink: #fff8ec;
   --stage-muted: #e6e9dc;
   --stage-amber: var(--shell-amber);
@@ -1091,6 +1092,7 @@ body.vaos-shell[data-vaos-view] [data-jarvis-scene]::after {
 
 body.vaos-shell[data-vaos-view] [data-jarvis-scene]::before {
   background:
+    radial-gradient(circle at var(--scene-light-x, 50%) var(--scene-light-y, 50%), var(--stage-cursor-glow) 0%, transparent 46%),
     linear-gradient(90deg, #101b17 12%, #101b17f2 40%, #101b1799 61%, #101b1729 86%),
     url('/assets/jarvis-stage.webp') right 49% / clamp(720px, 90vw, 1250px) auto no-repeat
     !important;
@@ -1177,7 +1179,7 @@ body.vaos-shell[data-vaos-view] :is(.sp-hero, .vc-hero)[data-jarvis-scene] h1 {
 }
 
 body.vaos-shell[data-vaos-view] .sp-hero[data-jarvis-scene]::before {
-  background: linear-gradient(90deg, #101b17, #172b22 62%, #24352d) !important;
+  background: radial-gradient(circle at var(--scene-light-x, 50%) var(--scene-light-y, 50%), var(--stage-cursor-glow) 0%, transparent 46%), linear-gradient(90deg, #101b17, #172b22 62%, #24352d) !important;
 }
 
 @media (max-width: 680px) {
@@ -1187,6 +1189,7 @@ body.vaos-shell[data-vaos-view] .sp-hero[data-jarvis-scene]::before {
 
   body.vaos-shell[data-vaos-view] [data-jarvis-scene]::before {
     background:
+      radial-gradient(circle at var(--scene-light-x, 50%) var(--scene-light-y, 50%), var(--stage-cursor-glow) 0%, transparent 46%),
       linear-gradient(90deg, #101b17f5, #101b17be 74%, #101b1770),
       url('/assets/jarvis-stage.webp') right center / 680px auto no-repeat
       !important;
@@ -1485,6 +1488,7 @@ body.vaos-shell.workspace-body[data-jarvis-home] #vaos-voice-ask {
 /* The overview and Founder Command use a light stage with the existing scene motion. */
 body.vaos-shell[data-vaos-view="workspace"] .workspace-hero[data-jarvis-scene],
 body.vaos-shell[data-vaos-view="founder-console"] .va-command-intro[data-jarvis-scene] {
+  --stage-cursor-glow: rgba(255, 255, 255, .50);
   --stage-ink: #152544;
   --stage-muted: #40516a;
   --stage-amber: #264b86;
@@ -1495,6 +1499,7 @@ body.vaos-shell[data-vaos-view="founder-console"] .va-command-intro[data-jarvis-
 body.vaos-shell[data-vaos-view="workspace"] .workspace-hero[data-jarvis-scene]::before,
 body.vaos-shell[data-vaos-view="founder-console"] .va-command-intro[data-jarvis-scene]::before {
   background:
+    radial-gradient(circle at var(--scene-light-x, 50%) var(--scene-light-y, 50%), var(--stage-cursor-glow) 0%, transparent 46%),
     radial-gradient(ellipse at 78% 35%, #97c7fa 0%, transparent 46%),
     radial-gradient(ellipse at 89% 82%, #c7b5ef 0%, transparent 47%),
     radial-gradient(ellipse at 62% 100%, #f6d6cc 0%, transparent 39%) !important;
@@ -1562,5 +1567,14 @@ body.vaos-shell .vaos-workspace-directory [hidden] {
   }
   body.vaos-shell.workspace-body[data-jarvis-home] .vaos-action-rail a {
     padding: 22px clamp(18px, 1.3vw, 32px);
+  }
+}
+
+/* Keep the shared cursor-light layer still on touch and reduced-motion devices. */
+@media (prefers-reduced-motion: reduce), (hover: none), (pointer: coarse) {
+  body.vaos-shell[data-vaos-view] [data-jarvis-scene],
+  body.vaos-shell[data-vaos-view="workspace"] .workspace-hero[data-jarvis-scene],
+  body.vaos-shell[data-vaos-view="founder-console"] .va-command-intro[data-jarvis-scene] {
+    --stage-cursor-glow: transparent;
   }
 }

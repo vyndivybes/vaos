@@ -351,3 +351,20 @@ test('Factory Command V5 HTML, workbench, and Worker expose Waves 1-4 controls',
   assert.match(worker, /'\/api\/factory-vyndi-snapshot':\s*factoryVyndiSnapshot/);
   assert.match(worker, /'\/api\/factory-telemetry-ingest':\s*factoryTelemetryIngest/);
 });
+
+test('FT1: workcell rejects invalid keepout and detects obstruction between joint samples', () => {
+  const input = { jointAnglesDeg: [0,0,0], targetPointMm: [800,0,250] };
+  const collision = evaluateWorkcellKinematicsAndErgonomics({
+    ...input, keepoutBoxMm: { min: [90,-5,245], max: [110,5,255] },
+  });
+  assert.equal(collision.status, 'SCENARIO');
+  assert.equal(collision.collisionDetected, true);
+  assert.equal(collision.cellSafeInScenario, false);
+  assert.equal(collision.actuationEnabled, false);
+  const invalid = evaluateWorkcellKinematicsAndErgonomics({
+    ...input, keepoutBoxMm: { min: [110,-5,245], max: [90,5,255] },
+  });
+  assert.equal(invalid.status, 'HOLD');
+  assert.equal(invalid.reason, 'INVALID_KEEPOUT_GEOMETRY');
+  assert.equal(invalid.actuationEnabled, false);
+});

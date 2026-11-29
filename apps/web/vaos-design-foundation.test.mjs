@@ -65,3 +65,16 @@ test('JARVIS home offers real command shortcuts and keeps live evidence controls
   assert.match(css, /@media\(max-width:600px\)/);
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
 });
+
+test('wide workstation layout expands the JARVIS command surface without replacing navigation', async () => {
+  const css = await read('./vaos-shell.css');
+  const wide = css.slice(css.indexOf('VAOS workstation foundation'));
+  assert.ok(css.includes('VAOS workstation foundation'));
+  assert.match(wide, /@media \(min-width: 1920px\)/);
+  assert.match(wide, /\.workspace-hero/);
+  assert.match(wide, /#command-view/);
+  assert.match(wide, /\.vaos-action-rail/);
+  assert.match(wide, /max-width: none !important/);
+  assert.match(wide, /grid-template-columns: minmax\(0, 1\.35fr\) minmax\(360px, 1fr\)/);
+  assert.doesNotMatch(wide, /display:\s*none|https?:\/\//);
+});

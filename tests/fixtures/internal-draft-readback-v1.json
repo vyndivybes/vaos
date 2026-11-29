@@ -1,0 +1,10 @@
+{
+  "code": "FOUNDER_INTERNAL_ACTION_PLAN",
+  "title": "Internal draft persistence and readback test",
+  "content": "Test type: INTERNAL_DRAFT_READBACK_V1. Maker: VAOS Orchestrator. Independent checker: Shyam Sundhar. For one authorized test hour, capture the canonical record ID and execution receipt. Compare the stored title, content and draft state with this input. Verify exactly one record for the same intent. Record the checker decision separately after authenticated readback.",
+  "effect": "INTERNAL",
+  "state": "DRAFT_PREPARED",
+  "completed": false,
+  "released": false,
+  "externalDispatchExecuted": false
+}

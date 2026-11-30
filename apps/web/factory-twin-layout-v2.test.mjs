@@ -34,3 +34,30 @@ test('revisions are exportable and comparable without publishing physical layout
  assert.equal(d.isPhysicalDesign,false);
  assert.ok(Number.isFinite(materialTravelDistance(STARTER_EQUIPMENT_LAYOUT)));
 });
+
+test('removed assets remain visible as changes and incomplete travel is not a shorter route',()=>{
+ const before=STARTER_EQUIPMENT_LAYOUT;
+ const after=before.filter(x=>x.id!=='CURE-01');
+ const result=compareEquipmentLayouts(before,after);
+ assert.equal(result.status,'SCENARIO');
+ assert.deepEqual(result.removed,['CURE-01']);
+ assert.deepEqual(result.changed,['CURE-01']);
+ assert.equal(result.changeCount,1);
+ assert.equal(result.travelComparable,false);
+ assert.equal(result.newTravelUnits,null);
+ assert.equal(result.isPhysicalDesign,false);
+});
+test('route comparisons identify additions and preserve conceptual units',()=>{
+ const before=STARTER_EQUIPMENT_LAYOUT.filter(x=>x.id!=='CURE-01');
+ const result=compareEquipmentLayouts(before,STARTER_EQUIPMENT_LAYOUT);
+ assert.deepEqual(result.added,['CURE-01']);
+ assert.equal(result.oldTravelUnits,null);
+ assert.ok(Number.isFinite(result.newTravelUnits));
+ assert.equal(result.travelComparable,false);
+});
+test('invalid spatial geometry and incomplete routes do not produce travel metrics',()=>{
+ assert.equal(materialTravelDistance([]),null);
+ assert.equal(materialTravelDistance(STARTER_EQUIPMENT_LAYOUT.map(x=>({...x,x:NaN}))),null);
+ assert.equal(materialTravelDistance(STARTER_EQUIPMENT_LAYOUT.filter(x=>x.id!=='QC-01')),null);
+ assert.equal(proposeEquipmentMove(null,'CUT-01',{x:0,z:0}).status,'HOLD');
+});

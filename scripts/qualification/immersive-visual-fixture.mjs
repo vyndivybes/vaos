@@ -66,6 +66,33 @@ try{
  }
  console.log('UNIVERSAL WORKSPACE SHELL COUNT',shellPages.length+1);
 
+
+ // Actual engineering factory renderer (not the Analytics factory preview).
+ const factory=await browser.newPage({viewport:{width:1440,height:810},reducedMotion:'reduce'});
+ const factoryErrors=[];factory.on('pageerror',e=>factoryErrors.push(e.message));
+ await factory.route('**/*',route=>{
+  const url=route.request().url();
+  if(url===base+'/api/session')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({authenticated:true})});
+  if(url.startsWith(base+'/api/'))return route.fulfill({status:403,body:'Fixture prohibits source calls'});
+  return url.startsWith(base+'/')?route.continue():route.abort();
+ });
+ await factory.goto(base+'/factory-twin.html',{waitUntil:'domcontentloaded'});
+ await factory.waitForFunction(()=>document.querySelector('#ft-graphics-status')?.textContent.includes('3D frame verified'),{},{timeout:30000});
+ await factory.locator('.ft-stage').scrollIntoViewIfNeeded();
+ const fit=await factory.evaluate(()=>{
+  const stage=document.querySelector('.ft-stage'),canvas=document.querySelector('#ft-canvas canvas'),diagnostic=document.querySelector('#ft-viewport-diagnostic');
+  const bounds=node=>{const r=node.getBoundingClientRect();return {width:r.width,height:r.height,top:r.top,bottom:r.bottom}};
+  return {stage:bounds(stage),canvas:bounds(canvas),diagnostic:bounds(diagnostic),height:innerHeight,buffer:[canvas.width,canvas.height],fallback:document.querySelector('#ft-print-plan').classList.contains('ft-screen-fallback')};
+ });
+ assert.ok(fit.stage.height>=280&&fit.stage.height<=fit.height*.75,JSON.stringify(fit));
+ assert.ok(Math.abs(fit.canvas.height-fit.stage.height)<=2,JSON.stringify(fit));
+ assert.ok(fit.buffer[0]>100&&fit.buffer[1]>100&&!fit.fallback,JSON.stringify(fit));
+ assert.ok(fit.diagnostic.top-fit.stage.top<120,JSON.stringify(fit));
+ assert.deepEqual(factoryErrors,[]);
+ await factory.screenshot({path:resolve(output,'engineering-factory-viewport.png'),animations:'disabled'});
+ console.log('ENGINEERING FACTORY VIEWPORT PASS',JSON.stringify(fit));
+ await factory.close();
+
  // Analytics qualification: actual application and scenario renderer, isolated session fixture.
  for(const [width,height] of [[1440,810],[390,844]]){
   const analytics=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});

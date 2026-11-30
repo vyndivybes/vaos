@@ -74,6 +74,7 @@ const resolver=createInfisicalSecretResolver({
   recordAudit:async event=>audit.push(event),
 });
 const credentialBroker=createCredentialBroker({
+  requireBoundLease:true,
   resolveCredential:resolver,
   recordAudit:async event=>audit.push(event),
 });

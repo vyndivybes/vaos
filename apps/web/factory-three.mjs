@@ -14,7 +14,7 @@ export async function mountFactoryThree(canvas,rawStations,{
  let renderer;
  try{
   renderer=new THREE.WebGLRenderer({
-   antialias:true,alpha:false,powerPreference:'low-power',preserveDrawingBuffer:false
+   antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false
   });
  }catch{throw Error('WEBGL_NOT_AVAILABLE');}
  renderer.domElement.className='av-factory-three-canvas';
@@ -51,25 +51,39 @@ export async function mountFactoryThree(canvas,rawStations,{
  if(Array.isArray(grid.material))materials.push(...grid.material);
  else materials.push(grid.material);
 
- const boxGeometry=new THREE.BoxGeometry(1.5,1.1,1.3);
+ // Shared illustrative equipment geometry; not CAD, a surveyed layout, or asset identification.
+ const boxGeometry=new THREE.BoxGeometry(1.5,.26,1.3);
  const outlineGeometry=new THREE.EdgesGeometry(boxGeometry);
- geometries.push(boxGeometry,outlineGeometry);
- const outlineMaterial=new THREE.LineBasicMaterial({color:0xc3e8f4,transparent:true,opacity:.56});
- materials.push(outlineMaterial);
+ const frameGeometry=new THREE.BoxGeometry(.075,1.05,.075);
+ const deckGeometry=new THREE.BoxGeometry(1.35,.09,1.12);
+ const rollerGeometry=new THREE.CylinderGeometry(.065,.065,1.05,12);
+ const enclosureGeometry=new THREE.BoxGeometry(.74,.48,.64);
+ const controlGeometry=new THREE.BoxGeometry(.30,.25,.065);
+ const lampGeometry=new THREE.CylinderGeometry(.04,.04,.16,12);
+ geometries.push(boxGeometry,outlineGeometry,frameGeometry,deckGeometry,rollerGeometry,enclosureGeometry,controlGeometry,lampGeometry);
+ const outlineMaterial=new THREE.LineBasicMaterial({color:0xb7d3dd,transparent:true,opacity:.6});
+ const steel=new THREE.MeshStandardMaterial({color:0x859ca9,metalness:.68,roughness:.38});
+ const darkSteel=new THREE.MeshStandardMaterial({color:0x304752,metalness:.5,roughness:.46});
+ const panel=new THREE.MeshStandardMaterial({color:0x123949,metalness:.18,roughness:.45,emissive:0x174d60,emissiveIntensity:.25});
+ materials.push(outlineMaterial,steel,darkSteel,panel);
+ function part(group,geometry,material,x,y,z){const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);group.add(mesh);return mesh;}
  for(const station of stations){
   const material=new THREE.MeshStandardMaterial({
    color:station.color,metalness:.33,roughness:.38,emissive:new THREE.Color(station.color),
    emissiveIntensity:.09
   });
   materials.push(material);
-  const block=new THREE.Mesh(boxGeometry,material);
-  block.position.set(station.x,station.y+.65,station.z);
-  block.userData.stationId=station.id;
-  const edges=new THREE.LineSegments(outlineGeometry,outlineMaterial);
-  edges.position.copy(block.position);
-  scene.add(block,edges);
+  const group=new THREE.Group();group.position.set(station.x,station.y,station.z);scene.add(group);
+  const block=part(group,boxGeometry,material,0,.13,0);
+  const edges=new THREE.LineSegments(outlineGeometry,outlineMaterial);edges.position.copy(block.position);group.add(edges);
+  for(const x of [-.61,.61])for(const z of [-.49,.49])part(group,frameGeometry,steel,x,.72,z);
+  part(group,deckGeometry,steel,0,.52,0);part(group,deckGeometry,darkSteel,0,1.2,0);
+  for(let i=0;i<6;i++){const roll=part(group,rollerGeometry,steel,0,.60,-.43+i*.17);roll.rotation.z=Math.PI/2;}
+  part(group,enclosureGeometry,darkSteel,0,.92,-.15);
+  part(group,controlGeometry,panel,.38,1.04,.48);
+  part(group,lampGeometry,material,.58,1.39,-.42);
+  group.traverse(object=>{if(object.isMesh){object.userData.stationId=station.id;meshTargets.push(object);}});
   byId.set(station.id,{station,block,edges});
-  meshTargets.push(block);
  }
  // The dotted route is schematic sequencing; never a real conveyor or flow record.
  if(stations.length>1){
@@ -132,7 +146,9 @@ export async function mountFactoryThree(canvas,rawStations,{
   if(disposed)return;
   const width=Math.max(1,renderer.domElement.clientWidth);
   const height=Math.max(1,renderer.domElement.clientHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  const gl=renderer.getContext(),dims=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+  const limit=Math.min(dims[0],dims[1],gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,limit/Math.max(width,height)));
   renderer.setSize(width,height,false);
   camera.aspect=width/height;camera.updateProjectionMatrix();
   requestDraw();

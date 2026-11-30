@@ -4,7 +4,7 @@ import {factoryStationMap} from './lib/advanced-visual-model.mjs';
  * An interactive rotatable 3D factory-layout preview, rendered without paid maps,
  * external libraries or live machine telemetry. Surface state is scenario ONLY.
  */
-export function mountFactoryTwin(host,source){
+export function mountFactoryTwin(host,source,{autoThree=false}={}){
  const {stations}=factoryStationMap(source);
  host.replaceChildren();
  let yaw=.65,pitch=.52,zoom=1,selected=stations[0].id,disposed=false,drag=null,raf=0,paused=false;
@@ -244,5 +244,6 @@ export function mountFactoryTwin(host,source){
  motionPreference?.addEventListener?.('change',syncAnimation);
  document.addEventListener('visibilitychange',syncAnimation);
  describeStation();draw();syncAnimation();
+ if(autoThree)void toggleThree();
  return ()=>{disposed=true;motionPreference?.removeEventListener?.('change',syncAnimation);document.removeEventListener('visibilitychange',syncAnimation);++threeRevision;threeScene?.dispose();threeScene=null;cancelAnimationFrame(raf);observer?.disconnect();canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerUp);canvas.removeEventListener('wheel',wheel);canvas.removeEventListener('keydown',key);host.replaceChildren();};
 }

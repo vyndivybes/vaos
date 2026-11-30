@@ -31,12 +31,55 @@ await new Promise((ok,fail)=>{server.once('error',fail);server.listen(port,'127.
 let browser;
 try{
  browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{}),args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+
+ // Analytics qualification: actual application and scenario renderer, isolated session fixture.
+ for(const [width,height] of [[1440,810],[390,844]]){
+  const analytics=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
+  const errors=[];analytics.on('pageerror',e=>errors.push(e.message));
+  await analytics.route('**/*',route=>{
+   const url=route.request().url();
+   if(url===base+'/api/session')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({authenticated:true})});
+   if(url.startsWith(base+'/api/'))return route.fulfill({status:403,body:'Fixture prohibits source calls'});
+   return url.startsWith(base+'/')?route.continue():route.abort();
+  });
+  await analytics.goto(base+'/visual-intelligence.html?viz=overview',{waitUntil:'networkidle'});
+  await analytics.locator('.av-factory-three-canvas').waitFor({state:'visible'});
+  assert.equal(await analytics.locator('.av-focus-stage').count(),1);
+  assert.equal(await analytics.locator('.av-dashboard-kpi').count(),4);
+  assert.equal(await analytics.locator('.av-focus-selector [aria-pressed="true"]').count(),1);
+  assert.equal(await analytics.locator('#av-graphify-architecture').evaluate(node=>node.open),false);
+  const layout=await analytics.evaluate(()=>({
+   overflow:document.documentElement.scrollWidth-innerWidth,
+   header:document.querySelector('.av-intro').getBoundingClientRect().height,
+   sceneWidth:document.querySelector('.av-factory-three-canvas').getBoundingClientRect().width
+  }));
+  assert.ok(layout.overflow<=4,JSON.stringify(layout));
+  assert.ok(layout.sceneWidth>180,JSON.stringify(layout));
+  if(width===1440)assert.ok(layout.header<125,JSON.stringify(layout));
+  await analytics.screenshot({path:resolve(output,'analytics-factory-'+width+'.png'),animations:'disabled',fullPage:true});
+  await analytics.locator('.av-focus-selector [data-open-viz="sankey"]').click();
+  assert.equal(await analytics.locator('.av-factory-three-canvas').count(),0);
+  assert.equal(await analytics.locator('#av-focus-title').textContent(),'Material flow');
+  assert.equal(await analytics.locator('.av-focus-chart svg').count()>0,true);
+  await analytics.locator('.av-focus-selector [data-open-viz="heatmap"]').click();
+  assert.equal(await analytics.locator('#av-focus-title').textContent(),'Utilization');
+  await analytics.locator('.av-focus-selector [data-open-viz="factory"]').click();
+  await analytics.locator('.av-factory-three-canvas').waitFor({state:'visible'});
+  assert.equal(await analytics.locator('.av-factory-three-canvas').count(),1);
+  await analytics.locator('#av-view').selectOption('timeline');
+  assert.equal(await analytics.locator('.av-factory-three-canvas').count(),0);
+  assert.deepEqual(errors,[]);
+  console.log('ANALYTICS SPATIAL WORKBENCH PASS',width,height,JSON.stringify(layout));
+  await analytics.close();
+ }
  for(const [width,height] of [[1366,768],[1920,1080],[3840,2160],[390,844]]){
   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',deviceScaleFactor:1});
   await page.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/',{waitUntil:'networkidle'});
-  await page.locator('#jarvis-hologram-stage').waitFor({state:'visible'});
+  await page.locator('#vaos-voice-question').waitFor({state:'visible'});
+  await page.locator('#jarvis-hologram-stage').waitFor({state:'hidden'});
+  assert.equal(await page.locator('#jarvis-hologram-stage canvas').count(),0);
   assert.equal(await page.locator('[data-jarvis-scene]').count(),1);
   const actual=await page.evaluate(()=>({
    color:getComputedStyle(document.body).getPropertyValue('--shell-canvas').trim(),
@@ -44,11 +87,12 @@ try{
    orb:document.querySelector('#jarvis-hologram-stage').getBoundingClientRect().width,
    rail:document.querySelectorAll('.vaos-action-rail a').length,
    overflow:document.documentElement.scrollWidth-innerWidth,
+   overflowingElements:[...document.querySelectorAll('body *')].map(e=>({tag:e.tagName,id:e.id,cls:typeof e.className==='string'?e.className:'',right:e.getBoundingClientRect().right,width:e.getBoundingClientRect().width})).filter(e=>e.width>0&&e.right>innerWidth+4).slice(0,12),
    reduced:getComputedStyle(document.querySelector('.jarvis-orb-rotor')).animationName,
    mainBackground:getComputedStyle(document.querySelector('.control-main')).backgroundImage,
    commandBottom:document.querySelector('#vaos-voice-question').getBoundingClientRect().bottom
   }));
-  assert.equal(actual.color,'#07111f');assert.ok(actual.orb>100);assert.equal(actual.rail,8);
+  assert.equal(actual.color,'#07111f');assert.equal(actual.orb,0);assert.equal(actual.rail,8);
   assert.equal(actual.reduced,'none');assert.ok(actual.overflow<=4,JSON.stringify(actual));assert.deepEqual(errors,[]);
   assert.doesNotMatch(actual.mainBackground,/rgb\(234, 244, 255\)|rgb\(240, 237, 251\)/,'legacy pale glow must not dominate immersive command');
   if(width===1366||width===1920)assert.ok(actual.commandBottom<=height,'primary command field must be visible without scrolling: '+JSON.stringify(actual));
@@ -74,13 +118,14 @@ try{
   console.log('VISUAL FIXTURE PASS',width,height,JSON.stringify(actual));await page.close();
  }
 
- // Reproduce the user's default desktop entry: no click or fullscreen request to see 3D.
+ // Current main contract: operational dashboard first, explicit opt-in to WebGL.
  const viewportPage=await browser.newPage({viewport:{width:1440,height:810},reducedMotion:'no-preference',deviceScaleFactor:1});
  await viewportPage.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
  const viewportErrors=[];viewportPage.on('pageerror',e=>viewportErrors.push(e.message));
  await viewportPage.goto(base+'/',{waitUntil:'networkidle'});
- await viewportPage.locator('#jarvis-hologram-stage canvas').waitFor({state:'visible'});
- await viewportPage.waitForFunction(()=>document.querySelector('#jarvis-hologram-toggle')?.getAttribute('aria-pressed')==='true');
+ await viewportPage.locator('#vaos-voice-question').waitFor({state:'visible'});
+ await viewportPage.locator('#jarvis-hologram-stage').waitFor({state:'hidden'});
+ assert.equal(await viewportPage.locator('#jarvis-hologram-toggle').getAttribute('aria-pressed'),'false');
  // Explicit synthetic display strings exercise populated metric cards, not live business records.
  await viewportPage.evaluate(()=>{
   document.querySelector('#cockpit-employee-count').textContent='16';
@@ -101,22 +146,29 @@ try{
    }),
    wake:rect('#vaos-wake-toggle')};
  });
- assert.ok(hud.scene.width>=hud.viewport[0]*.94,JSON.stringify(hud));
- assert.ok(hud.scene.height>=hud.viewport[1]*.85,JSON.stringify(hud));
+ assert.equal(hud.scene.width,0,JSON.stringify(hud));
+ assert.equal(hud.scene.height,0,JSON.stringify(hud));
  assert.ok(hud.brief.right<hud.voice.x,JSON.stringify(hud));
  assert.equal(hud.metrics.length,4);
  assert.ok(hud.metrics.every(m=>m.width>=90&&m.height<=42&&m.valueBottom<=m.itemBottom),JSON.stringify(hud));
  assert.ok(hud.wake.bottom<=hud.voice.bottom,JSON.stringify(hud));
  assert.ok(hud.question.bottom<=hud.viewport[1]&&hud.clickable,JSON.stringify(hud));
  assert.ok(hud.header.height<=80&&hud.overflow<=4,JSON.stringify(hud));
- assert.equal(hud.canvasCount,1);assert.deepEqual(viewportErrors,[]);
+ assert.equal(hud.canvasCount,0);assert.deepEqual(viewportErrors,[]);
  await viewportPage.screenshot({path:resolve(output,'jarvis-default-viewport-1440.png'),animations:'disabled'});
  await viewportPage.locator('#jarvis-hologram-toggle').click();
+ await viewportPage.locator('#jarvis-hologram-stage canvas').waitFor({state:'visible'});
+ await viewportPage.waitForFunction(()=>document.querySelector('#jarvis-hologram-toggle')?.getAttribute('aria-pressed')==='true');
+ const activeRoom=await viewportPage.locator('#jarvis-hologram-stage canvas').boundingBox();
+ assert.ok(activeRoom.width>180&&activeRoom.height>180);
+ await viewportPage.screenshot({path:resolve(output,'jarvis-optional-3d-1440.png'),animations:'disabled'});
+ await viewportPage.locator('#jarvis-hologram-toggle').click();
  assert.equal(await viewportPage.locator('#jarvis-hologram-stage canvas').count(),0);
+ await viewportPage.locator('#jarvis-hologram-stage').waitFor({state:'hidden'});
  await viewportPage.waitForTimeout(250);
  assert.equal(await viewportPage.locator('#jarvis-hologram-stage canvas').count(),0);
  await viewportPage.close();
- console.log('DEFAULT VIEWPORT HUD PASS',JSON.stringify(hud));
+ console.log('DEFAULT OPERATIONAL DASHBOARD AND OPTIONAL 3D PASS',JSON.stringify(hud));
  // Exercise the real source-bound graph renderer using explicitly synthetic fixture records.
  const page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'});
  await page.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());

@@ -6,6 +6,7 @@ import {
  renderFunnel,renderLogistics
 } from './advanced-visual-renderers.mjs';
 import {renderSignalDeck} from './visual-signal-deck.mjs';
+import {mountFactoryTwin} from './factory-twin-view.mjs';
 
 const svgNS='http://www.w3.org/2000/svg';
 const format=new Intl.NumberFormat('en-IN',{maximumFractionDigits:1});
@@ -63,29 +64,6 @@ function drawSparkline(values,tone='mint'){
   'stroke-width':2.5,'stroke-linecap':'round','stroke-linejoin':'round'}));
  return graph;
 }
-function card(root,{mode,title,detail,eyebrow,wide='half',render}){
- const section=element('article','av-dashboard-card');
- section.dataset.span=wide;
- const header=element('header','av-dashboard-card-head');
- const headings=element('div');
- headings.append(element('p','av-dashboard-card-eyebrow',eyebrow),
-   element('h3','',title),element('p','av-dashboard-card-detail',detail));
- const action=element('button','av-dashboard-open','Expand ↗');
- action.type='button';action.dataset.openViz=mode;action.setAttribute('aria-label','Expand '+title);
- header.append(headings,action);
- const chart=element('div','av-dashboard-chart');
- chart.dataset.chartMode=mode;
- const footer=element('div','av-dashboard-card-footer');
- footer.append(element('span','','SCENARIO / NOT LIVE'),
-   element('span','',mode.toUpperCase()+' VIEW'));
- section.append(header,chart,footer);
- root.append(section);
- try{render(chart);}catch(error){
-  chart.replaceChildren();
-  chart.append(element('p','av-dashboard-error','Unable to render this scenario: '+String(error.message||error)));
- }
- return section;
-}
 function renderTrend(host,scenario){
  const matrix=heatmapCells(scenario.heatmap);
  const daily=matrix.columns.map((column,i)=>{
@@ -135,40 +113,12 @@ function renderTrend(host,scenario){
    element('span','','Sample periods · not production history'));
  host.append(strip);
 }
-function renderFactoryPreview(host,source){
- const factory=factoryStationMap(source);
- const canvas=svg('svg',{viewBox:'0 0 640 295',class:'av-factory-preview',
-  role:'img','aria-label':'Illustrative factory isometric topology. Open expanded 3D view to interact.'});
- const plot=pos=>({x:318+(pos.x-pos.z)*26,y:151+(pos.x+pos.z)*11-(pos.y||0)*20});
- for(let i=-9;i<=9;i++){
-  const a=plot({x:-9,z:i}),b=plot({x:9,z:i});
-  canvas.append(svg('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#1f4654','stroke-width':.6}));
-  const c=plot({x:i,z:-9}),d=plot({x:i,z:9});
-  canvas.append(svg('line',{x1:c.x,y1:c.y,x2:d.x,y2:d.y,stroke:'#1f4654','stroke-width':.6}));
- }
- for(const [i,s] of factory.stations.entries()){
-  const p=plot(s);
-  const pts=[[p.x,p.y-20],[p.x+23,p.y-9],[p.x,p.y+2],[p.x-23,p.y-9]];
-  const top=svg('polygon',{points:pts.map(a=>a.join(',')).join(' '),
-   fill:i%3===0?'#69b4b9':'#7592b7',stroke:'#d7e4e5','stroke-width':.8});
-  top.append(svg('title',{},s.label+' — scenario state '+s.status));
-  canvas.append(top);
-  canvas.append(svg('polygon',{points:(p.x-23)+','+(p.y-9)+' '+p.x+','+(p.y+2)+' '+p.x+','+(p.y+21)+' '+(p.x-23)+','+(p.y+10),fill:'#233d59'}));
-  canvas.append(svg('polygon',{points:p.x+','+(p.y+2)+' '+(p.x+23)+','+(p.y-9)+' '+(p.x+23)+','+(p.y+10)+' '+p.x+','+(p.y+21),fill:'#315d73'}));
-  canvas.append(svg('text',{x:p.x,y:p.y-31,'text-anchor':'middle',fill:'#d9e9f3','font-size':12},s.label));
- }
- host.append(canvas);
- const caption=element('div','av-factory-summary');
- caption.append(element('span','','◉ Isometric concept layout'),
-   element('span','',factory.stations.length+' modelled cells'));
- host.append(caption);
-}
 function renderPreview(renderer,scenarioField){
  return host=>renderer(host,scenarioField);
 }
 
-/** Multi-panel executive cockpit composed of the existing, validated visual renderers. */
-export function renderVisualOverview(host,scenario,{provenance='SYNTHETIC DEMO',onNavigate}={}){
+/** One focused interactive visualization; all values remain scenario-only. */
+export function renderVisualOverview(host,scenario,{provenance='SYNTHETIC DEMO',onNavigate,onDispose}={}){
  host.replaceChildren();
  const sankey=validateSankey(scenario.sankey),
   factory=factoryStationMap(scenario.factory),
@@ -181,21 +131,11 @@ export function renderVisualOverview(host,scenario,{provenance='SYNTHETIC DEMO',
   const vals=heatmap.rows.map(row=>row.values[i]).filter(Number.isFinite);
   return vals.length?vals.reduce((s,v)=>s+v,0)/vals.length:null;
  });
- const dashboard=element('div','av-dashboard');
- dashboard.setAttribute('aria-label','Illustration-style executive analytics cockpit with scenario data');
- const header=element('div','av-dashboard-heading');
- const copy=element('div');
- copy.append(element('p','av-dashboard-eyebrow','VAOS / ANALYTICS / EXECUTIVE COCKPIT'),
-  element('h2','','One operating picture. Every connection.'),
-  element('p','av-dashboard-subtitle',
-   'Rich, explorable diagrams using '+(provenance==='SYNTHETIC DEMO'?'SYNTHETIC DEMO':'USER SUPPLIED · UNVERIFIED')+' values. No operational actuals are inferred.'));
- const actions=element('div','av-dashboard-actions');
- const view=element('button','av-dashboard-button','Inspect full Sankey ↗');
- view.type='button';view.dataset.openViz='sankey';actions.append(view);
- header.append(copy,actions);dashboard.append(header);
- const signalHost=element('div','av-dashboard-signal');
- renderSignalDeck(signalHost,scenario.sankey,{provenance,onNavigate});
- dashboard.append(signalHost);
+ const dashboard=element('div','av-dashboard av-focused-dashboard');
+ dashboard.setAttribute('aria-label','Scenario-only intelligence workbench');
+ const sourceLabel=provenance==='SYNTHETIC DEMO'?'SYNTHETIC DEMO':'USER SUPPLIED · UNVERIFIED';
+ dashboard.append(element('p','av-focus-detail','Scenario · '+sourceLabel+' — not business actuals.'));
+
  const kpis=element('div','av-dashboard-kpis');
  createKpi(kpis,{eyebrow:'Origin flow',value:metricValue(totalOrigin),
   suffix:sankey.unit,note:'Synthetic / unverified material input',tone:'mint',spark:series});
@@ -208,32 +148,51 @@ export function renderVisualOverview(host,scenario,{provenance='SYNTHETIC DEMO',
   suffix:'modelled cells',note:'Synthetic layout · no connected machines',
   tone:'violet',spark:[factory.stations.length,factory.stations.length]});
  dashboard.append(kpis);
- const legend=element('div','av-dashboard-legend');
- legend.append(element('strong','','Visualization studio'),
-  element('span','','8 connected views · interactive drill-down'),
-  element('span','','SOURCE: '+(provenance==='SYNTHETIC DEMO'?'SYNTHETIC DEMO':'USER SUPPLIED · UNVERIFIED')));
- dashboard.append(legend);
- const grid=element('div','av-dashboard-grid');dashboard.append(grid);
- card(grid,{mode:'sankey',title:'Material & process flow',detail:'Inputs, branches, losses and final outputs',
-  eyebrow:'01 / SANKEY ANALYTICS',wide:'wide',render:renderPreview(renderSankey,scenario.sankey)});
- card(grid,{mode:'heatmap',title:'Operational heatmap',detail:'Period-by-period workload density',
-  eyebrow:'02 / INTENSITY',wide:'narrow',render:renderPreview(renderHeatmap,scenario.heatmap)});
- card(grid,{mode:'simulation',title:'Operating trend',detail:'Calculated from illustrative scenario samples',
-  eyebrow:'03 / TREND INTELLIGENCE',wide:'half',render:host=>renderTrend(host,scenario)});
- card(grid,{mode:'waterfall',title:'Cost & margin bridge',detail:'Illustrative driver contribution',
-  eyebrow:'04 / FINANCE',wide:'half',render:renderPreview(renderWaterfall,scenario.waterfall)});
- card(grid,{mode:'timeline',title:'Production Gantt',detail:timeline.tasks.length+' hypothetical work packages',
-  eyebrow:'05 / PLANNING',wide:'half',render:renderPreview(renderTimeline,scenario.timeline)});
- card(grid,{mode:'factory',title:'Manufacturing digital layout',detail:'3D-ready stations; select to orbit and zoom',
-  eyebrow:'06 / FACTORY',wide:'half',render:host=>renderFactoryPreview(host,scenario.factory)});
- card(grid,{mode:'funnel',title:'Customer journey funnel',detail:'Prospect stage progression in scenario',
-  eyebrow:'07 / CRM',wide:'half',render:renderPreview(renderFunnel,scenario.funnel)});
- card(grid,{mode:'logistics',title:'Logistics control sketch',detail:'Coordinate-based path overview, no ETA',
-  eyebrow:'08 / SUPPLY CHAIN',wide:'half',render:renderPreview(renderLogistics,scenario.logistics)});
- dashboard.append(element('p','av-dashboard-disclaimer',
-  'Every number above belongs to the current synthetic or user-entered scenario. The UI does not convert these numbers into live telemetry, audited finance, approved planning or delivery performance.'));
- host.append(dashboard);
- for(const button of dashboard.querySelectorAll('[data-open-viz]')){
-  button.addEventListener('click',()=>onNavigate?.(button.dataset.openViz));
+ const modes=[
+  {mode:'factory',title:'Factory layout',detail:'Interactive conceptual geometry. Not connected machinery.',render:node=>mountFactoryTwin(node,scenario.factory,{autoThree:true})},
+  {mode:'sankey',title:'Material flow',detail:'Scenario input, transfer and output quantities.',render:renderPreview(renderSankey,scenario.sankey)},
+  {mode:'flow',title:'Process network',detail:'Select a scenario node to inspect incoming and outgoing quantities.',render:node=>renderSignalDeck(node,scenario.sankey,{provenance,onNavigate})},
+  {mode:'heatmap',title:'Utilization',detail:'Scenario workload by period. Missing values stay unknown.',render:renderPreview(renderHeatmap,scenario.heatmap)},
+  {mode:'trend',title:'Operating trend',detail:'Calculated from illustrative station samples.',render:node=>renderTrend(node,scenario)},
+  {mode:'waterfall',title:'Cost bridge',detail:'Illustrative revenue and cost arithmetic.',render:renderPreview(renderWaterfall,scenario.waterfall)},
+  {mode:'timeline',title:'Production schedule',detail:timeline.tasks.length+' hypothetical work packages',render:renderPreview(renderTimeline,scenario.timeline)},
+  {mode:'funnel',title:'CRM funnel',detail:'Scenario opportunity stages.',render:renderPreview(renderFunnel,scenario.funnel)},
+  {mode:'logistics',title:'Logistics sketch',detail:'Coordinate connections, not routing or ETA.',render:renderPreview(renderLogistics,scenario.logistics)}
+ ];
+ const grid=element('div','av-dashboard-grid av-focus-grid');
+ const selector=element('nav','av-focus-selector');
+ selector.setAttribute('aria-label','Choose analytics visualization');
+ const stage=element('section','av-focus-stage');
+ stage.setAttribute('aria-labelledby','av-focus-title');
+ const heading=element('header','av-focus-heading');
+ const title=element('h3','','Factory layout');title.id='av-focus-title';
+ const detail=element('p','av-focus-detail');detail.setAttribute('role','status');
+ const expand=element('button','av-dashboard-open','Open full view');expand.type='button';
+ heading.append(title,expand);
+ const chart=element('div','av-dashboard-chart av-focus-chart');
+ stage.append(heading,detail,chart);
+ grid.append(selector,stage);dashboard.append(grid);host.append(dashboard);
+ let activeDispose=null,active='factory';
+ const buttons=new Map();
+ function choose(mode){
+  const item=modes.find(x=>x.mode===mode);if(!item)return;
+  activeDispose?.();activeDispose=null;chart.replaceChildren();active=mode;
+  title.textContent=item.title;detail.textContent=item.detail;
+  expand.hidden=mode==='trend'||mode==='flow';
+  for(const [key,button] of buttons)button.setAttribute('aria-pressed',String(key===mode));
+  try{const dispose=item.render(chart);if(typeof dispose==='function')activeDispose=dispose;}
+  catch(error){chart.append(element('p','av-dashboard-error','Unable to render: '+String(error.message||error)));}
  }
+ for(const item of modes){
+  const button=element('button','av-focus-button',item.title);
+  button.type='button';button.setAttribute('data-open-viz',item.mode);button.setAttribute('aria-pressed','false');
+  button.addEventListener('click',()=>choose(item.mode));buttons.set(item.mode,button);selector.append(button);
+ }
+ const simulate=element('button','av-focus-button','Cash simulation');simulate.type='button';
+ simulate.addEventListener('click',()=>onNavigate?.('simulation'));selector.append(simulate);
+ expand.addEventListener('click',()=>onNavigate?.(active));
+ choose('factory');
+ const dispose=()=>{activeDispose?.();activeDispose=null;};
+ onDispose?.(dispose);
+ return dispose;
 }

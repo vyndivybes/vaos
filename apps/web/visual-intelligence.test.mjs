@@ -41,3 +41,18 @@ test('advanced studio browser assets are published and never considered verified
  assert.match(page,/src="\/visual-intelligence\.mjs"/);
  assert.match(page,/source/i);
 });
+
+test('analytics overview presents one selected visualization with lifecycle ownership and collapsed technical appendix',()=>{
+ const html=read('./visual-intelligence.html'),app=read('./visual-intelligence.mjs'),overview=read('./visual-overview.mjs'),factory=read('./factory-twin-view.mjs'),css=read('./visual-premium.css');
+ assert.match(html,/<details id="av-graphify-architecture" class="av-graphify-details">/);
+ assert.match(overview,/mountFactoryTwin/);
+ assert.match(overview,/av-focus-selector/);
+ assert.match(overview,/av-focus-stage/);
+ assert.match(overview,/aria-pressed/);
+ assert.match(overview,/activeDispose\?\.\(\)/);
+ assert.match(app,/overviewDispose\?\.\(\)/);
+ assert.match(factory,/autoThree=false/);
+ assert.match(factory,/if\(autoThree\)void toggleThree\(\)/);
+ assert.match(css,/Analytics spatial workbench/);
+ assert.match(css,/prefers-reduced-motion/);
+});

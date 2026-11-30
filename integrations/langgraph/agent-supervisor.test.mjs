@@ -110,7 +110,9 @@ test('kill switch is checked again before each control phase', async () => {
   const result = await f.supervisor().run({ operation: 'RUN_SAFE', missionId: 'mission-001' });
   assert.equal(result.status, 'HOLD');
   assert.equal(result.reason, 'LANGGRAPH_CONTROL_DISABLED');
-  assert.equal(f.handoff.status, 'SUBMITTED');
+  assert.equal(f.handoff.status, 'ACCEPTED');
+  assert.equal(f.evidence.size,1);
+  assert.equal(result.reconciliationRequired,true);
   assert.equal(f.events.some(e => e.outcome === 'VERIFY'), false);
 });
 
@@ -200,4 +202,44 @@ test('P1B1 conflicting snake and camel scope aliases fail closed before executio
  const result=await f.supervisor().run({operation:'RUN_SAFE',missionId:'mission-001'});
  assert.equal(result.status,'HOLD');
  assert.deepEqual(f.events,[]);
+});
+
+test('P1B3 cyclic or duplicate dependencies and cross-mission records are not runnable',async()=>{
+ for(const mutate of [
+  f=>{f.wp.depends_on=['work-002'];f.mission.workPackages.push({...f.wp,id:'work-002',status:'COMPLETED',depends_on:['work-001']});},
+  f=>{f.wp.depends_on=['work-002','work-002'];f.mission.workPackages.push({...f.wp,id:'work-002',status:'COMPLETED',depends_on:[]});},
+  f=>{f.wp.mission_id='other-mission';},
+  f=>{f.handoff.mission_id='other-mission';},
+ ]){
+  const f=fixture();mutate(f);
+  assert.equal((await f.supervisor().run({operation:'RUN_SAFE',missionId:'mission-001'})).status,'HOLD');
+  assert.deepEqual(f.events,[]);
+ }
+});
+test('P1B4 a qualification revoked after ACCEPT prevents recording and submission',async()=>{
+ const f=fixture(),transition=f.missionService.transitionHandoff;
+ f.missionService.transitionHandoff=async input=>{
+  const result=await transition(input);
+  if(input.outcome==='ACCEPT')f.fleet.workforce.digitalEmployees[0].status='RESTRICTED';
+  return result;
+ };
+ const result=await f.supervisor().run({operation:'RUN_SAFE',missionId:'mission-001'});
+ assert.equal(result.status,'HOLD');assert.equal(result.reconciliationRequired,true);
+ assert.deepEqual(f.events.map(e=>e.outcome),['ACCEPT']);assert.equal(f.evidence.size,0);
+});
+test('P1B5 simultaneous supervisor requests in one runtime admit only one mission execution',async()=>{
+ const f=fixture(),snapshot=f.missionService.snapshot;let release,entered;
+ const gate=new Promise(resolve=>{release=resolve;});
+ const started=new Promise(resolve=>{entered=resolve;});
+ let calls=0;
+ f.missionService.snapshot=async()=>{if(++calls===1){entered();await gate;}return snapshot();};
+ const first=f.supervisor().run({operation:'RUN_SAFE',missionId:'mission-001'});
+ await started;
+ try{
+  const second=await f.supervisor().run({operation:'RUN_SAFE',missionId:'mission-001'});
+  assert.equal(second.status,'HOLD');assert.equal(second.reason,'MISSION_EXECUTION_IN_PROGRESS');
+  assert.equal(f.events.length,0);
+ }finally{release();}
+ assert.equal((await first).status,'PASS');
+ assert.equal(f.evidence.size,1);
 });

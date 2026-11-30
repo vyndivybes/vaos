@@ -3,7 +3,7 @@
  * This does not call the Graphify SaaS or impersonate its live source registry.
  */
 import {
- GRAPHIFY_VAOS_SNAPSHOT,GRAPHIFY_VAOS_NODES,projectGraphifyArchitecture,graphifyNodeHref
+ GRAPHIFY_VAOS_SNAPSHOT,GRAPHIFY_VAOS_NODES,projectGraphifyArchitecture,graphifyNodeHref,analyzeGraphifyImpact
 } from './graphify-architecture-model.mjs';
 
 const NS='http://www.w3.org/2000/svg';
@@ -53,7 +53,7 @@ export function mountGraphifyArchitecture(root,{businessStatus='NOT_CHECKED'}={}
  const pin=el('div','gf-pin');
  pin.append(el('strong',null,'CODE SNAPSHOT'),
   el('code',null,GRAPHIFY_VAOS_SNAPSHOT.commitSha.slice(0,12)),
-  el('span',null,'Indexed 21 Nov 2026'));
+  el('span',null,'Indexed '+GRAPHIFY_VAOS_SNAPSHOT.indexedAt.slice(0,10)));
  heading.append(headingCopy,pin);
  const counts=el('div','gf-counts');
  const totals=[
@@ -95,12 +95,15 @@ export function mountGraphifyArchitecture(root,{businessStatus='NOT_CHECKED'}={}
  const inspectName=el('h4','gf-selected-title','Select a code module');
  const inspectPath=el('code','gf-path','');
  const inspectLinks=el('p','gf-linked-summary','');
+ const impactSummary=el('p','gf-linked-summary','');
+ const impactList=el('ul','gf-impact-list');
  const inspectOpen=el('a','gf-source-link','Open pinned source');inspectOpen.target='_blank';
  inspectOpen.rel='noopener noreferrer';
  inspectOpen.hidden=true;
  const listLabel=el('h5','gf-list-heading','Visible code nodes');
  const list=el('div','gf-node-list');
- inspector.append(inspectLabel,inspectName,inspectPath,inspectLinks,inspectOpen,listLabel,list);
+ inspector.append(inspectLabel,inspectName,inspectPath,inspectLinks,inspectOpen,
+  el('h5','gf-list-heading','Potential change impact · pinned subset'),impactSummary,impactList,listLabel,list);
  content.append(stage,inspector);
  const business=el('div','gf-business-boundary');
  const biState=el('strong','gf-bi-state','Business source: not checked');
@@ -181,6 +184,15 @@ export function mountGraphifyArchitecture(root,{businessStatus='NOT_CHECKED'}={}
   inspectLinks.textContent=selected
    ?'Visible import dependencies: '+outgoing+' outgoing, '+incoming+' incoming. These are static code edges only.'
    :'No matching modules. Clear the filter to restore the pinned index subset.';
+  const impact=selected?analyzeGraphifyImpact({nodeId:selected.id,depth:3}):null;
+  impactSummary.textContent=impact?impact.impacted.length+' observed dependent modules within 3 hops. '+
+   (impact.depthTruncated?'Deeper paths omitted. ':'')+'Coverage incomplete; current repository not verified. No safe-change conclusion.'
+   :'Select an indexed module to inspect reverse dependencies.';
+  impactList.replaceChildren();
+  for(const entry of impact?.impacted||[]){
+   const item=el('li',null);const link=el('a','gf-source-link',entry.label+' · '+entry.distance+' hop'+(entry.distance===1?'':'s'));
+   link.href=entry.sourceHref;link.target='_blank';link.rel='noopener noreferrer';item.append(link);impactList.append(item);
+  }
   inspectOpen.hidden=!selected;
   if(selected)inspectOpen.href=graphifyNodeHref(selected);
   list.replaceChildren();

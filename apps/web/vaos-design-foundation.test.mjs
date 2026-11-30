@@ -15,14 +15,14 @@ test('Taste v1 is limited to the VAOS shell with explicit 8/5/5 controls', async
   assert.doesNotMatch(css.slice(css.indexOf('VAOS Taste v1 foundation')), /@import\s+url\(https?:/);
 });
 
-test('the VAOS navigation keeps five core routes and specialist workspaces accessible', async () => {
+test('the VAOS navigation keeps six functional destinations and specialist tools accessible', async () => {
   const source = await read('./vaos-shell.mjs');
   const primary = source.match(/const primary = \[([\s\S]*?)\n\];/);
   assert.ok(primary, 'primary navigation is declared');
-  for (const destination of ['JARVIS', 'Missions', 'Intelligence', 'Agents', 'Knowledge']) {
+  for (const destination of ['JARVIS', 'Operations', 'Intelligence', 'Agents', 'Knowledge', 'Engineering']) {
     assert.match(primary[1], new RegExp("\\['" + destination + "',"));
   }
-  assert.equal((primary[1].match(/^  \['/gm) || []).length, 5);
+  assert.equal((primary[1].match(/^  \['/gm) || []).length, 6);
   for (const destination of [
     '/spatial-command.html',
     '/visual-command.html',
@@ -32,7 +32,7 @@ test('the VAOS navigation keeps five core routes and specialist workspaces acces
   ]) {
     assert.ok(source.includes(destination), 'retains specialist route ' + destination);
   }
-  assert.match(source, /toggle\.textContent = 'All workspaces'/);
+  assert.match(source, /toggle\.textContent = 'Find a tool'/);
   assert.match(source, /if \(event\.key === 'Escape' && menu\.open\)/);
 });
 
@@ -253,4 +253,16 @@ test('command room v2 has a single control surface, evidence dialog and workspac
  assert.match(css,/Command Room V2/);
  assert.match(css,/grid-template-areas:"metrics metrics" "scene assistant" "charts assistant"/);
  assert.match(core,/autoStarted/);
+});
+
+test('task-oriented navigation keeps diagnostics out of daily navigation and reveals only relevant tools',async()=>{
+ const [shell,css]=await Promise.all([read('./vaos-shell.mjs'),read('./vaos-universal-theme.css')]);
+ assert.match(shell,/const domains = /);
+ assert.match(shell,/const diagnostics = /);
+ assert.match(shell,/function bindContextNavigation/);
+ assert.match(shell,/data-context-navigation/);
+ assert.match(shell,/showDiagnostics/);
+ assert.match(shell,/!terms.length/);
+ assert.match(css,/Task-oriented navigation V3/);
+ assert.match(css,/\.vaos-workspace-directory[^}]*max-height/);
 });

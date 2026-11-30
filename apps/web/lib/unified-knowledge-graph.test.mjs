@@ -138,3 +138,22 @@ test('spatial universe projects only visible source nodes and asserted relations
  assert.deepEqual(spatialKnowledgeGeometry(view),geometry);
  assert.deepEqual(spatialKnowledgeGeometry({nodes:[],edges:[]}),{nodes:[],edges:[]});
 });
+
+
+test('P0C3 as-of view excludes expired, future and unknown Graphiti facts and rejects malformed intervals',()=>{
+ const day='2026-11-06', boundary=day+'T23:59:59.999Z';
+ const edge=(relation,validFrom,validTo)=>({from:'a',to:'b',relation,validFrom,validTo});
+ const graph=mergeKnowledgeSources([observed('graphiti',[n('a','A'),n('b','B')],[
+  edge('OLD','2026-10-01T00:00:00Z',boundary),
+  edge('ACTIVE','2026-10-01T00:00:00Z',null),
+  edge('FUTURE','2026-12-01T00:00:00Z',null),
+  edge('UNKNOWN',null,null),
+  edge('MALFORMED','not-a-date',null),
+  edge('EMPTY',boundary,boundary),
+ ])]);
+ assert.deepEqual(graph.edges.map(e=>e.relation),['OLD','ACTIVE','FUTURE','UNKNOWN']);
+ assert.deepEqual(selectKnowledgeView(graph,{asOf:day}).edges.map(e=>e.relation),['ACTIVE']);
+ const unfiltered=selectKnowledgeView(graph);
+ assert.deepEqual(unfiltered.edges.map(e=>e.temporalState),['VALID_AT_REFERENCE','VALID_AT_REFERENCE','FUTURE','UNKNOWN']);
+ assert.equal(graph.actionAuthorized,false);
+});

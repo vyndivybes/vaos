@@ -1924,7 +1924,7 @@ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero:fullscreen .jar
  }
  body.vaos-shell.workspace-body[data-jarvis-home] .control-main .workspace-hero[data-jarvis-scene]{
   position:relative;isolation:isolate;height:var(--room-height);min-height:580px!important;
-  box-sizing:border-box;max-width:none!important;margin:0!important;padding:18px 24px!important;
+  box-sizing:border-box;width:100%!important;max-width:none!important;margin:0!important;padding:18px 24px!important;
   border:0!important;border-radius:0!important;overflow:hidden;background:#06121f!important;
  }
  body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero[data-jarvis-scene] .workspace-breadcrumb{position:relative;z-index:3;font-size:11px}

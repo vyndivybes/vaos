@@ -11,30 +11,38 @@ const HOUR=60*60*1000;
 export function assessWorkforceOperationalReadiness(employees=[],observedAt){
  if(!Array.isArray(employees)||employees.length>16||!iso(observedAt))
   throw Error('WORKFORCE_READINESS_INPUT_INVALID');
- const time=Date.parse(observedAt),seen=new Set();
+ const time=Date.parse(observedAt),seen=new Set(),observedIds=new Set();
  const mapped=employees.map(row=>{
   if(!isObject(row)||typeof row.id!=='string'||!ID.test(row.id)||seen.has(row.id))
    throw Error('WORKFORCE_READINESS_EMPLOYEE_INVALID');
   seen.add(row.id);
+  const sourceObserved=row.sourceStatus!=='NOT_OBSERVED';
+  if(sourceObserved)observedIds.add(row.id);
   const raw=row.lastVerifiedActivityAt;
   const valid=iso(raw),age=valid?time-Date.parse(raw):NaN;
   const future=valid&&age<0;
-  const recent=valid&&!future&&age<=24*HOUR;
-  const stale=valid&&!future&&age>24*HOUR;
-  const auditVerified=row.audit?.status==='RECORDED_INDEPENDENT_REVIEWS'&&
+  const recent=sourceObserved&&valid&&!future&&age<=24*HOUR;
+  const stale=sourceObserved&&valid&&!future&&age>24*HOUR;
+  const auditVerified=sourceObserved&&row.audit?.status==='RECORDED_INDEPENDENT_REVIEWS'&&
    Array.isArray(row.audit.history)&&row.audit.history.length>0&&
    Number.isSafeInteger(row.audit.passed)&&row.audit.passed>0;
   const minimumRoleQualificationLevel=VAOS_WORKFORCE_AGENT_IDS.includes(row.id)?VAOS_WORKFORCE_QUALIFICATION_FLOOR[row.id]:null;
-  const meetsRecordedRoleFloor=minimumRoleQualificationLevel!==null&&Number.isInteger(row.qualificationLevel)&&row.qualificationLevel>=minimumRoleQualificationLevel&&row.qualificationLevel<=4;
+  const meetsRecordedRoleFloor=sourceObserved&&minimumRoleQualificationLevel!==null&&Number.isInteger(row.qualificationLevel)&&row.qualificationLevel>=minimumRoleQualificationLevel&&row.qualificationLevel<=4;
+  const assessment=row.qualificationAssessment;
+  const recordedAssessmentMeetsRoleFloor=meetsRecordedRoleFloor&&assessment?.status==='PASS'&&Number.isInteger(assessment.targetLevel)&&assessment.targetLevel>=minimumRoleQualificationLevel&&assessment.targetLevel<=4&&iso(assessment.assessedAt)&&Date.parse(assessment.assessedAt)<=time&&typeof assessment.assessedBy==='string'&&assessment.assessedBy.trim().length>0;
+  const completeCurrentAuditScopeRecorded=auditVerified&&Array.isArray(row.audit.pages)&&row.audit.pages.length>0&&row.audit.pages.every(p=>p.status==='PASS'&&p.overdue===false&&iso(p.result?.reviewedAt)&&Date.parse(p.result.reviewedAt)<=time);
   return Object.freeze({
    id:row.id,
+   sourceObserved,
+   recordedAssessmentMeetsRoleFloor,
+   completeCurrentAuditScopeRecorded,
    minimumRoleQualificationLevel,
    meetsRecordedRoleFloor,
    heartbeatStatus:recent?'RECENT_HEARTBEAT_RECORD_ONLY':stale?'STALE_HEARTBEAT_RECORD':'HEARTBEAT_MISSING_OR_INVALID',
    heartbeatAt:(recent||stale)?new Date(Date.parse(raw)).toISOString():null,
    futureHeartbeatInvalid:future,
-   assessmentMarkedPass:row.qualificationAssessment?.status==='PASS',
-   qualificationQ3Plus:Number.isInteger(row.qualificationLevel)&&row.qualificationLevel>=3&&row.qualificationLevel<=4,
+   assessmentMarkedPass:sourceObserved&&row.qualificationAssessment?.status==='PASS',
+   qualificationQ3Plus:sourceObserved&&Number.isInteger(row.qualificationLevel)&&row.qualificationLevel>=3&&row.qualificationLevel<=4,
    independentAuditVerified:auditVerified,
    runtimeVerified:false,
    operationallyCommissioned:false,
@@ -42,19 +50,21 @@ export function assessWorkforceOperationalReadiness(employees=[],observedAt){
   });
  });
  const count=pred=>mapped.filter(pred).length;
- const missingEmployeeIds=VAOS_WORKFORCE_AGENT_IDS.filter(id=>!seen.has(id));
+ const missingEmployeeIds=VAOS_WORKFORCE_AGENT_IDS.filter(id=>!observedIds.has(id));
  const unexpectedEmployeeIds=[...seen].filter(id=>!VAOS_WORKFORCE_AGENT_IDS.includes(id)).sort();
  return Object.freeze({
   schemaVersion:'VAOS_WORKFORCE_OPERATIONAL_EVIDENCE_V1',
   status:'RUNTIME_AND_INDEPENDENT_AUDIT_HOLD',
   observedAt,
   employees:Object.freeze(mapped),
-  registeredEmployees:employees.length,
+  registeredEmployees:observedIds.size,
   expectedEmployees:VAOS_WORKFORCE_AGENT_IDS.length,
   rosterCoverageStatus:missingEmployeeIds.length||unexpectedEmployeeIds.length?'ROSTER_MISMATCH':'COMPLETE_CANONICAL_ROSTER',
   missingEmployeeIds:Object.freeze(missingEmployeeIds),
   unexpectedEmployeeIds:Object.freeze(unexpectedEmployeeIds),
   employeesMeetingRecordedRoleFloor:count(e=>e.meetsRecordedRoleFloor),
+  employeesWithRecordedAssessmentAtRoleFloor:count(e=>e.recordedAssessmentMeetsRoleFloor),
+  employeesWithCompleteCurrentAuditScopeRecorded:count(e=>e.completeCurrentAuditScopeRecorded),
   recentHeartbeatRecords24h:count(e=>e.heartbeatStatus==='RECENT_HEARTBEAT_RECORD_ONLY'),
   staleHeartbeatRecords24h:count(e=>e.heartbeatStatus==='STALE_HEARTBEAT_RECORD'),
   missingOrInvalidHeartbeats:count(e=>e.heartbeatStatus==='HEARTBEAT_MISSING_OR_INVALID'),

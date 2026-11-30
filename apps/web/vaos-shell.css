@@ -1900,122 +1900,105 @@ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero:fullscreen .jar
   }
 }
 
-/* Viewport command HUD — reference-led scene with the real voice and company controls. */
+
+/* Viewport command HUD — one shared grid, one scene, real controls in the same layout. */
+.jarvis-transcript{min-width:0}
+.jarvis-transcript h3{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--shell-muted);margin:0 0 8px}
 @media(min-width:1100px) and (min-height:650px){
  body.vaos-shell.workspace-body[data-jarvis-home]:has([data-vaos-header][data-vaos-ready]){padding-left:0!important}
  body.vaos-shell.workspace-body[data-jarvis-home] #control-shell:not([hidden]){display:block!important}
  body.vaos-shell.workspace-body[data-jarvis-home] [data-vaos-header][data-vaos-ready]{
   position:sticky!important;inset:0 auto auto 0;width:100%;height:64px;min-height:64px;
   flex-direction:row;align-items:center;justify-content:space-between;gap:16px;
-  padding:8px 18px!important;border-right:0!important;border-bottom:1px solid #355367!important;
-  background:#081522!important;
+  padding:8px 18px!important;border-right:0!important;border-bottom:1px solid #355367!important;background:#081522!important;
  }
  body.vaos-shell.workspace-body[data-jarvis-home] [data-vaos-header] .vaos-primary-nav{display:flex;flex:0 1 auto;width:auto;gap:4px;flex-wrap:nowrap}
  body.vaos-shell.workspace-body[data-jarvis-home] [data-vaos-header] .topbar-actions{margin:0;max-width:170px;overflow:hidden}
  body.vaos-shell.workspace-body[data-jarvis-home] [data-vaos-header] .identity-chip strong{font-size:10px;overflow-wrap:anywhere}
  body.vaos-shell.workspace-body[data-jarvis-home] .vaos-workspace-directory{inset:calc(100% + 8px) 0 auto auto}
- body.vaos-shell.workspace-body[data-jarvis-home] .va-module-toggle{
-  position:fixed;inset:auto auto 12px 12px;width:auto;min-height:36px;padding:6px 9px!important;font-size:12px;
- }
+ body.vaos-shell.workspace-body[data-jarvis-home] .va-module-toggle{position:fixed;inset:auto auto 12px 12px;width:auto;min-height:36px;padding:6px 9px!important;font-size:12px}
  body.vaos-shell.va-premium.workspace-body[data-jarvis-home] #control-shell .control-main{
-  --room-height:calc(100dvh - 64px);
+  --room-height:calc(100dvh - 64px);--room-head:88px;--room-dock:116px;--room-gutter:clamp(12px,1.4vw,24px);
   position:relative;width:100%!important;max-width:none!important;padding:0!important;margin:0!important;
   background-image:radial-gradient(ellipse at 50% 40%,#17394c 0%,transparent 65%)!important;
  }
- body.vaos-shell.workspace-body[data-jarvis-home] .control-main .workspace-hero[data-jarvis-scene]{
-  position:relative;isolation:isolate;height:var(--room-height);min-height:580px!important;
-  box-sizing:border-box;width:100%!important;max-width:none!important;margin:0!important;padding:18px 24px!important;
+ body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-room-layout{display:grid;grid-template-columns:minmax(0,1fr);position:relative;isolation:isolate}
+ body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-room-layout > .workspace-hero[data-jarvis-scene]{
+  grid-area:1/1;align-self:start;position:relative;isolation:isolate;height:var(--room-height);min-height:580px!important;
+  box-sizing:border-box;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;
   border:0!important;border-radius:0!important;overflow:hidden;background:#06121f!important;
  }
- body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero[data-jarvis-scene] .workspace-breadcrumb{position:relative;z-index:3;font-size:11px}
  body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero__row{position:static;display:block}
- body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero__row>div:first-child{
-  position:relative;z-index:3;width:min(520px,60%);display:grid;grid-template-columns:minmax(0,1fr) auto;
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .workspace-breadcrumb{position:absolute;z-index:3;top:10px;left:var(--room-gutter);font-size:10px;margin:0}
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero__row > .jarvis-room-heading{
+  position:absolute;z-index:3;inset:25px var(--room-gutter) auto;display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:3px 16px;
+  width:auto;padding:0;justify-self:stretch;
  }
- body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero[data-jarvis-scene] #module-title{font-size:clamp(2rem,3vw,3.1rem)!important}
+ body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-room-heading .workspace-overline{grid-column:1/-1;margin:0;font-size:10px}
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero[data-jarvis-scene] #module-title{grid-column:1;grid-row:2;font-size:clamp(1.7rem,2.4vw,2.8rem)!important;margin:0}
+ body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-room-heading #module-description{grid-column:2;grid-row:2;margin:0;font-size:13px}
+ body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-room-heading #control-plane-status{grid-column:3;grid-row:2;justify-self:end;margin:0}
+ body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-room-heading .jarvis-command-caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram{position:static;display:block}
  body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram-stage{
-  position:absolute;inset:0;width:100%;height:100%!important;max-height:none;min-height:0;
-  border:0;border-radius:0;z-index:0;
+  position:absolute;inset:0;width:100%;height:100%!important;max-height:none;min-height:0;border:0;border-radius:0;z-index:0;
   background:radial-gradient(ellipse at 50% 40%,#183d51,#07111f 73%)!important;
  }
  body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-hologram-stage .jarvis-orb-fallback{width:100%;height:100%;object-fit:cover}
  body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram-controls{
-  position:absolute;z-index:4;left:24px;right:24px;bottom:104px;
-  padding:7px 10px;border:1px solid #34556a;border-radius:9px;background:#081522e8;
+  position:absolute;z-index:4;left:var(--room-gutter);right:var(--room-gutter);bottom:78px;
+  min-height:36px;padding:4px 8px;border:1px solid #34556a;border-radius:6px;background:#081522ed;
   display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;
  }
  body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-room-stations{
-  position:absolute;z-index:4;left:24px;right:24px;bottom:18px;width:auto!important;
-  grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0!important;
+  position:absolute;z-index:4;left:var(--room-gutter);right:var(--room-gutter);bottom:8px;width:auto!important;
+  grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0!important;
  }
- body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-room-stations a{min-height:32px;padding:6px 8px!important;background:#10273bea!important}
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-room-stations a{min-height:30px;padding:4px 8px!important;background:#10273bea!important}
+ body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-room-layout > #command-view:not([hidden]){
+  grid-area:1/1;position:relative;z-index:5;align-self:start;min-width:0;width:100%!important;max-width:none!important;
+  margin:0!important;padding:0!important;background:transparent!important;pointer-events:none;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view > :not(.workspace-workbench){pointer-events:auto}
  body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud]{
-  position:absolute;z-index:5;inset:126px 24px auto 24px;width:auto!important;max-width:none;
-  display:grid;grid-template-columns:minmax(204px,20%) minmax(0,1fr) minmax(290px,24%);
-  align-items:start;gap:12px!important;margin:0!important;pointer-events:none;
+  position:relative;width:100%!important;max-width:none;box-sizing:border-box;height:var(--room-height);min-height:580px;
+  padding:calc(var(--room-head) + 12px) var(--room-gutter) calc(var(--room-dock) + 10px);
+  display:grid;grid-template-columns:minmax(208px,19%) minmax(0,1fr) minmax(298px,25%);
+  grid-template-rows:minmax(0,1fr);align-items:stretch;gap:12px!important;margin:0!important;pointer-events:none;
  }
  body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] > :is(#vaos-main-voice,.workspace-brief){
-  pointer-events:auto;padding:12px!important;border-radius:10px!important;
-  background:linear-gradient(145deg,#0b1f30ee,#0b1827ed)!important;border:1px solid #34576d!important;
-  backdrop-filter:blur(9px);max-height:calc(var(--room-height) - 282px);overflow-y:auto;
-  overscroll-behavior:contain;box-shadow:0 14px 40px #0005!important;
+  pointer-events:auto;min-width:0;min-height:0;max-height:none;padding:12px!important;border-radius:9px!important;
+  background:linear-gradient(145deg,#0b1f30ef,#0b1827ef)!important;border:1px solid #34576d!important;
+  box-shadow:0 14px 40px #0005!important;scrollbar-width:thin;scrollbar-color:#45677a transparent;overscroll-behavior:contain;
  }
- body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] > #vaos-main-voice{grid-column:3;grid-row:1;order:0}
- body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] > .workspace-brief{grid-column:1;grid-row:1;order:0}
- body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-widget__intro{gap:5px;margin-bottom:8px}
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] > .workspace-brief{grid-column:1;grid-row:1;order:0;overflow-y:auto}
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] > #vaos-main-voice{grid-column:3;grid-row:1;order:0;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+ body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice > :not(.jarvis-transcript){flex-shrink:0}
+ body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-widget__intro{gap:5px;margin:0}
  body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-widget__intro h2{font-size:16px}
  body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-compose{padding:4px;gap:4px}
- body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-compose input{min-width:0;font-size:12px}
+ body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-compose input{min-width:0;font-size:13px}
  body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-compose button{padding:5px 8px!important;min-height:36px}
- body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice :is(.workspace-suggestions,.va-wake-controls){gap:6px;font-size:12px}
- body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice :is(.va-voice-status,.va-wake-status,.va-wake-instructions){font-size:11px}
- body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-metrics{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;background:transparent!important}
- body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-metrics > *{min-width:0;border-bottom:1px solid #314c60;padding:8px!important}
+ body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice :is(.workspace-suggestions,.va-wake-controls){display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:12px;margin:0}
+ body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice :is(.va-voice-status,.va-wake-status,.va-wake-instructions){font-size:11px;margin:0}
+ body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .jarvis-transcript{flex:1 0 108px;min-height:108px;overflow-y:auto;border:1px solid #314c60;border-radius:6px;padding:8px;background:#081522}
+ body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .jarvis-transcript .va-voice-response{margin:0;padding:0;border:0;background:transparent!important;max-height:none}
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:4px;padding:0;margin:8px 0;border:0;background:transparent!important}
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics > :is(a,button){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 6px;padding:8px!important;min-width:0;border:1px solid #355367!important;border-radius:6px;background:#102437!important;text-align:left}
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics small{grid-column:1/-1;min-width:0;white-space:normal;overflow-wrap:normal;word-break:normal;color:#afc5d8!important;font-size:12px!important}
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics strong{grid-column:1/-1;min-width:0;overflow-wrap:normal;color:#eaf7ff!important;font-size:18px!important;line-height:1.2}
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics span{grid-column:1/-1;font-size:11px;line-height:1.2}
  body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-intro{display:flex;flex-wrap:wrap;gap:6px}
  body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-intro h2{font-size:16px}
- body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-metrics strong{font-size:18px}
- body.vaos-shell.workspace-body[data-jarvis-home] #command-view{padding:14px 24px}
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view > details{margin:12px auto!important;width:calc(100% - 2 * var(--room-gutter))!important;max-width:1240px!important}
  body.vaos-shell.workspace-body[data-jarvis-home] .control-main:fullscreen{--room-height:100dvh;overflow-y:auto;background:#06121f!important}
 }
 @media(min-width:1600px) and (min-height:650px){
+ body.vaos-shell.va-premium.workspace-body[data-jarvis-home] #control-shell .control-main{--room-dock:88px}
  body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-room-stations{grid-template-columns:repeat(8,minmax(0,1fr))}
- body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram-controls{bottom:70px}
- body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] > :is(#vaos-main-voice,.workspace-brief){max-height:calc(var(--room-height) - 240px)}
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram-controls{bottom:44px}
 }
 @media(max-width:1099px),(max-height:649px){
  body.vaos-shell.workspace-body[data-jarvis-home] .control-main:fullscreen{overflow-y:auto}
-}
-
-/* HUD readability correction: populated records must remain legible in narrow panels. */
-@media(min-width:1100px) and (min-height:650px){
- body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics{
-  display:grid;grid-template-columns:minmax(0,1fr)!important;gap:4px;padding:0;margin:10px 0;border:0;
- }
- body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics > :is(a,button){
-  display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:7px 9px!important;
-  text-align:left;min-width:0;border:1px solid #355367!important;border-radius:6px;background:#102437!important;
- }
- body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics :is(small,strong,span){
-  width:100%;min-width:0;grid-column:1;white-space:normal;overflow-wrap:normal;word-break:normal;line-height:1.25;
- }
- body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics small{
-  color:#afc5d8!important;font-size:12px!important;
- }
- body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics strong{
-  color:#eaf7ff!important;font-size:18px!important;font-variant-numeric:tabular-nums;
- }
- body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics span{
-  font-size:11px;
- }
- body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] #vaos-main-voice .va-wake-controls{
-  display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:8px 0;
- }
- body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] #vaos-main-voice .va-wake-readiness{min-width:0}
- body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] #vaos-main-voice .va-voice-response{
-  max-height:180px;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;
- }
- body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] > :is(#vaos-main-voice,.workspace-brief){
-  scrollbar-width:thin;scrollbar-color:#45677a transparent;
- }
 }

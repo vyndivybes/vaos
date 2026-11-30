@@ -381,3 +381,40 @@ test('NCR-006 synthetic evidence cannot use default Gemini transport', async () 
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test('P0B1 adapter creation cannot substitute a bound tenant or principal', async () => {
+  const AI = aiBinding();
+  const claims = [];
+  const identity = {
+    tenantId: 'tenant-a', userId: 'user-a', principal: 'user-a'
+  };
+  const model = createFounderModelGateway({
+    env: env({
+      AI,
+      VAOS_AI_QUOTA_STORE: {
+        async claim(input) {
+          claims.push(input);
+          return { admitted: true, remaining: { tenant: 9, user: 9, provider: 9, operation: 9 } };
+        }
+      }
+    }),
+    identity
+  });
+  const foreign = { tenantId: 'tenant-b', userId: 'user-b', principal: 'user-b' };
+  assert.throws(() => model.adapterFor(WORKERS_AI_PROVIDER, foreign), /AI_IDENTITY_OVERRIDE_DENIED/);
+  assert.throws(() => model.speechAdapter(foreign), /AI_IDENTITY_OVERRIDE_DENIED/);
+  assert.throws(() => model.translationAdapter(foreign), /AI_IDENTITY_OVERRIDE_DENIED/);
+  assert.equal(AI.calls.length, 0);
+  assert.equal(claims.length, 0);
+
+  // Mutation of the original caller-owned object cannot alter the snapshot.
+  Object.assign(identity, foreign);
+  await model.adapterFor(WORKERS_AI_PROVIDER).run(
+    FOUNDER_AI_MODEL, { prompt: 'bounded synthetic prompt' },
+    foreign
+  );
+  assert.equal(claims.length, 1);
+  assert.equal(claims[0].tenantId, 'tenant-a');
+  assert.equal(claims[0].userId, 'user-a');
+});

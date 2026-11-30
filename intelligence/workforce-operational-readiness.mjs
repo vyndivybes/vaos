@@ -1,3 +1,4 @@
+import {VAOS_WORKFORCE_AGENT_IDS,VAOS_WORKFORCE_QUALIFICATION_FLOOR} from '../platform/runtime/vaos-eight-operating-model.mjs';
 /** Founder-only workforce readiness diagnostic. LastVerifiedActivityAt from the
  * SQL projection is a persisted heartbeat timestamp, not proof that an AI
  * employee is running a job or has independently passed a live competence test.
@@ -23,8 +24,12 @@ export function assessWorkforceOperationalReadiness(employees=[],observedAt){
   const auditVerified=row.audit?.status==='RECORDED_INDEPENDENT_REVIEWS'&&
    Array.isArray(row.audit.history)&&row.audit.history.length>0&&
    Number.isSafeInteger(row.audit.passed)&&row.audit.passed>0;
+  const minimumRoleQualificationLevel=VAOS_WORKFORCE_AGENT_IDS.includes(row.id)?VAOS_WORKFORCE_QUALIFICATION_FLOOR[row.id]:null;
+  const meetsRecordedRoleFloor=minimumRoleQualificationLevel!==null&&Number.isInteger(row.qualificationLevel)&&row.qualificationLevel>=minimumRoleQualificationLevel&&row.qualificationLevel<=4;
   return Object.freeze({
    id:row.id,
+   minimumRoleQualificationLevel,
+   meetsRecordedRoleFloor,
    heartbeatStatus:recent?'RECENT_HEARTBEAT_RECORD_ONLY':stale?'STALE_HEARTBEAT_RECORD':'HEARTBEAT_MISSING_OR_INVALID',
    heartbeatAt:(recent||stale)?new Date(Date.parse(raw)).toISOString():null,
    futureHeartbeatInvalid:future,
@@ -37,12 +42,19 @@ export function assessWorkforceOperationalReadiness(employees=[],observedAt){
   });
  });
  const count=pred=>mapped.filter(pred).length;
+ const missingEmployeeIds=VAOS_WORKFORCE_AGENT_IDS.filter(id=>!seen.has(id));
+ const unexpectedEmployeeIds=[...seen].filter(id=>!VAOS_WORKFORCE_AGENT_IDS.includes(id)).sort();
  return Object.freeze({
   schemaVersion:'VAOS_WORKFORCE_OPERATIONAL_EVIDENCE_V1',
   status:'RUNTIME_AND_INDEPENDENT_AUDIT_HOLD',
   observedAt,
   employees:Object.freeze(mapped),
   registeredEmployees:employees.length,
+  expectedEmployees:VAOS_WORKFORCE_AGENT_IDS.length,
+  rosterCoverageStatus:missingEmployeeIds.length||unexpectedEmployeeIds.length?'ROSTER_MISMATCH':'COMPLETE_CANONICAL_ROSTER',
+  missingEmployeeIds:Object.freeze(missingEmployeeIds),
+  unexpectedEmployeeIds:Object.freeze(unexpectedEmployeeIds),
+  employeesMeetingRecordedRoleFloor:count(e=>e.meetsRecordedRoleFloor),
   recentHeartbeatRecords24h:count(e=>e.heartbeatStatus==='RECENT_HEARTBEAT_RECORD_ONLY'),
   staleHeartbeatRecords24h:count(e=>e.heartbeatStatus==='STALE_HEARTBEAT_RECORD'),
   missingOrInvalidHeartbeats:count(e=>e.heartbeatStatus==='HEARTBEAT_MISSING_OR_INVALID'),

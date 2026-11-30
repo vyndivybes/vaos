@@ -150,6 +150,45 @@ try{
   console.log('P0D7 OPERATIONS SYNTHETIC READ AND FILTER PASS',width,height);
  }
 
+ // Actual V5 command client: authenticate only against a synthetic session.
+ const twin=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+ const twinErrors=[];twin.on('pageerror',e=>twinErrors.push(e.message));
+ await twin.route('**/*',route=>{
+  const url=new URL(route.request().url());
+  if(url.origin!==base)return route.abort();
+  if(url.pathname==='/api/session')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({authenticated:true})});
+  return url.pathname.startsWith('/api/')?route.fulfill({status:403,body:'Fixture prohibits source calls'}):route.continue();
+ });
+ await twin.goto(base+'/factory-command-v5.html',{waitUntil:'domcontentloaded'});
+ await twin.locator('#command-render-host canvas').waitFor({state:'visible',timeout:30000});
+ const twinTabs=twin.locator('#command-workspace-tabs');
+ assert.equal(await twinTabs.locator('[aria-pressed="true"]').getAttribute('data-tab'),'overview');
+ for(const id of ['#command-operations-lab','.command-workbench:not(#command-operations-lab)','#command-business-bi'])
+  assert.equal(await twin.locator(id).isVisible(),false,id+' initially concealed');
+ await twinTabs.locator('[data-tab="operations"]').click();
+ assert.equal(await twin.locator('#command-operations-lab').isVisible(),true);
+ assert.equal(await twin.locator('#command-render-host canvas').count(),1);
+ await twin.evaluate(()=>{location.hash='ops-frame'});
+ assert.equal(await twinTabs.locator('[aria-pressed="true"]').getAttribute('data-tab'),'operations');
+ await twinTabs.locator('[data-tab="workbench"]').click();
+ assert.equal(await twin.locator('#command-operations-lab').isVisible(),false);
+ await twin.evaluate(()=>{location.hash='ops-title'});
+ await twin.locator('#ops-title').waitFor({state:'visible'});
+ assert.equal(await twinTabs.locator('[aria-pressed="true"]').getAttribute('data-tab'),'operations');
+ await twin.locator('#command-bi-jump').click();
+ assert.equal(await twin.locator('#command-business-bi').isVisible(),true);
+ assert.equal(await twinTabs.locator('[aria-pressed="true"]').getAttribute('data-tab'),'bi');
+ await twinTabs.locator('[data-tab="overview"]').click();
+ assert.equal(await twin.locator('#command-business-bi').isVisible(),false);
+ await twin.keyboard.press('Control+Shift+k');
+ assert.equal(await twin.locator('#command-palette').evaluate(node=>node.open),true);
+ await twin.locator('#command-palette-close').click();
+ assert.equal(await twin.locator('#command-render-host canvas').count(),1);
+ assert.deepEqual(twinErrors,[]);
+ await twin.screenshot({path:resolve(output,'factory-command-focused.png'),animations:'disabled'});
+ await twin.close();
+ console.log('P0D7 FACTORY COMMAND VIEW, DEEP LINK AND PALETTE PASS');
+
  // Actual engineering factory renderer (not the Analytics factory preview).
  const factory=await browser.newPage({viewport:{width:1440,height:810},reducedMotion:'reduce'});
  const factoryErrors=[];factory.on('pageerror',e=>factoryErrors.push(e.message));

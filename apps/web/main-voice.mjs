@@ -250,9 +250,10 @@ function init(){
  const conversation=createG6Conversation();
  const spatialMemory=currentSpatialMemory();
  const neuralSynthesis=createNeuralSynthesis();
- mountNeuralConnection(root);
- const computerTools=mountJarvisTools(root);
- mountConversationMemory({container:root,getExchange:()=>lastExchange});
+ const advanced=$('jarvis-assistant-settings')||root;
+ mountNeuralConnection(advanced);
+ const computerTools=mountJarvisTools(root,{container:advanced});
+ mountConversationMemory({container:advanced,getExchange:()=>lastExchange});
  // Show the authenticated welcome without requesting microphone or audio permission.
  document.addEventListener('vaos-authenticated',event=>{
   const signedEmail=event?.detail?.email;

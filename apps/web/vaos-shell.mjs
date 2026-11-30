@@ -5,7 +5,7 @@ startSceneParallax(document.querySelector('[data-jarvis-scene]'));
 // Four primary workspaces; specialist routes remain reachable and authorization is unchanged.
 const primary = [
   ['Command', '/workspace', 'workspace'],
-  ['Operations', '/mission-status.html', 'mission-status'],
+  ['Operations', '/agent-supervision.html', 'agent-supervision'],
   ['Twin', '/factory-twin.html', 'factory-twin'],
   ['Brain', '/neural-knowledge.html', 'neural-knowledge']
 ];
@@ -14,14 +14,14 @@ const domains = [
   ['Skills & tasks','/skills.html','skills'],
   ['Camera & files','/jarvis-multimodal.html','jarvis-multimodal']
  ]],
- ['Operations','mission-status',[
-  ['Mission tracking',...primary[1].slice(1)],
+ ['Operations','agent-supervision',[
+  ['Mission tracking','/mission-status.html','mission-status'],
   ['Decisions & approvals','/founder-console.html','founder-console'],
   ['Company readiness','/prelaunch-workspace.html','prelaunch-workspace'],
   ['Analytics & intelligence','/visual-intelligence.html?viz=overview','visual-intelligence'],
   ['Evidence explorer','/visual-command.html','visual-command'],
   ['Market research','/market-intelligence.html','market-intelligence'],
-  ['Agent fleet & approvals','/agent-supervision.html','agent-supervision'],
+  ['Workforce overview',...primary[1].slice(1)],
   ['Agent Exchange','/agent-exchange.html','agent-exchange'],
   ['Team analytics','/workforce-analytics.html','workforce-analytics']
  ]],

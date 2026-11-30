@@ -119,6 +119,16 @@
             <button type="button" id="vaos-voice-ask" class="va-button va-button--primary">Ask</button>
           </div>
           <p class="va-voice-status" id="vaos-voice-status" role="status" aria-live="polite">Getting JARVIS ready…</p>
+          <div class="va-wake-controls">
+            <button type="button" id="vaos-wake-toggle" class="va-wake-toggle" aria-pressed="false" disabled>Start conversation</button>
+            <button id="vaos-voice-stop" type="button" disabled>■ Stop</button>
+            <div class="va-wake-readiness">
+              <span id="vaos-wake-indicator" class="va-wake-indicator" aria-label="Conversation microphone is off">Microphone off</span>
+              <span class="va-wake-instructions">Start once, then ask and follow up aloud. “Hey JARVIS” is optional. Ask “Where did I leave off?” to recall Spatial Command. Say “stop listening” to end.</span>
+            </div>
+          </div>
+          <p id="vaos-wake-status" class="va-wake-status" role="status" aria-live="polite">Hands-free listening is off.</p>
+
           <div class="va-voice-response" aria-live="polite">
             <div id="vaos-voice-answer"></div>
             <div id="vaos-voice-sources" class="va-voice-sources"></div>
@@ -129,15 +139,6 @@
               <button type="button" data-jarvis-question="Show engineering verification evidence">Engineering evidence</button>
               <a href="/jarvis-multimodal.html" title="Permission-controlled live camera and source inspection">Open JARVIS camera &amp; files ↗</a>
           </div>
-          <div class="va-wake-controls">
-            <button type="button" id="vaos-wake-toggle" class="va-wake-toggle" aria-pressed="false" disabled>Start conversation</button>
-            <button id="vaos-voice-stop" type="button" disabled>■ Stop</button>
-            <div class="va-wake-readiness">
-              <span id="vaos-wake-indicator" class="va-wake-indicator" aria-label="Conversation microphone is off">Microphone off</span>
-              <span class="va-wake-instructions">Start once, then ask and follow up aloud. “Hey JARVIS” is optional. Ask “Where did I leave off?” to recall Spatial Command. Say “stop listening” to end.</span>
-            </div>
-          </div>
-          <p id="vaos-wake-status" class="va-wake-status" role="status" aria-live="polite">Hands-free listening is off.</p>
           <details class="fc-voice-settings"><summary>Voice settings and privacy</summary>
           <div class="va-voice-toolbar">
             <label class="va-voice-switch"><input id="vaos-voice-speech-toggle" type="checkbox" checked /> Speak verified replies aloud</label>

@@ -1,0 +1,5 @@
+# Synthetic workforce acceptance — 2026-11-30
+
+Port the full native 16-role test from sandbox commit 0eaec383 into current main without overwriting newer application code. Extend it to four 16-role scenario sets: original fault, role challenge, corrected evidence with retained safety holds, and fully valid fictional inputs. The isolated valid case means PREPARE, not operational execution. Additional repeatability, malformed-source rejection and partial coverage tests exercise the same native executor through the synthetic interface.
+
+Run: npm run test:synthetic-workforce. The workflow runs on changes and main pushes; the full npm test also includes it. Expected results are independent test constants. No secrets, external model calls, production data, live write permissions or paid services are needed. A green suite proves bounded deterministic sandbox behavior only. Live Gemini, cross-agent end-to-end execution, source verification, real recovery and formal qualification remain separate gates. Never change production authority based on these fixtures.

@@ -13,7 +13,7 @@ test('ending a voice conversation removes repeated status without changing micro
  assert.match(voice,/releaseConversationInput\(\);/);
 });
 test('mobile command overview uses a bounded grid and hides redundant quick navigation',()=>{
- const css=read('./vaos-shell.css');
+ const css=read('./vaos-universal-theme.css');
  assert.match(css,/\/\* Mobile consolidation: canonical navigation and readable company metrics\. \*\//);
  assert.match(css,/\.fc-metrics > :is\(a,button\)\{display:grid!important;grid-template-columns:minmax\(0,1fr\)!important/);
 });

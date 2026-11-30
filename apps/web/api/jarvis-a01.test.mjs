@@ -237,3 +237,46 @@ test('A01-A10 gate controller can certify only sequential independently verified
  assert.equal(blocked.stages.find(g=>g.id==='A05').status,'HOLD');
  assert.equal(blocked.stages.find(g=>g.id==='A10').reason,'PREVIOUS_STAGE_HOLD');
 });
+
+
+test('P1A3-A7 bounded departmental leads do not verify joins or grant authority',async()=>{
+ const first=await snapshot(),d=first.shortages.data;
+ d.records=[{job_card_id:'PRIVATE-JOB',job_card_line_id:'PRIVATE-LINE',sku:'SYNTH-SKU-0'},{job_card_id:'PRIVATE-JOB',job_card_line_id:'PRIVATE-LINE-2',sku:'PRIVATE-MISSING'}];
+ d.sourceCount=2;
+ d.sourceRevision=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify({records:d.records,sourceCount:d.sourceCount,sourceKind:d.sourceKind,sourceScope:d.sourceScope})))),x=>x.toString(16).padStart(2,'0')).join('');
+ const second=structuredClone(first),h=health();
+ Object.assign(h.sources[1],{observedCount:2,projectionCount:2});
+ const result=await reconcileA01Sources({first,second,health:h,now:Date.parse(NOW)});
+ assert.equal(result.consistencyGate,'PASS');
+ const o=result.ontologyEvidence;
+ assert.equal(o.status,'ADVISORY_LEADS_ONLY');
+ assert.deepEqual(o.departmentalCounts,{inventory:1,shortages:2,purchaseOrders:47});
+ assert.equal(o.relationships.shortageSkuCandidateCount,1);
+ assert.equal(o.relationships.shortageSkuUnmatchedCount,1);
+ assert.equal(o.relationships.unitCompatibleVerified,false);
+ assert.equal(o.projectionContentVerified,false);
+ assert.equal(o.tenantBindingVerified,false);
+ assert.equal(o.actionAuthorized,false);
+ assert.equal(o.agentUsable,false);
+ assert.ok(o.reviewCodes.includes('REVIEW_UNMATCHED_SHORTAGE_SKU'));
+ assert.ok(!JSON.stringify(o).includes('PRIVATE-'));
+ second.inventory.data.asOf='2026-11-18T00:39:49.000Z';
+ const reversed=await reconcileA01Sources({first,second,health:h,now:Date.parse(NOW)});
+ assert.equal(reversed.consistencyGate,'HOLD');
+ assert.ok(reversed.sources[0].holds.includes('SIGNED_READ_TIME_REVERSED'));
+ assert.equal(reversed.ontologyEvidence.relationships,null);
+});
+test('P1A5 snapshots mutable evidence and refuses changed database scope fingerprints',async()=>{
+ const first=await snapshot(),second=structuredClone(first),h=health();
+ const pending=reconcileA01Sources({first,second,health:h,now:Date.parse(NOW)});
+ first.inventory.data.sourceRevision='f'.repeat(64);h.sources[0].projectionCount=999;
+ assert.equal((await pending).consistencyGate,'PASS');
+ const a=await snapshot(),b=structuredClone(a);
+ for(const [row,digit] of [[a.inventory.data,'a'],[b.inventory.data,'b']]){
+  Object.assign(row,{sourceScopeFingerprint:digit.repeat(64),sourceMvccSnapshot:'1:2:',
+   sourceFingerprintAuthority:'SAME_STATEMENT_SQL_CONTENT_DIGEST',sourceSnapshotAuthority:'PG_MVCC_SNAPSHOT_NOT_SOURCE_REVISION'});
+ }
+ const result=await reconcileA01Sources({first:a,second:b,health:health(),now:Date.parse(NOW)});
+ assert.equal(result.consistencyGate,'HOLD');
+ assert.ok(result.sources[0].holds.includes('SOURCE_SCOPE_FINGERPRINT_DRIFT'));
+});

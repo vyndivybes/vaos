@@ -365,3 +365,28 @@ body[data-knowledge-studio-v2] .command-v2-knowledge-tabs{display:grid;grid-temp
 body[data-knowledge-studio-v2] .command-v2-knowledge-tabs button{min-width:0;min-height:var(--vaos-control-min,44px);white-space:normal;overflow-wrap:anywhere}
 body[data-knowledge-studio-v2] .command-v2-knowledge-tabs button:focus-visible{outline:var(--vaos-focus-width,2px) solid var(--u-accent);outline-offset:var(--vaos-focus-offset,3px)}
 @media(max-width:700px){body[data-knowledge-studio-v2] .command-v2-knowledge-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* JARVIS 3.0 — responsive comfort; preserve native scrolling and specialist canvases. */
+@media screen{
+ body :is(.task-domain-nav,.command-v2-toolbar,.command-v2-knowledge-tabs,.command-workspace-tabs){min-inline-size:0;max-inline-size:100%;box-sizing:border-box}
+ body :is(.mission-table-scroll,.command-plan-scroll){min-inline-size:0;max-inline-size:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+ body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-compose :is(input,button){min-height:var(--vaos-control-min,44px)!important}
+ body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .jarvis-transcript{min-height:120px!important;overflow-wrap:anywhere}
+ body :is(.command-v2-actions button,.task-nav-diagnostics,.command-v2-knowledge-tabs button,.task-domain-nav select){min-height:var(--vaos-control-min,44px)}
+ body :is(.command-v2-evidence,.vaos-workspace-directory){overscroll-behavior:contain}
+ @media (max-height: 800px){
+  body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] #command-view .workspace-workbench[data-room-hud] > #vaos-main-voice{max-height:none!important;overflow:visible!important}
+  body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .jarvis-transcript{max-height:clamp(140px,38dvh,340px)}
+  body .vaos-workspace-menu[open] .vaos-workspace-directory{max-height:70dvh!important}
+ }
+ @media(max-width:700px){
+  body :is(.mission-lookup-row,.command-v2-actions){flex-wrap:wrap}
+  body .mission-lookup-row input{min-width:0;max-width:100%;flex:1 1 180px}
+  body .mission-lookup-row button{min-height:var(--vaos-control-min,44px)}
+  body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] #command-view .workspace-workbench[data-room-hud] > #vaos-main-voice{overflow:visible!important}
+ }
+ @media(prefers-reduced-motion: reduce){
+  body :is(.command-v2-knowledge-tabs button,.command-workspace-tabs button,.command-palette-btn,.task-domain-nav select){transition:none!important;transform:none!important}
+ }
+}

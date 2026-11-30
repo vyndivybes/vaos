@@ -16,16 +16,40 @@ function iso(s){
 }
 /** A digest alone does not establish unique business entities. Match the
  * producer's canonical keys independently, without importing producer code. */
-function canonicalSourceIdentity(kind,row){
+function validIdentityPart(value,max=300){
+ return typeof value==='string'&&value.length>0&&value.length<=max&&value.trim()===value&&
+  !/[\u0000-\u001f\u007f-\u009f\uD800-\uDFFF]/u.test(value);
+}
+function canonicalSourceParts(kind,row){
  if(!row||typeof row!=='object'||Array.isArray(row))bad();
  const keys=kind==='inventory'?['sku','unit']:
   kind==='shortages'?['job_card_id','job_card_line_id','sku']:
   kind==='purchaseOrders'?['id']:null;
- if(!keys)bad();
- const parts=keys.map(key=>row[key]);
- if(parts.some(value=>typeof value!=='string'||value.length===0||value.trim()!==value))bad();
- // Line identity is global; parent job and stock code are still mandatory.
- return kind==='shortages'?JSON.stringify([row.job_card_line_id]):JSON.stringify(parts);
+ if(!keys||keys.some(key=>!Object.hasOwn(row,key)||!validIdentityPart(row[key])))bad();
+ // Line identity is global; parent job and stock code remain mandatory.
+ const parts=kind==='shortages'?[row.job_card_line_id]:keys.map(key=>row[key]);
+ // Existing persistence has a 300-character object_id bound. Inventory SQL
+ // JSONB array serialization inserts one separator space; conservatively bound
+ // the JS UTF-16 representation too. Do not change legacy persisted IDs.
+ if((kind==='inventory'?JSON.stringify(parts).length+1:parts[0].length)>300)bad();
+ return parts;
+}
+function canonicalSourceIdentity(kind,row){
+ return JSON.stringify(canonicalSourceParts(kind,row));
+}
+/** Logical identity reference only. Scope inputs must later be bound by a
+ * trusted integration; constructing this reference proves no tenant membership,
+ * receipt validity, entity equivalence, source completeness or action authority. */
+export function describeVyndiEntityIdentity({tenantId,sourceInstanceId,actionType,row}={}){
+ if(!validIdentityPart(tenantId,128)||!validIdentityPart(sourceInstanceId,128)||
+  typeof actionType!=='string'||!Object.hasOwn(VYNDI_SOURCE_RECEIPT_ROUTES,actionType))bad();
+ const {kind,scope}=VYNDI_SOURCE_RECEIPT_ROUTES[actionType];
+ const entityType=kind==='inventory'?'InventoryItem':kind==='shortages'?'Shortage':'PurchaseOrder';
+ const identityKey=JSON.stringify(['VAOS_ENTITY_REF_V1',tenantId,'VYNDI_OS',sourceInstanceId,entityType,...canonicalSourceParts(kind,row)]);
+ return Object.freeze({schemaVersion:'VAOS_ENTITY_REF_V1',identityKey,tenantId,sourceInstanceId,
+  sourceSystem:'VYNDI_OS',entityType,sourceKind:kind,sourceScope:scope,
+  tenantBindingVerified:false,sourceCompletenessVerified:false,agentUsable:false,
+  actionAuthorized:false,productionWriteAuthorized:false});
 }
 /** New VYNDI scope digest is an SQL-content observation, not a CDC revision.
  * Legacy V1 receipts omit all four fields; partial/fake claims fail closed. */
@@ -50,7 +74,7 @@ function checkDatabaseScopeObservation(data){
 }
 
 export async function checkVyndiSourceReceipt(actionType,data){
- const expected=VYNDI_SOURCE_RECEIPT_ROUTES[actionType];
+ const expected=typeof actionType==='string'&&Object.hasOwn(VYNDI_SOURCE_RECEIPT_ROUTES,actionType)?VYNDI_SOURCE_RECEIPT_ROUTES[actionType]:null;
  if(!expected||!data||typeof data!=='object'||data.schemaVersion===undefined)return false;
  if(data.schemaVersion!=='VYNDI_ONTOLOGY_READ_RECEIPT_V1'||
    data.sourceKind!==expected.kind||data.sourceScope!==expected.scope||

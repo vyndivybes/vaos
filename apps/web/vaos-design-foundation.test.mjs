@@ -176,3 +176,18 @@ test('reference command room contains a real circular spatial environment and ac
  assert.match(css,/Reference command room/);
  assert.match(css,/:fullscreen/);
 });
+
+test('command room is the viewport environment, with real controls and automatic graphical activation',async()=>{
+ const [html,core,css]=await Promise.all([read('./workspace.html'),read('./jarvis-hologram.mjs'),read('./vaos-shell.css')]);
+ assert.match(html,/data-room-hud/);
+ assert.match(html,/id="jarvis-room-details"/);
+ assert.match(core,/function syncRoomVisibility/);
+ assert.match(core,/shell\.hidden/);
+ assert.match(core,/prefers-reduced-motion: reduce/);
+ assert.match(core,/syncRoomVisibility\(\)/);
+ assert.match(css,/Viewport command HUD/);
+ assert.match(css,/\.workspace-hero\[data-jarvis-scene\]/);
+ assert.match(css,/\.workspace-workbench\[data-room-hud\]/);
+ assert.match(css,/100dvh/);
+ assert.match(css,/overflow-y:\s*auto/);
+});

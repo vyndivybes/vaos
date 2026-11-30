@@ -133,6 +133,9 @@ export function renderVisualOverview(host,scenario,{provenance='SYNTHETIC DEMO',
  });
  const dashboard=element('div','av-dashboard av-focused-dashboard');
  dashboard.setAttribute('aria-label','Scenario-only intelligence workbench');
+ const sourceLabel=provenance==='SYNTHETIC DEMO'?'SYNTHETIC DEMO':'USER SUPPLIED · UNVERIFIED';
+ dashboard.append(element('p','av-focus-detail','Scenario · '+sourceLabel+' — not business actuals.'));
+
  const kpis=element('div','av-dashboard-kpis');
  createKpi(kpis,{eyebrow:'Origin flow',value:metricValue(totalOrigin),
   suffix:sankey.unit,note:'Synthetic / unverified material input',tone:'mint',spark:series});

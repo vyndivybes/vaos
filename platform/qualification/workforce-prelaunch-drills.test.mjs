@@ -29,7 +29,8 @@ function isolatedService(id, status) {
   const service = createDurableControlService({ store: {
     async getDigitalEmployee(requestedId) {
       assert.equal(requestedId, id);
-      return { id, status, qualificationLevel: 4 };
+      return { id, status, qualificationLevel: 4,
+        capabilities: AGENT_DEFINITIONS.find(agent => agent.id === id)?.capabilities || {} };
     },
     async submitIntent(input) {
       persisted.push(input);

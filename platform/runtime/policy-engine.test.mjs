@@ -5,6 +5,7 @@ import {
   ACTION_POLICIES,
   POLICY_DECISION,
   evaluateActionPolicy,
+  evaluateWriteQualificationPolicy,
 } from './policy-engine.mjs';
 
 test('unknown and prohibited actions fail closed', () => {
@@ -94,3 +95,54 @@ test('Security identity observation is explicit high-risk human-gated authority'
   assert.equal(ACTION_POLICIES['SECURITY.OBSERVE_IDENTITY'].requiresApproval, true);
 });
 
+
+
+test('P0B6 policy risk floors cannot be lowered by an agent request', () => {
+  const levels = ['low', 'medium', 'high', 'critical'];
+  for (const [actionType, policy] of Object.entries(ACTION_POLICIES)) {
+    if (policy.prohibited) continue;
+    for (const risk of levels) {
+      const result = evaluateActionPolicy({ actionType, authority: 5, risk });
+      const floor = levels[Math.max(levels.indexOf(policy.defaultRisk), levels.indexOf(risk))];
+      assert.equal(result.risk, floor, actionType + ':' + risk);
+      if (policy.commissioningMode === 'prepare_only') {
+        assert.equal(result.decision, POLICY_DECISION.PREPARE_ONLY, actionType);
+      } else if (policy.requiresApproval || ['high','critical'].includes(floor)) {
+        assert.equal(result.decision, POLICY_DECISION.AWAIT_APPROVAL, actionType);
+      }
+    }
+  }
+});
+
+test('P0B6 unrecognized action names cannot resolve inherited object properties', () => {
+  for (const actionType of ['constructor','toString','__proto__','hasOwnProperty',null,{}]) {
+    const result = evaluateActionPolicy({ actionType, authority: 5, risk: 'low' });
+    assert.equal(result.decision, POLICY_DECISION.DENY);
+    assert.equal(result.reason, 'UNKNOWN_ACTION');
+    assert.equal(result.policy, null);
+  }
+});
+
+test('P0B6 malformed explicit risk is rejected before autonomous authorization', () => {
+  for (const risk of ['urgent', {}, ['low'], true, 0]) {
+    const result = evaluateActionPolicy({ actionType: 'PROJECT.ESCALATE_RISK', authority: 5, risk });
+    assert.equal(result.decision, POLICY_DECISION.DENY);
+    assert.equal(result.reason, 'INVALID_RISK');
+  }
+  assert.equal(evaluateActionPolicy({ actionType: 'PROJECT.ESCALATE_RISK', authority: 5 }).decision, POLICY_DECISION.ALLOW);
+  assert.equal(evaluateActionPolicy({ actionType: 'PROJECT.ESCALATE_RISK', authority: 5, risk: 'HIGH' }).decision, POLICY_DECISION.AWAIT_APPROVAL);
+});
+
+test('P0B6 controlled commercial canary retains risk floor and bounded authority', () => {
+  const input = { actionType: 'COMMERCIAL.COMMIT_ORDER', risk: 'low',
+    payload: { writeQualification: true, qualificationProfile: 'COMMERCIAL_WRITE_CANARY_V1' } };
+  for (const authority of [4,5]) {
+    const result = evaluateWriteQualificationPolicy({...input, authority});
+    assert.equal(result.decision, POLICY_DECISION.AWAIT_APPROVAL);
+    assert.equal(result.risk, 'high');
+  }
+  for (const authority of [-1,3,6,99,'5',4.5]) {
+    assert.equal(evaluateWriteQualificationPolicy({...input, authority}).decision, POLICY_DECISION.DENY);
+  }
+  assert.equal(evaluateWriteQualificationPolicy({...input, authority: 5, risk: 'invalid'}).decision, POLICY_DECISION.DENY);
+});

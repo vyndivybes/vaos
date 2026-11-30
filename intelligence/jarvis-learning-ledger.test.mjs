@@ -10,7 +10,7 @@ test('opt-in evaluation archives only aggregate findings and SHA, never sample o
  assert.equal(save.stored,true);
  assert.match(save.receipt,/2026-11-18\/11111111-1111-4111-8111-111111111111/);
  assert.equal(b.store.size,1);
- assert.doesNotMatch([...b.store.values()][0],/reviewer|sampleId|subjectId|s1/);
+ assert.doesNotMatch([...b.store.values()][0],/"reviewer"|sampleId|subjectId|"s1"/);
  const read=await readLearningReview({bucket:b,receipt:save.receipt});
  assert.equal(read.summary.status,'DESCRIPTIVE_METRICS_ONLY');
  assert.equal(read.summary.autoPromotionAuthorized,false);

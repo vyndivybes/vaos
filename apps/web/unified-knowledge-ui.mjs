@@ -88,17 +88,17 @@ function results(view){
 function renderSpatial(view,mode){
  const generation=++spatialGeneration;
  const host=$('universe-three-host'),svg=$('universe-svg'),notice=$('universe-three-status');
- spatialRenderer?.dispose();spatialRenderer=null;host.hidden=true;svg.hidden=false;notice.hidden=true;
+ spatialRenderer?.dispose();spatialRenderer=null;host.hidden=true;svg.removeAttribute('hidden');notice.hidden=true;
  if(mode!=='spatial'||!view.nodes.length)return;
  notice.hidden=false;notice.textContent='Loading interactive 3D layout…';
  function fallback(){
   if(generation!==spatialGeneration)return;
-  spatialRenderer?.dispose();spatialRenderer=null;host.hidden=true;svg.hidden=false;
+  spatialRenderer?.dispose();spatialRenderer=null;host.hidden=true;svg.removeAttribute('hidden');
   notice.textContent='3D unavailable. The source-linked 2D graph remains available.';
  }
  import('./unified-knowledge-three.mjs').then(async ({mountKnowledgeThree})=>{
   if(generation!==spatialGeneration)return;
-  host.hidden=false;svg.hidden=true;
+  host.hidden=false;svg.setAttribute('hidden','');
   const instance=await mountKnowledgeThree(host,view,{
    onSelect:id=>{focus=id;$('universe-search').value='';render();},onUnavailable:fallback
   });

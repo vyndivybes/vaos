@@ -157,10 +157,10 @@ function bindHologram(){
  const hero=stage.closest('[data-jarvis-scene]');
  const shell=document.getElementById('control-shell');
  const viewport=hero?.closest('main')||hero;
- // WebGL is opt-in; operational dashboard remains fully usable without GPU.
+ // Spatial navigation initializes once on capable desktop layouts; explicit controls remain available.
 
  if(fullscreen&&viewport){fullscreen.addEventListener('click',async()=>{try{if(document.fullscreenElement===viewport)await document.exitFullscreen();else await viewport.requestFullscreen();}catch{notice.textContent='Fullscreen is unavailable; the command room remains usable.';}});document.addEventListener('fullscreenchange',()=>{fullscreen.textContent=document.fullscreenElement===viewport?'Exit full screen':'Full screen';});if(!viewport.requestFullscreen)fullscreen.disabled=true;}
- let disposeScene=null,revision=0;
+ let disposeScene=null,revision=0,autoStarted=false;
  function stop(message='3D off. Voice controls are unchanged.'){
   revision++;
   disposeScene?.();disposeScene=null;
@@ -290,9 +290,9 @@ function bindHologram(){
  function syncRoomVisibility(){
   const visible=!!shell&&!shell.hidden&&document.body.hasAttribute('data-jarvis-home');
   if(!visible){if(disposeScene||toggle.disabled)stop();return;}
-  // Never automatically start WebGL when the operational dashboard opens.
+  if(!autoStarted&&!disposeScene&&!toggle.disabled&&window.matchMedia('(min-width:1100px) and (min-height:650px) and (prefers-reduced-motion: no-preference)').matches){autoStarted=true;void startRoom();}
  }
- toggle.addEventListener('click',()=>{void startRoom();});
+ toggle.addEventListener('click',()=>{autoStarted=true;void startRoom();});
  quality?.addEventListener('change',()=>{if(disposeScene){stop();void startRoom();}});
  const roomVisibility=new MutationObserver(syncRoomVisibility);
  if(shell)roomVisibility.observe(shell,{attributes:true,attributeFilter:['hidden']});

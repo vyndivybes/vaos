@@ -143,9 +143,11 @@ test('Wave 2: signed VYNDI OS Factory Digital Thread snapshot enforces founder a
         if (job.actionType === 'PRODUCTION.OBSERVE_WIP' || job.actionType === 'INVENTORY.OBSERVE_STOCK') {
           return {
             readOnly: true,
-            sourceAuthority: 'vyndi-test',
-            sourceReceiptChecked: true,
-            bodySha256: 'abc123',
+            actionType:job.actionType,effectClass:'read',actionAuthorized:false,productionWriteAuthorized:false,
+            sourceCompletenessVerified:false,
+            sourceAuthority:job.actionType==='PRODUCTION.OBSERVE_WIP'?'getProductionJobCards':'getAuthoritativeInventory',
+            sourceReceiptChecked: false,
+            bodySha256: 'a'.repeat(64),
             data: [{ id: 'JOB-1' }, { id: 'JOB-2' }],
           };
         }
@@ -367,4 +369,20 @@ test('FT1: workcell rejects invalid keepout and detects obstruction between join
   assert.equal(invalid.status, 'HOLD');
   assert.equal(invalid.reason, 'INVALID_KEEPOUT_GEOMETRY');
   assert.equal(invalid.actuationEnabled, false);
+});
+
+test('P1A6 factory thread refuses substituted selector, authority or scenario mode',async()=>{
+ const {queryVerifiedFactoryThread}=await import('./factory-twin-vyndi-thread.mjs');
+ const frame={serial:'FRAME-1',lotId:'LOT-1',stage:'quality',sourceMode:'VERIFIED_LIVE',physicalFactoryVerified:true,sourceReceipt:'fixture-receipt'};
+ const data={schemaVersion:1,sourceMode:'VERIFIED_LIVE',authority:'VYNDI_OS',productionWriteAuthorized:false,truncated:false,frames:[frame]};
+ const read=async (value,mode='VERIFIED_LIVE')=>queryVerifiedFactoryThread({id:'FRAME-1',mode,fetcher:async()=>Response.json({data:value})});
+ assert.equal((await read(data)).status,'OBSERVED');
+ for(const bad of [{...data,authority:'VAOS_SCENARIO'},{...data,frames:[{...frame,serial:'OTHER'}]},{...data,frames:[]},{...data,productionWriteAuthorized:true},{...data,sourceMode:'SCENARIO'}]){
+  const result=await read(bad);assert.equal(result.status,'HOLD');assert.equal(result.frames.length,0);
+ }
+ assert.equal((await read(data,'BOGUS')).status,'HOLD');
+});
+test('P1A6 factory snapshot cannot promote unknown domain or authority',()=>{
+ const data={schemaVersion:'VAOS_FACTORY_VYNDI_SNAPSHOT_V1',readOnly:true,physicalPlcTelemetryVerified:false,productionWriteAuthorized:false,domains:{bogus:{status:'OBSERVED',recordCount:1}}};
+ assert.equal(summarizeVyndiFactorySnapshot(data).status,'HOLD');
 });

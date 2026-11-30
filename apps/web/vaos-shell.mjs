@@ -137,3 +137,50 @@ document.addEventListener('keydown', event => {
 document.addEventListener('click', event => {
   if (menu.open && !menu.contains(event.target)) menu.open = false;
 });
+
+/* Reuse canonical DOM controls; no duplicate records, routes or authorization state. */
+function bindCommandRoomV2(){
+ const toolbar=document.getElementById('command-v2-toolbar'),drawer=document.getElementById('command-v2-evidence');
+ if(!toolbar||!drawer)return;
+ const content=document.getElementById('command-v2-evidence-content');
+ const open=document.getElementById('command-v2-open-evidence'),close=document.getElementById('command-v2-close-evidence');
+ const sections=[...document.querySelectorAll('#command-view > details,.control-main > .vaos-command-disclosure,.control-main > .kinetic-intro')];
+ const moved=sections.map(node=>{const marker=document.createComment('original command section');node.before(marker);return {node,marker};});
+ const departments=document.querySelector('.va-module-toggle');
+ const departmentMarker=document.createComment('original department toggle');
+ if(departments)departments.before(departmentMarker);
+ const show=()=>{for(const {node} of moved)content.append(node);if(!drawer.open)drawer.showModal();close.focus();};
+ const restore=()=>{for(const {node,marker} of moved)marker.after(node);};
+ // Keep the existing details out of the default layout, but mounted for data updates.
+ for(const {node} of moved)content.append(node);
+ open.addEventListener('click',show);close.addEventListener('click',()=>drawer.close());
+ drawer.addEventListener('click',event=>{if(event.target===drawer)drawer.close();});
+ document.querySelector('.jarvis-room-detail-link')?.addEventListener('click',event=>{event.preventDefault();show();const section=document.getElementById('jarvis-room-details');if(section)section.open=true;});
+ document.getElementById('command-v2-search').addEventListener('click',()=>{menu.open=true;search.focus();});
+ const chartContainer=document.querySelector('.vaos-live-charts');
+ if(chartContainer){
+  const charts=[...chartContainer.children],picker=document.createElement('div');picker.className='command-v2-chart-tabs';picker.setAttribute('aria-label','Operational chart selection');
+  const buttons=charts.map((chart,i)=>{const button=document.createElement('button');button.type='button';button.textContent=i===0?'Workforce':'Source health';button.addEventListener('click',()=>selectChart(i));picker.append(button);return button;});
+  function selectChart(index){charts.forEach((chart,i)=>{chart.hidden=i!==index;buttons[i].setAttribute('aria-pressed',String(i===index));});}
+  chartContainer.prepend(picker);selectChart(0);
+ }
+ const sync=()=>{const home=document.body.hasAttribute('data-jarvis-home');toolbar.hidden=!home;if(!home&&drawer.open)drawer.close();if(home){for(const {node} of moved)content.append(node);if(departments)toolbar.querySelector('.command-v2-actions').prepend(departments);}else{restore();if(departments)departmentMarker.after(departments);}};
+ new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-jarvis-home']});
+ sync();document.body.dataset.commandRoomV2='ready';
+}
+function bindKnowledgeStudioV2(){
+ if(page!=='neural-knowledge')return;
+ const main=document.querySelector('main'),hero=main?.querySelector('.hero');
+ if(!hero)return;
+ const groups=[['Source graph',['.summary','.hub']],['Knowledge universe',['#knowledge-universe']],['Document search',['.knowledge-search']],['Code architecture',['#graphify-code-lens-neural']]].map(([label,selectors])=>({label,nodes:selectors.flatMap(selector=>[...main.querySelectorAll(selector)])}));
+ if(groups.some(group=>!group.nodes.length))return;
+ const tabs=document.createElement('nav');tabs.className='command-v2-knowledge-tabs';tabs.setAttribute('aria-label','Knowledge studio views');
+ const buttons=groups.map((group,i)=>{const b=document.createElement('button');b.type='button';b.textContent=group.label;b.addEventListener('click',()=>activate(i));tabs.append(b);return b;});
+ function activate(index){groups.forEach((group,i)=>{group.nodes.forEach(node=>{node.hidden=i!==index;});buttons[i].setAttribute('aria-pressed',String(i===index));});window.dispatchEvent(new Event('resize'));}
+ hero.after(tabs);
+ const linked=groups.findIndex(group=>group.nodes.some(node=>location.hash&&node.id===location.hash.slice(1)));
+ activate(linked>=0?linked:0);
+ document.body.dataset.knowledgeStudioV2='ready';
+}
+bindCommandRoomV2();
+bindKnowledgeStudioV2();

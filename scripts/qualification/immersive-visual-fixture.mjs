@@ -118,14 +118,14 @@ try{
   console.log('VISUAL FIXTURE PASS',width,height,JSON.stringify(actual));await page.close();
  }
 
- // Current main contract: operational dashboard first, explicit opt-in to WebGL.
+ // Command Room V2: automatic desktop spatial scene, accessible fallback and canonical evidence drawer.
  const viewportPage=await browser.newPage({viewport:{width:1440,height:810},reducedMotion:'no-preference',deviceScaleFactor:1});
  await viewportPage.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
  const viewportErrors=[];viewportPage.on('pageerror',e=>viewportErrors.push(e.message));
  await viewportPage.goto(base+'/',{waitUntil:'networkidle'});
  await viewportPage.locator('#vaos-voice-question').waitFor({state:'visible'});
- await viewportPage.locator('#jarvis-hologram-stage').waitFor({state:'hidden'});
- assert.equal(await viewportPage.locator('#jarvis-hologram-toggle').getAttribute('aria-pressed'),'false');
+ await viewportPage.locator('#jarvis-hologram-stage canvas').waitFor({state:'visible'});
+ await viewportPage.waitForFunction(()=>document.querySelector('#jarvis-hologram-toggle')?.getAttribute('aria-pressed')==='true');
  // Explicit synthetic display strings exercise populated metric cards, not live business records.
  await viewportPage.evaluate(()=>{
   document.querySelector('#cockpit-employee-count').textContent='16';
@@ -146,19 +146,24 @@ try{
    }),
    wake:rect('#vaos-wake-toggle')};
  });
- assert.equal(hud.scene.width,0,JSON.stringify(hud));
- assert.equal(hud.scene.height,0,JSON.stringify(hud));
- assert.ok(hud.brief.right<hud.voice.x,JSON.stringify(hud));
+ assert.ok(hud.scene.width>350&&hud.scene.height>180,JSON.stringify(hud));
+ assert.ok(hud.scene.right<=hud.voice.x+2&&hud.brief.bottom<=hud.voice.y+2,JSON.stringify(hud));
  assert.equal(hud.metrics.length,4);
  assert.ok(hud.metrics.every(m=>m.width>=90&&m.height<=42&&m.valueBottom<=m.itemBottom),JSON.stringify(hud));
- assert.ok(hud.wake.bottom<=hud.voice.bottom,JSON.stringify(hud));
+ assert.ok(hud.wake.bottom<=hud.voice.bottom+2,JSON.stringify(hud));
  assert.ok(hud.question.bottom<=hud.viewport[1]&&hud.clickable,JSON.stringify(hud));
- assert.ok(hud.header.height<=80&&hud.overflow<=4,JSON.stringify(hud));
- assert.equal(hud.canvasCount,0);assert.deepEqual(viewportErrors,[]);
+ assert.ok(hud.header.width<=260&&hud.header.height>=hud.viewport[1]-4&&hud.overflow<=4,JSON.stringify(hud));
+ assert.equal(hud.canvasCount,1);assert.deepEqual(viewportErrors,[]);
  await viewportPage.screenshot({path:resolve(output,'jarvis-default-viewport-1440.png'),animations:'disabled'});
- await viewportPage.locator('#jarvis-hologram-toggle').click();
- await viewportPage.locator('#jarvis-hologram-stage canvas').waitFor({state:'visible'});
- await viewportPage.waitForFunction(()=>document.querySelector('#jarvis-hologram-toggle')?.getAttribute('aria-pressed')==='true');
+ await viewportPage.locator('#command-v2-open-evidence').click();
+ assert.equal(await viewportPage.locator('#command-v2-evidence').evaluate(node=>node.open),true);
+ assert.equal(await viewportPage.locator('#command-v2-evidence #jarvis-room-details').count(),1);
+ await viewportPage.screenshot({path:resolve(output,'command-v2-evidence-1440.png'),animations:'disabled'});
+ await viewportPage.keyboard.press('Escape');
+ assert.equal(await viewportPage.locator('#command-v2-evidence').evaluate(node=>node.open),false);
+ await viewportPage.locator('.command-v2-chart-tabs button').nth(1).click();
+ assert.equal(await viewportPage.locator('.vaos-live-charts .fc-chart-card').evaluate(node=>node.hidden),false);
+ assert.equal(await viewportPage.locator('.vaos-live-charts .va-home-chart').evaluate(node=>node.hidden),true);
  const activeRoom=await viewportPage.locator('#jarvis-hologram-stage canvas').boundingBox();
  assert.ok(activeRoom.width>180&&activeRoom.height>180);
  await viewportPage.screenshot({path:resolve(output,'jarvis-optional-3d-1440.png'),animations:'disabled'});
@@ -168,7 +173,7 @@ try{
  await viewportPage.waitForTimeout(250);
  assert.equal(await viewportPage.locator('#jarvis-hologram-stage canvas').count(),0);
  await viewportPage.close();
- console.log('DEFAULT OPERATIONAL DASHBOARD AND OPTIONAL 3D PASS',JSON.stringify(hud));
+ console.log('COMMAND ROOM V2 DESKTOP AND EVIDENCE DRAWER PASS',JSON.stringify(hud));
  // Exercise the real source-bound graph renderer using explicitly synthetic fixture records.
  const page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'});
  await page.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());

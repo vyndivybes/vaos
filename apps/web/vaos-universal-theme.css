@@ -149,128 +149,117 @@
 }
 @media(max-width:340px){body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-metrics{grid-template-columns:minmax(0,1fr)!important}}
 
-/* Operational dashboard: one usable workbench, with optional WebGL navigation. */
-body.vaos-shell.workspace-body[data-jarvis-home] #control-shell .control-main {
- --room-height:auto;
- padding:clamp(12px,2vw,24px)!important;
- background-image:none!important;
-}
-body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-room-layout {
- display:flex!important; flex-direction:column; gap:12px; min-width:0;
-}
-body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-room-layout > .workspace-hero[data-jarvis-scene]{
- position:relative!important;height:auto!important;min-height:0!important;max-height:none!important;
- margin:0!important;padding:12px 16px!important;overflow:visible!important;border:0!important;
- border-radius:12px!important;background:var(--u-surface)!important;box-shadow:none!important;
-}
-body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero__row{
- display:flex!important;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;position:static!important;
-}
-body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero__row > .jarvis-room-heading{
- display:flex!important;align-items:center;flex-wrap:wrap;gap:8px 12px;position:static!important;min-width:0;
-}
-body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .workspace-breadcrumb,
-body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-room-heading :is(.workspace-overline,#module-description,.jarvis-command-caption){display:none!important}
-body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero[data-jarvis-scene] #module-title{font-size:clamp(1.25rem,2vw,1.75rem)!important;margin:0!important}
-body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram{position:static!important;display:flex!important;flex-direction:column;gap:8px;min-width:0}
-body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram:has(canvas){flex-basis:100%}
-body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram-stage{position:relative!important;inset:auto!important;height:clamp(240px,45vw,480px)!important;min-height:0!important;max-height:none!important;pointer-events:auto}
-body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-hologram-stage:not(:has(canvas)),
+
+/* Command Room V2 — canonical operations shell; independent scene and assistant. */
+.command-v2-toolbar,.command-v2-knowledge-tabs{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:0 0 12px;min-width:0}
+.command-v2-toolbar h2{font-size:22px;line-height:1.2;margin:3px 0;color:var(--u-text)}
+.command-v2-eyebrow{font-size:10px;letter-spacing:.12em;font-weight:700;color:var(--u-muted);margin:0}
+.command-v2-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.command-v2-actions button,.command-v2-chart-tabs button,.command-v2-knowledge-tabs button,.command-v2-evidence header button{min-height:36px;padding:7px 10px;border:1px solid var(--u-border);border-radius:7px;background:var(--u-surface);color:var(--u-text);font:inherit;font-size:12px;cursor:pointer;transition:background-color var(--u-motion-fast) var(--u-ease-out),transform var(--u-motion-fast) var(--u-ease-out)}
+.command-v2-actions button:hover,.command-v2-chart-tabs button:hover,.command-v2-knowledge-tabs button:hover{background:var(--u-raised)}
+.command-v2-actions button:active,.command-v2-chart-tabs button:active,.command-v2-knowledge-tabs button:active{transform:scale(.98)}
+.command-v2-actions kbd{font-size:10px;color:var(--u-muted);margin-left:6px}
+body.vaos-shell.va-premium.workspace-body[data-jarvis-home] #control-shell .control-main{box-sizing:border-box;width:100%!important;max-width:100%!important;margin:0!important;padding:14px clamp(12px,1.4vw,22px)!important;background:var(--u-canvas)!important;min-width:0;--room-height:auto}
+body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .jarvis-room-layout{display:grid!important;grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr);grid-template-areas:"metrics metrics" "scene assistant" "charts assistant";gap:10px;align-items:start;min-width:0;isolation:isolate}
+body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .jarvis-room-layout > #command-view:not([hidden]),body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] #command-view .workspace-workbench[data-room-hud]{display:contents!important;pointer-events:auto!important}
+body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .jarvis-room-layout > .workspace-hero[data-jarvis-scene]{grid-area:scene;align-self:stretch;position:relative!important;height:auto!important;min-height:0!important;max-height:none!important;width:100%!important;margin:0!important;padding:10px!important;overflow:hidden!important;border:1px solid var(--u-border)!important;border-radius:12px!important;background:var(--u-surface)!important;box-shadow:none!important}
+body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .workspace-hero::before,body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .workspace-hero::after{content:none!important}
+body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .workspace-hero__row{display:block!important;position:static!important}
+body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .workspace-hero__row > .jarvis-room-heading{display:flex!important;align-items:center;justify-content:space-between;gap:8px;position:static!important;padding:0 0 8px!important}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .workspace-breadcrumb,body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-room-heading :is(.workspace-overline,#module-description,.jarvis-command-caption){display:none!important}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero[data-jarvis-scene] #module-title{font-size:18px!important;margin:0!important;line-height:1.2}
+body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .workspace-hero .jarvis-hologram{display:block!important;position:static!important;min-width:0}
+body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .workspace-hero .jarvis-hologram-stage{position:relative!important;inset:auto!important;height:clamp(230px,35dvh,410px)!important;width:100%!important;min-height:0!important;max-height:none!important;overflow:hidden;border:1px solid var(--u-border);border-radius:8px;background:radial-gradient(ellipse at 50% 40%,#16374a,#081522 78%)!important}
+body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .jarvis-hologram-stage:not(:has(canvas)){display:none!important}
 body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-orb-fallback{display:none!important}
-body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram-controls{
- position:static!important;display:flex!important;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:8px;padding:0!important;background:none!important;border:0!important;
-}
-body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-hologram:not(:has(canvas)) :is(#jarvis-room-fullscreen,.jarvis-quality-label,.jarvis-room-detail-link){display:none!important}
-body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-hologram-notice,
-body.vaos-shell.workspace-body[data-jarvis-home] #jarvis-hologram-notice{font-size:.75rem;margin:0}
-body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-room-stations{display:none!important}
-body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-room-layout > #command-view:not([hidden]){
- position:static!important;display:block!important;padding:0!important;margin:0!important;pointer-events:auto!important;
-}
-body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud]{
- display:grid!important;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr)!important;
- grid-template-rows:auto!important;align-items:start;gap:12px!important;height:auto!important;min-height:0!important;
- padding:0!important;margin:0!important;pointer-events:auto!important;
-}
-body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] > :is(.workspace-brief,#vaos-main-voice){
- grid-area:auto!important;order:0!important;position:relative!important;min-width:0!important;height:auto!important;max-height:none!important;
- padding:16px!important;border-radius:12px!important;background:var(--u-surface)!important;box-shadow:none!important;overflow:visible!important;
-}
-body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics{
- grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;
-}
-body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics > :is(a,button){
- grid-template-columns:minmax(0,1fr)!important;padding:12px!important;
-}
-body.vaos-shell.workspace-body[data-jarvis-home] .vaos-live-charts{display:grid;gap:12px;margin-block:12px;min-width:0}
-body.vaos-shell.workspace-body[data-jarvis-home] .vaos-live-charts > :is(section,div){
- min-width:0;margin:0!important;padding:12px!important;border:1px solid var(--u-border);border-radius:10px;background:var(--u-canvas)!important;
-}
-body.vaos-shell.workspace-body[data-jarvis-home] .vaos-live-charts .fc-chart-heading{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
-body.vaos-shell.workspace-body[data-jarvis-home] .vaos-live-charts svg{max-width:100%;height:auto}
-body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice{
- display:flex!important;flex-direction:column;gap:10px!important;align-self:start;
-}
-body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .jarvis-transcript{
- flex:none!important;min-height:120px!important;max-height:40dvh;overflow:auto;padding:12px!important;
- border:1px solid var(--u-border);border-radius:10px;background:var(--u-canvas)!important;
-}
-body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-compose{
- display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;gap:6px!important;align-items:center;padding:6px!important;
-}
-body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-compose :is(input,button){
- grid-column:auto!important;min-width:0!important;width:auto!important;min-height:44px!important;margin:0!important;
-}
-body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-compose input{width:100%!important;font-size:16px!important}
-body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-wake-controls{display:flex!important;flex-wrap:wrap;gap:6px!important}
-body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice :is(.va-wake-status,.va-voice-status,.va-wake-instructions){font-size:.78rem!important;margin:0!important}
-body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .workspace-suggestions{display:flex!important;flex-wrap:wrap;gap:6px!important}
-body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .workspace-suggestions button{font-size:.8rem;padding:6px 10px!important;border:1px solid var(--u-border);border-radius:8px}
-@media(max-width:850px){
- body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud]{grid-template-columns:minmax(0,1fr)!important}
- body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] > :is(.workspace-brief,#vaos-main-voice){padding:12px!important}
-}
-@media(max-width:340px){
- body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics{grid-template-columns:minmax(0,1fr)!important}
-}
-
-/* Keep the JARVIS composer near the top on phones; charts follow it. */
-body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud]{
- grid-template-areas:"overview assistant" "charts assistant";
-}
-body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] > .workspace-brief{grid-area:overview!important}
-body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] > #vaos-main-voice{grid-area:assistant!important}
-body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] > .vaos-live-charts{grid-area:charts;margin:0;align-self:start}
-@media(max-width:850px){
- body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud]{grid-template-areas:"overview" "assistant" "charts"}
-}
-
-/* Keep the operational dashboard within its padded content box at every width. */
-body.vaos-shell.va-premium.workspace-body[data-jarvis-home] #control-shell .control-main{
- box-sizing:border-box;width:100%!important;max-width:100%!important;margin-inline:0!important;
- padding:clamp(12px,2vw,24px)!important;background-image:none!important;
-}
-body.vaos-shell.workspace-body[data-jarvis-home] :is(.jarvis-room-layout,.workspace-hero,#command-view,.workspace-workbench,.vaos-live-charts,.workspace-brief,#vaos-main-voice,.workspace-license,.workspace-details,.vaos-command-disclosure){
- box-sizing:border-box;min-width:0;max-width:100%!important;
-}
-body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero__row > *{min-width:0;max-width:100%}
 body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-hologram-stage canvas{display:block;max-width:100%}
-
-/* Mobile evidence must fit the page rather than force document-wide scrolling. */
-@media(max-width:700px){
- body.vaos-shell.workspace-body[data-jarvis-home] :is(.fc-runtime-details,.va-founder-operations,.va-founder-operations__delivery,.va-founder-operations__table-scroll,.workspace-license){
-  box-sizing:border-box;min-width:0!important;width:100%!important;max-width:100%!important;margin-inline:0!important;
- }
- body.vaos-shell.workspace-body[data-jarvis-home] .va-founder-operations__delivery table{
-  min-width:0!important;width:100%;table-layout:fixed;
- }
- body.vaos-shell.workspace-body[data-jarvis-home] .va-founder-operations__delivery :is(th,td){
-  padding:8px 5px;overflow-wrap:anywhere;word-break:normal;font-size:12px;
- }
- body.vaos-shell.workspace-body[data-jarvis-home] :is(.va-founder-operations__links a,.workspace-license span){
-  min-width:0;overflow-wrap:anywhere;
- }
- body.vaos-shell.workspace-body[data-jarvis-home] #control-shell{
-  box-sizing:border-box;width:100%;max-width:100%;min-width:0;
- }
+body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .workspace-hero .jarvis-hologram-controls{position:static!important;display:flex!important;align-items:center;justify-content:flex-start;gap:6px;flex-wrap:wrap;background:none!important;border:0!important;padding:7px 0!important;margin:0!important}
+body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-hologram-controls :is(button,select,a){font-size:11px!important;min-height:30px;padding:5px 7px!important}
+body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-hologram:not(:has(canvas)) :is(#jarvis-room-fullscreen,.jarvis-quality-label){display:none!important}
+body.vaos-shell.workspace-body[data-jarvis-home] #jarvis-hologram-notice{font-size:10px;flex:1 1 110px;margin:0;color:var(--u-muted)}
+body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .workspace-hero .jarvis-room-stations{position:static!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));width:100%!important;gap:4px;margin:0!important}
+body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .workspace-hero .jarvis-room-stations a{min-width:0;min-height:32px;padding:5px!important;border-radius:5px;font-size:11px;background:var(--u-raised)!important}
+body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-room-stations a strong{font-size:11px;white-space:normal;overflow-wrap:anywhere}
+body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] #command-view .workspace-workbench[data-room-hud] > .workspace-brief{grid-area:metrics!important;width:100%!important;max-width:100%!important;min-width:0;margin:0!important;padding:10px!important;position:relative!important;box-shadow:none!important;background:var(--u-surface)!important;border-radius:10px!important;overflow:visible!important;height:auto!important;max-height:none!important}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-intro{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:5px;margin:0 0 7px!important;padding:0!important}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-intro h2{font-size:14px!important;display:block!important;margin:0}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-intro button{font-size:11px;min-height:30px;padding:5px 8px!important}
+body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;border:0!important;margin:0!important;padding:0!important;background:transparent!important}
+body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics > :is(a,button){display:flex!important;flex-direction:column;align-items:stretch;gap:3px;min-width:0;min-height:0!important;width:100%!important;padding:8px!important;text-align:left;box-sizing:border-box;border-radius:6px!important;background:var(--u-canvas)!important;border:1px solid var(--u-border)!important}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-metrics :is(small,strong,span){display:block;width:100%;min-width:0;max-width:100%;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-metrics small{font-size:11px!important;color:var(--u-muted)!important}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-metrics strong{font-size:clamp(16px,1.4vw,22px)!important;line-height:1.2;color:var(--u-text)!important}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-metrics span{font-size:10px!important;color:var(--u-muted)!important}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-command-link{font-size:11px;display:inline-block;margin:7px 0 0}
+body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] #command-view .workspace-workbench[data-room-hud] > #vaos-main-voice{grid-area:assistant!important;display:flex!important;flex-direction:column;gap:8px!important;align-self:stretch;position:relative!important;min-width:0;min-height:0;max-height:calc(100dvh - 285px)!important;overflow:auto!important;padding:12px!important;margin:0!important;border-radius:10px!important;background:var(--u-surface)!important;box-shadow:none!important}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-widget__intro{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin:0!important}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-widget__intro h2{font-size:17px!important;margin:0!important}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .jarvis-transcript{flex:1 0 100px!important;min-height:100px!important;max-height:38dvh;overflow:auto;padding:10px!important;background:var(--u-canvas)!important;border:1px solid var(--u-border);border-radius:8px}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .jarvis-transcript h3{font-size:12px!important;line-height:1.3;letter-spacing:.04em;margin:0 0 7px!important;color:var(--u-muted)}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-response{font-size:13px!important;line-height:1.5;padding:0!important;margin:0!important;background:none!important;border:0!important}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-compose{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;gap:5px;padding:5px!important;margin:0!important}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-compose :is(input,button){grid-column:auto!important;min-width:0!important;min-height:40px!important;margin:0!important}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-compose input{width:100%!important;font-size:14px!important}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice :is(.va-wake-controls,.workspace-suggestions){display:flex!important;flex-wrap:wrap;gap:5px!important;align-items:center}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice :is(.va-wake-status,.va-voice-status,.va-wake-instructions,.va-voice-label){font-size:11px!important;margin:0!important}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .workspace-suggestions :is(button,a){font-size:11px!important;padding:5px 7px!important;border:1px solid var(--u-border);border-radius:6px}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice details{margin:0!important;border:1px solid var(--u-border);border-radius:6px;background:var(--u-canvas)!important}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice details > summary{font-size:12px!important;padding:7px!important;min-height:30px}
+body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] #command-view .workspace-workbench[data-room-hud] > .vaos-live-charts{grid-area:charts;min-width:0;width:100%;margin:0!important;display:grid;gap:5px}
+.command-v2-chart-tabs{display:flex;gap:5px;flex-wrap:wrap}
+.command-v2-chart-tabs button[aria-pressed="true"],.command-v2-knowledge-tabs button[aria-pressed="true"]{background:var(--u-raised);color:var(--u-accent);border-color:var(--u-accent)}
+body.vaos-shell.workspace-body[data-jarvis-home] .vaos-live-charts > :is(section,div):not(.command-v2-chart-tabs){min-width:0;margin:0!important;padding:8px!important;border:1px solid var(--u-border);border-radius:8px;background:var(--u-surface)!important}
+body.vaos-shell.workspace-body[data-jarvis-home] .vaos-live-charts :is(h3,.fc-chart-heading h3){font-size:14px!important;margin:0!important}
+body.vaos-shell.workspace-body[data-jarvis-home] .vaos-live-charts svg{max-width:100%;height:auto;max-height:160px}
+body.vaos-shell.workspace-body[data-jarvis-home] .vaos-live-charts [hidden]{display:none!important}
+.command-v2-evidence:not([open]){display:none!important}
+.command-v2-evidence{position:fixed;inset:0 0 0 auto;margin:0;width:min(760px,100%);max-width:100%;height:100dvh;max-height:100dvh;box-sizing:border-box;padding:16px;overflow:auto;border:1px solid var(--u-border);background:var(--u-canvas);color:var(--u-text);border-radius:12px 0 0 12px}
+.command-v2-evidence::backdrop{background:#01070bbb;backdrop-filter:blur(4px)}
+.command-v2-evidence[open]{animation:command-v2-drawer var(--u-motion-standard) var(--u-ease-out) both}
+@keyframes command-v2-drawer{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}
+.command-v2-evidence > header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:var(--u-canvas);padding:0 0 10px;z-index:1;gap:8px}
+.command-v2-evidence h2{font-size:19px;margin:3px 0}
+.command-v2-evidence #command-v2-evidence-content{display:grid;gap:8px;min-width:0}
+.command-v2-evidence #command-v2-evidence-content > *{max-width:100%!important;min-width:0!important;width:100%!important;margin:0!important}
+.command-v2-evidence .va-founder-operations__table-scroll{max-width:100%;overflow:auto}
+.command-v2-evidence .va-founder-operations__delivery table{min-width:0!important;table-layout:fixed;width:100%;overflow-wrap:anywhere}
+body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .va-module-toggle{position:static!important;width:auto!important;min-height:36px!important;margin:0!important;inset:auto!important}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-license{min-width:0;max-width:100%;box-sizing:border-box;flex-wrap:wrap;overflow-wrap:anywhere}
+@media(min-width:1024px){
+ body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2]:has([data-vaos-header][data-vaos-ready]){padding-left:var(--shell-rail-width)!important}
+ body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] [data-vaos-header][data-vaos-ready]{position:fixed!important;inset:0 auto 0 0!important;width:var(--shell-rail-width)!important;height:100dvh!important;padding:18px 12px!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:16px!important}
+ body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] [data-vaos-header] .vaos-primary-nav{display:grid!important;width:100%!important;flex:1 0 auto!important;align-content:start}
+ body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] [data-vaos-header] .topbar-actions{margin-top:auto!important;max-width:100%!important}
+ body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .vaos-workspace-directory{inset:0 auto auto calc(100% + 10px)!important}
 }
+@media(max-width:1000px){
+ body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .jarvis-room-layout{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"metrics" "assistant" "scene" "charts"}
+ body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] #command-view .workspace-workbench[data-room-hud] > #vaos-main-voice{max-height:none!important}
+}
+@media(max-width:700px){
+ .command-v2-toolbar{align-items:flex-start;flex-direction:column}
+ .command-v2-actions{width:100%}
+ body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .workspace-hero .jarvis-room-stations{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-room-stations a,.command-v2-actions button,.command-v2-knowledge-tabs button{min-height:44px!important}
+ body.vaos-shell.workspace-body[data-jarvis-home] #control-shell{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
+}
+/* Specialist surfaces share the shell and compact headers; data and controls are unchanged. */
+body.vaos-shell[data-vaos-view="agent-supervision"] .agent-command{max-width:none!important;padding:14px clamp(12px,1.5vw,24px)!important}
+body.vaos-shell[data-vaos-view="agent-supervision"] .agent-command-hero{padding:14px!important;min-height:0!important;grid-template-columns:minmax(0,1fr)!important;background:var(--u-surface)!important;border-radius:10px!important}
+body.vaos-shell[data-vaos-view="agent-supervision"] .agent-command-hero .agent-command-heading h1{font-size:clamp(22px,2vw,30px)!important;margin:4px 0!important}
+body.vaos-shell[data-vaos-view="agent-supervision"] .agent-command-hero .agent-command-emblem{display:none!important}
+body.vaos-shell[data-vaos-view="agent-supervision"] .agent-command-lookup{margin:10px 0!important;padding:10px!important}
+body.vaos-shell[data-vaos-view="agent-supervision"] .agent-metric-grid{gap:6px!important}
+body.vaos-shell[data-vaos-view="agent-supervision"] .agent-metric{padding:10px!important;min-height:0!important;border-radius:8px!important}
+body.vaos-shell[data-vaos-view="agent-supervision"] .agent-roster-card{min-width:0;padding:12px!important}
+body.vaos-shell[data-vaos-view="agent-supervision"] .mission-table-scroll{max-height:48dvh;overflow:auto}
+body.vaos-shell[data-vaos-view="neural-knowledge"] main{width:100%;max-width:none!important;padding:14px clamp(12px,1.5vw,24px)!important;min-width:0}
+body.vaos-shell[data-vaos-view="neural-knowledge"] .hero[data-jarvis-scene]{min-height:0!important;padding:12px 16px!important;background:var(--u-surface)!important;border-radius:10px!important}
+body.vaos-shell[data-vaos-view="neural-knowledge"] .hero h1{font-size:clamp(22px,2vw,30px)!important;margin:4px 0!important}
+.command-v2-knowledge-tabs{justify-content:flex-start;flex-wrap:wrap}
+body[data-knowledge-studio-v2] main > [hidden]{display:none!important}
+body[data-knowledge-studio-v2] :is(.hub,.universe){min-width:0;max-width:100%}
+body[data-knowledge-studio-v2] .graph-stage{min-height:350px;max-height:65dvh}
+body[data-knowledge-studio-v2] .inspector{max-height:72dvh;overflow:auto}
+@media(prefers-reduced-motion:reduce){.command-v2-evidence[open]{animation:none}.command-v2-actions button,.command-v2-chart-tabs button,.command-v2-knowledge-tabs button{transition:none;transform:none!important}}

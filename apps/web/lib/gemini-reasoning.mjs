@@ -11,6 +11,7 @@ export async function generateGeminiReasoning({
   prompt,
   maxOutputTokens,
   fetchImpl = fetch,
+  signal,
 }) {
   if (typeof apiKey !== 'string' || !apiKey.trim()) {
     throw new Error('GEMINI_KEY_UNAVAILABLE');
@@ -34,7 +35,7 @@ export async function generateGeminiReasoning({
         },
       }),
       redirect: 'manual',
-      signal: AbortSignal.timeout(12_000),
+      signal: signal || AbortSignal.timeout(12_000),
     });
   } catch {
     throw new Error('GEMINI_REQUEST_UNAVAILABLE');
@@ -62,5 +63,24 @@ export async function generateGeminiReasoning({
     throw new Error('GEMINI_RESPONSE_INVALID');
   }
 
-  return {response: answer, model: result.modelVersion};
+  return {
+      ...(() => {
+        const usageMetadata = Object.fromEntries(
+        [
+          'promptTokenCount',
+          'candidatesTokenCount',
+          'totalTokenCount'
+        ].map(key => [
+          key,
+          result?.usageMetadata?.[key]
+        ]).filter(([, value]) =>
+          Number.isSafeInteger(value) && value >= 0
+        )
+        );
+
+        return Object.keys(usageMetadata).length > 0
+          ? { usageMetadata }
+          : {};
+      })(),
+response: answer, model: result.modelVersion};
 }

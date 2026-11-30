@@ -2,6 +2,7 @@ import {parseCookies,SESSION_COOKIE,verifySessionToken} from '../lib/auth.mjs';
 import {apiError} from '../lib/api-contracts.mjs';
 import {createFederatedKnowledgeHandler} from './federated-knowledge.mjs';
 import {claimVoiceAiDailyBudget} from '../lib/voice-ai-focus.mjs';
+import {createGovernedInference,inferenceIdentity,WORKERS_AI_PROVIDER} from '../lib/ai-model-gateway.mjs';
 import {FOUNDER_AI_MODEL} from '../lib/founder-ai-draft.mjs';
 const FOUNDER='shyamsundhar1982@gmail.com';
 const RE=/^[A-Za-z0-9][A-Za-z0-9 _.,?!'-]{4,119}$/;
@@ -61,7 +62,9 @@ export function createVoiceEvidenceAiHandler({fetchImpl=globalThis.fetch,claim=c
   if(Object.keys(req.body||{}).length!==1||!RE.test(question||'')||searchQuestion.length<5
     ||/\b(password|secret|token|credentials|private key|api key)\b/i.test(question||''))
    return res.status(422).json(apiError('QUESTION_REJECTED','Bounded read-only question required'));
-  if(typeof req.env?.AI?.run!=='function'||!req.env?.VAOS_ARTIFACTS)
+  const governed=createGovernedInference(req.env,{identity:inferenceIdentity(session)});
+  const ai=governed.available(WORKERS_AI_PROVIDER)?governed.adapterFor(WORKERS_AI_PROVIDER):null;
+  if(!ai||!req.env?.VAOS_ARTIFACTS)
    return res.status(503).json(apiError('MODEL_UNAVAILABLE','AI or budget binding missing'));
   let evidenceReply,code=200;
   const inner={
@@ -94,7 +97,7 @@ export function createVoiceEvidenceAiHandler({fetchImpl=globalThis.fetch,claim=c
    'Start with the finding. Use short sentences that work aloud. Keep source names and caveats that affect the decision. ' +
    'QUESTION='+JSON.stringify(question)+'\nSOURCES='+JSON.stringify(sources.slice(0,8));
   try{
-   const modelOutput=await run(req.env.AI,prompt);
+   const modelOutput=await run(ai,prompt);
    if(modelOutput?.tool_calls?.length)throw Error('AI_TOOL_CALL_DENIED');
    let result;
    try{result=validateGroundedDraft(modelOutput,sources)}catch(error){

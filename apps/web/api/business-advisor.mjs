@@ -4,6 +4,7 @@ import {makeCommercialReader} from './voice-commercial.mjs';
 import {VOICE_DOMAIN_ACTIONS} from '../lib/voice-intelligence.mjs';
 import {getVyndiBridgeRoute} from '../../../packages/contracts/vyndi-write-bridge.mjs';
 import {claimVoiceAiDailyBudget} from '../lib/voice-ai-focus.mjs';
+import {createGovernedInference,inferenceIdentity,WORKERS_AI_PROVIDER,WORKERS_TRANSLATION_PROVIDER} from '../lib/ai-model-gateway.mjs';
 import {rankAdvisoryOptions,reviewStartupPlan} from '../lib/business-advice-ai.mjs';
 import {qualifyPublicHeadlines} from '../lib/public-research-evidence.mjs';
 import {buildPlanningCycle} from '../lib/business-planning-cycle.mjs';
@@ -89,6 +90,11 @@ export function createBusinessAdvisorHandler({getReader=makeCommercialReader,
   if(req.env?.VAOS_VOICE_CONTROL!==CONTROL)return res.status(409).json(apiError('VOICE_DISABLED','Founder assistant is not authorized'));
   let params;try{params=new URL(req.url).searchParams;}catch{return res.status(422).json(apiError('QUERY_INVALID','URL invalid'));}
   const question=params.get('q')||'',lang=params.get('lang')||'en';
+  // All inference on this route shares the governed gateway. The legacy R2
+  // budget is retained as an additional ceiling; it is no longer the only one.
+  const governed=createGovernedInference(req.env,{identity:inferenceIdentity(session)});
+  const workersAi=governed.available(WORKERS_AI_PROVIDER)?governed.adapterFor(WORKERS_AI_PROVIDER):null;
+  const workersTranslation=governed.available(WORKERS_TRANSLATION_PROVIDER)?governed.translation():null;
   if(!isAdvisoryQuestion(question)||/[\x00-\x1f\x7f]/.test(question)
    ||!Object.hasOwn(ADVISORY_LANGUAGES,lang))return res.status(422).json(apiError('ADVISORY_QUERY_INVALID','A bounded read-only business question and supported reply language are required'));
   // Standalone industry-news questions never use private inventory, PO or production samples.
@@ -129,12 +135,12 @@ export function createBusinessAdvisorHandler({getReader=makeCommercialReader,
    const comparison=buildVyndiAiComparison({observations});
    const startupPlan=buildStartupPlanningAdvice(startupPlanningTopic(question)||'GENERAL');
    let modelAttempted=false;
-   if(typeof req.env?.AI?.run==='function'&&req.env?.VAOS_ARTIFACTS){
+   if(workersAi&&req.env?.VAOS_ARTIFACTS){
     try{
      const quota=await claim(req.env.VAOS_ARTIFACTS);
      if(quota?.allowed===true){
       modelAttempted=true;
-      comparison.aiReview=await reviewStartupPlan({ai:req.env.AI,focus:startupPlan.focus,coverage:comparison.rows});
+      comparison.aiReview=await reviewStartupPlan({ai:workersAi,focus:startupPlan.focus,coverage:comparison.rows});
      }
     }catch{/* General guidance remains available. */}
    }
@@ -154,12 +160,12 @@ export function createBusinessAdvisorHandler({getReader=makeCommercialReader,
   if(focus){
    const startupPlan=buildStartupPlanningAdvice(focus);
    let modelAttempted=false;
-   if(typeof req.env?.AI?.run==='function'&&req.env?.VAOS_ARTIFACTS){
+   if(workersAi&&req.env?.VAOS_ARTIFACTS){
     try{
      const quota=await claim(req.env.VAOS_ARTIFACTS);
      if(quota?.allowed===true){
       modelAttempted=true;
-      startupPlan.aiReview=await reviewStartupPlan({ai:req.env.AI,focus});
+      startupPlan.aiReview=await reviewStartupPlan({ai:workersAi,focus});
      }
     }catch{/* Deterministic advisory remains available. */}
    }
@@ -245,11 +251,11 @@ export function createBusinessAdvisorHandler({getReader=makeCommercialReader,
   // The model sees only domain/count/availability, never private ERP rows,
   // the raw founder request, or unverified news headlines. Advisory only.
   data.agenticRecommendation='DETERMINISTIC_ONLY';
-  if(report.status==='OBSERVED'&&req.env?.AI?.run&&req.env?.VAOS_ARTIFACTS){
+  if(report.status==='OBSERVED'&&workersAi&&req.env?.VAOS_ARTIFACTS){
    try{
     const quota=await claim(req.env.VAOS_ARTIFACTS);
     if(quota?.allowed===true){
-     const ranking=await rankAdvisoryOptions({ai:req.env.AI,domain:specs[0].domain,observations});
+     const ranking=await rankAdvisoryOptions({ai:workersAi,domain:specs[0].domain,observations});
      data.answer+='\n\nAI RANKING — Model-assisted option ranking (unverified advisory): prefer option '+ranking.choice+
       '. Reason: '+ranking.reason+' Human approval is still required.';
      data.agenticRecommendation='MODEL_ASSISTED_UNVERIFIED';
@@ -259,7 +265,7 @@ export function createBusinessAdvisorHandler({getReader=makeCommercialReader,
   }
   // The existing R2 budget limits inferencing; no paid API key or new service.
   // Translation cannot add claims or change any numeral in the base report.
-  if(lang!=='en'&&typeof req.env?.AI?.run==='function'&&req.env?.VAOS_ARTIFACTS){
+  if(lang!=='en'&&workersTranslation&&req.env?.VAOS_ARTIFACTS){
    try{
     const quota=await claim(req.env.VAOS_ARTIFACTS);
     if(quota?.allowed===true){
@@ -267,7 +273,7 @@ export function createBusinessAdvisorHandler({getReader=makeCommercialReader,
      // appendix. Preserve the original source-backed English evidence intact.
      const translationSource='Business review (read-only). '+decisionSupport.spokenAnswer+
       ' The six-month scenarios are conditional, not a certified numerical forecast.';
-     const translated=await translate(req.env.AI,translationSource,lang);
+     const translated=await translate(workersTranslation,translationSource,lang);
      if(checkTranslation(translationSource,translated)){
       data.answer='VERNACULAR EXECUTIVE SUMMARY — '+translated+'\n\nENGLISH FULL EVIDENCE & SCENARIOS — '+data.answer;
       data.spokenAnswer=translated.trim().replace(/\s+/g,' ').slice(0,310);

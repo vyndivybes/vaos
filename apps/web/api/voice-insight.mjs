@@ -5,6 +5,7 @@ import {getVyndiBridgeRoute} from '../../../packages/contracts/vyndi-write-bridg
 import {resolveVoiceIntent,VOICE_DOMAIN_ACTIONS,interpretVoiceRecords,formatVoiceAnswer} from '../lib/voice-intelligence.mjs';
 import {translateAdvisory} from './business-advisor.mjs';
 import {claimVoiceAiDailyBudget} from '../lib/voice-ai-focus.mjs';
+import {createGovernedInference,inferenceIdentity,WORKERS_TRANSLATION_PROVIDER} from '../lib/ai-model-gateway.mjs';
 import {ADVISORY_LANGUAGES} from '../lib/business-advice.mjs';
 import {buildFounderMissionAnswer} from '../lib/founder-mission-answers.mjs';
 import {getEightAgentOperatingService} from '../lib/operating-provider.mjs';
@@ -77,9 +78,11 @@ export function createVoiceInsightHandler({getReader=makeCommercialReader,
    const answer=formatVoiceAnswer(intent,counted);
    if(language!=='en'){
     answer.language='en';answer.translationQualified=false;
-    if(req.env?.VAOS_ARTIFACTS&&typeof req.env?.AI?.run==='function')try{
+    const governed=createGovernedInference(req.env,{identity:inferenceIdentity(session)});
+    const translation=governed.available(WORKERS_TRANSLATION_PROVIDER)?governed.translation():null;
+    if(req.env?.VAOS_ARTIFACTS&&translation)try{
      const budget=await claimVoiceAiDailyBudget(req.env.VAOS_ARTIFACTS);
-     if(budget?.allowed===true){answer.answer=await translateAdvisory(req.env.AI,answer.answer,language);answer.language=language;answer.translationQualified=true;}
+     if(budget?.allowed===true){answer.answer=await translateAdvisory(translation,answer.answer,language);answer.language=language;answer.translationQualified=true;}
     }catch{/* Preserve the original English source-backed answer on failure. */}
    }
    return res.status(200).json({data:{...answer,

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createSessionToken,SESSION_COOKIE} from '../lib/auth.mjs';
 import {createVoiceAiFocusHandler} from './voice-ai-focus.mjs';
 import {DEFAULT_API_HANDLERS} from '../cloudflare-worker.mjs';
+import {syntheticAiGovernance} from '../../../platform/testing/ai-governance-fixture.mjs';
 
 const FLAGS={
  VAOS_VOICE_CONTROL:'founder-readonly-browser-v1',
@@ -15,7 +16,7 @@ function req({email='shyamsundhar1982@gmail.com',origin='https://vaos.example',
 method='POST',headers={},body={question,priorTopics:['status']},env={}}={}){
  return {method,url:'https://vaos.example/api/voice-ai-focus',
   headers:{cookie:email?SESSION_COOKIE+'='+createSessionToken(email):'',origin,'content-type':'application/json',...headers},
-  body,env:{...FLAGS, ...env}};
+  body,env:{...syntheticAiGovernance(),...FLAGS, ...env}};
 }
 function respond(){const state={status:200,json:null,headers:{}};const r={setHeader(k,v){state.headers[k]=v;return r;},status(n){state.status=n;return r;},json(x){state.json=x;return r;}};return{state,res:r};}
 const handle=async(request,params={})=>{const {state,res}=respond();await createVoiceAiFocusHandler(params)(request,res);return state;};

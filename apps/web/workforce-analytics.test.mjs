@@ -4,7 +4,8 @@ import {readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
 import {buildWorkforceAnalytics} from '../../intelligence/workforce-analytics.mjs';
 import {workActivityReport,periodBounds} from './lib/workforce-period-report.mjs';
-const source=(await readFile(new URL('./workforce-analytics.mjs',import.meta.url),'utf8')).replace(/^import.*\n/gm,'');
+const source=(await readFile(new URL('./workforce-analytics.mjs',import.meta.url),'utf8'))
+ .replace(/\r\n/g,'\n').replace(/^import.*\n/gm,'');
 const html=await readFile(new URL('./workforce-analytics.html',import.meta.url),'utf8');
 class Element{
  constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.style={};this.events={};this._text='';}

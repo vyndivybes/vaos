@@ -12,7 +12,7 @@ test('G5 mission answer SQL reads existing private mission/handoff evidence only
  assert.match(sql,/REVIEWED:/);
  assert.match(sql,/limit 10/);
  assert.match(sql,/VAOS_FOUNDER_MISSION_SUMMARY_V1/);
- assert.match(sql,/revoke all on function.*\n\s*from public,anon,authenticated/i);
- assert.match(sql,/grant execute on function.*\n\s*to service_role/i);
+ assert.match(sql,/revoke all on function.*\r?\n\s*from public,anon,authenticated/i);
+ assert.match(sql,/grant execute on function.*\r?\n\s*to service_role/i);
  assert.doesNotMatch(sql,/create table|drop table|insert into|delete from|update\s+vaos_private/i);
 });

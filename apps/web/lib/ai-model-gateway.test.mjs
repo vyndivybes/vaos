@@ -1,0 +1,383 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  GEMINI_PROVIDER,
+  SPEECH_MODEL,
+  TRANSLATION_MODEL,
+  VISION_MODEL,
+  WORKERS_AI_PROVIDER,
+  WORKERS_DOCUMENT_PROVIDER,
+  WORKERS_SPEECH_PROVIDER,
+  WORKERS_TRANSLATION_PROVIDER,
+  WORKERS_VISION_PROVIDER,
+  createFounderModelGateway,
+  inferenceIdentity,
+} from './ai-model-gateway.mjs';
+import {FOUNDER_AI_MODEL} from './founder-ai-draft.mjs';
+import {syntheticAiGovernance} from '../../../platform/testing/ai-governance-fixture.mjs';
+
+function aiBinding() {
+  const calls = [];
+  return {
+    calls,
+    async run(model, options) {
+      calls.push({ model, options });
+      return { response: '{"ok":true}' };
+    },
+    async toMarkdown() {
+      return { data: '# synthetic' };
+    },
+  };
+}
+
+function geminiControl() {
+  return JSON.stringify({ VAOS_FOUNDER_REASONING_CONTROL: 'gemini-founder-v1' });
+}
+
+function env(extra = {}) {
+  return { ...syntheticAiGovernance(), ...extra };
+}
+
+test('existing Workers AI binding is registered and callable with its unchanged contract', async () => {
+  const AI = aiBinding();
+  const model = createFounderModelGateway({ env: env({ AI }) });
+  assert.deepEqual(model.providerIds, [WORKERS_AI_PROVIDER]);
+  const output = await model.adapterFor(WORKERS_AI_PROVIDER).run(FOUNDER_AI_MODEL, {
+    prompt: 'Return JSON',
+    max_tokens: 256,
+    temperature: 0,
+  });
+  assert.deepEqual(output, { response: '{"ok":true}' });
+  assert.equal(AI.calls.length, 1);
+  assert.equal(AI.calls[0].model, FOUNDER_AI_MODEL);
+  assert.equal(AI.calls[0].options.max_tokens, 256);
+  assert.equal(AI.calls[0].options.stream, false);
+});
+
+test('Gemini is authorized only when the existing founder control and key are present', async () => {
+  const calls = [];
+  const base = env({ GEMINI_API_KEY: 'synthetic-gemini-key' });
+  const blocked = createFounderModelGateway({
+    env: base,
+    runGemini: async input => {
+      calls.push(input);
+      return { response: '{"ok":true}', model: 'gemini-3.6-flash-001' };
+    },
+  });
+  assert.deepEqual(blocked.providerIds, [GEMINI_PROVIDER]);
+  const denied = await blocked.gateway.generate({
+    operation: 'generation',
+    prompt: 'bounded synthetic prompt',
+    allowedProviderIds: [GEMINI_PROVIDER],
+  });
+  assert.equal(denied.ok, false);
+  assert.equal(denied.code, 'PROVIDER_UNAUTHORIZED');
+  assert.equal(calls.length, 0);
+
+  const allowed = createFounderModelGateway({
+    env: { ...base, VAOS_FEATURE_FLAGS: geminiControl() },
+    runGemini: async input => {
+      calls.push(input);
+      return { response: '{"ok":true}', model: 'gemini-3.6-flash-001' };
+    },
+  });
+  const output = await allowed.adapterFor(GEMINI_PROVIDER).run(FOUNDER_AI_MODEL, {
+    prompt: 'bounded synthetic prompt',
+    max_tokens: 128,
+  });
+  assert.deepEqual(output, {
+    response: '{"ok":true}',
+    model: 'gemini-3.6-flash-001',
+    provider: GEMINI_PROVIDER,
+  });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].apiKey, 'synthetic-gemini-key');
+  assert.equal(calls[0].maxOutputTokens, 128);
+});
+
+test('paid provider credentials are never registered or used as fallback', async () => {
+  const AI = aiBinding();
+  const base = env({
+    AI,
+    OPENAI_API_KEY: 'sk-not-for-vaos',
+    ANTHROPIC_API_KEY: 'sk-ant-not-for-vaos',
+    GEMINI_API_KEY: 'synthetic-gemini-key',
+    VAOS_FEATURE_FLAGS: geminiControl(),
+  });
+  const model = createFounderModelGateway({
+    env: base,
+    runGemini: async () => ({ response: 'gemini', model: 'gemini-3.6-flash-001' }),
+  });
+  assert.deepEqual(model.providerIds, [WORKERS_AI_PROVIDER, GEMINI_PROVIDER]);
+  const paid = await model.gateway.generate({
+    operation: 'generation',
+    prompt: 'bounded synthetic prompt',
+    allowedProviderIds: ['openai-gpt'],
+    allowFallback: true,
+  });
+  assert.equal(paid.ok, false);
+  assert.equal(paid.code, 'NO_AUTHORIZED_PROVIDER');
+});
+
+test('a failed Gemini path fails closed without silently switching to Workers AI', async () => {
+  const AI = aiBinding();
+  const model = createFounderModelGateway({
+    env: env({ AI, GEMINI_API_KEY: 'synthetic-gemini-key', VAOS_FEATURE_FLAGS: geminiControl() }),
+    runGemini: async () => {
+      const error = new Error('provider failed');
+      error.code = 'GEMINI_HTTP_503';
+      error.retryable = true;
+      throw error;
+    },
+  });
+  const result = await model.gateway.generate({
+    operation: 'generation',
+    prompt: 'bounded synthetic prompt',
+    allowedProviderIds: [GEMINI_PROVIDER],
+    allowFallback: true,
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, 'GEMINI_HTTP_503');
+  assert.equal(AI.calls.length, 0);
+});
+
+test('missing bindings and keys produce a structured failure, not a thrown provider error', async () => {
+  const model = createFounderModelGateway({ env: env({}) });
+  assert.deepEqual(model.providerIds, []);
+  const result = await model.gateway.generate({
+    operation: 'generation',
+    prompt: 'bounded synthetic prompt',
+    allowedProviderIds: [WORKERS_AI_PROVIDER],
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, 'NO_AUTHORIZED_PROVIDER');
+});
+
+test('AI inference fails closed when no durable quota store is configured', async () => {
+  const AI = aiBinding();
+  const model = createFounderModelGateway({
+    env: {
+      AI,
+      ...syntheticAiGovernance(),
+      VAOS_AI_QUOTA_STORE: undefined,
+    },
+  });
+  const result = await model.gateway.generate({
+    operation: 'generation',
+    prompt: 'bounded synthetic prompt',
+    allowedProviderIds: [WORKERS_AI_PROVIDER],
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, 'QUOTA_UNAVAILABLE');
+  assert.equal(AI.calls.length, 0);
+});
+
+test('vision, document, translation and speech share the governed transport', async () => {
+  const calls = [];
+  const AI = {
+    async run(model, input, options) {
+      calls.push({ model, input, options });
+      if (model === SPEECH_MODEL) return new Response('ID3audio', { status: 200 });
+      return { response: 'ok' };
+    },
+    async toMarkdown(input) {
+      calls.push({ markdown: input });
+      return { data: '# converted' };
+    },
+  };
+  const model = createFounderModelGateway({ env: env({ AI, VAOS_MULTIMODAL_CONTROL: 'founder-preview-only-v1', VAOS_AURA_VOICE_CONTROL: 'founder-workers-free-v1' }) });
+
+  const vision = model.adapterFor(WORKERS_VISION_PROVIDER);
+  const visionOut = await vision.run(VISION_MODEL, { messages: [{ role: 'user', content: 'bounded image' }] });
+  assert.deepEqual(visionOut, { response: 'ok' });
+
+  const document = model.adapterFor(WORKERS_DOCUMENT_PROVIDER);
+  const documentOut = await document.toMarkdown({ name: 'a.pdf', base64: 'cGRm' });
+  assert.deepEqual(documentOut, { data: '# converted' });
+
+  const translation = model.translationAdapter();
+  const translationOut = await translation.run(TRANSLATION_MODEL, { text: 'bounded text', target_language: 'hi' });
+  assert.deepEqual(translationOut, { response: 'ok' });
+
+  const speech = model.speechAdapter();
+  const speechOut = await speech.run('Bounded speech text.');
+  assert.equal(speechOut instanceof Response, true);
+
+  assert.equal(calls[0].model, VISION_MODEL);
+  assert.equal(calls[1].markdown.name, 'a.pdf');
+  assert.equal(calls[2].model, TRANSLATION_MODEL);
+  assert.deepEqual(calls[2].input, { text: 'bounded text', target_language: 'hi' });
+  assert.equal(calls[3].model, SPEECH_MODEL);
+  assert.deepEqual(calls[3].input, { text: 'Bounded speech text.', speaker: 'orpheus', encoding: 'mp3' });
+  assert.deepEqual(calls[3].options, { returnRawResponse: true });
+});
+
+test('each provider declares whether cancellation is actually supported', async () => {
+  const AI = aiBinding();
+  const model = createFounderModelGateway({
+    env: env({
+      AI,
+      VAOS_AURA_VOICE_CONTROL: 'founder-workers-free-v1',
+      VAOS_MULTIMODAL_CONTROL: 'founder-preview-only-v1',
+      GEMINI_API_KEY: 'synthetic-gemini-key',
+      VAOS_FEATURE_FLAGS: geminiControl(),
+    }),
+  });
+  for (const providerId of [WORKERS_AI_PROVIDER, WORKERS_VISION_PROVIDER, WORKERS_SPEECH_PROVIDER, WORKERS_DOCUMENT_PROVIDER, WORKERS_TRANSLATION_PROVIDER]) {
+    assert.equal(model.allProviderIds.includes(providerId), true);
+  }
+  // A timeout on a provider with no cancellation channel is explicitly reported
+  // as unsupported; it is never described as confirmed cancellation.
+  const stuck = createFounderModelGateway({
+    env: env({
+      AI: { async run() { return new Promise(() => {}); } },
+    }),
+  });
+  const result = await stuck.gateway.generate({
+    operation: 'generation',
+    prompt: 'bounded synthetic prompt',
+    allowedProviderIds: [WORKERS_AI_PROVIDER],
+    timeoutMs: 60,
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, 'GATEWAY_TIMEOUT');
+  assert.equal(result.outcome, 'UNKNOWN');
+  assert.equal(result.cancellation, 'UNSUPPORTED');
+});
+
+test('founder identity is propagated into quota admission', async () => {
+  const claims = [];
+  const AI = aiBinding();
+  const model = createFounderModelGateway({
+    env: env({
+      AI,
+      VAOS_AI_QUOTA_STORE: {
+        async claim(input) {
+          claims.push(input);
+          return { admitted: true, remaining: { tenant: 9, user: 9, provider: 9, operation: 9 } };
+        },
+      },
+    }),
+    identity: inferenceIdentity({ email: 'shyamsundhar1982@gmail.com' }),
+  });
+  await model.adapterFor(WORKERS_AI_PROVIDER).run(FOUNDER_AI_MODEL, { prompt: 'bounded' });
+  assert.equal(claims.length, 1);
+  assert.equal(claims[0].tenantId, 'vaos-founder');
+  assert.equal(claims[0].userId, 'shyamsundhar1982@gmail.com');
+});
+
+
+test('NCR-008 bound identity is immutable', async () => {
+  const { createGovernedInference } =
+    await import('./ai-model-gateway.mjs');
+
+  const claims = [];
+  const governed = createGovernedInference(env({
+    AI: aiBinding(),
+    VAOS_AI_QUOTA_STORE: {
+      async claim(input) {
+        claims.push(input);
+        return {
+          admitted: true,
+          remaining: {
+            tenant: 9, user: 9,
+            provider: 9, operation: 9
+          }
+        };
+      }
+    }
+  }), {
+    identity: {
+      tenantId: 'tenant-test',
+      userId: 'user-test',
+      principal: 'user-test'
+    }
+  });
+
+  await governed.adapterFor(WORKERS_AI_PROVIDER).run(
+    FOUNDER_AI_MODEL,
+    { prompt: 'bounded synthetic prompt' }
+  );
+
+  assert.equal(claims[0].tenantId, 'tenant-test');
+  assert.equal(claims[0].userId, 'user-test');
+});
+
+
+
+test('NCR-012 adapter forwards abort signal', async () => {
+  const AI = aiBinding();
+  const controller = new AbortController();
+  controller.abort();
+
+  const model = createFounderModelGateway({
+    env: env({ AI })
+  });
+
+  await assert.rejects(
+    () => model.adapterFor(WORKERS_AI_PROVIDER).run(
+      FOUNDER_AI_MODEL,
+      { prompt: 'bounded synthetic prompt' },
+      { signal: controller.signal }
+    ),
+    { code: 'GATEWAY_ABORTED' }
+  );
+
+  assert.equal(AI.calls.length, 0);
+});
+
+
+test('NCR-006 production configuration cannot enable synthetic inference', async () => {
+  const fixture = syntheticAiGovernance();
+  const AI = aiBinding();
+
+  const model = createFounderModelGateway({
+    env: {
+      AI,
+      VAOS_AI_COST_EVIDENCE_MODE: 'synthetic',
+      VAOS_AI_ZERO_COST_EVIDENCE:
+        fixture.VAOS_AI_ZERO_COST_EVIDENCE,
+      VAOS_AI_QUOTA_STORE:
+        fixture.VAOS_AI_QUOTA_STORE
+    }
+  });
+
+  const result = await model.gateway.generate({
+    operation: 'generation',
+    prompt: 'synthetic isolation test',
+    allowedProviderIds: [WORKERS_AI_PROVIDER]
+  });
+
+  assert.equal(result.ok, false);
+  assert.equal(AI.calls.length, 0);
+});
+
+test('NCR-006 synthetic evidence cannot use default Gemini transport', async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+
+  globalThis.fetch = async () => {
+    calls++;
+    throw new Error('NETWORK_FORBIDDEN');
+  };
+
+  try {
+    const model = createFounderModelGateway({
+      env: env({
+        GEMINI_API_KEY: 'synthetic-key',
+        VAOS_FEATURE_FLAGS: geminiControl()
+      })
+    });
+
+    const result = await model.gateway.generate({
+      operation: 'generation',
+      prompt: 'synthetic isolation test',
+      allowedProviderIds: [GEMINI_PROVIDER]
+    });
+
+    assert.equal(result.ok, false);
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

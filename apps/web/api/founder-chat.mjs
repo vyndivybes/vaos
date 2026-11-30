@@ -10,7 +10,8 @@ import {prepareConversationContext,runFounderContextDraft} from '../lib/founder-
 import {runFounderMultiTopicDraft} from '../lib/founder-multitopic-draft.mjs';
 import {getFounderConversationStore} from '../lib/founder-conversation-provider.mjs';
 import {featureControl} from '../lib/feature-flags.mjs';
-import {GEMINI_PROVIDER,generateGeminiReasoning,isGeminiModel} from '../lib/gemini-reasoning.mjs';
+import {GEMINI_PROVIDER,isGeminiModel} from '../lib/gemini-reasoning.mjs';
+import {WORKERS_AI_PROVIDER,createFounderModelGateway} from '../lib/ai-model-gateway.mjs';
 const GEMINI_CONTROL='gemini-founder-v1';
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MISSION=/^[a-zA-Z0-9][a-zA-Z0-9._:-]{3,95}$/;
@@ -36,7 +37,7 @@ export function createFounderChatHandler({getInbox=getFounderInboxStore,
  getReplies=getFounderChatStore,getMission=getEightAgentOperatingService,
  getConversation=getFounderConversationStore,runAi=runFounderAiDraft,
  runContextAi=runFounderContextDraft,runMultiAi=runFounderMultiTopicDraft,
- runGemini=generateGeminiReasoning}={}){
+ runGemini=undefined}={}){
  return async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
@@ -58,7 +59,11 @@ export function createFounderChatHandler({getInbox=getFounderInboxStore,
    return res.status(415).json(apiError('CONTENT_TYPE_DENIED','JSON required'));
   if(req.body?.operation==='QUALIFY_GEMINI_SYNTHETIC'&&Object.keys(req.body).length===1){
    try{
-    const result=await runGemini({apiKey:req.env?.GEMINI_API_KEY,maxOutputTokens:128,
+    // Even the fixed synthetic qualification probe shares the governed path so
+    // it cannot bypass provider authorization, zero-cost evidence or quota.
+    const probeGateway=createFounderModelGateway({env:req.env,runGemini});
+    const probe=probeGateway.adapterFor(GEMINI_PROVIDER);
+    const result=await probe.run(FOUNDER_AI_MODEL,{max_tokens:128,
      prompt:'A factory mock-up has four stations. Each completes three synthetic jobs. One job fails QA. Return only JSON with the single numeric field acceptedJobs.'});
     const answer=JSON.parse(result.response);
     if(!isGeminiModel(result.model)||answer?.acceptedJobs!==11||Object.keys(answer).length!==1)
@@ -112,10 +117,11 @@ export function createFounderChatHandler({getInbox=getFounderInboxStore,
   const useGemini=featureControl(req.env,'VAOS_FOUNDER_REASONING_CONTROL')===GEMINI_CONTROL;
   if(useGemini&&(typeof req.env?.GEMINI_API_KEY!=='string'||!req.env.GEMINI_API_KEY.trim()))
    return res.status(503).json(apiError('GEMINI_KEY_UNAVAILABLE','Gemini reasoning key unavailable'));
-  const ai=useGemini?{async run(_model,{prompt,max_tokens}){
-   const result=await runGemini({apiKey:req.env.GEMINI_API_KEY,prompt,maxOutputTokens:max_tokens});
-   return {...result,provider:GEMINI_PROVIDER};
-  }}:req.env?.AI;
+  // P0-A: one governed provider-routing path. Gemini is permitted only by the
+  // existing founder control; Workers AI remains the existing free binding.
+  // No paid provider key is read, registered or used as a fallback.
+  const modelGateway=createFounderModelGateway({env:req.env,runGemini});
+  const ai=modelGateway.adapterFor(useGemini?GEMINI_PROVIDER:WORKERS_AI_PROVIDER);
   let report;
   try{
    const snapshot=await getMission(req.env).snapshot(missionId);

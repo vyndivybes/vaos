@@ -1,10 +1,11 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createSessionToken,SESSION_COOKIE} from '../lib/auth.mjs';
 import {createBusinessAdvisorHandler,parsePublicNewsFeed} from './business-advisor.mjs';
+import {syntheticAiGovernance} from '../../../platform/testing/ai-governance-fixture.mjs';
 const mk=(question='Recommend a better procurement plan',lang='en',email='shyamsundhar1982@gmail.com')=>({
  method:'GET',url:'https://vaos.test/api/business-advisor?q='+encodeURIComponent(question)+'&lang='+lang,
  headers:{cookie:email?SESSION_COOKIE+'='+createSessionToken(email):''},
- env:{VAOS_VOICE_CONTROL:'founder-readonly-browser-v1'}});
+ env:{...syntheticAiGovernance(),VAOS_VOICE_CONTROL:'founder-readonly-browser-v1'}});
 const capture=()=>{const x={code:200,body:null};const res={setHeader(){return res},status(code){x.code=code;return res},json(data){x.body=data;return res}};return {x,res}};
 const sources=(q)=>({execute:async job=>{
  const data=job.actionType==='COMMERCIAL.OBSERVE_PIPELINE'

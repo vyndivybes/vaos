@@ -4,6 +4,7 @@ import {createSessionToken,SESSION_COOKIE} from '../lib/auth.mjs';
 import {createFounderChatHandler} from './founder-chat.mjs';
 import {DEFAULT_API_HANDLERS} from '../cloudflare-worker.mjs';
 import {FOUNDER_AI_MODEL} from '../lib/founder-ai-draft.mjs';
+import {syntheticAiGovernance} from '../../../platform/testing/ai-governance-fixture.mjs';
 const messageId='e71daead-e709-4298-9f9d-04bf2cbf3236';
 const body={operation:'GENERATE_READONLY_DRAFT',agentId:'project',messageId,missionId:'MISSION-0001'};
 const original={messageId,recipientAgentId:'project',kind:'REPORT_REQUEST',status:'RECORDED_NOT_ROUTED',instruction:'Provide a status summary for MISSION-0001'};
@@ -16,7 +17,8 @@ return {method:opts.method||'POST',url:'https://vaos.example/api/founder-chat',
  headers:{cookie:email?SESSION_COOKIE+'='+createSessionToken(email):'',
  origin:opts.origin===undefined?'https://vaos.example':opts.origin,
  'content-type':opts.contentType||'application/json'},body:opts.body??body,
- env:{AI:{run:async()=>({response:'A successful draft based only on safe evidence.'})},
+ env:{...syntheticAiGovernance(),
+ AI:{run:async()=>({response:'A successful draft based only on safe evidence.'})},
  VAOS_FOUNDER_INBOX_CONTROL:opts.inbox===false?'off':'record-only-v1',
  VAOS_FOUNDER_AGENT_REPORT_CONTROL:opts.report===false?'off':'preview-only-v1',
  VAOS_FOUNDER_CHAT_CONTROL:opts.chat===false?'off':'qualified-readonly-v1'}};}
@@ -117,6 +119,7 @@ test('synthetic Gemini probe invokes only fixed test data and requires the corre
  });
  const input=req({body:{operation:'QUALIFY_GEMINI_SYNTHETIC'}});
  input.env.GEMINI_API_KEY='synthetic-key';
+ input.env.VAOS_FEATURE_FLAGS=JSON.stringify({VAOS_FOUNDER_REASONING_CONTROL:'gemini-founder-v1'});
  const accepted=response();
  await handler(input,accepted.res);
  assert.equal(accepted.o.status,200);

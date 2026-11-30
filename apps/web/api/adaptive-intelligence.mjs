@@ -8,6 +8,7 @@ import {createEngineeringKnowledgeHandler} from './engineering-knowledge.mjs';
 import {observeAdviceDomain} from '../lib/business-advice.mjs';
 import {VOICE_DOMAIN_ACTIONS,resolveVoiceIntent} from '../lib/voice-intelligence.mjs';
 import {claimVoiceAiDailyBudget} from '../lib/voice-ai-focus.mjs';
+import {createGovernedInference,inferenceIdentity,WORKERS_AI_PROVIDER} from '../lib/ai-model-gateway.mjs';
 import {selectEvidenceGapRead,independentlyCheckDraft} from '../lib/adaptive-investigation.mjs';
 import {summarizeAdaptiveDiagnostics} from '../lib/adaptive-upgrade-readiness.mjs';
 import {assessV3CandidateMode} from '../lib/adaptive-v3-activation.mjs';
@@ -155,7 +156,9 @@ export function createAdaptiveIntelligenceHandler({
   // Planning is dynamic only when bounded local Workers AI inference is available;
   // exhaustion of the existing free-tier budget must not trigger a paid provider.
   let selected=fallbackAdaptivePlan(question);
-  const ai=req.env?.AI,quotaBucket=req.env?.VAOS_ARTIFACTS;
+  const governed=createGovernedInference(req.env,{identity:inferenceIdentity(session)});
+  const ai=governed.available(WORKERS_AI_PROVIDER)?governed.adapterFor(WORKERS_AI_PROVIDER):null;
+  const quotaBucket=req.env?.VAOS_ARTIFACTS;
   let modelCalls=0;
   let fallbackReason=typeof ai?.run==='function'&&quotaBucket?'NONE':'AI_BINDING_UNAVAILABLE';
   if(typeof ai?.run==='function'&&quotaBucket){

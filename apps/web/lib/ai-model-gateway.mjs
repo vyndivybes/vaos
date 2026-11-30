@@ -1,0 +1,417 @@
+/**
+ * Environment wiring for the P0-A unified AI model gateway.
+ *
+ * Every production AI modality (text, vision, speech, document conversion) is
+ * registered behind the same gateway controls: provider authorization,
+ * zero-cost qualification evidence, durable tenant/user/provider quota,
+ * telemetry and bounded concurrency. Separate adapters exist only to preserve
+ * each provider's existing request/response contract; they share the controls.
+ *
+ * A provider is registered only when its existing authorization control and
+ * credential are present. Paid provider keys are never read or registered, so
+ * they cannot become a fallback.
+ */
+import {
+  AI_GATEWAY_PROVIDERS,
+  createAiModelGateway,
+  createGeminiProvider,
+  createWorkersAiProvider,
+  createWorkersAiVisionProvider,
+  createWorkersAuraProvider,
+  createWorkersDocumentProvider,
+  createWorkersTranslationProvider,
+} from '../../../platform/services/ai-model-gateway.mjs';
+import {
+  createAiQuotaAdmission,
+  providerQuotaScope
+} from '../../../platform/services/ai-quota-admission.mjs';
+import { createSupabaseControlStore } from '../../../platform/persistence/supabase-store.mjs';
+import { parseZeroCostEvidence } from '../../../platform/qualification/zero-cost-authority.mjs';
+import { featureControl } from './feature-flags.mjs';
+import { generateGeminiReasoning } from './gemini-reasoning.mjs';
+
+export const WORKERS_AI_PROVIDER = AI_GATEWAY_PROVIDERS.WORKERS_AI;
+export const WORKERS_VISION_PROVIDER = AI_GATEWAY_PROVIDERS.WORKERS_VISION;
+export const WORKERS_SPEECH_PROVIDER = AI_GATEWAY_PROVIDERS.WORKERS_SPEECH;
+export const WORKERS_DOCUMENT_PROVIDER = AI_GATEWAY_PROVIDERS.WORKERS_DOCUMENT;
+export const WORKERS_TRANSLATION_PROVIDER = AI_GATEWAY_PROVIDERS.WORKERS_TRANSLATION;
+export const GEMINI_PROVIDER = AI_GATEWAY_PROVIDERS.GEMINI;
+export const GEMINI_FOUNDER_CONTROL = 'gemini-founder-v1';
+export const VISION_MODEL = '@cf/google/gemma-4-26b-a4b-it';
+export const SPEECH_MODEL = '@cf/deepgram/aura-1';
+export const TRANSLATION_MODEL = '@cf/ai4bharat/indictrans2-en-indic-1B';
+
+const DEFAULT_IDENTITY = Object.freeze({
+  tenantId: 'vaos-founder',
+  userId: 'shyamsundhar1982@gmail.com',
+  principal: 'shyamsundhar1982@gmail.com',
+});
+
+function providerIds(env) {
+  const ids = [];
+  if (typeof env?.AI?.run === 'function') ids.push(WORKERS_AI_PROVIDER);
+  if (typeof env?.GEMINI_API_KEY === 'string' && env.GEMINI_API_KEY.trim()) ids.push(GEMINI_PROVIDER);
+  return ids;
+}
+
+function unavailableQuotaStore() {
+  return {
+    async claim() {
+      const error = new Error('AI_QUOTA_UNAVAILABLE');
+      error.code = 'AI_QUOTA_UNAVAILABLE';
+      throw error;
+    },
+  };
+}
+
+export function resolveQuotaAdmission(env, { now = () => new Date(), limits = undefined } = {}) {
+  if (env?.VAOS_AI_QUOTA_STORE && typeof env.VAOS_AI_QUOTA_STORE.claim === 'function') {
+    return createAiQuotaAdmission({ store: env.VAOS_AI_QUOTA_STORE, now, ...(limits ? { limits } : {}) });
+  }
+  if (typeof env?.SUPABASE_URL === 'string' && env.SUPABASE_URL.trim()
+      && typeof env?.VAOS_DB_RPC_SECRET === 'string' && env.VAOS_DB_RPC_SECRET.trim()) {
+    const control = createSupabaseControlStore({
+      url: env.SUPABASE_URL,
+      serverSecret: env.VAOS_DB_RPC_SECRET,
+    });
+    return createAiQuotaAdmission({
+      store: { claim: input => control.claimAiQuota(input) },
+      now,
+      ...(limits ? { limits } : {}),
+    });
+  }
+  // Fail closed: no durable store means no inference admission.
+  return createAiQuotaAdmission({ store: unavailableQuotaStore(), now, ...(limits ? { limits } : {}) });
+}
+
+export function projectAiTelemetry(event) {
+  const a = event.attributes;
+
+  const projected = {
+    provider: a['vaos.ai.provider'],
+    operation: a['gen_ai.operation.name'],
+    status: a['vaos.ai.status'],
+    attempts: a['vaos.ai.attempts'],
+    durationMs: a['vaos.ai.duration_ms'],
+    evidenceClass:
+      a['vaos.ai.cost.evidence_class'],
+    usageStatus:
+      a['vaos.ai.usage.status'] || 'UNVERIFIED'
+  };
+
+  for (const [field, key] of [
+    ['inputTokens', 'gen_ai.usage.input_tokens'],
+    ['outputTokens', 'gen_ai.usage.output_tokens'],
+    ['totalTokens', 'vaos.ai.usage.total_tokens']
+  ]) {
+    if (Number.isSafeInteger(a[key]) &&
+        a[key] >= 0) {
+      projected[field] = a[key];
+    }
+  }
+
+  return Object.freeze(projected);
+}
+
+function resolveTelemetryRecorder(env) {
+  if (!env?.SUPABASE_URL ||
+      !env?.VAOS_DB_RPC_SECRET) {
+    return undefined;
+  }
+
+  const control = createSupabaseControlStore({
+    url: env.SUPABASE_URL,
+    serverSecret: env.VAOS_DB_RPC_SECRET
+  });
+
+  return async event => {
+    const eventId = event.eventId;
+
+    const receipt = await control.recordAiTelemetry({
+      eventId,
+      event: projectAiTelemetry(event)
+    });
+
+    if (receipt?.recorded !== true ||
+        receipt?.eventId !== eventId) {
+      throw new Error('AI_TELEMETRY_UNVERIFIED');
+    }
+
+    return receipt;
+  };
+}
+
+function resolveExecutionFence(env) {
+  if (typeof env?.SUPABASE_URL !== 'string' ||
+      !env.SUPABASE_URL.trim() ||
+      typeof env?.VAOS_DB_RPC_SECRET !== 'string' ||
+      !env.VAOS_DB_RPC_SECRET.trim()) {
+    return null;
+  }
+
+  const control = createSupabaseControlStore({
+    url: env.SUPABASE_URL,
+    serverSecret: env.VAOS_DB_RPC_SECRET
+  });
+
+  return Object.freeze({
+    acquire({ providerId, token }) {
+      return control.acquireAiFence({
+        scope: providerQuotaScope(providerId),
+        token
+      });
+    },
+    release({ providerId, token, resolution }) {
+      return control.releaseAiFence({
+        scope: providerQuotaScope(providerId),
+        token,
+        resolution
+      });
+    }
+  });
+}
+
+export function createSentinelModelGateway({
+  env,
+  runGemini = generateGeminiReasoning,
+  recordTelemetry,
+  quota,
+  onLateResponse,
+  now = () => new Date(),
+  identity = DEFAULT_IDENTITY,
+  limits,
+  maxConcurrentCalls,
+} = {}) {
+  const providers = [];
+  const ai = env?.AI;
+  if (typeof ai?.run === 'function') {
+    providers.push(createWorkersAiProvider({
+      ai,
+      authorize: () => typeof env?.AI?.run === 'function',
+    }));
+    providers.push(createWorkersAiVisionProvider({
+      ai,
+      model: VISION_MODEL,
+      authorize: () => typeof env?.AI?.run === 'function',
+    }));
+    providers.push(createWorkersAuraProvider({
+      ai,
+      model: SPEECH_MODEL,
+      authorize: () => featureControl(env, 'VAOS_AURA_VOICE_CONTROL') === 'founder-workers-free-v1',
+    }));
+    providers.push(createWorkersTranslationProvider({ ai, model: TRANSLATION_MODEL }));
+  }
+  if (typeof ai?.toMarkdown === 'function') {
+    providers.push(createWorkersDocumentProvider({
+      ai,
+      authorize: () => featureControl(env, 'VAOS_MULTIMODAL_CONTROL') === 'founder-preview-only-v1',
+    }));
+  }
+  if (typeof env?.GEMINI_API_KEY === 'string' && env.GEMINI_API_KEY.trim()) {
+    providers.push(createGeminiProvider({
+      apiKey: env.GEMINI_API_KEY,
+      runGemini,
+      authorize: () =>
+        featureControl(env, 'VAOS_FOUNDER_REASONING_CONTROL') === GEMINI_FOUNDER_CONTROL &&
+        (!syntheticRequested ||
+          (allowSynthetic && runGemini !== generateGeminiReasoning)),
+    }));
+  }
+
+  const syntheticRequested =
+    env?.VAOS_AI_COST_EVIDENCE_MODE === 'synthetic';
+
+  const allowSynthetic =
+    syntheticRequested &&
+    env?.[Symbol.for('vaos.synthetic-ai-test-only')] === true &&
+    Boolean(globalThis.process?.env?.NODE_TEST_CONTEXT);
+
+  const evidence = syntheticRequested && !allowSynthetic
+    ? []
+    : parseZeroCostEvidence(env?.VAOS_AI_ZERO_COST_EVIDENCE || []);
+  const quotaAdmission = quota || resolveQuotaAdmission(env, { now, limits });
+
+  const gateway = createAiModelGateway({
+    providers,
+    recordTelemetry: recordTelemetry ??
+      (allowSynthetic
+        ? undefined
+        : resolveTelemetryRecorder(env)),
+    onLateResponse,
+    quota: quotaAdmission,
+    executionFence: allowSynthetic
+      ? null
+      : resolveExecutionFence(env),
+    zeroCostEvidence: evidence,
+    allowSyntheticZeroCostEvidence: allowSynthetic,
+    trustedCostAuthorityPublicJwk:
+      env?.VAOS_AI_COST_AUTHORITY_PUBLIC_JWK,
+    trustedBillingAccounts: {
+      [WORKERS_AI_PROVIDER]:
+        env?.VAOS_AI_CLOUDFLARE_ACCOUNT_REF,
+      [WORKERS_VISION_PROVIDER]:
+        env?.VAOS_AI_CLOUDFLARE_ACCOUNT_REF,
+      [WORKERS_SPEECH_PROVIDER]:
+        env?.VAOS_AI_CLOUDFLARE_ACCOUNT_REF,
+      [WORKERS_DOCUMENT_PROVIDER]:
+        env?.VAOS_AI_CLOUDFLARE_ACCOUNT_REF,
+      [WORKERS_TRANSLATION_PROVIDER]:
+        env?.VAOS_AI_CLOUDFLARE_ACCOUNT_REF,
+      [GEMINI_PROVIDER]:
+        env?.VAOS_AI_GEMINI_PROJECT_REF
+    },
+    now,
+    ...(maxConcurrentCalls ? { maxConcurrentCalls } : {}),
+  });
+
+  function contextFor(context) {
+    const value = context && typeof context === 'object' ? context : {};
+    return {
+      tenantId: value.tenantId || identity.tenantId,
+      userId: value.userId || identity.userId,
+      principal: value.principal || identity.principal,
+    };
+  }
+
+  function adapterFor(providerId, context) {
+    const boundContext = contextFor(context);
+    return Object.freeze({
+      async run(model, options = {}, callContext = {}) {
+        const operation = providerId === WORKERS_VISION_PROVIDER ? 'vision' : 'generation';
+        const result = await gateway.generate({
+          operation,
+          model: providerId === GEMINI_PROVIDER ? undefined : model,
+          ...(operation === 'generation' ? {
+            prompt: options.prompt,
+            maxOutputTokens: options.max_tokens ?? options.maxOutputTokens,
+            temperature: options.temperature,
+            ...(options.response_format ? { responseFormat: options.response_format } : {}),
+          } : { payload: options }),
+          allowedProviderIds: [providerId],
+          allowFallback: false,
+          ...boundContext,
+          signal: callContext.signal,
+        });
+        if (!result.ok) {
+          const error = new Error(result.code);
+          error.code = result.code;
+          error.outcome = result.outcome;
+          error.cancellation = result.cancellation;
+          throw error;
+        }
+        return result.output;
+      },
+      async toMarkdown(input, options = {}, callContext = {}) {
+        const result = await gateway.generate({
+          operation: 'document-conversion',
+          payload: { input, options },
+          allowedProviderIds: [providerId],
+          allowFallback: false,
+          ...boundContext,
+          signal: callContext.signal,
+        });
+        if (!result.ok) {
+          const error = new Error(result.code);
+          error.code = result.code;
+          throw error;
+        }
+        return result.output;
+      },
+    });
+  }
+
+  function speechAdapter(context) {
+    const boundContext = contextFor(context);
+    return Object.freeze({
+      async run(text, options = {}, callContext = {}) {
+        const result = await gateway.generate({
+          operation: 'speech',
+          model: SPEECH_MODEL,
+          payload: {
+            input: { text, speaker: 'orpheus', encoding: 'mp3' },
+            options: { returnRawResponse: true },
+          },
+          allowedProviderIds: [WORKERS_SPEECH_PROVIDER],
+          allowFallback: false,
+          ...boundContext,
+          signal: callContext.signal,
+        });
+        if (!result.ok) {
+          const error = new Error(result.code);
+          error.code = result.code;
+          error.outcome = result.outcome;
+          error.cancellation = result.cancellation;
+          throw error;
+        }
+        return result.output;
+      },
+    });
+  }
+
+  function translationAdapter(context) {
+    const boundContext = contextFor(context);
+    return Object.freeze({
+      async run(model, options = {}, callContext = {}) {
+        const result = await gateway.generate({
+          operation: 'translation',
+          model,
+          payload: { ...options },
+          allowedProviderIds: [WORKERS_TRANSLATION_PROVIDER],
+          allowFallback: false,
+          ...boundContext,
+          signal: callContext.signal,
+        });
+        if (!result.ok) {
+          const error = new Error(result.code);
+          error.code = result.code;
+          throw error;
+        }
+        return result.output;
+      },
+    });
+  }
+
+  return Object.freeze({
+    gateway,
+    adapterFor,
+    speechAdapter,
+    translationAdapter,
+    providerIds: Object.freeze(providerIds(env)),
+    allProviderIds: Object.freeze(providers.map(provider => provider.providerId)),
+  });
+}
+
+// Backwards-compatible name used by the founder conversation routes.
+export const createFounderModelGateway = createSentinelModelGateway;
+
+/** Identity used for durable quota admission. Tenant and user are separate
+ * dimensions so a single founder session cannot exhaust another tenant's quota. */
+export function inferenceIdentity(session = {}) {
+  const userId = typeof session?.email === 'string' && session.email.trim()
+    ? session.email.trim()
+    : DEFAULT_IDENTITY.userId;
+  return Object.freeze({ tenantId: DEFAULT_IDENTITY.tenantId, userId, principal: userId });
+}
+
+/**
+ * Convenience facade for HTTP routes. Every adapter returned here routes through
+ * the same governed gateway (provider authorization, zero-cost evidence, durable
+ * quota, bounded concurrency, telemetry and cancellation classification).
+ * Routes must not read `env.AI` or provider credentials directly.
+ */
+export function createGovernedInference(env, { identity, ...options } = {}) {
+  const boundIdentity = Object.freeze({ ...DEFAULT_IDENTITY, ...(identity || {}) });
+  const model = createSentinelModelGateway({
+    env, ...options, identity: boundIdentity
+  });
+  const registered = new Set(model.allProviderIds);
+  return Object.freeze({
+    model,
+    identity: boundIdentity,
+    providers: model.allProviderIds,
+    available: providerId => registered.has(providerId),
+    adapterFor: providerId => model.adapterFor(providerId, boundIdentity),
+    speech: () => model.speechAdapter(boundIdentity),
+    translation: () => model.translationAdapter(boundIdentity),
+  });
+}

@@ -77,6 +77,12 @@ export function createSupabaseControlStore({
       return invoke('getOperatingWorkEvidence', { evidenceId });
     },
     founderMissionAnswerSummary() { return invoke('founderMissionAnswerSummary'); },
+    claimAiQuota(input) { return invoke('aiQuotaClaim', input); },
+    recordAiTelemetry(input) {
+      return invoke('aiTelemetryRecord', input);
+    },
+    acquireAiFence(input) { return invoke('aiFenceAcquire', input); },
+    releaseAiFence(input) { return invoke('aiFenceRelease', input); },
     listRunnableMissions({ limit = 8 } = {}) {
       return invoke('listRunnableMissions', { limit });
     },

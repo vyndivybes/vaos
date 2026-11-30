@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAuraSpeech } from './text-to-speech.mjs';
+import { syntheticAiGovernance } from '../../platform/testing/ai-governance-fixture.mjs';
 
 const bytes = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(80)]);
 const now = () => Date.UTC(2026, 10, 17);
@@ -8,6 +9,7 @@ function fixture(used, { race = false, status = 200 } = {}) {
   let calls = 0;
   let state = { day: '2026-11-17', used };
   const env = {
+    ...syntheticAiGovernance(),
     VAOS_FEATURE_FLAGS: '{"VAOS_AURA_VOICE_CONTROL":"founder-workers-free-v1"}',
     VAOS_ARTIFACTS: {
       async get() { return { etag: 'existing', json: async () => state }; },

@@ -519,8 +519,9 @@ body.vaos-shell.workspace-body[data-jarvis-home] .va-wake-instructions {
   font-size: .76rem;
 }
 
+/* Keep the stop control discoverable while idle; native disabled state prevents activation. */
 body.vaos-shell.workspace-body[data-jarvis-home] #vaos-voice-stop:disabled {
-  display: none;
+  cursor: not-allowed;
 }
 
 body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-intro {

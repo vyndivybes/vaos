@@ -18,8 +18,9 @@ test('live cockpit precedes the optional and collapsed gallery on initial load',
  assert.match(workbench,/class="workspace-workbench"/);
  assert.ok(workbench.indexOf("vaos-main-voice")<workbench.indexOf("founder-cockpit"));
  assert.match(workbench,/class="fc-prompts workspace-suggestions"/);
- assert.match(workbench,/<details class="workspace-details">/);
- assert.doesNotMatch(workbench,/<details class="workspace-details" open/);
+ const detailsTag=workbench.match(/<details\b[^>]*class="workspace-details"[^>]*>/)?.[0];
+ assert.ok(detailsTag,'source evidence disclosure must remain available');
+ assert.doesNotMatch(detailsTag,/\sopen(?:\s|=|>)/,'source evidence disclosure must remain collapsed');
  assert.doesNotMatch(html.slice(cockpit,command),/class="kinetic-gallery"/);
  assert.match(first,/<details\b[^>]*class="kinetic-exhibition"[^>]*>/);
  assert.doesNotMatch(first,/<details\b[^>]*class="kinetic-exhibition"[^>]*\bopen\b/);

@@ -91,7 +91,7 @@ function renderSpatial(view,mode){
  const generation=++spatialGeneration;
  const host=$('universe-three-host'),svg=$('universe-svg'),notice=$('universe-three-status');
  spatialRenderer?.dispose();spatialRenderer=null;host.hidden=true;svg.removeAttribute('hidden');notice.hidden=true;
- if(mode!=='spatial'||!view.nodes.length)return;
+ if($('knowledge-universe').hidden||mode!=='spatial'||!view.nodes.length)return;
  notice.hidden=false;notice.textContent='Loading interactive 3D layout…';
  function fallback(){
   if(generation!==spatialGeneration)return;
@@ -224,6 +224,11 @@ $('universe-clear-focus').addEventListener('click',()=>{focus=null;render();});
 $('universe-reset').addEventListener('click',()=> (spatialRenderer||renderer).reset());
 $('universe-zoom-in').addEventListener('click',()=> (spatialRenderer||renderer).adjust(1.2));
 $('universe-zoom-out').addEventListener('click',()=> (spatialRenderer||renderer).adjust(.83));
+// Retain the authenticated graph in memory, but release hidden GPU resources.
+window.addEventListener('vaos:brain-view-changed',()=>{
+ if($('knowledge-universe').hidden)renderSpatial({nodes:[]},'');
+ else render();
+});
 window.addEventListener('pagehide',()=>{spatialGeneration++;spatialRenderer?.dispose();spatialRenderer=null;});
 window.addEventListener('pageshow',event=>{if(event.persisted)render();});
 choices();render();

@@ -31,3 +31,28 @@ jobs:
 
       - name: Verify Slack adapter and Worker runtime contract
         run: node --test integrations/slack/notification-adapter.test.mjs apps/web/api/slack-qualification.test.mjs
+
+
+      - name: Install pinned visual qualification runtime
+        if: github.event_name == 'pull_request' && github.head_ref == 'redesign/jarvis-visible-command'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false playwright@1.64.0
+          if command -v google-chrome >/dev/null 2>&1 || command -v google-chrome-stable >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHANNEL=chrome" >> "$GITHUB_ENV"
+          else
+            npx playwright install --only-shell chromium
+          fi
+
+      - name: Run isolated immersive browser fixture
+        if: github.event_name == 'pull_request' && github.head_ref == 'redesign/jarvis-visible-command'
+        run: node scripts/qualification/immersive-visual-fixture.mjs
+
+      - uses: actions/upload-artifact@v5
+        if: always() && github.event_name == 'pull_request' && github.head_ref == 'redesign/jarvis-visible-command'
+        with:
+          name: immersive-visual-evidence
+          path: qualification-evidence/immersive-visual/
+          if-no-files-found: warn
+          retention-days: 7

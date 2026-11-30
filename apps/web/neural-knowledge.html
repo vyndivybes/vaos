@@ -89,7 +89,7 @@
   <div class="universe-tools">
    <label>Find an entity <input id="universe-search" type="search" placeholder="Name, revision, source reference…" autocomplete="off" maxlength="120"></label>
    <label>Visualization <select id="universe-mode">
-    <option value="constellation">Constellation</option><option value="lineage">Lineage layers</option>
+    <option value="spatial">Interactive 3D universe</option><option value="constellation">Constellation</option><option value="lineage">Lineage layers</option>
     <option value="lanes">Source lanes</option><option value="timeline">Time axis</option>
     <option value="matrix">Relationship matrix</option></select></label>
    <label>Trace direction <select id="universe-direction">
@@ -102,7 +102,8 @@
   </div>
   <div class="universe-stage">
    <div class="universe-canvas">
-    <svg id="universe-svg" viewBox="0 0 1200 700" role="img" aria-label="Selectable, source-provenance knowledge graph"></svg>
+    <div id="universe-three-host" class="universe-three-host" hidden aria-hidden="true"></div><svg id="universe-svg" viewBox="0 0 1200 700" role="img" aria-label="Selectable, source-provenance knowledge graph"></svg>
+    <p id="universe-three-status" class="universe-three-status" role="status" hidden>3D layout is illustrative. Inspect source records for relationship direction.</p>
     <div id="universe-empty" class="universe-empty"><strong>Real evidence only</strong>
      Load an authorized graph or explicitly search private sources. No illustration is presented as factual data.</div>
     <div class="universe-canvas-footer">

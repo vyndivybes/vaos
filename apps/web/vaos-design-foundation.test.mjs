@@ -121,3 +121,38 @@ test('agent command center exposes source-backed metrics, a roster and governed 
  assert.match(css,/\.agent-metric-grid/);
  assert.match(css,/\.agent-roster-card/);
 });
+
+test('cinematic JARVIS landing composition is visible at laptop sizes without WebGL activation',async()=>{
+ const [html,css]=await Promise.all([read('./workspace.html'),read('./vaos-shell.css')]);
+ const hero=html.match(/<section class="workspace-hero[^"]*" data-jarvis-scene>[\s\S]*?<\/section>/)?.[0];
+ assert.ok(hero);
+ assert.match(hero,/id="jarvis-hologram-stage"/);
+ assert.match(hero,/class="jarvis-orb-fallback"/);
+ assert.match(hero,/id="control-plane-status"/);
+ assert.match(hero,/id="jarvis-hologram-toggle"[^>]*aria-pressed="false"/);
+ assert.equal((html.match(/id="jarvis-hologram-stage"/g)||[]).length,1);
+ assert.match(html,/href="\/factory-twin\.html"/);
+ assert.match(html,/href="\/visual-command\.html"/);
+ assert.match(css,/JARVIS visible command composition/);
+ assert.match(css,/\.jarvis-orb-fallback/);
+ assert.match(css,/@media \(max-width: 900px\)/);
+ assert.match(css,/prefers-reduced-motion: reduce/);
+});
+
+test('immersive shell has a coherent dark palette across authenticated workspaces and a real spatial core',async()=>{
+ const [css,html,core]=await Promise.all([read('./vaos-shell.css'),read('./workspace.html'),read('./jarvis-hologram.mjs')]);
+ assert.match(css,/VAOS immersive operating system/);
+ assert.match(css,/body\.vaos-shell\[data-vaos-view\]:not\(\.cinematic-login\)/);
+ assert.match(css,/--shell-canvas:\s*#07111f/);
+ assert.match(css,/--shell-accent:\s*#80e7f5/);
+ assert.match(css,/--shell-on-accent:\s*#07111f/);
+ assert.match(css,/\.vaos-primary-nav/);
+ assert.match(html,/href="\/spatial-command\.html"/);
+ assert.match(core,/new THREE\.ShaderMaterial/);
+ assert.match(core,/gl_PointCoord/);
+ assert.match(core,/stage\.addEventListener\('pointermove'/);
+ assert.match(core,/stage\.removeEventListener\('pointermove'/);
+ assert.match(core,/IntersectionObserver/);
+ assert.match(core,/reduce\.matches/);
+ assert.doesNotMatch(core,/getUserMedia|SpeechRecognition|fetch\(|\/api\//);
+});

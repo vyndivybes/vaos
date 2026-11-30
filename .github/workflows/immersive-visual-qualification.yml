@@ -1,0 +1,46 @@
+name: immersive-visual-qualification
+
+on:
+  push:
+    branches: [redesign/jarvis-visible-command]
+    paths:
+      - 'apps/web/**'
+      - 'scripts/qualification/immersive-visual-fixture.mjs'
+      - '.github/workflows/immersive-visual-qualification.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: immersive-visual-qualification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Install pinned Playwright qualification runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false playwright@1.64.0
+          if command -v google-chrome >/dev/null 2>&1 || command -v google-chrome-stable >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHANNEL=chrome" >> "$GITHUB_ENV"
+          else
+            npx playwright install --only-shell chromium
+          fi
+      - name: Render candidate and capture isolated visual evidence
+        run: node scripts/qualification/immersive-visual-fixture.mjs
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: immersive-browser-fixture-evidence
+          path: qualification-evidence/immersive-visual/
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,0 +1,85 @@
+// Isolated browser fixture: renders the actual candidate HTML/CSS/modules.
+ // No production authentication, endpoints, records or credentials are used.
+import {createServer} from 'node:http';
+import {readFile,mkdir} from 'node:fs/promises';
+import {resolve,extname,sep} from 'node:path';
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+
+const root=resolve('apps/web'),port=18766,base='http://127.0.0.1:'+port;
+const output=resolve('qualification-evidence/immersive-visual');
+await mkdir(output,{recursive:true});
+const mime={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2','.png':'image/png'};
+const server=createServer(async(req,res)=>{
+ try{
+  const url=new URL(req.url,base);
+  if(url.pathname.startsWith('/api/')){res.writeHead(403);res.end('Fixture prohibits API requests');return;}
+  const name=url.pathname==='/'?'workspace.html':decodeURIComponent(url.pathname).replace(/^\//,'');
+  const path=resolve(root,name);
+  if(!path.startsWith(root+sep))throw Error('Path outside fixture root');
+  let body=await readFile(path);
+  if(name==='workspace.html'){
+   // Suppress unrelated authenticated runtime scripts only in this local visual fixture.
+   body=body.toString('utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,tag=>/src="\/(?:vaos-shell|jarvis-hologram)\.mjs"/.test(tag)?tag:'')
+    .replace(/(<div[^>]+id="control-shell"[^>]*?)\s+hidden(?=[\s>])/,'$1')
+    .replace(/(<[^>]+id="workspace-loading"[^>]*)(>)/,'$1 hidden$2');
+  }
+  res.writeHead(200,{'Content-Type':mime[extname(path)]||'application/octet-stream','Cache-Control':'no-store'});res.end(body);
+ }catch{res.writeHead(404);res.end('Fixture resource unavailable');}
+});
+await new Promise((ok,fail)=>{server.once('error',fail);server.listen(port,'127.0.0.1',ok);});
+let browser;
+try{
+ browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{}),args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+ for(const [width,height] of [[1366,768],[1920,1080],[3840,2160],[390,844]]){
+  const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',deviceScaleFactor:1});
+  await page.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(base+'/',{waitUntil:'networkidle'});
+  await page.locator('#jarvis-hologram-stage').waitFor({state:'visible'});
+  assert.equal(await page.locator('[data-jarvis-scene]').count(),1);
+  const actual=await page.evaluate(()=>({
+   color:getComputedStyle(document.body).getPropertyValue('--shell-canvas').trim(),
+   hero:getComputedStyle(document.querySelector('.workspace-hero')).backgroundColor,
+   orb:document.querySelector('#jarvis-hologram-stage').getBoundingClientRect().width,
+   rail:document.querySelectorAll('.vaos-action-rail a').length,
+   overflow:document.documentElement.scrollWidth-innerWidth,
+   reduced:getComputedStyle(document.querySelector('.jarvis-orb-rotor')).animationName,
+   mainBackground:getComputedStyle(document.querySelector('.control-main')).backgroundImage,
+   commandBottom:document.querySelector('#vaos-voice-question').getBoundingClientRect().bottom
+  }));
+  assert.equal(actual.color,'#07111f');assert.ok(actual.orb>100);assert.equal(actual.rail,8);
+  assert.equal(actual.reduced,'none');assert.ok(actual.overflow<=4,JSON.stringify(actual));assert.deepEqual(errors,[]);
+  assert.doesNotMatch(actual.mainBackground,/rgb\(234, 244, 255\)|rgb\(240, 237, 251\)/,'legacy pale glow must not dominate immersive command');
+  if(width===1366||width===1920)assert.ok(actual.commandBottom<=height,'primary command field must be visible without scrolling: '+JSON.stringify(actual));
+  await page.screenshot({path:resolve(output,'jarvis-'+width+'x'+height+'.png'),animations:'disabled'});
+  if(width===1366){
+   await page.locator('#jarvis-hologram-toggle').click();
+   await page.locator('#jarvis-hologram-stage canvas').waitFor({state:'visible'});
+   await page.waitForFunction(()=>document.querySelector('#jarvis-hologram-toggle')?.getAttribute('aria-pressed')==='true');
+   assert.deepEqual(errors,[]);
+   await page.screenshot({path:resolve(output,'jarvis-webgl-1366.png'),animations:'disabled'});
+   await page.locator('#jarvis-hologram-toggle').click();
+   assert.equal(await page.locator('#jarvis-hologram-stage canvas').count(),0);
+  }
+  console.log('VISUAL FIXTURE PASS',width,height,JSON.stringify(actual));await page.close();
+ }
+ // Exercise the real source-bound graph renderer using explicitly synthetic fixture records.
+ const page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+ await page.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+ await page.goto(base+'/',{waitUntil:'networkidle'});
+ const graph=await page.evaluate(async()=>{
+  const {mountKnowledgeThree,spatialKnowledgeGeometry}=await import('/unified-knowledge-three.mjs');
+  document.body.replaceChildren();const host=document.createElement('div');host.style.cssText='width:100vw;height:95vh;background:#07111f';document.body.append(host);
+  const view={nodes:Array.from({length:24},(_,i)=>({id:'fixture-'+i,source:i%2?'graphify':'graphiti'})),edges:Array.from({length:23},(_,i)=>({from:'fixture-0',to:'fixture-'+(i+1),source:'graphify'})),focus:'fixture-0'};
+  const layout=spatialKnowledgeGeometry(view);
+  const instance=await mountKnowledgeThree(host,view);
+  window.__fixtureDispose=instance.dispose;
+  return {nodes:layout.nodes.length,edges:layout.edges.length,canvas:host.querySelectorAll('canvas').length};
+ });
+ assert.deepEqual(graph,{nodes:24,edges:23,canvas:1});
+ await page.screenshot({path:resolve(output,'knowledge-3d-synthetic-fixture.png')});
+ await page.evaluate(()=>window.__fixtureDispose());
+ assert.equal(await page.locator('canvas').count(),0);await page.close();
+ console.log('SPATIAL FIXTURE PASS',JSON.stringify(graph));
+}finally{await browser?.close();await new Promise(ok=>server.close(ok));}

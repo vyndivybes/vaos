@@ -64,17 +64,17 @@
             <p class="workspace-overline">THE VĀYÚ BUSINESS COMMAND CENTRE</p>
             <h1 id="module-title">JARVIS</h1>
             <p id="module-description">What would you like to work on?</p>
+            <span class="hero-status hero-status--connecting" id="control-plane-status"><i></i> Control plane connecting</span>
+            <p class="jarvis-command-caption">Ask, inspect and coordinate from one governed workspace.</p>
           </div>
-          <span class="hero-status hero-status--connecting" id="control-plane-status"><i></i> Control plane connecting</span>
+          <div class="jarvis-hologram">
+            <div id="jarvis-hologram-stage" class="jarvis-hologram-stage" aria-hidden="true"><svg class="jarvis-orb-fallback" viewBox="0 0 400 300" focusable="false" aria-hidden="true"><defs><radialGradient id="jarvis-core-glow"><stop offset="0" stop-color="#baf9ff" stop-opacity=".95"/><stop offset=".3" stop-color="#34d8ee" stop-opacity=".5"/><stop offset="1" stop-color="#146e99" stop-opacity="0"/></radialGradient><pattern id="jarvis-orb-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#64cddd" stroke-width=".4" opacity=".28"/></pattern></defs><rect x="12" y="12" width="376" height="276" rx="12" fill="url(#jarvis-orb-grid)"/><circle cx="200" cy="150" r="108" fill="url(#jarvis-core-glow)"/><g fill="none" stroke="#5bc9e5"><circle cx="200" cy="150" r="104" opacity=".3"/><circle cx="200" cy="150" r="88" stroke-dasharray="2 7" stroke-width="3"/><circle cx="200" cy="150" r="68" opacity=".5"/><ellipse cx="200" cy="150" rx="62" ry="25" transform="rotate(32 200 150)"/><ellipse cx="200" cy="150" rx="62" ry="25" transform="rotate(-32 200 150)"/><ellipse cx="200" cy="150" rx="25" ry="62"/><path d="M200 30V52M200 248V270M80 150H102M298 150H320" opacity=".7"/><g class="jarvis-orb-rotor"><circle cx="200" cy="150" r="96" stroke="#a3fbff" stroke-width="2" stroke-dasharray="64 24 8 36 42 88 5 40 55 241"/><circle cx="200" cy="54" r="3" fill="#c6faff"/><circle cx="296" cy="150" r="3" fill="#c6faff"/></g></g><circle cx="200" cy="150" r="20" fill="#8ef3ff" opacity=".9"/><circle cx="200" cy="150" r="7" fill="#fff"/><g fill="#8ed4e3" font-size="9" font-family="monospace" letter-spacing="2"><text x="28" y="40">JARVIS / VISUAL CORE</text><text x="28" y="271">DECORATIVE VISUALIZATION</text></g><path d="M28 50h58m228 210h58" stroke="#6bbacb" opacity=".6"/></svg></div>
+            <div class="jarvis-hologram-controls"><button type="button" id="jarvis-hologram-toggle" aria-pressed="false">Enable interactive 3D</button><p id="jarvis-hologram-notice" role="status">Visual core · microphone controls unchanged.</p></div>
+          </div>
         </div>
       </section>
 
-      <nav class="vaos-action-rail" aria-label="Quick access to workspaces">
-        <a href="/mission-status.html"><span class="vaos-action-index">01</span><span><strong>Missions</strong><small>Read mission and handoff status</small></span><span aria-hidden="true">↗</span></a>
-        <a href="/agent-supervision.html"><span class="vaos-action-index">02</span><span><strong>Agents</strong><small>Inspect workforce and agent health</small></span><span aria-hidden="true">↗</span></a>
-        <a href="/founder-console.html"><span class="vaos-action-index">03</span><span><strong>Decisions</strong><small>Review actions and approvals</small></span><span aria-hidden="true">↗</span></a>
-        <a href="/neural-knowledge.html"><span class="vaos-action-index">04</span><span><strong>Knowledge</strong><small>Verify source-linked evidence</small></span><span aria-hidden="true">↗</span></a>
-      </nav>
+
 
       <section id="command-view" class="workspace-view">
         <div class="workspace-workbench">
@@ -82,13 +82,6 @@
           <div class="va-voice-widget__intro">
             <h2>Ask about your business</h2>
             <span class="va-voice-badge">Read-only answers</span>
-          </div>
-          <div class="jarvis-hologram">
-            <div id="jarvis-hologram-stage" class="jarvis-hologram-stage" aria-hidden="true"></div>
-            <div class="jarvis-hologram-controls">
-              <button type="button" id="jarvis-hologram-toggle" aria-pressed="false">Enable 3D hologram</button>
-              <p id="jarvis-hologram-notice" role="status">Optional visualization. Voice controls are unchanged.</p>
-            </div>
           </div>
           <label class="va-voice-label" for="vaos-voice-question">Your question</label>
           <div class="va-voice-compose">
@@ -160,6 +153,17 @@
             <a class="fc-command-link" href="/founder-console.html">Open Founder Command ↗</a>
           </div>
         </div>
+
+      <nav class="vaos-action-rail" aria-label="Quick access to workspaces">
+        <a href="/mission-status.html"><span class="vaos-action-index">01</span><span><strong>Missions</strong><small>Read mission and handoff status</small></span><span aria-hidden="true">↗</span></a>
+        <a href="/agent-supervision.html"><span class="vaos-action-index">02</span><span><strong>Agents</strong><small>Inspect workforce and agent health</small></span><span aria-hidden="true">↗</span></a>
+        <a href="/founder-console.html"><span class="vaos-action-index">03</span><span><strong>Decisions</strong><small>Review actions and approvals</small></span><span aria-hidden="true">↗</span></a>
+        <a href="/neural-knowledge.html"><span class="vaos-action-index">04</span><span><strong>Knowledge</strong><small>Verify source-linked evidence</small></span><span aria-hidden="true">↗</span></a>
+        <a href="/factory-twin.html"><span class="vaos-action-index">05</span><span><strong>Factory Twin</strong><small>Inspect spatial operations</small></span><span aria-hidden="true">↗</span></a>
+        <a href="/visual-command.html"><span class="vaos-action-index">06</span><span><strong>Visual Command</strong><small>Explore operational evidence</small></span><span aria-hidden="true">↗</span></a>
+        <a href="/spatial-command.html"><span class="vaos-action-index">07</span><span><strong>Spatial Command</strong><small>Navigate the evidence universe</small></span><span aria-hidden="true">↗</span></a>
+        <a href="/engineering-viewer.html"><span class="vaos-action-index">08</span><span><strong>Engineering Studio</strong><small>Inspect engineering artifacts</small></span><span aria-hidden="true">↗</span></a>
+      </nav>
 
         <details class="workspace-details">
           <summary>Workspaces, sources and team</summary>

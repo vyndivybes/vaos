@@ -6,7 +6,7 @@ startSceneParallax(document.querySelector('[data-jarvis-scene]'));
 const primary = [
   ['Command', '/workspace', 'workspace'],
   ['Operations', '/agent-supervision.html', 'agent-supervision'],
-  ['Twin', '/factory-twin.html', 'factory-twin'],
+  ['Twin', '/factory-command-v5.html', 'factory-command-v5'],
   ['Brain', '/neural-knowledge.html', 'neural-knowledge']
 ];
 const domains = [
@@ -25,9 +25,9 @@ const domains = [
   ['Agent Exchange','/agent-exchange.html','agent-exchange'],
   ['Team analytics','/workforce-analytics.html','workforce-analytics']
  ]],
- ['Twin','factory-twin',[
+ ['Twin','factory-command-v5',[
   ['Factory Twin',...primary[2].slice(1)],
-  ['Factory control room','/factory-command-v5.html','factory-command-v5'],
+  ['Advanced engineering twin','/factory-twin.html','factory-twin'],
   ['CAD & engineering files','/engineering-viewer.html','engineering-viewer']
  ]],
  ['Brain','neural-knowledge',[

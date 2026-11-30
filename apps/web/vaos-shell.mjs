@@ -2,43 +2,37 @@ import { startSceneParallax } from './scene-parallax.mjs';
 
 startSceneParallax(document.querySelector('[data-jarvis-scene]'));
 
-// Six task domains. Routes remain available but are not presented as independent products.
+// Four primary workspaces; specialist routes remain reachable and authorization is unchanged.
 const primary = [
-  ['JARVIS', '/workspace', 'workspace'],
+  ['Command', '/workspace', 'workspace'],
   ['Operations', '/mission-status.html', 'mission-status'],
-  ['Intelligence', '/visual-intelligence.html?viz=overview', 'visual-intelligence'],
-  ['Agents', '/agent-supervision.html', 'agent-supervision'],
-  ['Knowledge', '/neural-knowledge.html', 'neural-knowledge'],
-  ['Engineering', '/factory-twin.html', 'factory-twin']
+  ['Twin', '/factory-twin.html', 'factory-twin'],
+  ['Brain', '/neural-knowledge.html', 'neural-knowledge']
 ];
 const domains = [
- ['JARVIS','workspace',[
+ ['Command','workspace',[
   ['Skills & tasks','/skills.html','skills'],
   ['Camera & files','/jarvis-multimodal.html','jarvis-multimodal']
  ]],
  ['Operations','mission-status',[
-  ['Mission tracking','/mission-status.html','mission-status'],
+  ['Mission tracking',...primary[1].slice(1)],
   ['Decisions & approvals','/founder-console.html','founder-console'],
-  ['Company readiness','/prelaunch-workspace.html','prelaunch-workspace']
- ]],
- ['Intelligence','visual-intelligence',[
-  ['Analytics','/visual-intelligence.html?viz=overview','visual-intelligence'],
+  ['Company readiness','/prelaunch-workspace.html','prelaunch-workspace'],
+  ['Analytics & intelligence','/visual-intelligence.html?viz=overview','visual-intelligence'],
   ['Evidence explorer','/visual-command.html','visual-command'],
-  ['Market research','/market-intelligence.html','market-intelligence']
- ]],
- ['Agents','agent-supervision',[
-  ['Fleet & approvals',primary[3][1],primary[3][2]],
+  ['Market research','/market-intelligence.html','market-intelligence'],
+  ['Agent fleet & approvals','/agent-supervision.html','agent-supervision'],
   ['Agent Exchange','/agent-exchange.html','agent-exchange'],
   ['Team analytics','/workforce-analytics.html','workforce-analytics']
  ]],
- ['Knowledge','neural-knowledge',[
-  ['Knowledge graph','/neural-knowledge.html','neural-knowledge'],
-  ['Spatial evidence','/spatial-command.html','spatial-command']
- ]],
- ['Engineering','factory-twin',[
-  ['Factory Twin','/factory-twin.html','factory-twin'],
+ ['Twin','factory-twin',[
+  ['Factory Twin',...primary[2].slice(1)],
   ['Factory control room','/factory-command-v5.html','factory-command-v5'],
   ['CAD & engineering files','/engineering-viewer.html','engineering-viewer']
+ ]],
+ ['Brain','neural-knowledge',[
+  ['Knowledge graph',...primary[3].slice(1)],
+  ['Spatial evidence','/spatial-command.html','spatial-command']
  ]]
 ];
 const diagnostics = [
@@ -87,7 +81,7 @@ search.autocomplete = 'off';
 const status = document.createElement('p');
 status.className = 'vaos-workspace-search-status';
 status.setAttribute('role', 'status');
-const intro=document.createElement('p');intro.className='task-nav-intro';intro.textContent='Search by task, tool or system. Everyday work is in the six main areas.';
+const intro=document.createElement('p');intro.className='task-nav-intro';intro.textContent='Search by task, tool or system. Everyday work is in Command, Operations, Twin and Brain.';
 const diagnosticToggle=document.createElement('button');diagnosticToggle.type='button';diagnosticToggle.className='task-nav-diagnostics';diagnosticToggle.textContent='Show diagnostics & settings';diagnosticToggle.setAttribute('aria-pressed','false');
 let showDiagnostics=false;
 diagnosticToggle.addEventListener('click',()=>{showDiagnostics=!showDiagnostics;diagnosticToggle.setAttribute('aria-pressed',String(showDiagnostics));diagnosticToggle.textContent=showDiagnostics?'Hide diagnostics & settings':'Show diagnostics & settings';filterWorkspaces();});
@@ -255,15 +249,22 @@ function bindUniversalWorkbenchV2(){
 bindUniversalWorkbenchV2();
 
 function bindContextNavigation(){
- // Only the active domain gets a local switcher. Other domains are accessible through the rail.
+ // One compact contextual switcher; primary destinations remain in the global rail.
  const group=activeDomain;
  if(!group||page==='workspace')return;
  const context=document.createElement('div');context.className='task-domain-nav';context.setAttribute('data-context-navigation','');context.setAttribute('role','group');context.setAttribute('aria-label',group[0]+' tools');
+ const select=document.createElement('select');select.setAttribute('aria-label','Switch '+group[0]+' tool');
+ const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Switch '+group[0]+' tool…';select.append(placeholder);
+ const allowed=new Map();
  for(const route of group[2]){
-  const link=document.createElement('a');link.href=route[1];link.textContent=route[0];
-  if(route[2]===page){link.dataset.current='true';link.setAttribute('aria-current','page');}
-  context.append(link);
+  if(primary.some(item=>item[2]===route[2]))continue;
+  const option=document.createElement('option');option.value=route[2];option.textContent=route[0];
+  allowed.set(route[2],route[1]);select.append(option);
  }
+ if(!allowed.size)return;
+ select.value=allowed.has(page)?page:'';
+ select.addEventListener('change',()=>{const href=allowed.get(select.value);if(href)location.assign(href);});
+ context.append(select);
  if(page==='factory-command-v5'){
   document.querySelector('.command-nav > .vaos-primary-nav')?.after(context);
  }else{

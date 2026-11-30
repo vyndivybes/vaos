@@ -47,7 +47,7 @@ test('JARVIS home offers real command shortcuts and keeps live evidence controls
   const [html, css] = await Promise.all([
     read('./workspace.html'), read('./vaos-shell.css')
   ]);
-  assert.match(html, /class="vaos-action-rail"/);
+  assert.match(html, /class="[^"]*\bvaos-action-rail\b[^"]*"/);
   for(const target of [
     '/mission-status.html', '/agent-supervision.html',
     '/founder-console.html', '/neural-knowledge.html'
@@ -166,7 +166,7 @@ test('reference command room contains a real circular spatial environment and ac
  assert.deepEqual(commandRoomProfile('unknown'),commandRoomProfile('auto'));
  assert.match(html,/id="jarvis-room-fullscreen"/);
  assert.match(html,/id="jarvis-room-quality"/);
- assert.match(html,/class="jarvis-room-stations"/);
+ assert.match(html,/class="[^"]*\bjarvis-room-stations\b[^"]*"/);
  assert.match(core,/function buildCommandRoom/);
  assert.match(core,/new THREE\.MeshStandardMaterial/);
  assert.match(core,/new THREE\.CylinderGeometry/);

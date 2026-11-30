@@ -102,3 +102,24 @@ test('P0D3 stale or substituted mission readback cannot admit a UI control',asyn
   assert.equal(requests.length,3);
  }finally{Object.assign(globalThis,old);}
 });
+
+
+test('P0D5 Brain separates private history from repository search and retains nested evidence links',()=>{
+ const html=read('./neural-knowledge.html'),shell=read('./vaos-shell.mjs'),css=read('./vaos-universal-theme.css');
+ assert.match(html,/id="page-title">Brain</);
+ assert.match(html,/id="brain-repository-search"/);
+ assert.match(html,/id="brain-private-search"/);
+ assert.match(shell,/\['Documents',\['#brain-repository-search'\]\]/);
+ assert.match(shell,/\['Private memory',\['#brain-private-search','#historical-knowledge'\]\]/);
+ assert.match(shell,/node===target\|\|node\.contains\(target\)/);
+ assert.match(shell,/window\.addEventListener\('hashchange',revealLinkedView\)/);
+ assert.match(shell,/aria-controls/);
+ assert.match(css,/\.command-v2-knowledge-tabs button:focus-visible/);
+});
+test('P0D5 concealed universe does not allocate a 3D renderer and invalidates pending mounts',()=>{
+ const ui=read('./unified-knowledge-ui.mjs');
+ assert.match(ui,/if\(\$\('knowledge-universe'\)\.hidden\|\|mode!=='spatial'\|\|!view\.nodes\.length\)return/);
+ assert.match(ui,/window\.addEventListener\('vaos:brain-view-changed'/);
+ assert.match(ui,/if\(\$\('knowledge-universe'\)\.hidden\)renderSpatial\(\{nodes:\[\]\},''\)/);
+ assert.match(ui,/generation!==spatialGeneration\)\{instance\.dispose\(\);return;\}/);
+});

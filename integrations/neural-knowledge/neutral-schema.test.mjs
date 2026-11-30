@@ -95,3 +95,27 @@ test('Dify workflow graph displays metadata-only workflow nodes without credenti
  assert.equal(JSON.stringify(view).includes('DO_NOT_EXPOSE'),false);
  assert.equal(view.actionAuthorized,false);
 });
+
+
+test('P0C3 Graphiti labels snapshot-relative validity without certifying present truth',()=>{
+ const facts=[
+  {source:'a',target:'b',relation:'OLD',valid_at:'2026-10-01T00:00:00Z',invalid_at:time},
+  {source:'a',target:'b',relation:'ACTIVE_AT_SNAPSHOT',valid_at:time,invalid_at:null},
+  {source:'a',target:'b',relation:'FUTURE',valid_at:'2026-12-01T00:00:00Z'},
+  {source:'a',target:'b',relation:'UNKNOWN',valid_at:null,invalid_at:null},
+ ];
+ const make=facts=>base('graphiti',{entities:[{id:'a',name:'A'},{id:'b',name:'B'}],facts});
+ const graph=normalizeNeutralGraph(make(facts),{integrityVerified:true});
+ assert.deepEqual(graph.edges.map(e=>e.temporalState),['SUPERSEDED','VALID_AT_REFERENCE','FUTURE','UNKNOWN']);
+ assert.equal(graph.currentBusinessTruthCertified,false);
+ assert.equal(graph.sourceDataFreshnessCertified,false);
+ assert.equal(graph.actionAuthorized,false);
+ for(const dates of [
+  {valid_at:'2026-02-30T00:00:00Z'},
+  {valid_at:'2026-10-01T00:00:00'},
+  {valid_at:time,invalid_at:time},
+  {valid_at:'2026-11-04T00:00:00Z',invalid_at:time},
+ ]){
+  assert.throws(()=>normalizeNeutralGraph(make([{source:'a',target:'b',relation:'INVALID',...dates}])),/NEUTRAL_GRAPH_EDGE_INVALID/);
+ }
+});

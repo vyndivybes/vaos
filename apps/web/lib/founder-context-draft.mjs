@@ -17,6 +17,42 @@ const scopedQuestion=(value,missionId,max=2000)=>validMission(missionId)
 const validEvidenceRef=value=>typeof value==='string'&&value.trim().length>0
  &&value.length<=256&&!CONTROL.test(value);
 
+// Browser history is a bounded projection of the durable ledger, not a raw RPC response.
+const validTimestamp=value=>typeof value==='string'&&value.length<=64
+ &&Number.isFinite(Date.parse(value));
+export function projectConversationHistory({history,agentId,missionId}={}){
+ const invalid=()=>{throw Error('FOUNDER_HISTORY_READBACK_INVALID');};
+ if(!history||typeof history!=='object'||Array.isArray(history)
+  ||!['project','orchestrator'].includes(agentId)||!validMission(missionId)
+  ||history.agentId!==agentId||history.missionId!==missionId||history.actionAuthorized!==false
+  ||!Array.isArray(history.turns)||history.turns.length>12
+  ||(history.threadId===null?history.turns.length!==0:!validId(history.threadId)))invalid();
+ const seen=new Set(history.threadId?[history.threadId.toLowerCase()]:[]);
+ const turns=history.turns.map((turn,index)=>{
+  if(!turn||typeof turn!=='object'||Array.isArray(turn)
+   ||!validId(turn.messageId)||seen.has(turn.messageId.toLowerCase())
+   ||turn.sequence!==index+1||turn.requestStatus!=='RECORDED_NOT_ROUTED'
+   ||!scopedQuestion(turn.instruction,missionId)||!validTimestamp(turn.createdAt))invalid();
+  seen.add(turn.messageId.toLowerCase());
+  let reply=null;
+  if(turn.reply!==null){
+   const d=turn.reply;
+   if(!d||typeof d!=='object'||Array.isArray(d)||d.status!=='AI_DRAFT_UNVERIFIED'
+    ||(Object.hasOwn(d,'actionAuthorized')&&d.actionAuthorized!==false)
+    ||typeof d.content!=='string'||d.content.length<10||d.content.length>1200
+    ||typeof d.sourceHash!=='string'||!/^[a-f0-9]{64}$/.test(d.sourceHash)
+    ||!Array.isArray(d.evidenceRefs)||d.evidenceRefs.length>20
+    ||!d.evidenceRefs.every(validEvidenceRef)||!validTimestamp(d.createdAt)
+    ||typeof d.model!=='string'||d.model.length<1||d.model.length>160||CONTROL.test(d.model))invalid();
+   reply=Object.freeze({status:d.status,content:d.content,evidenceRefs:Object.freeze([...d.evidenceRefs]),
+    sourceHash:d.sourceHash,model:d.model,createdAt:d.createdAt});
+  }else if(index!==history.turns.length-1)invalid();
+  return Object.freeze({messageId:turn.messageId,sequence:turn.sequence,instruction:turn.instruction,
+   requestStatus:turn.requestStatus,createdAt:turn.createdAt,reply});
+ });
+ return Object.freeze({threadId:history.threadId,agentId,missionId,turns:Object.freeze(turns),actionAuthorized:false});
+}
+
 // Validate again at the inference boundary, not only at history retrieval.
 // A historical question is scoped context, never an authority grant.
 export function validatePreparedConversationContext({context,agentId,missionId,messageId,instruction}={}){

@@ -32,6 +32,8 @@ function stagesFrom(raw,scenario){
  return stages;
 }
 export function simulateMultiStageFactory(raw={}){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return hold('INVALID_SCENARIO');
+ if(raw.materialStock!=null&&(typeof raw.materialStock!=='object'||Array.isArray(raw.materialStock)))return hold('INVALID_MATERIAL_STOCK');
  const input=normalizeScenario(raw);
  const stages=stagesFrom(raw.stages,input);
  const validStages=Array.isArray(stages)&&stages.length===DEFAULT_PROCESS_STAGES.length&&
@@ -44,16 +46,16 @@ export function simulateMultiStageFactory(raw={}){
  // The founder's 75% utilization is the total net-effective shift factor; do not deduct downtime twice.
  const effectiveMinutes=input.shiftHours*60*input.utilizationPercent/100;
  const stageCapacities=stages.map(s=>({...s,
-  theoreticalPerShift:Math.floor(effectiveMinutes*s.parallelStations/s.cycleMinutes)}));
+  theoreticalPerShift:Math.floor(effectiveMinutes/s.cycleMinutes)*s.parallelStations}));
  const assembly=stageCapacities.find(s=>s.id==='assembly');
  const constrainedSupply=Math.floor(assembly.theoreticalPerShift*input.materialAvailabilityPercent/100);
  const stockCap=Math.min(...Object.values(stock));
  // Bounded admission at shift start. No imaginary replenishment within the shift.
  const releasedKits=Math.min(stockCap,constrainedSupply,1000);
  const machines=stages.map(s=>Array(s.parallelStations).fill(0));
- const records=stages.map(s=>({id:s.id,name:s.name,parallelStations:s.parallelStations,
+ const records=stageCapacities.map(s=>({id:s.id,name:s.name,parallelStations:s.parallelStations,
   cycleMinutes:s.cycleMinutes,theoreticalPerShift:s.theoreticalPerShift,
-  startedWithinShift:0,completedWithinShift:0,queueAtShiftEnd:0}));
+  startedWithinShift:0,completedWithinShift:0,queueAtShiftEnd:0,inProcessAtShiftEnd:0}));
  let completedPerShift=0,firstCompletionMinute=null,lastCompletionMinute=null;
  for(let kit=0;kit<releasedKits;kit++){
   let available=0;
@@ -64,7 +66,8 @@ export function simulateMultiStageFactory(raw={}){
    resources[index]=finish;
    if(start<effectiveMinutes)records[j].startedWithinShift++;
    if(finish<=effectiveMinutes)records[j].completedWithinShift++;
-   else if(start<effectiveMinutes)records[j].queueAtShiftEnd++;
+   else if(start<effectiveMinutes)records[j].inProcessAtShiftEnd++;
+   else if(available<=effectiveMinutes)records[j].queueAtShiftEnd++;
    available=finish;
   }
   if(available<=effectiveMinutes){
@@ -76,7 +79,7 @@ export function simulateMultiStageFactory(raw={}){
  const limitingStage=stageCapacities.reduce((a,b)=>b.theoreticalPerShift<a.theoreticalPerShift?b:a);
  const constraint=stockCap<limitingStage.theoreticalPerShift||constrainedSupply<limitingStage.theoreticalPerShift
  ?{type:'MATERIAL',stageId:null,description:'Insufficient complete material kits / availability',
-    maxStarts:releasedKits,limitingMaterial:Object.keys(stock).find(k=>stock[k]===stockCap)||null}
+    maxStarts:releasedKits,limitingMaterial:stockCap<=constrainedSupply?Object.keys(stock).find(k=>stock[k]===stockCap)||null:null}
  :{type:'STAGE',stageId:limitingStage.id,description:limitingStage.name,
     theoreticalPerShift:limitingStage.theoreticalPerShift};
  const workingDays=input.workingDays;
@@ -88,6 +91,8 @@ export function simulateMultiStageFactory(raw={}){
  readOnly:true,productionWriteAuthorized:false,actionAuthorized:false,physicalFactoryVerified:false,
  purchaseOrderCreated:false,input,stages:records,effectiveMinutes,materialShortages,
  releasedKits,completedPerShift,wipAtShiftEnd:releasedKits-completedPerShift,
+ queuedAtShiftEnd:records.reduce((sum,s)=>sum+s.queueAtShiftEnd,0),
+ processingAtShiftEnd:records.reduce((sum,s)=>sum+s.inProcessAtShiftEnd,0),
  firstCompletionMinute,lastCompletionMinute,remainingStock,constraint,
  projectedMonthlyFinished,monthlyShortage:Math.max(0,input.demandPerMonth-projectedMonthlyFinished),
  caveat:'Cold-start deterministic FIFO flow with separate station pools, full BOM kit issued at release, no replenishment, changeovers, separate downtime losses, stochastic failures, rework, shift-to-shift WIP carryover, resource sharing or validated factory timings. Intermediate queues are modeled without physical buffer capacity limits.'};

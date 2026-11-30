@@ -81,17 +81,32 @@ try{
  await viewportPage.goto(base+'/',{waitUntil:'networkidle'});
  await viewportPage.locator('#jarvis-hologram-stage canvas').waitFor({state:'visible'});
  await viewportPage.waitForFunction(()=>document.querySelector('#jarvis-hologram-toggle')?.getAttribute('aria-pressed')==='true');
+ // Explicit synthetic display strings exercise populated metric cards, not live business records.
+ await viewportPage.evaluate(()=>{
+  document.querySelector('#cockpit-employee-count').textContent='16';
+  document.querySelector('#cockpit-decision-count').textContent='0';
+  document.querySelector('#cockpit-source-count').textContent='0/8';
+ });
  const hud=await viewportPage.evaluate(()=>{
   const rect=s=>{const b=document.querySelector(s).getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height,bottom:b.bottom,right:b.right};};
   const question=rect('#vaos-voice-question'),button=rect('#vaos-voice-ask');
   const target=document.elementFromPoint(button.x+button.width/2,button.y+button.height/2);
   return {scene:rect('#jarvis-hologram-stage'),voice:rect('#vaos-main-voice'),brief:rect('.workspace-brief'),question,button,
    header:rect('[data-vaos-header]'),viewport:[innerWidth,innerHeight],clickable:target?.closest('#vaos-voice-ask')!==null&&!!target,canvasCount:document.querySelectorAll('#jarvis-hologram-stage canvas').length,
-   overflow:document.documentElement.scrollWidth-innerWidth};
+   overflow:document.documentElement.scrollWidth-innerWidth,
+   metricLayout:getComputedStyle(document.querySelector('.workspace-brief .fc-metrics')).gridTemplateColumns,
+   metrics:[...document.querySelectorAll('.workspace-brief .fc-metrics > *')].map(item=>{
+    const label=item.querySelector('small').getBoundingClientRect(),value=item.querySelector('strong').getBoundingClientRect();
+    return {width:label.width,height:label.height,valueBottom:value.bottom,itemBottom:item.getBoundingClientRect().bottom};
+   }),
+   wake:rect('#vaos-wake-toggle')};
  });
  assert.ok(hud.scene.width>=hud.viewport[0]*.94,JSON.stringify(hud));
  assert.ok(hud.scene.height>=hud.viewport[1]*.85,JSON.stringify(hud));
  assert.ok(hud.brief.right<hud.voice.x,JSON.stringify(hud));
+ assert.equal(hud.metrics.length,4);
+ assert.ok(hud.metrics.every(m=>m.width>=90&&m.height<=42&&m.valueBottom<=m.itemBottom),JSON.stringify(hud));
+ assert.ok(hud.wake.bottom<=hud.voice.bottom,JSON.stringify(hud));
  assert.ok(hud.question.bottom<=hud.viewport[1]&&hud.clickable,JSON.stringify(hud));
  assert.ok(hud.header.height<=80&&hud.overflow<=4,JSON.stringify(hud));
  assert.equal(hud.canvasCount,1);assert.deepEqual(viewportErrors,[]);

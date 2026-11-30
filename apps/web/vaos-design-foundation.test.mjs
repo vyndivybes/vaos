@@ -191,3 +191,36 @@ test('command room is the viewport environment, with real controls and automatic
  assert.match(css,/100dvh/);
  assert.match(css,/overflow-y:\s*auto/);
 });
+
+test('desktop command room uses one shared layout and separates transcript from settings',async()=>{
+ const [html,css]=await Promise.all([read('./workspace.html'),read('./vaos-shell.css')]);
+ assert.match(html,/<div class="jarvis-room-layout">[\s\S]*?<section class="workspace-hero" data-jarvis-scene>/);
+ assert.match(html,/class="jarvis-room-heading"/);
+ assert.match(html,/class="jarvis-transcript"[^>]*aria-labelledby="jarvis-transcript-title"/);
+ assert.match(html,/id="jarvis-transcript-title"/);
+ assert.match(css,/\.jarvis-room-layout\{[^}]*display:grid/);
+ assert.match(css,/\.jarvis-room-layout > #command-view[^}]*grid-area:1\/1/);
+ assert.match(css,/\.jarvis-transcript[^}]*overflow-y:auto/);
+ assert.doesNotMatch(css.slice(css.indexOf('Viewport command HUD')),/\.workspace-workbench\[data-room-hud\]\{\s*position:absolute/);
+});
+
+test('architectural command room has source-derived station labels, clear camera sightlines and managed GPU textures',async()=>{
+ const {commandRoomStations,commandRoomCamera}=await import('./jarvis-hologram.mjs');
+ const stations=commandRoomStations([{label:'Missions',description:'Read mission status'},{label:'Agents',description:'Inspect workforce'}]);
+ assert.equal(stations.length,8);
+ assert.equal(stations[0].label,'Missions');assert.equal(stations[1].label,'Agents');
+ assert.ok(stations.every(s=>Number.isFinite(s.angle)));
+ assert.equal(stations.filter(s=>s.front).length,4);
+ const frame=commandRoomCamera(1440,746);
+ assert.ok(frame.eye[1]<3.7&&frame.eye[2]>9.7);
+ assert.ok(frame.fov>=35&&frame.fov<=65);
+ assert.ok(commandRoomCamera(390,400).fov>=frame.fov);
+ const core=await read('./jarvis-hologram.mjs');
+ assert.match(core,/new THREE\.CanvasTexture/);
+ assert.match(core,/new THREE\.PMREMGenerator/);
+ assert.match(core,/new THREE\.ExtrudeGeometry/);
+ assert.match(core,/ACESFilmicToneMapping/);
+ assert.match(core,/environmentTarget\?\.dispose\(\)/);
+ assert.match(core,/texture\.dispose\(\)/);
+ assert.match(core,/querySelectorAll\('\.jarvis-room-stations a'\)/);
+});

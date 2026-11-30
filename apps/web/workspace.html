@@ -57,10 +57,11 @@
     </aside>
 
     <main class="control-main">
+      <div class="jarvis-room-layout">
       <section class="workspace-hero" data-jarvis-scene>
         <div class="workspace-breadcrumb">Workspace <span>›</span> VAOS <span>›</span> <strong id="module-group">Operate</strong></div>
         <div class="workspace-hero__row">
-          <div>
+          <div class="jarvis-room-heading">
             <p class="workspace-overline">THE VĀYÚ BUSINESS COMMAND CENTRE</p>
             <h1 id="module-title">JARVIS</h1>
             <p id="module-description">What would you like to work on?</p>
@@ -108,7 +109,7 @@
         <div class="workspace-workbench" data-room-hud>
         <section class="va-voice-widget" id="vaos-main-voice" aria-label="VAOS read-only voice assistant">
           <div class="va-voice-widget__intro">
-            <h2>Ask about your business</h2>
+            <h2>JARVIS · Voice &amp; chat</h2>
             <span class="va-voice-badge">Read-only answers</span>
           </div>
           <label class="va-voice-label" for="vaos-voice-question">Your question</label>
@@ -119,16 +120,6 @@
             <button type="button" id="vaos-voice-ask" class="va-button va-button--primary">Ask</button>
           </div>
           <p class="va-voice-status" id="vaos-voice-status" role="status" aria-live="polite">Getting JARVIS ready…</p>
-          <div class="va-voice-response" aria-live="polite">
-            <div id="vaos-voice-answer"></div>
-            <div id="vaos-voice-sources" class="va-voice-sources"></div>
-          </div>
-          <div class="fc-prompts workspace-suggestions" aria-label="Suggested questions">
-              <button type="button" data-jarvis-question="What needs my attention today?">What needs my attention?</button>
-              <button type="button" data-jarvis-question="What is our project status?">Show project status</button>
-              <button type="button" data-jarvis-question="Show engineering verification evidence">Engineering evidence</button>
-              <a href="/jarvis-multimodal.html" title="Permission-controlled live camera and source inspection">Open JARVIS camera &amp; files ↗</a>
-          </div>
           <div class="va-wake-controls">
             <button type="button" id="vaos-wake-toggle" class="va-wake-toggle" aria-pressed="false" disabled>Start conversation</button>
             <button id="vaos-voice-stop" type="button" disabled>■ Stop</button>
@@ -138,6 +129,18 @@
             </div>
           </div>
           <p id="vaos-wake-status" class="va-wake-status" role="status" aria-live="polite">Hands-free listening is off.</p>
+
+          <section class="jarvis-transcript" aria-labelledby="jarvis-transcript-title"><h3 id="jarvis-transcript-title">Conversation</h3>
+          <div class="va-voice-response" aria-live="polite">
+            <div id="vaos-voice-answer"></div>
+            <div id="vaos-voice-sources" class="va-voice-sources"></div>
+          </div></section>
+          <div class="fc-prompts workspace-suggestions" aria-label="Suggested questions">
+              <button type="button" data-jarvis-question="What needs my attention today?">What needs my attention?</button>
+              <button type="button" data-jarvis-question="What is our project status?">Show project status</button>
+              <button type="button" data-jarvis-question="Show engineering verification evidence">Engineering evidence</button>
+              <a href="/jarvis-multimodal.html" title="Permission-controlled live camera and source inspection">Open JARVIS camera &amp; files ↗</a>
+          </div>
           <details class="fc-voice-settings"><summary>Voice settings and privacy</summary>
           <div class="va-voice-toolbar">
             <label class="va-voice-switch"><input id="vaos-voice-speech-toggle" type="checkbox" checked /> Speak verified replies aloud</label>
@@ -323,6 +326,7 @@
         </details>
       </section>
 
+      </div>
       <details class="vaos-command-disclosure">
         <summary>Find a workspace or prepare an action</summary>
       <form class="workspace-search metallic-gold-rim" id="command-bar">

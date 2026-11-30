@@ -14,55 +14,136 @@ export function commandRoomProfile(quality='auto'){
  const profiles={auto:{stations:8,particles:12000,segments:64},high:{stations:8,particles:18000,segments:96},ultra:{stations:8,particles:24000,segments:128}};
  return {...(Object.hasOwn(profiles,quality)?profiles[quality]:profiles.auto)};
 }
-/** Procedural command-room architecture, not a surveyed facility or live telemetry. */
-function buildCommandRoom(THREE,profile){
- const room=new THREE.Group();
- const metal=new THREE.MeshStandardMaterial({color:0x26384a,metalness:.72,roughness:.36});
- const dark=new THREE.MeshStandardMaterial({color:0x0b1825,metalness:.4,roughness:.58});
- const glass=new THREE.MeshStandardMaterial({color:0x154b64,metalness:.25,roughness:.35,emissive:0x0c3c56,emissiveIntensity:.65});
- const cyan=new THREE.MeshBasicMaterial({color:0x74dfff});
- const amber=new THREE.MeshBasicMaterial({color:0xffd395});
- const faint=new THREE.MeshBasicMaterial({color:0x254c60,transparent:true,opacity:.6});
- function mesh(g,m,x,y,z){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);room.add(o);return o;}
- function disc(radius,height,y,material){return mesh(new THREE.CylinderGeometry(radius,radius,height,profile.segments),material,0,y,0);}
- function ring(radius,tube,y,material,arc=Math.PI*2,angle=0){
-  const o=mesh(new THREE.TorusGeometry(radius,tube,6,profile.segments,arc),material,0,y,0);o.rotation.set(-Math.PI/2,0,angle);return o;
+
+export function commandRoomStations(links=[]){
+ return Array.from({length:8},(_,i)=>{
+  const angle=(i+.5)*Math.PI/4;
+  return {index:i,angle,front:Math.cos(angle)>0,label:String(links[i]?.label||'Workspace').slice(0,48),description:String(links[i]?.description||'Open workspace').slice(0,96)};
+ });
+}
+export function commandRoomCamera(width,height){
+ const aspect=Math.max(.4,Math.min(4,(Number(width)||1)/Math.max(1,Number(height)||1)));
+ return {eye:[0,2.55,12.5],target:[0,.55,0],fov:aspect<1?62:aspect<1.6?48:39};
+}
+function roomCanvas(width,height){
+ const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('ROOM_TEXTURE_UNAVAILABLE');
+ return {canvas,ctx};
+}
+function roomDisplayTexture(THREE,station){
+ const {canvas,ctx}=roomCanvas(768,384);
+ const bg=ctx.createLinearGradient(0,0,768,384);bg.addColorStop(0,'#102c42');bg.addColorStop(1,'#040d17');
+ ctx.fillStyle=bg;ctx.fillRect(0,0,768,384);
+ ctx.strokeStyle='#286070';ctx.lineWidth=1;
+ for(let x=24;x<768;x+=36){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,384);ctx.stroke();}
+ for(let y=24;y<384;y+=36){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(768,y);ctx.stroke();}
+ ctx.fillStyle='#0a1a27';ctx.fillRect(18,18,732,348);
+ ctx.strokeStyle='#4a99b2';ctx.lineWidth=2;ctx.strokeRect(18,18,732,348);
+ ctx.fillStyle='#87eaff';ctx.font='600 20px sans-serif';ctx.fillText('VAOS / WORKSPACE '+String(station.index+1).padStart(2,'0'),42,62);
+ ctx.fillStyle='#e4f5ff';ctx.font='600 42px sans-serif';ctx.fillText(station.label,42,124,680);
+ ctx.fillStyle='#a9c7d5';ctx.font='25px sans-serif';ctx.fillText(station.description,42,172,680);
+ // Decorative navigation glyph, deliberately not a chart or invented measurement.
+ ctx.save();ctx.translate(150,266);ctx.strokeStyle='#5db5cc';ctx.lineWidth=3;
+ for(const radius of [31,45,62]){ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.stroke();}
+ ctx.beginPath();ctx.moveTo(-18,0);ctx.lineTo(18,0);ctx.lineTo(4,-13);ctx.moveTo(18,0);ctx.lineTo(4,13);ctx.stroke();ctx.restore();
+ ctx.fillStyle='#78e4f4';ctx.font='600 26px sans-serif';ctx.fillText('OPEN WORKSPACE',252,274);
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;return texture;
+}
+function roomEnvironment(THREE,renderer){
+ const {canvas,ctx}=roomCanvas(512,256);
+ const sky=ctx.createLinearGradient(0,0,0,256);sky.addColorStop(0,'#94b3c0');sky.addColorStop(.37,'#3e647b');sky.addColorStop(.62,'#172432');sky.addColorStop(1,'#08101a');
+ ctx.fillStyle=sky;ctx.fillRect(0,0,512,256);
+ for(const [x,y,r,color] of [[65,55,78,'#fff1cf'],[290,75,66,'#a5e8ff'],[440,130,55,'#68b9d4']]){
+  const glow=ctx.createRadialGradient(x,y,0,x,y,r);glow.addColorStop(0,color);glow.addColorStop(1,'#0000');ctx.fillStyle=glow;ctx.fillRect(0,0,512,256);
  }
- disc(5.25,.22,-1.24,metal);disc(5.05,.04,-1.1,dark);
- for(const rad of [1.95,2.12,3.35,3.42,4.55,4.63,4.92])ring(rad,rad===2.12?.035:.012,-1.065,rad===2.12?cyan:faint);
- disc(1.9,.20,-.99,metal);disc(1.62,.12,-.83,dark);disc(1.3,.10,-.72,metal);
- ring(1.85,.027,-.87,amber);ring(1.55,.035,-.75,cyan);ring(1.26,.025,-.65,cyan);
- const projector=new THREE.MeshBasicMaterial({color:0x63cfff,transparent:true,opacity:.10,depthWrite:false,side:THREE.DoubleSide});
- mesh(new THREE.CylinderGeometry(.12,.68,1.35,32,1,true),projector,0,.03,0);
- const columns=new THREE.InstancedMesh(new THREE.BoxGeometry(.13,2.6,.13),metal,profile.stations);
- const desks=new THREE.InstancedMesh(new THREE.BoxGeometry(1.28,.16,.72),metal,profile.stations);
- const screens=new THREE.InstancedMesh(new THREE.BoxGeometry(1.25,.54,.05),glass,profile.stations);
- const rails=new THREE.InstancedMesh(new THREE.BoxGeometry(1.18,.025,.035),cyan,profile.stations);
- const matrix=new THREE.Matrix4(),position=new THREE.Vector3(),q=new THREE.Quaternion(),scale=new THREE.Vector3(1,1,1),axis=new THREE.Vector3(0,1,0);
- function place(obj,i,a,r,y){position.set(Math.sin(a)*r,y,Math.cos(a)*r);q.setFromAxisAngle(axis,a);matrix.compose(position,q,scale);obj.setMatrixAt(i,matrix);}
- for(let i=0;i<profile.stations;i++){
-  const a=(i+.5)*Math.PI*2/profile.stations;
-  place(columns,i,a,4.9,.22);place(desks,i,a,3.7,-.52);place(screens,i,a,3.98,-.14);place(rails,i,a,3.93,.15);
-  const panel=mesh(new THREE.BoxGeometry(1.9,1.24,.09),glass,Math.sin(a)*4.82,.8,Math.cos(a)*4.82);
-  panel.rotation.y=a;
-  // These lines are decorative architectural detail, not measured values.
-  const trim=mesh(new THREE.BoxGeometry(1.78,.026,.05),cyan,Math.sin(a)*4.75,1.42,Math.cos(a)*4.75);trim.rotation.y=a;
-  const glow=mesh(new THREE.BoxGeometry(1.55,.025,.05),faint,Math.sin(a)*4.75,.4,Math.cos(a)*4.75);glow.rotation.y=a;
+ const texture=new THREE.CanvasTexture(canvas);texture.mapping=THREE.EquirectangularReflectionMapping;texture.colorSpace=THREE.SRGBColorSpace;
+ const generator=new THREE.PMREMGenerator(renderer);
+ try{return generator.fromEquirectangular(texture);}finally{texture.dispose();generator.dispose();}
+}
+/** Detailed conceptual architectural scene, not surveyed geometry or live telemetry. */
+function buildCommandRoom(THREE,profile,stations){
+ const room=new THREE.Group();room.userData.pickables=[];
+ const metal=new THREE.MeshStandardMaterial({color:0x687985,metalness:.84,roughness:.28});
+ const dark=new THREE.MeshStandardMaterial({color:0x26333e,metalness:.64,roughness:.43});
+ const floor=new THREE.MeshStandardMaterial({color:0x334653,metalness:.62,roughness:.34});
+ const trim=new THREE.MeshStandardMaterial({color:0x9aaeb7,metalness:.91,roughness:.22});
+ const seat=new THREE.MeshStandardMaterial({color:0x141c24,metalness:.12,roughness:.85});
+ const cyan=new THREE.MeshBasicMaterial({color:0x8be9ff,toneMapped:false});
+ const amber=new THREE.MeshBasicMaterial({color:0xffd6a0,toneMapped:false});
+ const faint=new THREE.MeshBasicMaterial({color:0x477487,transparent:true,opacity:.58});
+ const mesh=(g,m,x,y,z,parent=room)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);parent.add(o);return o;};
+ const disc=(r,h,y,m)=>mesh(new THREE.CylinderGeometry(r,r,h,profile.segments),m,0,y,0);
+ function ring(r,t,y,m,arc=Math.PI*2,angle=0){const o=mesh(new THREE.TorusGeometry(r,t,8,profile.segments,arc),m,0,y,0);o.rotation.set(-Math.PI/2,0,angle);return o;}
+ function rounded(w,h,d,r=.04){
+  const s=new THREE.Shape(),x=-w/2,y=-h/2;
+  s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);
+  const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:2,curveSegments:5});g.translate(0,0,-d/2);return g;
  }
- for(const o of [columns,desks,screens,rails]){o.instanceMatrix.needsUpdate=true;room.add(o);}
- // Open ceiling halo and warm architectural lighting.
- ring(3.65,.085,2.15,metal,Math.PI*1.45,Math.PI*.275);
- ring(3.61,.025,2.11,amber,Math.PI*1.45,Math.PI*.275);
- ring(2.18,.06,2.32,metal);ring(2.08,.024,2.26,cyan);
- const hemi=new THREE.HemisphereLight(0xc1e7ff,0x243140,2.0);room.add(hemi);
- const light=new THREE.DirectionalLight(0xffead1,2.4);light.position.set(4,8,6);room.add(light);
- const fill=new THREE.PointLight(0x72d9ff,18,12);fill.position.set(0,2,0);room.add(fill);
+ disc(5.68,.24,-1.28,metal);disc(5.55,.06,-1.13,floor);
+ // Radial floor seams and double illuminated walkways.
+ const seams=[];
+ for(let i=0;i<48;i++){const a=i*Math.PI/24;for(const [inner,outer] of [[2.04,3.22],[3.34,4.38],[4.49,5.49]])seams.push(Math.sin(a)*inner,-1.092,Math.cos(a)*inner,Math.sin(a)*outer,-1.092,Math.cos(a)*outer);}
+ const seamGeometry=new THREE.BufferGeometry();seamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(seams,3));
+ room.add(new THREE.LineSegments(seamGeometry,new THREE.LineBasicMaterial({color:0x111f2b,transparent:true,opacity:.72})));
+ for(const r of [2.02,2.12,3.22,3.32,4.38,4.48,5.48])ring(r,.012,-1.08,r===2.12||r===4.48?cyan:faint);
+ disc(1.94,.20,-.96,metal);disc(1.79,.13,-.79,dark);disc(1.55,.12,-.66,trim);disc(1.32,.10,-.55,dark);
+ ring(1.88,.035,-.84,amber);ring(1.74,.018,-.70,cyan);ring(1.52,.035,-.58,cyan);ring(1.28,.018,-.49,amber);
+ const beam=new THREE.MeshBasicMaterial({color:0x79dfff,transparent:true,opacity:.075,depthWrite:false,side:THREE.DoubleSide});
+ mesh(new THREE.CylinderGeometry(.16,.84,1.72,32,1,true),beam,0,.38,0);
+ // Instanced console supports and repeated architectural ribs.
+ const legs=new THREE.InstancedMesh(new THREE.BoxGeometry(.13,.52,.20),metal,16);
+ const matrix=new THREE.Matrix4(),position=new THREE.Vector3(),quaternion=new THREE.Quaternion(),scale=new THREE.Vector3(1,1,1),axis=new THREE.Vector3(0,1,0);
+ function place(o,i,p,a){position.set(...p);quaternion.setFromAxisAngle(axis,a);matrix.compose(position,quaternion,scale);o.setMatrixAt(i,matrix);}
+ const deskGeo=rounded(1.55,.14,.69),screenGeo=rounded(.82,.40,.055),screenPlane=new THREE.PlaneGeometry(.77,.35),rearGeo=rounded(2.25,1.30,.13),rearPlane=new THREE.PlaneGeometry(2.14,1.19);
+ const chairGeo=rounded(.45,.48,.12,.07);
+ for(const s of stations){
+  const {angle:a,index:i,front}=s,si=Math.sin(a),co=Math.cos(a);
+  const desk=new THREE.Group();desk.position.set(si*3.76,-.60,co*3.76);desk.rotation.y=a;room.add(desk);
+  mesh(deskGeo,dark,0,0,0,desk);
+  mesh(new THREE.BoxGeometry(1.48,.026,.68),trim,0,.083,0,desk);
+  mesh(new THREE.BoxGeometry(1.44,.012,.025),amber,0,.10,-.32,desk);
+  for(const side of [-1,1]){
+   const x=side*.56;place(legs,i*2+(side===1?1:0),[si*3.76+co*x,-.84,co*3.76-si*x],a);
+  }
+  const display=new THREE.MeshBasicMaterial({map:roomDisplayTexture(THREE,s),toneMapped:false});
+  const monitor=new THREE.Group();monitor.position.set(0,front?.20:.31,.20);monitor.rotation.x=front?-.36:-.12;desk.add(monitor);
+  mesh(screenGeo,metal,0,0,0,monitor);
+  const screen=mesh(screenPlane,display,0,0,-.047,monitor);screen.rotation.y=Math.PI;screen.userData.stationIndex=i;room.userData.pickables.push(screen);
+  mesh(new THREE.BoxGeometry(.09,.12,.08),metal,0,-.13,.02,monitor);
+  mesh(new THREE.BoxGeometry(.54,.025,.19),seat,0,.10,-.18,desk);
+  // Low-profile chair, feet and seat back retain the circular working environment.
+  const chair=new THREE.Group();chair.position.set(si*4.47,-.78,co*4.47);chair.rotation.y=a;room.add(chair);
+  mesh(new THREE.CylinderGeometry(.21,.25,.05,16),metal,0,-.27,0,chair);
+  mesh(new THREE.CylinderGeometry(.045,.055,.27,12),trim,0,-.13,0,chair);
+  mesh(new THREE.BoxGeometry(.46,.085,.45),seat,0,0,0,chair);
+  mesh(chairGeo,seat,0,.25,.19,chair);
+  if(!front){
+   const wall=new THREE.Group();wall.position.set(si*5.15,.89,co*5.15);wall.rotation.y=a;room.add(wall);
+   mesh(rounded(2.50,2.85,.20,.08),dark,0,.25,.13,wall);
+   mesh(rearGeo,trim,0,.18,-.06,wall);
+   const panel=mesh(rearPlane,display,0,.18,-.145,wall);panel.rotation.y=Math.PI;panel.userData.stationIndex=i;room.userData.pickables.push(panel);
+   for(const x of [-1.16,1.16])mesh(new THREE.BoxGeometry(.055,2.8,.22),metal,x,.25,0,wall);
+   for(const y of [-.68,1.03])mesh(new THREE.BoxGeometry(2.26,.022,.035),y>0?cyan:amber,0,y,-.18,wall);
+   // Layered architectural ventilation detail beneath the display.
+   for(let n=0;n<5;n++)mesh(new THREE.BoxGeometry(1.98,.026,.04),trim,0,-.85-n*.07,-.05,wall);
+  }
+ }
+ legs.instanceMatrix.needsUpdate=true;room.add(legs);
+ // Ceiling architecture lifted above the visual core, no heavy ring across its face.
+ ring(4.92,.12,3.18,metal,Math.PI*1.45,Math.PI*.275);
+ ring(4.80,.026,3.10,amber,Math.PI*1.45,Math.PI*.275);
+ ring(3.62,.075,3.30,dark);ring(3.49,.023,3.22,cyan);
+ ring(2.23,.09,3.42,trim);ring(2.10,.024,3.34,amber);
+ const hemi=new THREE.HemisphereLight(0xd2ecff,0x35495c,1.5);room.add(hemi);
+ const key=new THREE.DirectionalLight(0xffe2b7,2.1);key.position.set(-3,7,4);room.add(key);
+ const fill=new THREE.PointLight(0x6bd6ff,28,12);fill.position.set(0,2.4,0);room.add(fill);
+ const rim=new THREE.DirectionalLight(0x99e3ff,1.2);rim.position.set(3,3,-6);room.add(rim);
  return room;
 }
 function disposeCommandRoom(room){
- const geometries=new Set(),materials=new Set();
- room?.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of [].concat(o.material))materials.add(m);if(o.isInstancedMesh)o.dispose();});
- for(const g of geometries)g.dispose();for(const m of materials)m.dispose();
+ const geometries=new Set(),materials=new Set(),textures=new Set();
+ room?.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of [].concat(o.material)){materials.add(m);for(const key of ['map','emissiveMap','roughnessMap','normalMap'])if(m[key])textures.add(m[key]);}if(o.isInstancedMesh)o.dispose();});
+ for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const texture of textures)texture.dispose();
 }
 
 function bindHologram(){
@@ -95,7 +176,8 @@ function bindHologram(){
   const current=++revision;
   toggle.disabled=true;
   notice.textContent='Loading local 3D visualization…';
-  let renderer,geometry,material,ringGeometry,ringMaterial,room,core;
+  let renderer,geometry,material,ringGeometry,ringMaterial,room,core,environmentTarget,raycaster,pointerNdc;
+  const stationLinks=[...document.querySelectorAll('.jarvis-room-stations a')];
   let frame=0,observer,resizeObserver,intersection;
   let disposed=false,inView=true;
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -107,16 +189,22 @@ function bindHologram(){
    document.removeEventListener('visibilitychange',drawSoon);
    reduce.removeEventListener?.('change',drawSoon);
    window.removeEventListener('resize',resize);
-   stage.removeEventListener('pointermove',pointer);stage.removeEventListener('pointerleave',resetPointer);
+   stage.removeEventListener('pointermove',pointer);stage.removeEventListener('pointerleave',resetPointer);stage.removeEventListener('click',selectStation);stage.style.cursor='';
    renderer?.domElement.removeEventListener('webglcontextlost',lost);
-   disposeCommandRoom(room);geometry?.dispose();material?.dispose();ringGeometry?.dispose();ringMaterial?.dispose();
+   disposeCommandRoom(room);environmentTarget?.dispose();geometry?.dispose();material?.dispose();ringGeometry?.dispose();ringMaterial?.dispose();
    if(renderer){renderer.dispose();renderer.domElement.remove();}
   }
   function lost(event){event.preventDefault();stop('3D unavailable; the static visualization and voice controls remain available.');}
   let scene,camera,orb,rings,lastTime=null;
   let targetX=0,targetY=0,angleX=0,angleY=0,elapsed=0;
-  function pointer(event){if(reduce.matches)return;const b=stage.getBoundingClientRect();if(!b.width||!b.height)return;targetY=((event.clientX-b.left)/b.width-.5)*.9;targetX=((event.clientY-b.top)/b.height-.5)*-.65;drawSoon();}
-  function resetPointer(){targetX=targetY=0;drawSoon();}
+  function stationHit(event){
+   const b=stage.getBoundingClientRect();if(!raycaster||!b.width||!b.height)return null;
+   pointerNdc.set((event.clientX-b.left)/b.width*2-1,-(event.clientY-b.top)/b.height*2+1);
+   raycaster.setFromCamera(pointerNdc,camera);return raycaster.intersectObjects(room.userData.pickables,false)[0]?.object||null;
+  }
+  function selectStation(event){const hit=stationHit(event);if(hit)stationLinks[hit.userData.stationIndex]?.click();}
+  function pointer(event){stage.style.cursor=stationHit(event)?'pointer':'';if(reduce.matches)return;const b=stage.getBoundingClientRect();if(!b.width||!b.height)return;targetY=((event.clientX-b.left)/b.width-.5)*.7;targetX=((event.clientY-b.top)/b.height-.5)*-.45;drawSoon();}
+  function resetPointer(){stage.style.cursor='';targetX=targetY=0;drawSoon();}
   function drawSoon(){
    if(!disposed&&inView&&!document.hidden&&!frame)frame=requestAnimationFrame(draw);
   }
@@ -126,7 +214,7 @@ function bindHologram(){
    const profile=hologramProfile(root.dataset.voiceState,reduce.matches);
    const dt=lastTime===null?0:Math.min(.05,(time-lastTime)/1000);
    if(reduce.matches){angleX=angleY=targetX=targetY=0;}
-   else{angleX+=(targetX-angleX)*.16;angleY+=(targetY-angleY)*.16;}
+   else{const blend=lastTime===null?.18:1-Math.exp(-Math.max(dt,.001)*11);angleX+=(targetX-angleX)*blend;angleY+=(targetY-angleY)*blend;}
    const moving=!reduce.matches&&(Math.abs(targetX-angleX)>.002||Math.abs(targetY-angleY)>.002);
    lastTime=profile.active||moving?time:null;
    if(profile.active)elapsed+=dt*profile.speed;
@@ -146,18 +234,21 @@ function bindHologram(){
    const limit=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),dims[0],dims[1]);
    if(!Number.isFinite(limit)||limit<=0)return;
    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,limit/Math.max(width,height)));
-   renderer.setSize(width,height,false);material.uniforms.uPixelRatio.value=renderer.getPixelRatio();camera.aspect=width/height;camera.updateProjectionMatrix();drawSoon();
+   renderer.setSize(width,height,false);material.uniforms.uPixelRatio.value=renderer.getPixelRatio();const framing=commandRoomCamera(width,height);camera.aspect=width/height;camera.fov=framing.fov;camera.position.set(...framing.eye);camera.lookAt(...framing.target);camera.updateProjectionMatrix();drawSoon();
   }
   try{
    const THREE=await import('./vendor/three.module.min.js');
    if(current!==revision)return;
    renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
    renderer.domElement.setAttribute('aria-hidden','true');
+   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
    const profile=commandRoomProfile(quality?.value);
-   scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(46,1,.1,60);
-   camera.position.set(0,3.7,9.7);camera.lookAt(0,.25,0);
-   room=buildCommandRoom(THREE,profile);scene.add(room);
-   core=new THREE.Group();core.position.y=.66;scene.add(core);
+   scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(39,1,.1,60);
+   const stations=commandRoomStations(stationLinks.map(link=>({label:link.querySelector('strong')?.textContent,description:link.querySelector('small')?.textContent})));
+   try{environmentTarget=roomEnvironment(THREE,renderer);scene.environment=environmentTarget.texture;}catch{/* Direct scene lighting remains available. */}
+   room=buildCommandRoom(THREE,profile,stations);scene.add(room);
+   raycaster=new THREE.Raycaster();pointerNdc=new THREE.Vector2();
+   core=new THREE.Group();core.position.y=.85;scene.add(core);
    const count=profile.particles,points=new Float32Array(count*3);
    for(let i=0;i<count;i++){
     const y=1-2*(i+.5)/count,angle=i*2.399963229728653,r=Math.sqrt(1-y*y);
@@ -189,10 +280,10 @@ function bindHologram(){
    document.addEventListener('visibilitychange',drawSoon);
    reduce.addEventListener?.('change',drawSoon);
    window.addEventListener('resize',resize,{passive:true});
-   stage.addEventListener('pointermove',pointer,{passive:true});stage.addEventListener('pointerleave',resetPointer);
+   stage.addEventListener('pointermove',pointer,{passive:true});stage.addEventListener('pointerleave',resetPointer);stage.addEventListener('click',selectStation);
    resize();
    toggle.setAttribute('aria-pressed','true');toggle.textContent='Exit 3D room';
-   notice.textContent='Conceptual room · visual core follows voice status. No microphone activation or live facility claim.';
+   notice.textContent='Conceptual architecture · select a station or use the navigation dock. Voice permissions unchanged.';
   }catch{
    dispose();if(current===revision)stop('3D unavailable; the static visualization and voice controls remain available.');
   }finally{if(current===revision)toggle.disabled=false;}

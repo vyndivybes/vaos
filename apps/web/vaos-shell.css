@@ -1673,6 +1673,49 @@ body.vaos-shell .agent-roster-card .mission-footnote{color:var(--shell-muted);fo
 @media (max-width:1100px){body.vaos-shell .agent-command-grid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:700px){body.vaos-shell .agent-command-hero,body.vaos-shell .agent-command-lookup{grid-template-columns:minmax(0,1fr)}body.vaos-shell .agent-command-emblem{max-width:150px}body.vaos-shell .agent-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body.vaos-shell .agent-roster-search{width:100%}}
 
+
+/* JARVIS visible command composition — primary visual core at ordinary display sizes. */
+body.vaos-shell.workspace-body[data-vaos-view="workspace"] .workspace-hero[data-jarvis-scene]{
+ --stage-ink:#eafaff;--stage-muted:#b8dce8;--stage-amber:#8ef3ff;
+ --stage-cursor-glow:rgba(86,216,250,.28);
+ min-block-size:300px;padding:clamp(20px,3vw,42px);
+ background:#071827!important;border-color:#284d65!important;
+}
+body.vaos-shell.workspace-body[data-vaos-view="workspace"] .workspace-hero[data-jarvis-scene]::before{
+ background:radial-gradient(circle at var(--scene-light-x,50%) var(--scene-light-y,50%),var(--stage-cursor-glow),transparent 43%),radial-gradient(ellipse at 85% 50%,#16435e,transparent 60%),linear-gradient(130deg,#081b2b,#101c36)!important;
+}
+body.vaos-shell.workspace-body[data-vaos-view="workspace"] .workspace-hero[data-jarvis-scene]::after{
+ background:repeating-linear-gradient(90deg,#77cce51a 0 1px,transparent 1px 50px),repeating-linear-gradient(0deg,#77cce51a 0 1px,transparent 1px 40px)!important;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero__row{
+ display:grid;grid-template-columns:minmax(0,1.05fr) minmax(260px,1fr);align-items:center;gap:clamp(12px,2vw,32px)
+}
+body.vaos-shell.workspace-body[data-vaos-view="workspace"] .workspace-hero[data-jarvis-scene] #module-title{
+ font-size:clamp(3.1rem,6vw,6rem);letter-spacing:-.075em;color:var(--stage-ink)!important;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-command-caption{color:#a9c9d5;font-size:.85rem;line-height:1.5;margin-block:14px 0}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .hero-status{display:inline-flex;margin-top:12px;max-width:100%;white-space:normal}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram{min-width:0;width:100%;display:grid;gap:6px;justify-self:stretch}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram-stage{
+ position:relative;overflow:hidden;width:100%;height:clamp(190px,24vw,320px);border:1px solid #396279;border-radius:14px;background:radial-gradient(ellipse at center,#1b4c60,#071827 70%);
+}
+body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-orb-fallback{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-orb-rotor{transform-origin:200px 150px;animation:jarvis-orbit 22s linear infinite}
+@keyframes jarvis-orbit{to{transform:rotate(360deg)}}
+body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-hologram-stage:has(canvas) .jarvis-orb-fallback{opacity:0}
+body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-hologram-stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero #jarvis-hologram-notice{color:#b8dce8!important}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero #jarvis-hologram-toggle{background:#112d43!important;color:#d5f8ff!important;border-color:#4e7f97!important}
+body.vaos-shell.workspace-body[data-jarvis-home] .vaos-action-rail{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (min-width:1440px){body.vaos-shell.workspace-body[data-jarvis-home] .vaos-action-rail{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (max-width: 900px){
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero__row{grid-template-columns:minmax(0,1fr)}
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram-stage{height:clamp(180px,45vw,280px)}
+ body.vaos-shell.workspace-body[data-jarvis-home] .vaos-action-rail{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion: reduce){body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-orb-rotor{animation:none}}
+
 /* VAOS workstation foundation — wide command surface, existing routes and evidence.
  * This is a viewport-based enhancement, not a RAM or GPU capability assumption.
  */

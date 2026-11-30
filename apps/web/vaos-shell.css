@@ -1806,6 +1806,60 @@ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbe
  body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram-stage{height:clamp(190px,18vw,290px)}
 }
 
+
+/* Reference command room — an integrated scene, not a dashboard illustration. */
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero[data-jarvis-scene]{
+ padding:clamp(14px,1.6vw,26px)!important;min-block-size:0!important;
+ background:#06121f!important;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero__row{
+ grid-template-columns:minmax(0,1fr);gap:6px;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero__row>div:first-child{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:14px;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero__row>div:first-child .workspace-overline{grid-column:1/-1;margin:0;font-size:10px}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero[data-jarvis-scene] #module-title{
+ font-size:clamp(2rem,3vw,3.75rem);letter-spacing:-.06em;margin:0;grid-column:1;grid-row:2;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero #control-plane-status{grid-column:2;grid-row:2;margin:0}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero #module-description{grid-column:1/-1;margin:4px 0;font-size:12px}
+body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-command-caption{margin:0;grid-column:1/-1;font-size:11px}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram{width:100%;max-width:none}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram-stage{
+ height:clamp(210px,33vh,500px);min-height:0;border-color:#294b62;border-radius:10px;
+ background:radial-gradient(ellipse at 50% 40%,#173b50,#07111f 70%)!important;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-orb-rotor{transform-origin:600px 190px}
+body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-quality-label{display:inline-flex;align-items:center;gap:5px;font-size:11px}
+body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-quality-label select{min-height:32px;padding:4px 8px}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram-controls{gap:6px}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram-controls button{min-height:34px;padding:5px 10px;font-size:12px}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-room-stations{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0 0!important;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-room-stations a{
+ min-width:0;min-height:35px;display:flex;gap:6px;align-items:center;padding:6px 8px!important;
+ background:linear-gradient(145deg,#12374a,#0b1929)!important;border:1px solid #294e61!important;border-radius:6px;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-room-stations a strong{font-size:11px;line-height:1.1;color:#d6f2ff!important}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-room-stations a small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-room-stations .vaos-action-index{font-size:10px;color:#8de7ff!important}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero:fullscreen{
+ width:100%!important;height:100%;max-width:none!important;margin:0!important;overflow:auto;box-sizing:border-box;
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-content:stretch;background:#06121f!important;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero:fullscreen .workspace-hero__row{min-height:0;grid-template-rows:auto minmax(0,1fr)}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero:fullscreen .jarvis-hologram{min-height:0;grid-template-rows:minmax(0,1fr) auto}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero:fullscreen .jarvis-hologram-stage{height:100%;min-height:280px}
+@media(min-width:1600px){body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-room-stations{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media(max-width:650px){
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-room-stations{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram-stage{height:clamp(150px,34vw,260px)}
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero__row>div:first-child{grid-template-columns:minmax(0,1fr)}
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero #control-plane-status{grid-column:1;grid-row:auto;justify-self:start}
+}
+
 /* VAOS workstation foundation — wide command surface, existing routes and evidence.
  * This is a viewport-based enhancement, not a RAM or GPU capability assumption.
  */

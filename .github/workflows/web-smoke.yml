@@ -34,7 +34,7 @@ jobs:
 
 
       - name: Install pinned visual qualification runtime
-        if: github.event_name == 'pull_request' && github.head_ref == 'redesign/jarvis-visible-command'
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'redesign/')
         shell: bash
         run: |
           set -euo pipefail
@@ -46,11 +46,11 @@ jobs:
           fi
 
       - name: Run isolated immersive browser fixture
-        if: github.event_name == 'pull_request' && github.head_ref == 'redesign/jarvis-visible-command'
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'redesign/')
         run: node scripts/qualification/immersive-visual-fixture.mjs
 
       - uses: actions/upload-artifact@v5
-        if: always() && github.event_name == 'pull_request' && github.head_ref == 'redesign/jarvis-visible-command'
+        if: always() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'redesign/')
         with:
           name: immersive-visual-evidence
           path: qualification-evidence/immersive-visual/

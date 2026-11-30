@@ -382,6 +382,8 @@ function init(){
   cancel();
   conversation.clear();
   setStatus(message);
+  // The wake controller may report the same terminal status. Announce it only once.
+  if(wakeStatus?.textContent===message)wakeStatus.textContent='';
   state();
  }
  const speakAnswer=()=>{

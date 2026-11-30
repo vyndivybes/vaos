@@ -1,0 +1,150 @@
+/* VAOS universal presentation contract. Loaded last by all 24 HTML entry points.
+ * Motion: Emil Kowalski-inspired, short interruptible transform/opacity feedback.
+ * Hierarchy: Impeccable-inspired restraint, readable typography, and shared tokens.
+ * Specialist canvas, semantic status colors, permissions and data remain intact.
+ */
+@font-face {
+ font-family: Manrope;
+ src: url('/assets/manrope-latin.woff2') format('woff2');
+ font-weight: 400 800;
+ font-display: swap;
+}
+:root {
+ color-scheme: dark;
+ --u-canvas: #07111f;
+ --u-surface: #101e2e;
+ --u-raised: #172b3d;
+ --u-border: #31485c;
+ --u-text: #edf7ff;
+ --u-muted: #afc5d8;
+ --u-accent: #80e7f5;
+ --u-on-accent: #07111f;
+ --u-focus: #b5f8ff;
+ --u-font: Manrope, 'Segoe UI', system-ui, sans-serif;
+ --u-radius: 12px;
+ --u-control-radius: 8px;
+ --u-space-1: 4px;
+ --u-space-2: 8px;
+ --u-space-3: 12px;
+ --u-space-4: 16px;
+ --u-space-5: 24px;
+ --u-space-6: 32px;
+ --u-text-sm: .875rem;
+ --u-text-base: 1rem;
+ --u-text-h2: 1.25rem;
+ --u-text-h1: 1.75rem;
+ --u-motion-fast: 140ms;
+ --u-motion-standard: 220ms;
+ --u-ease-out: cubic-bezier(.22,1,.36,1);
+ --u-shadow: 0 8px 24px rgb(0 0 0 / .16);
+}
+@media screen {
+ html {
+  color-scheme: dark;
+  background: var(--u-canvas);
+  font-family: var(--u-font);
+ }
+ html body, html body.vaos-shell, html body.vaos-shell[data-vaos-view]:not(.cinematic-login),
+ html body.vaos-shell.workspace-body[data-jarvis-home] {
+  --shell-canvas: var(--u-canvas);
+  --shell-surface: var(--u-surface);
+  --shell-raised: var(--u-raised);
+  --shell-line: var(--u-border);
+  --shell-text: var(--u-text);
+  --shell-muted: var(--u-muted);
+  --shell-accent: var(--u-accent);
+  --shell-on-accent: var(--u-on-accent);
+  --shell-accent-bg: var(--u-raised);
+  --shell-stage: var(--u-canvas);
+  --shell-font: var(--u-font);
+  --shell-radius: var(--u-radius);
+  --vaos-font: var(--u-font);
+  --vaos-bg: var(--u-canvas);
+  --vaos-surface: var(--u-surface);
+  --vaos-panel: var(--u-raised);
+  --vaos-line: var(--u-border);
+  --vaos-ink: var(--u-text);
+  --vaos-muted: var(--u-muted);
+  --vaos-accent: var(--u-accent);
+  --vaos-focus: var(--u-focus);
+  --bg: var(--u-canvas);
+  --surface: var(--u-surface);
+  --surface2: var(--u-raised);
+  --panel: var(--u-surface);
+  --raised: var(--u-raised);
+  --line: var(--u-border);
+  --text: var(--u-text);
+  --muted: var(--u-muted);
+  --cyan: var(--u-accent);
+  color-scheme: dark !important;
+  font-family: var(--u-font) !important;
+  color: var(--u-text) !important;
+  background-color: var(--u-canvas) !important;
+  -webkit-font-smoothing: antialiased;
+ }
+ html body.cinematic-login { background: radial-gradient(ellipse at 25% 40%,#18354d,transparent 55%),var(--u-canvas); }
+ html body :is(button,input,select,textarea,summary) { font-family: inherit; }
+ html body :is(h1,h2,h3) { text-wrap: balance; overflow-wrap: break-word; letter-spacing: -.025em; }
+ html body :is(main,section,article,aside,nav,header,footer,form,fieldset) { min-inline-size: 0; }
+ html body :is(input,select,textarea) { max-inline-size: 100%; }
+ html body :is(table,td,th,.kpi,.metric,.stat,.wa-stat,.fc-metrics) { font-variant-numeric: tabular-nums; }
+ html body :is(a,button,input,select,textarea,summary):focus-visible {
+  outline: 2px solid var(--u-focus) !important;
+  outline-offset: 3px !important;
+ }
+ html body :is([data-vaos-header][data-vaos-ready],.command-titlebar,.command-brand,.command-nav,.founder-header,.wa-header,.mission-bar,.ft-header) {
+  background: var(--u-surface) !important;
+  border-color: var(--u-border) !important;
+  box-shadow: none !important;
+ }
+ html body :is(.founder-panel,.wa-panel,.wa-subpanel,.mission-lookup,.mission-report,.ft-card,.agent-roster-card,.av-panel,.vc-command,.sp-panel,.workspace-brief,.va-voice-widget) {
+  background-color: var(--u-surface) !important;
+  border-color: var(--u-border) !important;
+  border-radius: var(--u-radius) !important;
+  box-shadow: var(--u-shadow) !important;
+ }
+ html body :is(.founder-panel,.wa-panel,.wa-subpanel,.mission-lookup,.mission-report) { background-image: none !important; }
+ html body :is(.founder-panel,.wa-panel,.mission-report,.wa-subpanel,.agent-roster-card) h2 { font-size: var(--u-text-h2); line-height: 1.35; }
+ html body :is(.vaos-primary-nav,.command-nav) a[aria-current="page"],
+ html body .command-nav a.active { background: var(--u-raised) !important; color: var(--u-accent) !important; border-color: var(--u-border) !important; box-shadow: inset 3px 0 var(--u-accent) !important; }
+ html body :is(.va-button--primary,.vc-primary,.av-primary,.sp-primary,#vaos-voice-ask,.cinematic-authorize) {
+  background: var(--u-accent) !important;
+  color: var(--u-on-accent) !important;
+  border-color: var(--u-accent) !important;
+  border-radius: var(--u-control-radius);
+ }
+ html body :is(.va-button,.command-icon-button,.vaos-primary-nav a,.vaos-primary-nav summary,.cinematic-authorize) {
+  transition-property: transform, opacity, background-color, border-color, color;
+  transition-duration: var(--u-motion-fast);
+  transition-timing-function: var(--u-ease-out);
+ }
+ html body :is(.va-button,.command-icon-button,.cinematic-authorize):active:not(:disabled):not([aria-disabled="true"]) { transform: scale(.98); }
+ html body .vaos-workspace-directory { transform-origin: top center; }
+ html body .vaos-workspace-menu[open] .vaos-workspace-directory {
+  animation: vaos-universal-enter var(--u-motion-standard) var(--u-ease-out) both;
+ }
+ @keyframes vaos-universal-enter {
+  from { opacity: 0; transform: translateY(-4px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+ }
+ @media (max-width: 700px) {
+  html body :is(.vaos-primary-nav,.fc-intro,.founder-header,.wa-heading,.mission-bar) { flex-wrap: wrap; }
+  html body :is(.va-button,.vaos-primary-nav a,.vaos-primary-nav summary,.cinematic-authorize) { min-block-size: 44px; }
+  html body :is(.founder-panel,.wa-panel,.mission-lookup,.mission-report) { padding: var(--u-space-4); }
+ }
+ @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  html body :is(.va-button,.command-icon-button,.vaos-primary-nav a,.vaos-primary-nav summary,.cinematic-authorize) { transition: none !important; }
+  html body .vaos-workspace-menu[open] .vaos-workspace-directory { animation: none !important; }
+  html body :is(.va-button,.command-icon-button,.cinematic-authorize):active { transform: none !important; }
+ }
+}
+/* Mobile consolidation: canonical navigation and readable company metrics. */
+#vaos-wake-status:empty{display:none!important}
+@media(max-width:700px){
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-room-stations{display:none!important}
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-metrics{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;min-width:0!important}
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-metrics > :is(a,button){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:4px!important;min-width:0!important;width:100%!important;box-sizing:border-box;text-align:left}
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-metrics :is(small,strong,span){grid-column:1/-1!important;min-width:0!important;max-width:100%;white-space:normal!important;word-break:normal!important;overflow-wrap:break-word!important}
+}
+@media(max-width:340px){body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-metrics{grid-template-columns:minmax(0,1fr)!important}}

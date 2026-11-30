@@ -62,7 +62,12 @@ export function mergeKnowledgeSources(documents=[]){
    nodes.push({id:mergedId,nativeId:id,label,kind,source,sourceRef,
     sourceRevision:revision,observedAt,integrityVerified:doc.integrityVerified===true,
     independentVerification:doc.independentVerification===true,
-    validFrom:date(row.validFrom),validTo:date(row.validTo)});
+    validFrom:date(row.validFrom),validTo:date(row.validTo),
+    ...(['llm-wiki','obsidian'].includes(source)?{
+     authorityClass:'advisory',contentVerified:false,
+     reviewState:['SOURCE_DECLARED_REVIEWED','SOURCE_DECLARED_UNREVIEWED'].includes(row.reviewState)
+      ?row.reviewState:'UNSPECIFIED'
+    }:{})});
    known.add(mergedId);accepted.add(id);
   }
   for(const row of doc.edges){

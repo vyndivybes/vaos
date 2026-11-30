@@ -241,3 +241,15 @@ test('operational dashboard is the default and the 3D scene is not a decorative 
  const sync=core.slice(core.indexOf('function syncRoomVisibility'),core.indexOf("toggle.addEventListener('click'"));
  assert.doesNotMatch(sync,/startRoom\(/);
 });
+
+test('command room v2 has a single control surface, evidence dialog and workspace-specific view modes',async()=>{
+ const [html,js,css,core]=await Promise.all([read('./workspace.html'),read('./vaos-shell.mjs'),read('./vaos-universal-theme.css'),read('./jarvis-hologram.mjs')]);
+ assert.match(html,/id="command-v2-evidence"/);
+ assert.match(html,/id="command-v2-toolbar"/);
+ assert.match(js,/function bindCommandRoomV2/);
+ assert.match(js,/showModal\(\)/);
+ assert.match(js,/function bindKnowledgeStudioV2/);
+ assert.match(css,/Command Room V2/);
+ assert.match(css,/grid-template-areas:"metrics metrics" "scene assistant" "charts assistant"/);
+ assert.match(core,/autoStarted/);
+});

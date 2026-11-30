@@ -5,6 +5,9 @@ export function startSceneParallax(scene, win = globalThis.window) {
   const pointer = win.matchMedia('(hover: hover) and (pointer: fine)');
   const root = win.document?.documentElement;
   let frame = null;
+  let inView = typeof win.IntersectionObserver !== 'function';
+  let pageActive = true;
+  const visible = () => pageActive && inView && !win.document?.hidden;
   let lastTime = null;
   let targetX = 0;
   let targetY = 0;
@@ -22,7 +25,7 @@ export function startSceneParallax(scene, win = globalThis.window) {
 
   function render(time) {
     frame = null;
-    if (motion.matches || !pointer.matches) {
+    if (!visible() || motion.matches || !pointer.matches) {
       lastTime = null;
       x = 0;
       y = 0;
@@ -45,7 +48,7 @@ export function startSceneParallax(scene, win = globalThis.window) {
   }
 
   function schedule() {
-    if (frame === null) frame = win.requestAnimationFrame(render);
+    if (visible() && frame === null) frame = win.requestAnimationFrame(render);
   }
 
   function reset() {
@@ -54,8 +57,25 @@ export function startSceneParallax(scene, win = globalThis.window) {
     schedule();
   }
 
+  function suspend() {
+    if (frame !== null) win.cancelAnimationFrame?.(frame);
+    frame = null;
+    lastTime = null;
+    targetX = targetY = x = y = 0;
+    apply(0, 0);
+  }
+  const observer = typeof win.IntersectionObserver === 'function' ? new win.IntersectionObserver(entries => {
+    const entry = entries.find(item => item.target === scene);
+    if (!entry) return;
+    inView = entry.isIntersecting === true;
+    if (!inView) suspend();
+  }) : null;
+  observer?.observe(scene);
+  win.document?.addEventListener?.('visibilitychange', () => { if (win.document.hidden) suspend(); });
+  win.addEventListener('pagehide', () => { pageActive = false; suspend(); observer?.disconnect(); });
+  win.addEventListener('pageshow', () => { pageActive = true; if (observer) { inView = false; observer.observe(scene); } });
   win.addEventListener('pointermove', event => {
-    if (event.pointerType === 'touch' || motion.matches || !pointer.matches) return;
+    if (!visible() || event.pointerType === 'touch' || motion.matches || !pointer.matches) return;
     targetX = Math.max(-1, Math.min(1, 2 * event.clientX / Math.max(win.innerWidth, 1) - 1));
     targetY = Math.max(-1, Math.min(1, 2 * event.clientY / Math.max(win.innerHeight, 1) - 1));
     schedule();

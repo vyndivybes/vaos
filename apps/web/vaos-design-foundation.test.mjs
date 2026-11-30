@@ -191,3 +191,15 @@ test('command room is the viewport environment, with real controls and automatic
  assert.match(css,/100dvh/);
  assert.match(css,/overflow-y:\s*auto/);
 });
+
+test('desktop command room uses one shared layout and separates transcript from settings',async()=>{
+ const [html,css]=await Promise.all([read('./workspace.html'),read('./vaos-shell.css')]);
+ assert.match(html,/<div class="jarvis-room-layout">[\s\S]*?<section class="workspace-hero" data-jarvis-scene>/);
+ assert.match(html,/class="jarvis-room-heading"/);
+ assert.match(html,/class="jarvis-transcript"[^>]*aria-labelledby="jarvis-transcript-title"/);
+ assert.match(html,/id="jarvis-transcript-title"/);
+ assert.match(css,/\.jarvis-room-layout\{[^}]*display:grid/);
+ assert.match(css,/\.jarvis-room-layout > #command-view[^}]*grid-area:1\/1/);
+ assert.match(css,/\.jarvis-transcript[^}]*overflow-y:auto/);
+ assert.doesNotMatch(css.slice(css.indexOf('Viewport command HUD')),/\.workspace-workbench\[data-room-hud\]\{\s*position:absolute/);
+});

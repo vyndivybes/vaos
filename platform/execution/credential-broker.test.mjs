@@ -137,3 +137,43 @@ test('broker records release even when provider execution fails', async () => {
   assert.deepEqual(audit.map((event) => event.eventType), ['CREDENTIAL.ACQUIRED', 'CREDENTIAL.RELEASED']);
   assert.equal(audit[1].outcome, 'failed');
 });
+
+
+test('P0B5 strict broker denies missing, mismatched and expired job-bound leases',async()=>{
+ for(const lease of [null, {executionJobId:'wrong-job'}, {bindingRef:'wrong-binding'},
+  {intentId:'wrong-intent'}, {providerId:'wrong-provider'}, {capability:'wrong-capability'}]){
+  let calls=0;
+  const broker=createCredentialBroker({
+   requireBoundLease:true,
+   now:()=>new Date('2026-10-08T00:00:00Z'),
+   async resolveCredential(input){return{
+    kind:'api-key',value:'synthetic-secret',providerId:'n8n',capabilities:['workflow.orchestrate'],
+    expiresAt:'2030-01-01T00:00:00Z',
+    ...(lease===null?{}:{leaseScope:{...input,...lease}})
+   }},
+  });
+  await assert.rejects(()=>broker.withCredential(request(),async()=>{calls++}),/CREDENTIAL_LEASE_SCOPE_MISMATCH/);
+  assert.equal(calls,0);
+ }
+ let time=Date.parse('2026-10-08T00:00:00Z'),calls=0;
+ const broker=createCredentialBroker({
+  requireBoundLease:true,now:()=>new Date(time),
+  async resolveCredential(input){return{kind:'api-key',value:'synthetic-secret',
+   providerId:'n8n',capabilities:['workflow.orchestrate'],leaseScope:input,
+   expiresAt:'2026-10-08T00:00:01Z'}},
+  async recordAudit(){time+=1000},
+ });
+ await assert.rejects(()=>broker.withCredential(request(),async()=>{calls++}),/CREDENTIAL_EXPIRED/);
+ assert.equal(calls,0);
+});
+
+test('P0B5 strict broker admits matching lease only with valid expiry',async()=>{
+ const clock=()=>new Date('2026-10-08T00:00:00Z');
+ for(const expiry of [undefined,'2030-01-01T00:00:00Z']){
+  const broker=createCredentialBroker({requireBoundLease:true,now:clock,
+   async resolveCredential(input){return{kind:'api-key',value:'synthetic-secret',
+    providerId:'n8n',capabilities:['workflow.orchestrate'],leaseScope:input,expiresAt:expiry}}});
+  if(!expiry)await assert.rejects(()=>broker.withCredential(request(),async()=>true),/CREDENTIAL_LEASE_EXPIRY_REQUIRED/);
+  else assert.equal(await broker.withCredential(request(),async()=>true),true);
+ }
+});

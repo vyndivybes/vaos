@@ -44,10 +44,14 @@ try{
    orb:document.querySelector('#jarvis-hologram-stage').getBoundingClientRect().width,
    rail:document.querySelectorAll('.vaos-action-rail a').length,
    overflow:document.documentElement.scrollWidth-innerWidth,
-   reduced:getComputedStyle(document.querySelector('.jarvis-orb-rotor')).animationName
+   reduced:getComputedStyle(document.querySelector('.jarvis-orb-rotor')).animationName,
+   mainBackground:getComputedStyle(document.querySelector('.control-main')).backgroundImage,
+   commandBottom:document.querySelector('#vaos-voice-question').getBoundingClientRect().bottom
   }));
   assert.equal(actual.color,'#07111f');assert.ok(actual.orb>100);assert.equal(actual.rail,8);
   assert.equal(actual.reduced,'none');assert.ok(actual.overflow<=4,JSON.stringify(actual));assert.deepEqual(errors,[]);
+  assert.doesNotMatch(actual.mainBackground,/rgb\(234, 244, 255\)|rgb\(240, 237, 251\)/,'legacy pale glow must not dominate immersive command');
+  if(width===1366||width===1920)assert.ok(actual.commandBottom<=height,'primary command field must be visible without scrolling: '+JSON.stringify(actual));
   await page.screenshot({path:resolve(output,'jarvis-'+width+'x'+height+'.png'),animations:'disabled'});
   if(width===1366){
    await page.locator('#jarvis-hologram-toggle').click();

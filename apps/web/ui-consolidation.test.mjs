@@ -29,3 +29,21 @@ test('P0D1 contextual navigation uses one allowlisted compact switcher without d
  assert.match(css,/\.task-domain-nav select:focus-visible/);
  assert.match(css,/\.task-domain-nav select\{width:100%\}/);
 });
+
+
+test('P0D2 assistant retains one primary composer and keeps safety controls outside advanced settings',()=>{
+ const html=read('./workspace.html'),voice=read('./main-voice.mjs'),tools=read('./lib/jarvis-tools-ui.mjs');
+ const start=html.indexOf('id="vaos-main-voice"'),end=html.indexOf('class="vaos-live-charts"',start);
+ const widget=html.slice(start,end),settings=widget.indexOf('id="jarvis-assistant-settings"');
+ assert.ok(settings>0);
+ for(const id of ['vaos-voice-question','vaos-voice-ask','vaos-voice-mic','vaos-wake-toggle','vaos-voice-stop','vaos-voice-speak','vaos-wake-indicator']){
+  assert.equal(widget.split('id="'+id+'"').length,2,id+' unique');
+  assert.ok(widget.indexOf('id="'+id+'"')<settings,id+' always accessible');
+ }
+ assert.match(voice,/mountNeuralConnection\(advanced\)/);
+ assert.match(voice,/mountJarvisTools\(root,\{container:advanced\}\)/);
+ assert.match(voice,/mountConversationMemory\(\{container:advanced/);
+ assert.match(tools,/container\.append\(details\)/);
+ assert.match(tools,/if\(container!==root\)container\.open=true/);
+ assert.match(tools,/review:\(j,s\)=>new Promise\(resolve=>\{\s*reveal\(\)/);
+});

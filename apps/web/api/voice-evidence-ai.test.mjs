@@ -90,3 +90,24 @@ test('Workers AI JSON mode citation array encoded as a string is safely normaliz
  assert.throws(()=>validateGroundedDraft({response:JSON.stringify({analysis:'Pending validation evidence.',recommendation:'Review records before release.',citations:'[99]'})},source));
  assert.throws(()=>validateGroundedDraft({response:JSON.stringify({analysis:'Pending validation evidence.',recommendation:'Review records before release.',citations:'1,2'})},source));
 });
+
+
+test('P0C6 voice citations cannot refer to evidence omitted from the model prompt',async()=>{
+ const content='Carbon frame engineering risks.\nCarbon frame verification pending.';
+ const size=Buffer.byteLength(content),sha=createHash('sha1').update('blob '+size+'\0').update(content).digest('hex');
+ let prompt;
+ const handler=createVoiceEvidenceAiHandler({
+  fetchImpl:async url=>({ok:true,json:async()=>url.includes('/search/code?')?{items:[]}:
+   url.includes('/git/ref/heads/')?{object:{type:'commit',sha:fixtureRevision}}:
+   url.includes('/git/trees/')?{tree:['docs/carbon-frame-a.md','docs/carbon-frame-b.md'].map(path=>({type:'blob',path,size,sha}))}:
+   url.includes('/contents/')?{encoding:'base64',size,sha,content:btoa(content)}:{default_branch:'main'}}),
+  claim:async()=>({allowed:true,remaining:1}),
+  run:async(_ai,p)=>{prompt=p;return {response:JSON.stringify({analysis:'The evidence requires additional verification.',recommendation:'Check the technical validation records before release.',citations:[9]})}}
+ });
+ const {state,r}=res();await handler(req(),r);
+ assert.equal(JSON.parse(prompt.split('\nSOURCES=')[1]).length,8);
+ assert.equal(state.status,200);
+ assert.equal(state.body.data.modelInvoked,false);
+ assert.equal(state.body.data.mode,'DETERMINISTIC_FALLBACK_AI_UNVERIFIED');
+ assert.equal(state.body.data.actionAuthorized,false);
+});

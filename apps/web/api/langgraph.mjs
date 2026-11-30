@@ -15,9 +15,14 @@ export function createLangGraphHandler({ getControlService = getDurableControlSe
       res.setHeader('Allow', 'GET, POST');
       return res.status(405).json(apiError('METHOD_NOT_ALLOWED', 'GET or POST required'));
     }
-    if (!verifySessionToken(parseCookies(req.headers?.cookie || '')[SESSION_COOKIE])) {
+    const session=verifySessionToken(parseCookies(req.headers?.cookie || '')[SESSION_COOKIE]);
+    if (!session) {
       return res.status(401).json(apiError('UNAUTHENTICATED', 'Authentication required'));
     }
+    // The backing mission/control services are not tenant-scoped.
+    if(session.email!=='shyamsundhar1982@gmail.com')return res.status(403).json(apiError('FOUNDER_ONLY','Founder supervision authorization required'));
+    if(req.method==='POST'&&!/^application\/json(?:\s*;|$)/i.test(req.headers?.['content-type']||''))
+      return res.status(415).json(apiError('CONTENT_TYPE_DENIED','JSON request required'));
     let input;
     try {
       const url = new URL(req.url, 'https://vaos.invalid');

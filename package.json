@@ -53,8 +53,8 @@
     "test:jarvis-advanced-synthetic": "node --test scripts/qualification/jarvis-advanced-synthetic.test.mjs apps/web/lib/gemini-reasoning.test.mjs apps/web/lib/founder-ai-draft.test.mjs platform/runtime/vaos-eight-operating-model.test.mjs platform/runtime/handoff-verification.test.mjs platform/execution/qualification-recovery.test.mjs platform/execution/mission-consumer.test.mjs"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.5.17",
-    "wrangler": "4.165.0"
+    "@electric-sql/pglite": "0.6.0",
+    "wrangler": "4.168.0"
   },
   "overrides": {
     "exceljs": {

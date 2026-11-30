@@ -67,7 +67,8 @@ function inspect(){
   const other=graph.nodes.find(n=>n.id===(edge.from===node.id?edge.to:edge.from));
   if(!other)continue;
   const button=document.createElement('button');button.type='button';button.className='universe-related-item';
-  button.textContent=(edge.from===node.id?'→ ':'← ')+edge.relation+' · '+other.label;
+  button.textContent=(edge.from===node.id?'→ ':'← ')+edge.relation+' · '+other.label
+   +(edge.source==='graphiti'&&edge.temporalState?' · '+edge.temporalState.replaceAll('_',' ').toLowerCase()+' ('+edge.temporalReference+')':'');
   button.addEventListener('click',()=>{focus=other.id;$('universe-search').value='';render();});
   related.append(button);
  }

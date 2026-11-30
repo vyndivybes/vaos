@@ -47,3 +47,58 @@ test('P0D2 assistant retains one primary composer and keeps safety controls outs
  assert.match(tools,/if\(container!==root\)container\.open=true/);
  assert.match(tools,/review:\(j,s\)=>new Promise\(resolve=>\{\s*reveal\(\)/);
 });
+
+
+test('P0D3 operations opens the existing source-backed workforce overview, not a mission-only lookup',()=>{
+ const shell=read('./vaos-shell.mjs'),html=read('./agent-supervision.html');
+ assert.match(shell,/\['Operations', '\/agent-supervision\.html', 'agent-supervision'\]/);
+ assert.match(shell,/\['Mission tracking','\/mission-status\.html','mission-status'\]/);
+ assert.match(html,/id="agent-command-title">Operations</);
+ assert.ok(html.indexOf('id="supervision-approvals"')<html.indexOf('id="supervision-agents"'),'approval exceptions precede roster');
+ assert.match(html,/href="\/workspace\?view=approvals"/);
+ assert.match(html,/id="supervision-scope"/);
+});
+
+test('P0D3 stale or substituted mission readback cannot admit a UI control',async()=>{
+ const old={document:globalThis.document,fetch:globalThis.fetch};
+ const nodes=new Map(),events=new Map(),requests=[];
+ const node=selector=>{
+  if(!nodes.has(selector))nodes.set(selector,{value:'',textContent:'',hidden:false,disabled:false,
+   addEventListener(name,fn){events.set(selector+':'+name,fn);},
+   replaceChildren(){},appendChild(){}});
+  return nodes.get(selector);
+ };
+ const envelope=missionId=>({data:{schemaVersion:'vaos.langgraph-supervisor.v1',operation:'MONITOR',
+  missionId,status:'OBSERVED',businessEffectsExecuted:false,monitor:{
+   observedAt:'2026-12-01T00:00:00Z',agents:[],pendingApprovals:[],controls:{runSafeEnabled:true},
+   mission:missionId?{id:missionId,status:'ACTIVE',blockedWorkPackages:[],handoffs:[{eligible:true}]}:null
+  }}});
+ let resolveRead;
+ globalThis.document={querySelector:node,querySelectorAll:()=>[],createElement:()=>({appendChild(){}})};
+ globalThis.fetch=async(url,options)=>{
+  requests.push({url,method:options.method});
+  if(requests.length===1)return {ok:true,json:async()=>envelope(null)};
+  if(requests.length===2)return new Promise(resolve=>{resolveRead=resolve;});
+  return {ok:true,json:async()=>envelope('MISSION-OTHER')};
+ };
+ try{
+  await import('./agent-supervision.mjs?p0d3-stale-selection');
+  await new Promise(resolve=>setImmediate(resolve));
+  const input=node('#supervision-mission'),run=node('#supervision-run');
+  input.value='MISSION-ONE';
+  const refresh=events.get('#supervision-form:submit');
+  refresh({preventDefault(){}});
+  input.value='MISSION-TWO';events.get('#supervision-mission:input')();
+  resolveRead({ok:true,json:async()=>envelope('MISSION-ONE')});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(run.disabled,true);
+  assert.equal(node('#supervision-report').hidden,true);
+  events.get('#supervision-run:click')();
+  assert.equal(requests.length,2,'stale selection cannot dispatch');
+  refresh({preventDefault(){}});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(run.disabled,true);
+  assert.equal(node('#supervision-report').hidden,true);
+  assert.equal(requests.length,3);
+ }finally{Object.assign(globalThis,old);}
+});

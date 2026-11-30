@@ -27,7 +27,7 @@ export function prelaunchRoster(snapshot){
  return VAOS_WORKFORCE_AGENT_IDS.map(id=>{
   const e=rows.find(r=>r.id===id),role=STARTUP_ROLES[id];
   return {id,name:e.name||id,status:e.status,qualificationLevel:e.qualificationLevel,
-   roleFloorMet:e.status==='ACTIVE'&&Number.isInteger(e.qualificationLevel)&&e.qualificationLevel>=VAOS_WORKFORCE_QUALIFICATION_FLOOR[id],
+   roleFloorMet:e.status==='ACTIVE'&&Number.isInteger(e.qualificationLevel)&&e.qualificationLevel>=VAOS_WORKFORCE_QUALIFICATION_FLOOR[id]&&e.qualificationLevel<=4,
    recordedAssessment:e.latestAssessment?{status:e.latestAssessment.status,scope:e.latestAssessment.scope,targetLevel:e.latestAssessment.targetLevel}:null,
    title:role.title,firstAction:role.first,jobs:VAOS_JOB_CATALOG[id].map(j=>({actionType:j.actionType,mode:j.executionMode,humanApprovalRequired:j.humanApprovalRequired,preparationAvailable:true,businessEffectExecuted:false}))};
  });
@@ -39,7 +39,8 @@ export function createPrelaunchDraft({employeeId,actionType,objective,inputs={},
  if(role.domain!=='engineering')engineering=null;
  if(typeof objective!=='string'||objective.trim().length<5||objective.length>500||/[\x00-\x1f\x7f]/.test(objective)||/\b(password|private key|api key|access token|client secret)\b/i.test(objective))throw Error('PRELAUNCH_OBJECTIVE_INVALID');
  if(!inputs||typeof inputs!=='object'||Array.isArray(inputs)||Object.entries(inputs).some(([k,v])=>!role.fields.includes(k)||v!==null&&(typeof v==='string'?v.length>500||/[\x00-\x1f\x7f]/.test(v):typeof v==='number'?!Number.isFinite(v)||v<0:typeof v!=='boolean')))throw Error('PRELAUNCH_INPUT_INVALID');
- const source=observation?.status==='OBSERVED'?{domain:role.domain,status:observation.count===0?'EMPTY_LEDGER':'PRELAUNCH_RECORDS',selectedRecords:observation.count,authority:observation.authority}:role.domain?{domain:role.domain,status:'SOURCE_UNAVAILABLE',selectedRecords:null}:null;
+ if(role.domain&&observation?.status==='OBSERVED'&&(!Number.isSafeInteger(observation.count)||observation.count<0))throw Error('PRELAUNCH_OBSERVATION_COUNT_INVALID');
+ const source=role.domain&&observation?.status==='OBSERVED'?{domain:role.domain,status:observation.count===0?'EMPTY_LEDGER':'PRELAUNCH_RECORDS',selectedRecords:observation.count,authority:observation.authority}:role.domain?{domain:role.domain,status:'SOURCE_UNAVAILABLE',selectedRecords:null}:null;
  const sources=[...(source?[source]:[]),...(engineering?.sources||[]).map(s=>({repository:s.repository,path:s.path,revision:s.sha,url:s.url,status:'PROPOSED_ENGINEERING_CONTEXT'}))];
  const worksheet=Object.fromEntries(role.fields.map(field=>[field,inputs[field]??null]));
  return {schemaVersion:'VAOS_PRELAUNCH_DRAFT_V1',employeeId,actionType,objective:objective.trim(),
@@ -47,7 +48,7 @@ export function createPrelaunchDraft({employeeId,actionType,objective,inputs={},
   status:'DRAFT_PREPARED',operatingPhase:'PRELAUNCH',worksheet,steps:[...role.steps],
   sourceState:source?.status||'WORKFORCE_REGISTER',sources,
   engineeringSummary:engineering?.answer?.slice(0,3400)||null,
-  missingInputs:role.fields.filter(field=>worksheet[field]===null||worksheet[field]===''),actionControls:{catalogMode:job.executionMode,approvalRequired:job.humanApprovalRequired,
+  missingInputs:role.fields.filter(field=>worksheet[field]===null||(typeof worksheet[field]==='string'&&!worksheet[field].trim())),actionControls:{catalogMode:job.executionMode,approvalRequired:job.humanApprovalRequired,
    scope:'STARTUP_WORKSHEET_AND_ACTION_PLAN_ONLY',businessEffectExecuted:false,engineeringReleaseGranted:false},
   notice:'Prepared startup worksheet, not completed departmental business execution. Historical performance is not required; unknown quantities stay blank. Existing development rows are not certified company transactions.'};
 }

@@ -74,7 +74,12 @@ function bindHologram(){
  const quality=document.getElementById('jarvis-room-quality');
  const fullscreen=document.getElementById('jarvis-room-fullscreen');
  const hero=stage.closest('[data-jarvis-scene]');
- if(fullscreen&&hero){fullscreen.addEventListener('click',async()=>{try{if(document.fullscreenElement===hero)await document.exitFullscreen();else await hero.requestFullscreen();}catch{notice.textContent='Fullscreen is unavailable; the command room remains usable.';}});document.addEventListener('fullscreenchange',()=>{fullscreen.textContent=document.fullscreenElement===hero?'Exit full screen':'Full screen';});if(!hero.requestFullscreen)fullscreen.disabled=true;}
+ const shell=document.getElementById('control-shell');
+ const viewport=hero?.closest('main')||hero;
+ const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+ let manuallyOff=false,startedAutomatically=false;
+
+ if(fullscreen&&viewport){fullscreen.addEventListener('click',async()=>{try{if(document.fullscreenElement===viewport)await document.exitFullscreen();else await viewport.requestFullscreen();}catch{notice.textContent='Fullscreen is unavailable; the command room remains usable.';}});document.addEventListener('fullscreenchange',()=>{fullscreen.textContent=document.fullscreenElement===viewport?'Exit full screen':'Full screen';});if(!viewport.requestFullscreen)fullscreen.disabled=true;}
  let disposeScene=null,revision=0;
  function stop(message='3D off. Voice controls are unchanged.'){
   revision++;
@@ -192,8 +197,20 @@ function bindHologram(){
    dispose();if(current===revision)stop('3D unavailable; the static visualization and voice controls remain available.');
   }finally{if(current===revision)toggle.disabled=false;}
  }
- toggle.addEventListener('click',startRoom);
+ function syncRoomVisibility(){
+  const visible=!!shell&&!shell.hidden&&document.body.hasAttribute('data-jarvis-home');
+  if(!visible){if(disposeScene||toggle.disabled)stop();startedAutomatically=false;return;}
+  if(!reduceMotion.matches&&!manuallyOff&&!startedAutomatically&&!disposeScene&&!toggle.disabled){
+   startedAutomatically=true;void startRoom();
+  }
+ }
+ toggle.addEventListener('click',()=>{manuallyOff=!!disposeScene;void startRoom();});
  quality?.addEventListener('change',()=>{if(disposeScene){stop();void startRoom();}});
- window.addEventListener('pagehide',()=>stop());
+ const roomVisibility=new MutationObserver(syncRoomVisibility);
+ if(shell)roomVisibility.observe(shell,{attributes:true,attributeFilter:['hidden']});
+ roomVisibility.observe(document.body,{attributes:true,attributeFilter:['data-jarvis-home']});
+ syncRoomVisibility();
+ window.addEventListener('pagehide',()=>{roomVisibility.disconnect();stop();});
+ window.addEventListener('pageshow',event=>{if(event.persisted){startedAutomatically=false;if(shell)roomVisibility.observe(shell,{attributes:true,attributeFilter:['hidden']});roomVisibility.observe(document.body,{attributes:true,attributeFilter:['data-jarvis-home']});syncRoomVisibility();}});
 }
 if(typeof document!=='undefined')bindHologram();

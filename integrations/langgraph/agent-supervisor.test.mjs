@@ -162,3 +162,42 @@ test('ambient hosted tracing is refused before any snapshot or transition', asyn
     if (saved === undefined) delete process.env.LANGSMITH_TRACING; else process.env.LANGSMITH_TRACING = saved;
   }
 });
+
+
+test('P1B1 selected handoff cannot be substituted with another eligible work package between admission and consume',async()=>{
+ const f=fixture();let reads=0;
+ const snapshot=f.missionService.snapshot;
+ f.missionService.snapshot=async()=>{
+  if(++reads===3){
+   const replacement={...f.wp,id:'work-002'};
+   f.mission.workPackages.push(replacement);
+   f.handoff.work_package_id=replacement.id;
+  }
+  return snapshot();
+ };
+ const result=await f.supervisor().run({operation:'RUN_SAFE',missionId:'mission-001'});
+ assert.equal(result.status,'HOLD');
+ assert.equal(result.reconciliationRequired,true);
+ assert.deepEqual(f.events,[]);
+ assert.equal(f.evidence.size,0);
+});
+test('P1B1 final evidence readback must retain exact immutable ID and maker',async()=>{
+ for(const field of ['id','author_agent_id']){
+  const f=fixture(),transition=f.missionService.transitionHandoff;
+  f.missionService.transitionHandoff=async input=>{
+   const result=await transition(input);
+   if(input.outcome==='VERIFY')f.evidence.get('evidence-001')[field]='substituted';
+   return result;
+  };
+  const result=await f.supervisor().run({operation:'RUN_SAFE',missionId:'mission-001'});
+  assert.equal(result.status,'HOLD');
+  assert.equal(result.reason,'PERSISTED_EVIDENCE_INVALID');
+  assert.deepEqual(result.evidenceRefs,[]);
+ }
+});
+test('P1B1 conflicting snake and camel scope aliases fail closed before execution',async()=>{
+ const f=fixture();f.handoff.workPackageId='other-work';
+ const result=await f.supervisor().run({operation:'RUN_SAFE',missionId:'mission-001'});
+ assert.equal(result.status,'HOLD');
+ assert.deepEqual(f.events,[]);
+});

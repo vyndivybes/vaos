@@ -302,3 +302,30 @@ body[data-workbench-v2="factory"] .command-nav .vaos-workspace-directory{left:ca
  body[data-workbench-v2="standard"] [data-workbench-heading]{padding:10px!important}
 }
 @media(prefers-reduced-motion:reduce){.workbench-v2-tools :is(button,select,a){transition:none;transform:none!important}}
+
+/* Task-oriented navigation V3 — progressive discovery, contextual tools, bounded search. */
+body .vaos-primary-nav a[data-active-domain="true"]{background:var(--u-raised)!important;color:var(--u-accent)!important;box-shadow:inset 3px 0 var(--u-accent)}
+body .vaos-workspace-menu[open] .vaos-workspace-directory{
+ position:fixed!important;inset:clamp(12px,9vh,80px) auto auto 50%!important;
+ transform:translateX(-50%)!important;width:min(520px,calc(100vw - 24px))!important;
+ max-width:calc(100vw - 24px)!important;max-height:78dvh!important;overflow-y:auto!important;
+ box-sizing:border-box;display:flex!important;flex-direction:column;gap:8px;
+ padding:14px!important;border:1px solid var(--u-border)!important;
+ border-radius:12px;background:var(--u-surface)!important;box-shadow:0 18px 65px #0009!important;z-index:1500;
+ animation:task-search-enter var(--u-motion-standard) var(--u-ease-out) both;
+}
+@keyframes task-search-enter{from{opacity:0;transform:translate(-50%,-5px)}to{opacity:1;transform:translate(-50%,0)}}
+body .vaos-workspace-directory ul{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;margin:0;padding:0}
+body .vaos-workspace-directory [hidden]{display:none!important}
+body .vaos-workspace-directory li a{min-height:36px!important;padding:7px 10px!important;font-size:13px!important}
+.task-nav-intro{font-size:12px;line-height:1.5;color:var(--u-muted);margin:0}
+.task-nav-diagnostics{min-height:36px;text-align:left;border:1px solid var(--u-border);background:var(--u-canvas);color:var(--u-text);border-radius:7px;padding:7px 10px;cursor:pointer;font:inherit;font-size:12px}
+.task-nav-diagnostics[aria-pressed="true"]{border-color:var(--u-accent);color:var(--u-accent)}
+.task-domain-nav{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:0 0 9px;margin:0 0 10px;border-bottom:1px solid var(--u-border)}
+.task-domain-nav a{display:inline-flex;align-items:center;min-height:34px;padding:5px 10px;border:1px solid transparent;border-radius:6px;font-size:12px;text-decoration:none;color:var(--u-muted);transition:background var(--u-motion-fast) var(--u-ease-out),color var(--u-motion-fast)}
+.task-domain-nav a:hover{color:var(--u-text);background:var(--u-raised)}
+.task-domain-nav a[data-current="true"]{background:var(--u-raised);border-color:var(--u-border);color:var(--u-accent);box-shadow:inset 0 -2px var(--u-accent)}
+body[data-workbench-v2="factory"] .command-nav .task-domain-nav{flex-direction:column;align-items:stretch;padding:8px 0;margin:8px 0}
+body[data-workbench-v2="factory"] .command-nav .task-domain-nav a{min-height:32px;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:700px){.task-domain-nav a,.task-nav-diagnostics{min-height:44px}}
+@media(prefers-reduced-motion:reduce){body .vaos-workspace-menu[open] .vaos-workspace-directory{animation:none!important}.task-domain-nav a{transition:none}}

@@ -147,7 +147,8 @@ function bindCommandRoomV2(){
  const sections=[...document.querySelectorAll('#command-view > details,.control-main > .vaos-command-disclosure,.control-main > .kinetic-intro')];
  const moved=sections.map(node=>{const marker=document.createComment('original command section');node.before(marker);return {node,marker};});
  const departments=document.querySelector('.va-module-toggle');
- if(departments)toolbar.querySelector('.command-v2-actions').prepend(departments);
+ const departmentMarker=document.createComment('original department toggle');
+ if(departments)departments.before(departmentMarker);
  const show=()=>{for(const {node} of moved)content.append(node);if(!drawer.open)drawer.showModal();close.focus();};
  const restore=()=>{for(const {node,marker} of moved)marker.after(node);};
  // Keep the existing details out of the default layout, but mounted for data updates.
@@ -163,7 +164,7 @@ function bindCommandRoomV2(){
   function selectChart(index){charts.forEach((chart,i)=>{chart.hidden=i!==index;buttons[i].setAttribute('aria-pressed',String(i===index));});}
   chartContainer.prepend(picker);selectChart(0);
  }
- const sync=()=>{const home=document.body.hasAttribute('data-jarvis-home');toolbar.hidden=!home;if(!home&&drawer.open)drawer.close();if(home){for(const {node} of moved)content.append(node);}else restore();};
+ const sync=()=>{const home=document.body.hasAttribute('data-jarvis-home');toolbar.hidden=!home;if(!home&&drawer.open)drawer.close();if(home){for(const {node} of moved)content.append(node);if(departments)toolbar.querySelector('.command-v2-actions').prepend(departments);}else{restore();if(departments)departmentMarker.after(departments);}};
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-jarvis-home']});
  sync();document.body.dataset.commandRoomV2='ready';
 }

@@ -31,6 +31,47 @@ await new Promise((ok,fail)=>{server.once('error',fail);server.listen(port,'127.
 let browser;
 try{
  browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{}),args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+
+ // Analytics qualification: actual application and scenario renderer, isolated session fixture.
+ for(const [width,height] of [[1440,810],[390,844]]){
+  const analytics=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
+  const errors=[];analytics.on('pageerror',e=>errors.push(e.message));
+  await analytics.route('**/*',route=>{
+   const url=route.request().url();
+   if(url===base+'/api/session')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({authenticated:true})});
+   if(url.startsWith(base+'/api/'))return route.fulfill({status:403,body:'Fixture prohibits source calls'});
+   return url.startsWith(base+'/')?route.continue():route.abort();
+  });
+  await analytics.goto(base+'/visual-intelligence.html?viz=overview',{waitUntil:'networkidle'});
+  await analytics.locator('.av-factory-three-canvas').waitFor({state:'visible'});
+  assert.equal(await analytics.locator('.av-focus-stage').count(),1);
+  assert.equal(await analytics.locator('.av-dashboard-kpi').count(),4);
+  assert.equal(await analytics.locator('.av-focus-selector [aria-pressed="true"]').count(),1);
+  assert.equal(await analytics.locator('#av-graphify-architecture').evaluate(node=>node.open),false);
+  const layout=await analytics.evaluate(()=>({
+   overflow:document.documentElement.scrollWidth-innerWidth,
+   header:document.querySelector('.av-intro').getBoundingClientRect().height,
+   sceneWidth:document.querySelector('.av-factory-three-canvas').getBoundingClientRect().width
+  }));
+  assert.ok(layout.overflow<=4,JSON.stringify(layout));
+  assert.ok(layout.sceneWidth>180,JSON.stringify(layout));
+  if(width===1440)assert.ok(layout.header<125,JSON.stringify(layout));
+  await analytics.screenshot({path:resolve(output,'analytics-factory-'+width+'.png'),animations:'disabled',fullPage:true});
+  await analytics.locator('.av-focus-selector [data-open-viz="sankey"]').click();
+  assert.equal(await analytics.locator('.av-factory-three-canvas').count(),0);
+  assert.equal(await analytics.locator('#av-focus-title').textContent(),'Material flow');
+  assert.equal(await analytics.locator('.av-focus-chart svg').count()>0,true);
+  await analytics.locator('.av-focus-selector [data-open-viz="heatmap"]').click();
+  assert.equal(await analytics.locator('#av-focus-title').textContent(),'Utilization');
+  await analytics.locator('.av-focus-selector [data-open-viz="factory"]').click();
+  await analytics.locator('.av-factory-three-canvas').waitFor({state:'visible'});
+  assert.equal(await analytics.locator('.av-factory-three-canvas').count(),1);
+  await analytics.locator('#av-view').selectOption('timeline');
+  assert.equal(await analytics.locator('.av-factory-three-canvas').count(),0);
+  assert.deepEqual(errors,[]);
+  console.log('ANALYTICS SPATIAL WORKBENCH PASS',width,height,JSON.stringify(layout));
+  await analytics.close();
+ }
  for(const [width,height] of [[1366,768],[1920,1080],[3840,2160],[390,844]]){
   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',deviceScaleFactor:1});
   await page.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());

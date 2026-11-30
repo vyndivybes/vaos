@@ -546,8 +546,7 @@ export function arbitrateAgentFindings(findings = []) {
   if (has('release', ['HOLD', 'NOT_READY'])) return { decision: 'HOLD_RELEASE', findings: normalized };
 
   const negative = normalized.filter((finding) => ['DENY', 'REJECT', 'HOLD', 'NOT_READY', 'ESCALATE'].includes(finding.disposition));
-  const positive = normalized.filter((finding) => ['READY', 'PASS', 'ACCEPT'].includes(finding.disposition));
-  if (negative.length > 0 && positive.length > 0) return { decision: 'HUMAN_REVIEW', findings: normalized };
+  if (negative.length > 0) return { decision: 'HUMAN_REVIEW', findings: normalized };
   return { decision: 'PROCEED', findings: normalized };
 }
 
@@ -660,6 +659,7 @@ export function selectReadyWorkPackages({ workPackages = [], handoffs = [] } = {
   const openHandoffStates = new Set([
     'PENDING',
     'ACCEPTED',
+    'SUBMITTED',
     'INFORMATION_REQUIRED',
     'RETURNED',
     'ESCALATED',

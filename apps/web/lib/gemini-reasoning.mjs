@@ -51,6 +51,9 @@ export async function generateGeminiReasoning({
   }
 
   const candidate = result?.candidates?.[0];
+  if (!Array.isArray(candidate?.content?.parts) || candidate.content.parts.some(part => !part || typeof part !== 'object' || Object.keys(part).some(key => !['text','thought','thoughtSignature'].includes(key)))) {
+    throw new Error('GEMINI_RESPONSE_INVALID');
+  }
   const answer = candidate?.content?.parts
     ?.filter(part => !part.thought && typeof part.text === 'string')
     .map(part => part.text)

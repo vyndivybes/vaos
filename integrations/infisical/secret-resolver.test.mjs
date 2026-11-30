@@ -115,3 +115,35 @@ test('invalid login/read responses fail closed without returning partial credent
     transport:{async universalLogin(){return{accessToken:'token',expiresIn:100}},async readSecret(){return{}}},
   })({bindingRef:'secret:n8n:api',providerId:'n8n',capability:'workflow.orchestrate',executionJobId:'j',intentId:'i'}),/INFISICAL_SECRET_READ_FAILED/);
 });
+
+
+test('P0B5 Infisical lease is bound to the exact job, intent and secret binding', async()=>{
+ const resolver=createInfisicalSecretResolver({
+  bootstrapIdentity:async()=>({clientId:'id',clientSecret:'secret'}),
+  config:config(),
+  transport:{async universalLogin(){return{accessToken:'token',expiresIn:100}},
+   async readSecret(){return{secretValue:'synthetic-secret'}}},
+  now:()=>new Date('2026-10-08T00:00:00Z'),
+ });
+ const req={bindingRef:'secret:n8n:api',providerId:'n8n',capability:'workflow.orchestrate',executionJobId:'j',intentId:'i'};
+ const credential=await resolver(req);
+ assert.deepEqual(credential.leaseScope,req);
+ assert.ok(Object.isFrozen(credential.leaseScope));
+});
+
+test('P0B5 elapsed login and secret read time cannot extend a credential lease', async()=>{
+ let time=Date.parse('2026-10-08T00:00:00Z');
+ const req={bindingRef:'secret:n8n:api',providerId:'n8n',capability:'workflow.orchestrate',executionJobId:'j',intentId:'i'};
+ for(const elapsed of [5000,10000]){
+  time=Date.parse('2026-10-08T00:00:00Z');
+  const resolver=createInfisicalSecretResolver({
+   bootstrapIdentity:async()=>({clientId:'id',clientSecret:'secret'}),
+   config:config(),
+   transport:{async universalLogin(){time+=2000;return{accessToken:'token',expiresIn:10}},
+    async readSecret(){time+=elapsed;return{secretValue:'synthetic-secret'}}},
+   now:()=>new Date(time),
+  });
+  if(elapsed===5000)assert.equal((await resolver(req)).expiresAt,'2026-10-08T00:00:10.000Z');
+  else await assert.rejects(()=>resolver(req),/INFISICAL_LEASE_EXPIRED/);
+ }
+});

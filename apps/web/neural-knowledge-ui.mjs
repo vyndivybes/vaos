@@ -123,6 +123,8 @@ function inspectNode(id){
   ['Node ID',node.id],['Type',node.kind],['Original source reference',node.sourceRef],
   ['Authority',node.authorityClass],['Revision',node.revision],['Gate status',node.gateStatus],
   ['Lifecycle',node.lifecycle],['Evidence state',node.evidenceState],
+  ['Source review declaration',node.reviewState?.replaceAll('_',' ').toLowerCase()],
+  ['Note content',node.contentVerified===false?'Not independently verified':null],
   ['Release effect',node.releaseEffect||'Not applicable'],
   ['Valid from',node.effectiveFrom],['Valid to',node.effectiveTo]
  ]);

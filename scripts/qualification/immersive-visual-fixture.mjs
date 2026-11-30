@@ -268,6 +268,11 @@ try{
   await page.locator('#jarvis-assistant-settings > summary').click();
   assert.equal(await page.locator('#vaos-voice-stop').isVisible(),true);
   assert.equal(await page.locator('#vaos-voice-speak').isVisible(),true);
+  if(width===390){
+   const controls=await page.locator('.va-wake-controls').boundingBox();
+   const indicator=await page.locator('#vaos-wake-indicator').boundingBox();
+   assert.ok(controls&&indicator&&indicator.x>=controls.x-1&&indicator.x+indicator.width<=Math.min(width,controls.x+controls.width)+1,'mobile microphone status must remain visible and inside its control group');
+  }
   await page.locator('#jarvis-hologram-stage').waitFor({state:'hidden'});
   assert.equal(await page.locator('#jarvis-hologram-stage canvas').count(),0);
   assert.equal(await page.locator('[data-jarvis-scene]').count(),1);

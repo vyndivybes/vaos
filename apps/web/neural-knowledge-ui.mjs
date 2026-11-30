@@ -135,7 +135,7 @@ function inspectNode(id){
   if(!other)continue;
   const button=document.createElement('button');button.type='button';button.className='related-item';
   button.textContent=edge.relation+' · '+other.label
-   +(graph.source==='graphiti'&&edge.temporalState?' · '+edge.temporalState.replaceAll('_',' ').toLowerCase()+' ('+edge.temporalReference+')':'');
+   +(currentGraph.source==='graphiti'&&edge.temporalState?' · '+edge.temporalState.replaceAll('_',' ').toLowerCase()+' ('+edge.temporalReference+')':'');
   button.addEventListener('click',()=>inspectNode(other.id));
   list.append(button);
  }

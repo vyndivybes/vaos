@@ -102,7 +102,7 @@ export async function runStirlingLiveQualification({env,fetchImpl=globalThis.fet
       // This isolated qualification-only registry never updates normal production routing.
       capabilityRegistry:{resolve:(cap,{allowedProviderIds}={})=>cap==='document.transform'&&
         allowedProviderIds?.includes('stirling-pdf')?{providerId:'stirling-pdf'}:null},
-      credentialBroker:createCredentialBroker({resolveCredential}),
+      credentialBroker:createCredentialBroker({resolveCredential,requireBoundLease:true}),
       artifactReader:reader,artifactBroker:broker,
       transport:createStirlingCloudTransport({fetchImpl,maxInputBytes:2_097_152,maxOutputBytes:2_097_152}),
       config:{baseUrl:env.STIRLING_API_BASE,secretBindingRef:'secret:stirling:api',

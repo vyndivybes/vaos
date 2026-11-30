@@ -4,6 +4,7 @@ import { createSupabaseControlStore } from '../../../platform/persistence/supaba
 import { resolveDurableControlConfig } from '../lib/durable-control-provider.mjs';
 import { createVyndiReadBridgeClient } from '../../../platform/execution/vyndi-read-bridge-client.mjs';
 
+import {getVyndiBridgeRoute} from '../../../packages/contracts/vyndi-write-bridge.mjs';
 const FOUNDER = 'shyamsundhar1982@gmail.com';
 const storeOf = (env) => createSupabaseControlStore(resolveDurableControlConfig(env));
 
@@ -84,7 +85,13 @@ export function createFactoryVyndiSnapshotHandler({
     for (let i = 0; i < FACTORY_VYNDI_DOMAINS.length; i++) {
       const meta = FACTORY_VYNDI_DOMAINS[i];
       const outcome = settled[i];
-      if (outcome.status === 'fulfilled' && outcome.value?.readOnly === true) {
+      const value=outcome.status==='fulfilled'?outcome.value:null;
+      const expected=getVyndiBridgeRoute(meta.actionType);
+      if(value?.readOnly===true&&value.effectClass==='read'&&value.actionType===meta.actionType&&
+         value.sourceAuthority===expected?.authority&&value.actionAuthorized===false&&
+         value.productionWriteAuthorized===false&&value.sourceCompletenessVerified===false&&
+         typeof value.bodySha256==='string'&&/^[a-f0-9]{64}$/.test(value.bodySha256)&&
+         value.data&&typeof value.data==='object') {
         observedCount++;
         const rawData = outcome.value.data;
         const recordCount = Array.isArray(rawData)

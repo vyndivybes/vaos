@@ -182,6 +182,11 @@ export function createSentinelModelGateway({
   limits,
   maxConcurrentCalls,
 } = {}) {
+  identity = Object.freeze({
+    tenantId: identity?.tenantId,
+    userId: identity?.userId,
+    principal: identity?.principal
+  });
   const providers = [];
   const ai = env?.AI;
   if (typeof ai?.run === 'function') {
@@ -264,13 +269,20 @@ export function createSentinelModelGateway({
     ...(maxConcurrentCalls ? { maxConcurrentCalls } : {}),
   });
 
+  // An adapter may select a provider, not a new security identity.
+  // Only the trusted gateway constructor can establish the actor and tenant.
   function contextFor(context) {
-    const value = context && typeof context === 'object' ? context : {};
-    return {
-      tenantId: value.tenantId || identity.tenantId,
-      userId: value.userId || identity.userId,
-      principal: value.principal || identity.principal,
-    };
+    if (context != null) {
+      if (typeof context !== 'object' || Array.isArray(context)) {
+        throw new Error('AI_IDENTITY_OVERRIDE_DENIED');
+      }
+      for (const key of ['tenantId', 'userId', 'principal']) {
+        if (Object.hasOwn(context, key) && context[key] !== identity[key]) {
+          throw new Error('AI_IDENTITY_OVERRIDE_DENIED');
+        }
+      }
+    }
+    return identity;
   }
 
   function adapterFor(providerId, context) {

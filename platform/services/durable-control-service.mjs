@@ -77,13 +77,30 @@ export function createDurableControlService({
         const employee = await store.getDigitalEmployee(agent.id);
         if (!employee) {
           result = { status: 'DENIED', reason: 'DIGITAL_EMPLOYEE_NOT_REGISTERED', effectExecuted: false, authority };
+        } else if (employee.id !== agent.id) {
+          result = { status: 'DENIED', reason: 'DIGITAL_EMPLOYEE_IDENTITY_MISMATCH', effectExecuted: false, authority };
         } else {
           const activeAndQualified =
-            employee.status === 'ACTIVE' && Number(employee.qualificationLevel || 0) >= 1;
+            employee.status === 'ACTIVE'
+            && Number.isInteger(employee.qualificationLevel)
+            && employee.qualificationLevel >= 1 && employee.qualificationLevel <= 4;
           const qualificationState =
             employee.status === 'TRAINING' || employee.status === 'RETRAINING';
 
-          if (!activeAndQualified) {
+          // The current workforce grant can restrict, but never elevate, the static role.
+          if (activeAndQualified || (qualificationState && qualificationModeRequested(intent))) {
+            const grants = employee.capabilities;
+            const grant = grants && typeof grants === 'object' && !Array.isArray(grants)
+              && Object.hasOwn(grants, intent.actionType) ? grants[intent.actionType] : null;
+            if (!Number.isInteger(grant) || grant < 0 || grant > 5) {
+              result = { status: 'DENIED', reason: 'DIGITAL_EMPLOYEE_CAPABILITY_NOT_GRANTED', effectExecuted: false, authority: null };
+              authority = null;
+            } else {
+              authority = Math.min(authority, grant);
+            }
+          }
+
+          if (!result && !activeAndQualified) {
             if (qualificationState && qualificationModeRequested(intent)) {
               if (!employee.responsibilityContractId) {
                 result = { status: 'DENIED', reason: 'RESPONSIBILITY_CONTRACT_REQUIRED', effectExecuted: false, authority };

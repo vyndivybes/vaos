@@ -99,8 +99,8 @@ export function beginFounderOidc({env,nowMs=Date.now()}){
 export const FOUNDER_OIDC_CLEAR_COOKIE=FOUNDER_OIDC_COOKIE+
  '=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax';
 function cookieValue(header){
- const match=String(header||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(FOUNDER_OIDC_COOKIE+'='));
- return match?match.slice(FOUNDER_OIDC_COOKIE.length+1):null;
+ const matches=String(header||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(FOUNDER_OIDC_COOKIE+'='));
+ return matches.length===1?matches[0].slice(FOUNDER_OIDC_COOKIE.length+1):null;
 }
 function parseCallback(callbackUrl,pending){
  try{
@@ -141,7 +141,7 @@ function decodeJwtJson(fragment){
   return obj;
  }catch{reject('OIDC_IDENTITY_REJECTED');}
 }
-function verifyProviderToken(token,jwks,{clientId,subjectHash,nonce},nowMs){
+function verifyProviderToken(token,jwks,{clientId,subjectHash,nonce,pendingIssuedAt},nowMs){
  try{
   if(typeof token!=='string'||token.length>12000)reject('OIDC_IDENTITY_REJECTED');
   const parts=token.split('.');
@@ -171,12 +171,12 @@ function verifyProviderToken(token,jwks,{clientId,subjectHash,nonce},nowMs){
   if(!valid)reject('OIDC_IDENTITY_REJECTED');
   const audience=Array.isArray(claims.aud)?claims.aud:[claims.aud];
   const now=seconds(nowMs);
-  if(claims.iss!==ISSUER||!audience.includes(clientId)||
-     (audience.length>1&&claims.azp!==clientId)||
+  if(claims.iss!==ISSUER||audience.length!==1||audience[0]!==clientId||
+     (claims.azp!==undefined&&claims.azp!==clientId)||
      claims.nonce!==nonce||typeof claims.sub!=='string'||claims.sub.length<3||
      typeof claims.exp!=='number'||!Number.isSafeInteger(claims.exp)||
      typeof claims.iat!=='number'||!Number.isSafeInteger(claims.iat)||
-     claims.iat>now+60||claims.exp<=now||claims.exp<=claims.iat||
+     claims.iat>now+60||claims.iat<pendingIssuedAt-60||claims.exp<=now||claims.exp<=claims.iat||
      claims.exp-claims.iat>7200||
      (claims.nbf!==undefined&&(!Number.isSafeInteger(claims.nbf)||claims.nbf>now))||
      !constantTimeHex(crypto.createHash('sha256').update(claims.sub).digest('hex'),subjectHash))
@@ -209,7 +209,7 @@ export async function finishFounderOidc({env,callbackUrl,cookieHeader,nowMs=Date
     token.token_type?.toLowerCase()!=='bearer')reject('OIDC_PROVIDER_UNAVAILABLE');
  const jwks=await providerJson(fetcher,discovery.jwks_uri);
  const verifiedSub=verifyProviderToken(token.id_token,jwks,{
-   clientId:config.clientId,subjectHash:config.subjectHash,nonce:pending.nonce},nowMs);
+   clientId:config.clientId,subjectHash:config.subjectHash,nonce:pending.nonce,pendingIssuedAt:pending.iat},nowMs);
  const userinfo=await providerJson(fetcher,discovery.userinfo_endpoint,{
    headers:{authorization:'Bearer '+token.access_token},
  });

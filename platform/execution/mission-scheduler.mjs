@@ -40,24 +40,44 @@ export async function runScheduledMissionSweep({
   for (const missionId of discovered.missionIds) {
     try {
       const consumed = await consumer.consume(missionId, { maxHandoffs: handoffLimit });
+      if(!consumed||!Number.isInteger(consumed.submitted)||consumed.submitted<0||consumed.submitted>handoffLimit||
+         !Number.isInteger(consumed.returned??0)||(consumed.returned??0)<0||(consumed.returned??0)>handoffLimit)
+        throw Error('MISSION_CONSUME_RECEIPT_INVALID');
+      submitted += consumed.submitted;
+      returned += consumed.returned||0;
+      if(consumed.returned>0){
+        failures.push({missionId,code:'MISSION_CORRECTION_REQUIRED'});
+        continue;
+      }
       const reviewed = await consumer.review(missionId, { maxHandoffs: handoffLimit });
+      if(!reviewed||!Number.isInteger(reviewed.verified)||reviewed.verified<0||reviewed.verified>handoffLimit||
+         !Number.isInteger(reviewed.returned??0)||(reviewed.returned??0)<0||(reviewed.returned??0)>handoffLimit)
+        throw Error('MISSION_REVIEW_RECEIPT_INVALID');
+      verified += reviewed.verified;
+      returned += reviewed.returned||0;
+      if(reviewed.returned>0){
+        failures.push({missionId,code:'MISSION_CORRECTION_REQUIRED'});
+        continue;
+      }
       // Dispatch is assignment only. No domain effects or approval bypass.
       await service.dispatchMission(missionId, { maxAssignments: handoffLimit });
       if (typeof service.snapshot === 'function' && typeof service.prepareMissionClosure === 'function') {
         const current = await service.snapshot(missionId);
+        if(current?.mission?.id!==missionId)throw Error('MISSION_CLOSURE_SCOPE_INVALID');
         if (current?.mission?.status === 'ACTIVE' && current?.metrics?.readyForClosure === true) {
-          await service.prepareMissionClosure(missionId);
+          const receipt=await service.prepareMissionClosure(missionId);
+          if(receipt?.missionId!==missionId||receipt.status!=='READY_FOR_CLOSURE'||
+            !['PREPARED','REPLAY'].includes(receipt.outcome)||
+            (receipt.outcome==='PREPARED'&&receipt.requiresHumanApproval!==true))
+            throw Error('MISSION_CLOSURE_RECEIPT_INVALID');
           preparedForClosure += 1;
         }
       }
       processed += 1;
-      submitted += consumed.submitted || 0;
-      verified += reviewed.verified || 0;
-      returned += (consumed.returned || 0) + (reviewed.returned || 0);
-    } catch (error) {
+    } catch {
       failures.push({
         missionId,
-        code: typeof error?.message === 'string' ? error.message.slice(0,150) : 'MISSION_SWEEP_FAILED',
+        code: 'MISSION_SWEEP_RECONCILIATION_REQUIRED',
       });
     }
   }

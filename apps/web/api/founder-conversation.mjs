@@ -2,6 +2,7 @@ import {parseCookies,SESSION_COOKIE,verifySessionToken} from '../lib/auth.mjs';
 import {apiError} from '../lib/api-contracts.mjs';
 import {getFounderInboxStore} from '../lib/founder-inbox-provider.mjs';
 import {getFounderConversationStore} from '../lib/founder-conversation-provider.mjs';
+import {projectConversationHistory} from '../lib/founder-context-draft.mjs';
 const FOUNDER='shyamsundhar1982@gmail.com';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MISSION=/^[a-zA-Z0-9][a-zA-Z0-9._:-]{3,95}$/;
@@ -10,7 +11,8 @@ function validMission(agentId,missionId){return AGENTS.has(agentId)&&typeof miss
 function validBody(x){return x&&typeof x==='object'&&!Array.isArray(x)
  &&Object.keys(x).length===5
  &&['threadId','messageId','agentId','missionId','instruction'].every(k=>Object.hasOwn(x,k))
- &&UUID.test(x.threadId)&&UUID.test(x.messageId)&&x.threadId!==x.messageId
+ &&typeof x.threadId==='string'&&typeof x.messageId==='string'
+ &&UUID.test(x.threadId)&&UUID.test(x.messageId)&&x.threadId.toLowerCase()!==x.messageId.toLowerCase()
  &&validMission(x.agentId,x.missionId)
  &&typeof x.instruction==='string'&&x.instruction.trim().length>=5&&x.instruction.length<=900
  &&!/[\x00-\x1f\x7f]/.test(x.instruction);}
@@ -37,9 +39,7 @@ export function createFounderConversationHandler({getStore=getFounderConversatio
    }catch{return res.status(422).json(apiError('VALIDATION_ERROR','Agent and mission required'));}
    try{
     const data=await getStore(req.env).history({actorEmail:session.email,agentId,missionId});
-    if(!Array.isArray(data?.turns)||data.agentId!==agentId||data.missionId!==missionId
-      ||data.actionAuthorized!==false)throw Error();
-    return res.status(200).json({data});
+    return res.status(200).json({data:projectConversationHistory({history:data,agentId,missionId})});
    }catch{return res.status(503).json(apiError('FOUNDER_CONVERSATION_UNAVAILABLE','History unavailable'));}
   }
   let origin;try{origin=new URL(req.url).origin;}catch{origin=null;}

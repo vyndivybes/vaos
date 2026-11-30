@@ -19,19 +19,29 @@ async function retrieveDocuments(repo,q,token,fetchImpl){
  const meta=await get('');
  const branch=meta.default_branch;
  if(typeof branch!=='string'||!branch||branch.length>100)throw Error('INVALID_BRANCH');
- const tree=await get('/git/trees/'+encodeURIComponent(branch)+'?recursive=1');
+ const ref=await get('/git/ref/heads/'+branch.split('/').map(encodeURIComponent).join('/'));
+ const revision=ref?.object?.sha;
+ if(ref?.object?.type!=='commit'||typeof revision!=='string'||!(/^[a-f0-9]{40}$/.test(revision)))throw Error('INVALID_REVISION');
+ const tree=await get('/git/trees/'+revision+'?recursive=1');
  if(!Array.isArray(tree.tree))throw Error('INVALID_TREE');
  const terms=tokens(q);
  const candidates=tree.tree.filter(x=>x.type==='blob'&&typeof x.path==='string'&&
   x.path.length<260&&DOC.test(x.path)&&!/(^|\/)(node_modules|dist|build|vendor|\.git)\//.test(x.path)&&
-  Number.isInteger(x.size)&&x.size>0&&x.size<=60000)
+  Number.isInteger(x.size)&&x.size>0&&x.size<=60000&&typeof x.sha==='string'&&/^[a-f0-9]{40}$/.test(x.sha)&&!x.path.split('/').some(p=>!p||p==='.'||p==='..'))
   .map(x=>({path:x.path,sha:x.sha,score:terms.filter(t=>x.path.toLowerCase().includes(t)).length}))
   .sort((a,b)=>b.score-a.score||a.path.localeCompare(b.path)).slice(0,12);
  const evidence=[];
  for(const item of candidates.slice(0,4)){
-  const raw=await get('/contents/'+item.path.split('/').map(encodeURIComponent).join('/')+'?ref='+encodeURIComponent(branch));
-  if(raw.encoding!=='base64'||typeof raw.content!=='string'||raw.size>60000)continue;
+  const raw=await get('/contents/'+item.path.split('/').map(encodeURIComponent).join('/')+'?ref='+revision);
+  if(raw?.encoding!=='base64'||typeof raw.content!=='string'||raw.content.length>100000
+   ||!Number.isInteger(raw.size)||raw.size<1||raw.size>60000||raw.sha!==item.sha)throw Error('SOURCE_INTEGRITY_HOLD');
   const bytes=Uint8Array.from(atob(raw.content.replace(/\s/g,'')),c=>c.charCodeAt(0));
+  if(bytes.length!==raw.size)throw Error('SOURCE_INTEGRITY_HOLD');
+  // Git object identity: SHA-1("blob " + byte count + NUL + bytes).
+  const header=new TextEncoder().encode('blob '+bytes.length+'\0');
+  const object=new Uint8Array(header.length+bytes.length);object.set(header);object.set(bytes,header.length);
+  const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',object)),b=>b.toString(16).padStart(2,'0')).join('');
+  if(actual!==item.sha)throw Error('SOURCE_INTEGRITY_HOLD');
   const content=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
   const lines=content.split(/\r?\n/);
   const hits=[];
@@ -40,8 +50,8 @@ async function retrieveDocuments(repo,q,token,fetchImpl){
    if(score>0)hits.push({line:i+1,score,text:lines[i].trim().slice(0,220)});
   }
   hits.sort((a,b)=>b.score-a.score||a.line-b.line);
-  if(hits.length) evidence.push({repository:repo,path:item.path,sha:item.sha,
-   url:'https://github.com/'+repo+'/blob/'+encodeURIComponent(item.sha)+'/'+item.path.split('/').map(encodeURIComponent).join('/'),
+  if(hits.length) evidence.push({repository:repo,path:item.path,sha:revision,blobSha:item.sha,
+   url:'https://github.com/'+repo+'/blob/'+revision+'/'+item.path.split('/').map(encodeURIComponent).join('/'),
    excerpts:hits.slice(0,3).map(({line,text})=>({line,text}))});
  }
  return {evidence,truncated:tree.truncated===true};
@@ -87,7 +97,7 @@ export function createFederatedKnowledgeHandler({fetchImpl=globalThis.fetch}={})
     const documents=await retrieveDocuments(repo,q,token,fetchImpl);
     evidence.push(...documents.evidence);
     if(documents.truncated)truncatedSources.push(repo);
-   }catch(error){failed.push(repo);failures.push({repository:repo,code:['UNAUTHORIZED','FORBIDDEN_OR_RATE_LIMITED','NOT_FOUND','QUERY_UNPROCESSABLE','RATE_LIMITED','UPSTREAM_HTTP_ERROR','GITHUB_INVALID'].includes(error?.message)?error.message:error?.name==='TimeoutError'?'TIMEOUT':'NETWORK_OR_PROVIDER_ERROR'});}
+   }catch(error){failed.push(repo);failures.push({repository:repo,code:['UNAUTHORIZED','FORBIDDEN_OR_RATE_LIMITED','NOT_FOUND','QUERY_UNPROCESSABLE','RATE_LIMITED','UPSTREAM_HTTP_ERROR','GITHUB_INVALID','SOURCE_INTEGRITY_HOLD','INVALID_REVISION'].includes(error?.message)?error.message:error?.name==='TimeoutError'?'TIMEOUT':'NETWORK_OR_PROVIDER_ERROR'});}
   }
   return res.status(failed.length===SOURCES.length?503:200).json({data:{scope:'ALLOWLISTED_GITHUB_CODE_METADATA',readOnly:true,
     actionAuthorized:false,sourceCount:SOURCES.length,results,failedSources:failed,sourceFailures:failures,evidence,truncatedSources,

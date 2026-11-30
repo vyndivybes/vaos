@@ -1986,3 +1986,36 @@ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero:fullscreen .jar
 @media(max-width:1099px),(max-height:649px){
  body.vaos-shell.workspace-body[data-jarvis-home] .control-main:fullscreen{overflow-y:auto}
 }
+
+/* HUD readability correction: populated records must remain legible in narrow panels. */
+@media(min-width:1100px) and (min-height:650px){
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics{
+  display:grid;grid-template-columns:minmax(0,1fr)!important;gap:4px;padding:0;margin:10px 0;border:0;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics > :is(a,button){
+  display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:7px 9px!important;
+  text-align:left;min-width:0;border:1px solid #355367!important;border-radius:6px;background:#102437!important;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics :is(small,strong,span){
+  width:100%;min-width:0;grid-column:1;white-space:normal;overflow-wrap:normal;word-break:normal;line-height:1.25;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics small{
+  color:#afc5d8!important;font-size:12px!important;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics strong{
+  color:#eaf7ff!important;font-size:18px!important;font-variant-numeric:tabular-nums;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics span{
+  font-size:11px;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] #vaos-main-voice .va-wake-controls{
+  display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:8px 0;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] #vaos-main-voice .va-wake-readiness{min-width:0}
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] #vaos-main-voice .va-voice-response{
+  max-height:180px;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] > :is(#vaos-main-voice,.workspace-brief){
+  scrollbar-width:thin;scrollbar-color:#45677a transparent;
+ }
+}

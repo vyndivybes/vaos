@@ -40,7 +40,9 @@ export function validateEquipmentLayout(input,{clearance=.12}={}){
  return {ok:true,layout:accepted,units:'VISUAL_NOT_METRES',physicalApproved:false};
 }
 export function proposeEquipmentMove(layout,id,{x,z}={}){
- const next=layout.map(d=>d.id===id?{...d,x,z}:d);
+ const current=validateEquipmentLayout(layout);
+ if(!current.ok)return {status:'HOLD',reason:current.reason,physicalClearanceApproved:false};
+ const next=current.layout.map(d=>d.id===id?{...d,x,z}:d);
  if(!layout.some(d=>d.id===id))return {status:'HOLD',reason:'ASSET_UNKNOWN'};
  const r=validateEquipmentLayout(next);
  return r.ok?{status:'SCENARIO',layout:r.layout,physicalClearanceApproved:false,
@@ -51,17 +53,25 @@ export function compareEquipmentLayouts(a,b){
  const v=validateEquipmentLayout(a),w=validateEquipmentLayout(b);
  if(!v.ok||!w.ok)return {status:'HOLD',changed:[],isPhysicalDesign:false};
  const previous=new Map(a.map(x=>[x.id,x]));
- const changed=b.filter(x=>{
+ const removed=a.filter(x=>!b.some(y=>y.id===x.id)).map(x=>x.id);
+ const added=b.filter(x=>!previous.has(x.id)).map(x=>x.id);
+ const moved=b.filter(x=>{
   const p=previous.get(x.id);
-  return !p||['zoneId','x','z','w','d'].some(k=>x[k]!==p[k])
+  return p&&['zoneId','x','z','w','d'].some(k=>x[k]!==p[k])
  }).map(x=>x.id);
- return {status:'SCENARIO',changed,changeCount:changed.length,
-  oldTravelUnits:materialTravelDistance(a),newTravelUnits:materialTravelDistance(b),
+ const changed=[...added,...moved,...removed];
+ const oldTravelUnits=materialTravelDistance(a),newTravelUnits=materialTravelDistance(b);
+ return {status:'SCENARIO',changed,added,moved,removed,changeCount:changed.length,
+  travelComparable:oldTravelUnits!==null&&newTravelUnits!==null,
+  oldTravelUnits,newTravelUnits,
   isPhysicalDesign:false};
 }
 export function materialTravelDistance(layout){
- const map=new Map(layout.map(x=>[x.id,x]));
+ const checked=validateEquipmentLayout(layout);
+ if(!checked.ok)return null;
+ const map=new Map(checked.layout.map(x=>[x.id,x]));
  const route=['CUT-01','LAY-01','CURE-01','TRIM-01','QC-01','ASSY-01','FG-01'];
+ if(route.some(id=>!map.has(id)))return null;
  let distance=0;
  for(let i=1;i<route.length;i++){
   const a=map.get(route[i-1]),b=map.get(route[i]);

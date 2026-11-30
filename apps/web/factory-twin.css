@@ -491,3 +491,31 @@ body.ft-immersive-mode #ft-immersive{background:#f6d4a3;color:#1e2830;border-col
   min-height:clamp(580px,58vh,1250px);
  }
 }
+
+/* Bound the rendering surface independently of the adjacent evidence stack.
+   The drawing buffer follows the host; intrinsic canvas dimensions must never size it. */
+@media screen{
+ body.vaos-shell[data-vaos-view="factory-twin"] .ft-layout{align-items:start;min-width:0}
+ body.vaos-shell[data-vaos-view="factory-twin"]:not(.ft-immersive-mode) .ft-view{align-self:start;min-height:0!important;min-width:0}
+ body.vaos-shell[data-vaos-view="factory-twin"]:not(.ft-immersive-mode) .ft-stage{
+  flex:0 0 auto;height:clamp(300px,54dvh,740px);min-height:0;max-height:75dvh;
+ }
+ body.vaos-shell[data-vaos-view="factory-twin"] .ft-stage > #ft-canvas{
+  position:absolute;inset:0;min-height:0!important;min-width:0;height:100%;width:100%;overflow:hidden;
+ }
+ body.vaos-shell[data-vaos-view="factory-twin"] #ft-canvas > canvas{
+  position:absolute;inset:0;width:100%!important;height:100%!important;display:block;max-width:100%;max-height:100%;
+ }
+ body.vaos-shell[data-vaos-view="factory-twin"] .ft-viewport-diagnostic{
+  top:48px;bottom:auto;left:12px;max-width:calc(100% - 24px);padding:5px 8px;font-size:11px;
+ }
+ body.vaos-shell[data-vaos-view="factory-twin"] .ft-stage > #ft-print-plan{
+  width:100%!important;height:100%!important;object-fit:contain;
+ }
+ body.vaos-shell[data-vaos-view="factory-twin"] .ft-camera-toolbar{flex-wrap:wrap;min-width:0}
+ body.vaos-shell[data-vaos-view="factory-twin"] .ft-side{min-width:0}
+}
+@media screen and (max-width:700px){
+ body.vaos-shell[data-vaos-view="factory-twin"]:not(.ft-immersive-mode) .ft-stage{height:clamp(280px,48dvh,480px)}
+ body.vaos-shell[data-vaos-view="factory-twin"] .ft-viewport-diagnostic{font-size:10px}
+}

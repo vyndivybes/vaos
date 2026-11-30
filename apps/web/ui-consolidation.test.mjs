@@ -123,3 +123,10 @@ test('P0D5 concealed universe does not allocate a 3D renderer and invalidates pe
  assert.match(ui,/if\(\$\('knowledge-universe'\)\.hidden\)renderSpatial\(\{nodes:\[\]\},''\)/);
  assert.match(ui,/generation!==spatialGeneration\)\{instance\.dispose\(\);return;\}/);
 });
+
+
+test('P0D7 idle Stop remains discoverable without permitting disabled activation',()=>{
+ const css=read('./vaos-shell.css'),html=read('./workspace.html');
+ assert.doesNotMatch(css,/#vaos-voice-stop:disabled\s*\{[^}]*display:\s*none/);
+ assert.match(html,/<button id="vaos-voice-stop" type="button" disabled>/);
+});

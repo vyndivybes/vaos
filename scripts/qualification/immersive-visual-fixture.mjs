@@ -87,6 +87,7 @@ try{
    orb:document.querySelector('#jarvis-hologram-stage').getBoundingClientRect().width,
    rail:document.querySelectorAll('.vaos-action-rail a').length,
    overflow:document.documentElement.scrollWidth-innerWidth,
+   overflowingElements:[...document.querySelectorAll('body *')].map(e=>({tag:e.tagName,id:e.id,cls:typeof e.className==='string'?e.className:'',right:e.getBoundingClientRect().right,width:e.getBoundingClientRect().width})).filter(e=>e.width>0&&e.right>innerWidth+4).slice(0,12),
    reduced:getComputedStyle(document.querySelector('.jarvis-orb-rotor')).animationName,
    mainBackground:getComputedStyle(document.querySelector('.control-main')).backgroundImage,
    commandBottom:document.querySelector('#vaos-voice-question').getBoundingClientRect().bottom

@@ -416,3 +416,33 @@ test('P0B3 durable grants cannot exceed the static role ceiling', async () => {
   assert.equal(result.authority, 4);
   assert.equal(result.effectExecuted, false);
 });
+
+
+test('P0B6 durable approval and intent risk never fall below policy classification', async () => {
+  for (const input of [
+    {agentId: 'vibpe', actionType: 'ENGINEERING.BASELINE_CHANGE', risk: 'low', expected: 'high', status: 'AWAIT_APPROVAL'},
+    {agentId: 'orchestrator', actionType: 'PROJECT.ESCALATE_RISK', risk: 'low', expected: 'medium', status: 'AUTHORIZED'},
+    {agentId: 'inventory', actionType: 'INVENTORY.ISSUE_MATERIAL', risk: 'low', expected: 'high', status: 'PREPARED'},
+    {agentId: 'orchestrator', actionType: 'PROJECT.ESCALATE_RISK', risk: 'critical', expected: 'critical', status: 'AWAIT_APPROVAL'},
+  ]) {
+    const store = makeStore();
+    const { expected, status, ...intent } = input;
+    const result = await createDurableControlService({ store }).proposeIntent({
+      idempotencyKey: 'p0b6:effective-risk', ...intent,
+    });
+    assert.equal(result.status, status);
+    assert.equal(store.calls.intents[0].risk, expected);
+    assert.equal(result.effectExecuted, false);
+  }
+});
+
+test('P0B6 denied intent persists a safe risk instead of malformed caller metadata', async () => {
+  const store = makeStore();
+  const result = await createDurableControlService({ store }).proposeIntent({
+    idempotencyKey: 'p0b6:invalid-risk', agentId: 'orchestrator',
+    actionType: 'PROJECT.ESCALATE_RISK', risk: 'urgent',
+  });
+  assert.equal(result.status, 'DENIED');
+  assert.equal(result.reason, 'INVALID_RISK');
+  assert.equal(store.calls.intents[0].risk, 'medium');
+});

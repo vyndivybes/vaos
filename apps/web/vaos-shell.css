@@ -1793,6 +1793,19 @@ body.vaos-shell.workspace-body[data-jarvis-home] .vaos-action-rail a:is(:hover,:
  body.vaos-shell[data-vaos-view]:not(.cinematic-login) [data-vaos-header] .vaos-primary-nav :is(a,summary){transition:none}
 }
 
+
+/* Visual fixture reconciliation: prevent legacy ivory glow and keep the actual command field in reach. */
+body.vaos-shell.va-premium.workspace-body[data-jarvis-home] #control-shell .control-main,
+body.vaos-shell.va-premium.founder-body .founder-shell{
+ background-image:radial-gradient(ellipse at 72% 2%,#18354d 0%,transparent 56%),radial-gradient(ellipse at 100% 22%,#14263e 0%,transparent 50%)!important;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] #command-view .vaos-action-rail{margin-block:18px;max-width:none}
+body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench{margin-block:16px 0}
+@media (min-width:901px) and (max-width:1919px){
+ body.vaos-shell.workspace-body[data-vaos-view="workspace"] .workspace-hero[data-jarvis-scene]{min-block-size:0;padding:clamp(18px,2vw,30px)}
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-hologram-stage{height:clamp(190px,18vw,290px)}
+}
+
 /* VAOS workstation foundation — wide command surface, existing routes and evidence.
  * This is a viewport-based enhancement, not a RAM or GPU capability assumption.
  */

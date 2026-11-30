@@ -337,3 +337,15 @@ body .task-domain-nav select{display:block;min-height:var(--vaos-control-min,44p
 body .task-domain-nav select:focus-visible{outline:var(--vaos-focus-width,2px) solid var(--u-accent);outline-offset:var(--vaos-focus-offset,3px)}
 body[data-workbench-v2="factory"] .command-nav .task-domain-nav select{width:100%}
 @media(max-width:700px){body .task-domain-nav select{width:100%}}
+
+
+/* JARVIS 3.0 — one conversational surface, progressively disclosed capabilities. */
+body #vaos-main-voice #jarvis-assistant-settings{min-width:0;max-width:100%;box-sizing:border-box}
+body #vaos-main-voice #jarvis-assistant-settings>summary{min-height:var(--vaos-control-min,44px);display:list-item;align-content:center;cursor:pointer}
+body #vaos-main-voice #jarvis-assistant-settings[open]{max-height:min(56dvh,480px);overflow:auto;overscroll-behavior:contain}
+body #vaos-main-voice #jarvis-assistant-settings>details{margin:8px 0;padding:8px;border:1px solid var(--u-border);border-radius:var(--vaos-control-radius,8px);min-width:0;overflow-wrap:anywhere}
+body #vaos-main-voice #jarvis-assistant-settings :is(input:not([type="checkbox"]),select,pre){max-width:100%;box-sizing:border-box}
+body #vaos-main-voice #jarvis-assistant-settings pre{white-space:pre-wrap;overflow-wrap:anywhere}
+body #vaos-main-voice :is(#vaos-voice-stop,#vaos-voice-speak,#vaos-wake-toggle){min-height:var(--vaos-control-min,44px)}
+body #vaos-main-voice :is(button,summary):focus-visible{outline:var(--vaos-focus-width,2px) solid var(--u-accent);outline-offset:var(--vaos-focus-offset,3px)}
+@media(max-width:700px){body #vaos-main-voice #jarvis-assistant-settings[open]{max-height:none;overflow:visible}}

@@ -143,9 +143,10 @@
           <div class="va-wake-controls">
             <button type="button" id="vaos-wake-toggle" class="va-wake-toggle" aria-pressed="false" disabled>Start conversation</button>
             <button id="vaos-voice-stop" type="button" disabled>■ Stop</button>
+            <button id="vaos-voice-speak" type="button" disabled>▶ Replay</button>
             <div class="va-wake-readiness">
               <span id="vaos-wake-indicator" class="va-wake-indicator" aria-label="Conversation microphone is off">Microphone off</span>
-              <span class="va-wake-instructions">Start once, then ask and follow up aloud. “Hey JARVIS” is optional. Ask “Where did I leave off?” to recall Spatial Command. Say “stop listening” to end.</span>
+              <span class="va-wake-instructions">“Hey JARVIS” is optional. Say “stop listening” to end.</span>
             </div>
           </div>
           <p id="vaos-wake-status" class="va-wake-status" role="status" aria-live="polite">Hands-free listening is off.</p>
@@ -157,15 +158,15 @@
               <button type="button" data-jarvis-question="Show engineering verification evidence">Engineering evidence</button>
               <a href="/jarvis-multimodal.html" title="Permission-controlled live camera and source inspection">Open JARVIS camera &amp; files ↗</a>
           </div>
-          <details class="fc-voice-settings"><summary>Voice settings and privacy</summary>
+          <details class="fc-voice-settings" id="jarvis-assistant-settings"><summary>Settings, memory &amp; tools</summary>
           <div class="va-voice-toolbar">
             <label class="va-voice-switch"><input id="vaos-voice-speech-toggle" type="checkbox" checked /> Speak verified replies aloud</label>
-            <div><button id="vaos-voice-test" type="button">◉ Test speaker</button><button id="vaos-voice-speak" type="button" disabled>▶ Replay answer</button></div>
+            <div><button id="vaos-voice-test" type="button">◉ Test speaker</button></div>
           </div>
 
           <label class="va-adaptive-toggle" for="vaos-voice-adaptive">
             <input id="vaos-voice-adaptive" type="checkbox" checked />
-            <span><strong>JARVIS X · supervised decision-room preview (read-only)</strong><small>Uses existing authorized evidence for advisory review. Ask “Show recorded links from project risk to engineering” to trace persisted governed links; other questions use a transient source-status graph and hypothetical review slots. Source versions, freshness and causality remain unverified. Nothing is dispatched and no production forecast is qualified. V3 autonomous commissioning remains on HOLD; free-tier model limits and existing access controls remain unchanged.</small></span>
+            <span><strong>JARVIS X · supervised decision-room preview (read-only)</strong><small>Advisory analysis of authorized evidence only. Source freshness and causality remain unverified. No dispatch, production approval or qualified forecast. Existing free-tier limits apply; autonomous commissioning remains on HOLD.</small></span>
           </label>
           <div class="va-advisor-options">
             <p>Ask VAOS for business analysis, alternative plans, what-if scenarios or web comparisons. Recommendations are advisory and external headlines are not verified facts.</p>

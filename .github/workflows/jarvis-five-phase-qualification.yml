@@ -29,6 +29,10 @@ on:
       - 'apps/web/api/jarvis-multimodal*'
       - '.github/workflows/jarvis-five-phase-qualification.yml'
       - 'package.json'
+      - 'scripts/qualification/jarvis-advanced-synthetic.test.mjs'
+      - 'platform/runtime/vaos-eight-operating-model.mjs'
+      - 'apps/web/lib/gemini-reasoning.mjs'
+      - 'platform/execution/qualification-recovery.mjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -52,5 +56,7 @@ jobs:
         run: node --test intelligence/jarvis-learning-ledger.test.mjs apps/web/api/jarvis-learning-review.test.mjs intelligence/jarvis-a01-evidence-archive.test.mjs apps/web/api/jarvis-a01-evidence.test.mjs
       - name: 'Phase 5 - multimodal provenance and no-approval boundaries'
         run: node --test apps/web/api/jarvis-multimodal.test.mjs
+      - name: Advanced synthetic coordination, Gemini contract and recovery
+        run: npm run test:jarvis-advanced-synthetic
       # A green workflow qualifies checked-in logic, not source freshness,
       # authenticated live behavior, independent reviewers or commercial approval.

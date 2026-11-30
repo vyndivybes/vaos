@@ -121,3 +121,20 @@ test('agent command center exposes source-backed metrics, a roster and governed 
  assert.match(css,/\.agent-metric-grid/);
  assert.match(css,/\.agent-roster-card/);
 });
+
+test('cinematic JARVIS landing composition is visible at laptop sizes without WebGL activation',async()=>{
+ const [html,css]=await Promise.all([read('./workspace.html'),read('./vaos-shell.css')]);
+ const hero=html.match(/<section class="workspace-hero[^"]*" data-jarvis-scene>[\s\S]*?<\/section>/)?.[0];
+ assert.ok(hero);
+ assert.match(hero,/id="jarvis-hologram-stage"/);
+ assert.match(hero,/class="jarvis-orb-fallback"/);
+ assert.match(hero,/id="control-plane-status"/);
+ assert.match(hero,/id="jarvis-hologram-toggle"[^>]*aria-pressed="false"/);
+ assert.equal((html.match(/id="jarvis-hologram-stage"/g)||[]).length,1);
+ assert.match(html,/href="\/factory-twin\.html"/);
+ assert.match(html,/href="\/visual-command\.html"/);
+ assert.match(css,/JARVIS visible command composition/);
+ assert.match(css,/\.jarvis-orb-fallback/);
+ assert.match(css,/@media \(max-width: 900px\)/);
+ assert.match(css,/prefers-reduced-motion: reduce/);
+});

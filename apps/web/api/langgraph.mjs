@@ -21,8 +21,6 @@ export function createLangGraphHandler({ getControlService = getDurableControlSe
     }
     // The backing mission/control services are not tenant-scoped.
     if(session.email!=='shyamsundhar1982@gmail.com')return res.status(403).json(apiError('FOUNDER_ONLY','Founder supervision authorization required'));
-    if(req.method==='POST'&&!/^application\/json(?:\s*;|$)/i.test(req.headers?.['content-type']||''))
-      return res.status(415).json(apiError('CONTENT_TYPE_DENIED','JSON request required'));
     let input;
     try {
       const url = new URL(req.url, 'https://vaos.invalid');
@@ -34,6 +32,8 @@ export function createLangGraphHandler({ getControlService = getDurableControlSe
         if (req.headers?.origin !== url.origin) {
           return res.status(403).json(apiError('ORIGIN_DENIED', 'Same-origin control required'));
         }
+        if(!/^application\/json(?:\s*;|$)/i.test(req.headers?.['content-type']||''))
+          return res.status(415).json(apiError('CONTENT_TYPE_DENIED','JSON request required'));
         input = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
         if (!input || Array.isArray(input) || typeof input !== 'object'
           || Object.keys(input).some(key => !['operation', 'missionId'].includes(key))

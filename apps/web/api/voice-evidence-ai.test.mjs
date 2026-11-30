@@ -1,4 +1,14 @@
 import test from 'node:test';import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+const fixtureContent='Carbon frame risks require additional verification.';
+const fixtureSize=Buffer.byteLength(fixtureContent);
+const fixtureBlob=createHash('sha1').update('blob '+fixtureSize+'\0').update(fixtureContent).digest('hex');
+const fixtureRevision='b'.repeat(40);
+const pinnedFixture=async url=>({ok:true,json:async()=>url.includes('/search/code?')?{items:[]}:
+ url.includes('/git/ref/heads/')?{object:{type:'commit',sha:fixtureRevision}}:
+ url.includes('/git/trees/')?{tree:[{type:'blob',path:'docs/carbon-frame.md',size:fixtureSize,sha:fixtureBlob}]}:
+ url.includes('/contents/')?{encoding:'base64',size:fixtureSize,sha:fixtureBlob,content:btoa(fixtureContent)}:{default_branch:'main'}});
+
 import {createSessionToken,SESSION_COOKIE} from '../lib/auth.mjs';
 import {createVoiceEvidenceAiHandler,validateGroundedDraft,validateGroundedProse} from './voice-evidence-ai.mjs';
 import {syntheticAiGovernance} from '../../../platform/testing/ai-governance-fixture.mjs';
@@ -33,7 +43,7 @@ test('Cloudflare nested response and fenced JSON are accepted without weakening 
 
 test('invalid hosted AI response produces clearly unqualified sourced fallback',async()=>{
  const {state,r}=res();
- const fetchImpl=async url=>({ok:true,json:async()=>url.includes('/search/code?')?{items:[]}:url.includes('/git/trees/')?{tree:[{type:'blob',path:'docs/carbon-frame.md',size:50,sha:'a'.repeat(40)}]}:url.includes('/contents/')?{encoding:'base64',size:50,content:btoa('Carbon frame risks require additional verification.')}: {default_branch:'main'}});
+ const fetchImpl=pinnedFixture;
  const handler=createVoiceEvidenceAiHandler({fetchImpl,claim:async()=>({allowed:true,remaining:1}),run:async()=>({response:'not JSON'})});
  await handler(req(),r);
  assert.equal(state.status,200);
@@ -61,7 +71,7 @@ test('natural prose response produces unverified advisory with deterministic cit
 
 test('default Workers AI invocation explicitly requests strict JSON mode without streaming',async()=>{
  let observed;const handler=createVoiceEvidenceAiHandler({
-  fetchImpl:async url=>({ok:true,json:async()=>url.includes('/search/code?')?{items:[]}:url.includes('/git/trees/')?{tree:[{type:'blob',path:'docs/carbon-frame.md',size:50,sha:'a'.repeat(40)}]}:url.includes('/contents/')?{encoding:'base64',size:50,content:btoa('Carbon frame risks require additional verification.')}: {default_branch:'main'}}),
+  fetchImpl:pinnedFixture,
   claim:async()=>({allowed:true,remaining:1})
  });
  const request=req();

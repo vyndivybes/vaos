@@ -84,3 +84,37 @@ export function projectGraphifyArchitecture({query='',group='all',focus='all'}={
   businessDataStatus:'SEPARATE_SIGNED_READ',readOnly:true,actionAuthorized:false,
   liveRuntimeConnectionsVerified:false};
 }
+
+
+/** Advisory reverse dependency traversal over the curated, commit-pinned subset.
+ * An absent edge is not proof of safety. No live impact or deployment authority.
+ */
+export function analyzeGraphifyImpact({nodeId,depth=3}={}){
+ if(!Number.isInteger(depth)||depth<1||depth>5)throw Error('GRAPHIFY_IMPACT_DEPTH_INVALID');
+ const boundary={
+  snapshotSha:GRAPHIFY_VAOS_SNAPSHOT.commitSha,indexedAt:GRAPHIFY_VAOS_SNAPSHOT.indexedAt,
+  coverageComplete:false,currentRepositoryVerified:false,actionAuthorized:false,readOnly:true,
+  graphScope:'CURATED_STATIC_IMPORT_EDGES',depth
+ };
+ if(!idMap.has(nodeId))return Object.freeze({...boundary,status:'NOT_IN_PINNED_SUBSET',
+  impacted:Object.freeze([]),directDependents:0,depthTruncated:false});
+ const reverse=new Map(GRAPHIFY_VAOS_NODES.map(n=>[n.id,[]]));
+ for(const edge of GRAPHIFY_VAOS_EDGES)reverse.get(edge.to).push(edge.from);
+ for(const refs of reverse.values())refs.sort();
+ const seen=new Set([nodeId]),impacted=[];
+ let frontier=[nodeId];
+ for(let distance=1;distance<=depth&&frontier.length;distance++){
+  const next=[];
+  for(const target of frontier)for(const importer of reverse.get(target)){
+   if(seen.has(importer))continue;
+   seen.add(importer);next.push(importer);
+   const n=idMap.get(importer);
+   impacted.push(Object.freeze({id:n.id,label:n.label,path:n.path,distance,
+    sourceHref:graphifyNodeHref(n)}));
+  }
+  frontier=next;
+ }
+ return Object.freeze({...boundary,status:'OBSERVED_PINNED_SUBSET',
+  impacted:Object.freeze(impacted),directDependents:impacted.filter(n=>n.distance===1).length,
+  depthTruncated:frontier.some(id=>reverse.get(id).some(other=>!seen.has(other)))});
+}

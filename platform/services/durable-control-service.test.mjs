@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDurableControlService } from './durable-control-service.mjs';
+import { AGENT_DEFINITIONS } from '../runtime/development-runtime.mjs';
 
 function makeStore() {
   const calls = { intents: [], decisions: [], workforceReads: [] };
@@ -17,7 +18,11 @@ function makeStore() {
     setResponsibilityContracts(value) { responsibilityContracts = value; },
     async getDigitalEmployee(employeeId) {
       calls.workforceReads.push(employeeId);
-      return workforceState ? { id: employeeId, ...workforceState } : null;
+      return workforceState ? {
+        id: employeeId,
+        capabilities: AGENT_DEFINITIONS.find(agent => agent.id === employeeId)?.capabilities || {},
+        ...workforceState,
+      } : null;
     },
     async submitIntent(input) {
       calls.intents.push(input);
@@ -358,4 +363,56 @@ test('Stage-3 commercial write qualification is approval-gated while ordinary wr
 
   assert.equal(ordinary.status, 'PREPARED');
   assert.equal(ordinary.reason, 'WORKFORCE_BRIDGE_PREPARE_ONLY');
+});
+
+test('P0B3 rejects a substituted employee identity and malformed qualification', async () => {
+  for (const [state, reason] of [
+    [{ id: 'qa', status: 'ACTIVE', qualificationLevel: 4 }, 'DIGITAL_EMPLOYEE_IDENTITY_MISMATCH'],
+    [{ status: 'ACTIVE', qualificationLevel: '4' }, 'DIGITAL_EMPLOYEE_NOT_ACTIVE'],
+    [{ status: 'ACTIVE', qualificationLevel: 5 }, 'DIGITAL_EMPLOYEE_NOT_ACTIVE'],
+  ]) {
+    const store = makeStore();
+    store.setWorkforceState(state);
+    const result = await createDurableControlService({ store }).proposeIntent({
+      idempotencyKey: 'p0b3:identity', agentId: 'orchestrator',
+      actionType: 'PROJECT.ESCALATE_RISK', risk: 'medium',
+    });
+    assert.equal(result.status, 'DENIED');
+    assert.equal(result.reason, reason);
+    assert.equal(result.effectExecuted, false);
+  }
+});
+
+test('P0B3 current workforce capability revocation and downgrade restrict static authority', async () => {
+  for (const [capabilities, status, reason] of [
+    [{}, 'DENIED', 'DIGITAL_EMPLOYEE_CAPABILITY_NOT_GRANTED'],
+    [null, 'DENIED', 'DIGITAL_EMPLOYEE_CAPABILITY_NOT_GRANTED'],
+    [{'PROJECT.ESCALATE_RISK': 6}, 'DENIED', 'DIGITAL_EMPLOYEE_CAPABILITY_NOT_GRANTED'],
+    [{'PROJECT.ESCALATE_RISK': 3}, 'DENIED', 'INSUFFICIENT_AUTHORITY'],
+    [{'PROJECT.ESCALATE_RISK': 4}, 'AWAIT_APPROVAL', 'HUMAN_APPROVAL_REQUIRED'],
+  ]) {
+    const store = makeStore();
+    store.setWorkforceState({ status: 'ACTIVE', qualificationLevel: 2, capabilities });
+    const result = await createDurableControlService({ store }).proposeIntent({
+      idempotencyKey: 'p0b3:grant', agentId: 'orchestrator',
+      actionType: 'PROJECT.ESCALATE_RISK', risk: 'medium',
+    });
+    assert.equal(result.status, status);
+    assert.equal(result.reason, reason);
+    assert.equal(result.effectExecuted, false);
+    if (status === 'AWAIT_APPROVAL') assert.equal(result.authority, 4);
+  }
+});
+
+test('P0B3 durable grants cannot exceed the static role ceiling', async () => {
+  const store = makeStore();
+  store.setWorkforceState({ status: 'ACTIVE', qualificationLevel: 4,
+    capabilities: { 'PROJECT.ESCALATE_RISK': 5 } });
+  const result = await createDurableControlService({ store }).proposeIntent({
+    idempotencyKey: 'p0b3:ceiling', agentId: 'risk',
+    actionType: 'PROJECT.ESCALATE_RISK', risk: 'medium',
+  });
+  assert.equal(result.status, 'AWAIT_APPROVAL');
+  assert.equal(result.authority, 4);
+  assert.equal(result.effectExecuted, false);
 });

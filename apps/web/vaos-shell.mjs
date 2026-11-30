@@ -136,7 +136,7 @@ document.addEventListener('keydown', event => {
 });
 
 document.addEventListener('click', event => {
-  if (menu.open && !menu.contains(event.target)) menu.open = false;
+  if (menu.open && !menu.contains(event.target) && !event.target.closest?.('[data-workspace-search-trigger]')) menu.open = false;
 });
 
 /* Reuse canonical DOM controls; no duplicate records, routes or authorization state. */
@@ -157,7 +157,7 @@ function bindCommandRoomV2(){
  open.addEventListener('click',show);close.addEventListener('click',()=>drawer.close());
  drawer.addEventListener('click',event=>{if(event.target===drawer)drawer.close();});
  document.querySelector('.jarvis-room-detail-link')?.addEventListener('click',event=>{event.preventDefault();show();const section=document.getElementById('jarvis-room-details');if(section)section.open=true;});
- document.getElementById('command-v2-search').addEventListener('click',()=>{menu.open=true;search.focus();});
+ const homeSearch=document.getElementById('command-v2-search');homeSearch.setAttribute('data-workspace-search-trigger','');homeSearch.addEventListener('click',()=>{menu.open=true;search.focus();});
  const chartContainer=document.querySelector('.vaos-live-charts');
  if(chartContainer){
   const charts=[...chartContainer.children],picker=document.createElement('div');picker.className='command-v2-chart-tabs';picker.setAttribute('aria-label','Operational chart selection');
@@ -205,7 +205,7 @@ function bindUniversalWorkbenchV2(){
  toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label','Workspace commands');
  const breadcrumb=document.createElement('span');breadcrumb.className='workbench-v2-breadcrumb';
  breadcrumb.textContent='VAOS / '+(profile==='spatial'?'Studio':'Operations');
- const find=document.createElement('button');find.type='button';find.textContent='Find workspace · Ctrl K';
+ const find=document.createElement('button');find.type='button';find.setAttribute('data-workspace-search-trigger','');find.textContent='Find workspace · Ctrl K';
  find.addEventListener('click',()=>{menu.open=true;search.focus();});
  const select=document.createElement('select');select.setAttribute('aria-label','Go to workspace section');
  const prompt=document.createElement('option');prompt.value='';prompt.textContent='Go to section…';select.append(prompt);

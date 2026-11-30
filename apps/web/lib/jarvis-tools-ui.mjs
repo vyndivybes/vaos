@@ -1,7 +1,7 @@
 import {localCompanion} from './local-neural-speech.mjs';
 import {runJarvisTool,formatToolReceipt} from './jarvis-tools.mjs';
 
-export function mountJarvisTools(root){
+export function mountJarvisTools(root,{container=root}={}){
  if(root.querySelector('[data-jarvis-tools]'))return;
  const details=document.createElement('details');details.setAttribute('data-jarvis-tools','');
  const summary=document.createElement('summary');summary.textContent='Internet & computer tools';details.append(summary);
@@ -32,20 +32,22 @@ export function mountJarvisTools(root){
  approve.onclick=()=>{const fn=decide;decide=null;review.hidden=true;fn?.(true);};
  reject.onclick=abortReview;
  details.append(text,address,code,connect,button('Disconnect computer',()=>{active?.abort();localCompanion.disconnect();status.textContent='Computer disconnected in this tab.';}),examples,review,status,receipt,download);
- root.append(details);
+ container.append(details);
+ const reveal=()=>{if(container!==root)container.open=true;details.open=true;};
  const unsubscribe=localCompanion.subscribe(()=>{active?.abort();abortReview();artifact=null;download.hidden=true;receipt.textContent='';status.textContent=localCompanion.ready()?'Computer connection changed.':'Computer disconnected.';});
  window.addEventListener('pagehide',()=>{active?.abort();abortReview();unsubscribe();},{once:true});
  return {
   async run(plan,{signal}={}){
-   if(!localCompanion.ready()){details.open=true;throw Error('Connect your computer before using internet or PC tools.');}
+   if(!localCompanion.ready()){reveal();throw Error('Connect your computer before using internet or PC tools.');}
    const abort=new AbortController();active=abort;
    const cancel=()=>abort.abort();signal?.addEventListener('abort',cancel,{once:true});if(signal?.aborted)cancel();
-   details.open=true;receipt.textContent='';artifact=null;download.hidden=true;
+   reveal();receipt.textContent='';artifact=null;download.hidden=true;
    try{
     const job=await runJarvisTool(plan,{
      request:(...args)=>localCompanion.request(...args),signal:abort.signal,
      onState:j=>{status.textContent=j.state==='review'?'Review the exact action below. Approval must be clicked; speech cannot approve it.':'Task '+j.state+'.';},
      review:(j,s)=>new Promise(resolve=>{
+      reveal();
       payload.textContent=JSON.stringify({kind:j.kind,input:j.review},null,2);review.hidden=false;
       let settled=false;const stop=()=>finish(false);
       function finish(value){if(settled)return;settled=true;s.removeEventListener('abort',stop);decide=null;review.hidden=true;resolve(value);}

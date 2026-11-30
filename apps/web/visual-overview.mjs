@@ -64,29 +64,6 @@ function drawSparkline(values,tone='mint'){
   'stroke-width':2.5,'stroke-linecap':'round','stroke-linejoin':'round'}));
  return graph;
 }
-function card(root,{mode,title,detail,eyebrow,wide='half',render}){
- const section=element('article','av-dashboard-card');
- section.dataset.span=wide;
- const header=element('header','av-dashboard-card-head');
- const headings=element('div');
- headings.append(element('p','av-dashboard-card-eyebrow',eyebrow),
-   element('h3','',title),element('p','av-dashboard-card-detail',detail));
- const action=element('button','av-dashboard-open','Expand ↗');
- action.type='button';action.dataset.openViz=mode;action.setAttribute('aria-label','Expand '+title);
- header.append(headings,action);
- const chart=element('div','av-dashboard-chart');
- chart.dataset.chartMode=mode;
- const footer=element('div','av-dashboard-card-footer');
- footer.append(element('span','','SCENARIO / NOT LIVE'),
-   element('span','',mode.toUpperCase()+' VIEW'));
- section.append(header,chart,footer);
- root.append(section);
- try{render(chart);}catch(error){
-  chart.replaceChildren();
-  chart.append(element('p','av-dashboard-error','Unable to render this scenario: '+String(error.message||error)));
- }
- return section;
-}
 function renderTrend(host,scenario){
  const matrix=heatmapCells(scenario.heatmap);
  const daily=matrix.columns.map((column,i)=>{
@@ -205,7 +182,7 @@ export function renderVisualOverview(host,scenario,{provenance='SYNTHETIC DEMO',
  }
  for(const item of modes){
   const button=element('button','av-focus-button',item.title);
-  button.type='button';button.dataset.openViz=item.mode;button.setAttribute('aria-pressed','false');
+  button.type='button';button.setAttribute('data-open-viz',item.mode);button.setAttribute('aria-pressed','false');
   button.addEventListener('click',()=>choose(item.mode));buttons.set(item.mode,button);selector.append(button);
  }
  const simulate=element('button','av-focus-button','Cash simulation');simulate.type='button';

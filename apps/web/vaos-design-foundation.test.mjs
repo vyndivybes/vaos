@@ -177,7 +177,7 @@ test('reference command room contains a real circular spatial environment and ac
  assert.match(css,/:fullscreen/);
 });
 
-test('command room is the viewport environment, with real controls and automatic graphical activation',async()=>{
+test('command room remains an optional interactive mode with real controls',async()=>{
  const [html,core,css]=await Promise.all([read('./workspace.html'),read('./jarvis-hologram.mjs'),read('./vaos-shell.css')]);
  assert.match(html,/data-room-hud/);
  assert.match(html,/id="jarvis-room-details"/);
@@ -185,6 +185,7 @@ test('command room is the viewport environment, with real controls and automatic
  assert.match(core,/shell\.hidden/);
  assert.match(core,/prefers-reduced-motion: reduce/);
  assert.match(core,/syncRoomVisibility\(\)/);
+ assert.match(core,/Never automatically start WebGL/);
  assert.match(css,/Viewport command HUD/);
  assert.match(css,/\.workspace-hero\[data-jarvis-scene\]/);
  assert.match(css,/\.workspace-workbench\[data-room-hud\]/);
@@ -223,4 +224,20 @@ test('architectural command room has source-derived station labels, clear camera
  assert.match(core,/environmentTarget\?\.dispose\(\)/);
  assert.match(core,/texture\.dispose\(\)/);
  assert.match(core,/querySelectorAll\('\.jarvis-room-stations a'\)/);
+});
+
+test('operational dashboard is the default and the 3D scene is not a decorative placeholder',async()=>{
+ const [html,core,css]=await Promise.all([read('./workspace.html'),read('./jarvis-hologram.mjs'),read('./vaos-universal-theme.css')]);
+ const workbench=html.slice(html.indexOf('data-room-hud'),html.indexOf('id="jarvis-room-details"'));
+ for(const id of ['cockpit-source-count','cockpit-employee-count','cockpit-decision-count','overview-agent-chart','cockpit-source-chart','vaos-main-voice']){
+  assert.ok(workbench.includes('id="'+id+'"'),id+' is directly available in the dashboard');
+  assert.equal(html.split('id="'+id+'"').length-1,1,id+' is unique');
+ }
+ assert.ok(workbench.indexOf('workspace-brief')<workbench.indexOf('vaos-main-voice'));
+ assert.ok(workbench.indexOf('jarvis-transcript')>=0 && workbench.indexOf('va-voice-compose')>workbench.indexOf('jarvis-transcript'));
+ assert.match(css,/\.jarvis-hologram-stage:not\(:has\(canvas\)\)/);
+ assert.match(css,/\.jarvis-orb-fallback\{display:none!important\}/);
+ assert.match(core,/toggle\.addEventListener\('click',\(\)=>\{void startRoom\(\);\}\)/);
+ const sync=core.slice(core.indexOf('function syncRoomVisibility'),core.indexOf("toggle.addEventListener('click'"));
+ assert.doesNotMatch(sync,/startRoom\(/);
 });

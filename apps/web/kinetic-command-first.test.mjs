@@ -16,7 +16,7 @@ test('live cockpit precedes the optional and collapsed gallery on initial load',
  assert.match(first,/Workspace tour/);
  const workbench=html.slice(cockpit,start);
  assert.match(workbench,/class="workspace-workbench"/);
- assert.ok(workbench.indexOf("vaos-main-voice")<workbench.indexOf("founder-cockpit"));
+ assert.ok(workbench.indexOf("founder-cockpit")>=0 && workbench.indexOf("vaos-main-voice")>workbench.indexOf("founder-cockpit"),"operational overview precedes assistant");
  assert.match(workbench,/class="fc-prompts workspace-suggestions"/);
  const detailsTag=workbench.match(/<details\b[^>]*class="workspace-details"[^>]*>/)?.[0];
  assert.ok(detailsTag,'source evidence disclosure must remain available');

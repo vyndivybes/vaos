@@ -89,7 +89,7 @@
  <g fill="#0b1b29" stroke="#507184"><path d="M80 340L310 309L350 337L120 382Z"/><path d="M890 309L1120 340L1080 382L850 337Z"/></g>
  <g fill="url(#room-panel)" stroke="#5fabc0"><path d="M112 333L167 327V350L112 359Z"/><path d="M184 324L239 317V340L184 350Z"/><path d="M256 314L311 308V329L256 339Z"/><path d="M889 308L944 314V339L889 329Z"/><path d="M961 317L1016 324V350L961 340Z"/><path d="M1033 327L1088 333V359L1033 350Z"/></g>
  <g font-family="monospace" fill="#8bc9dc" font-size="10" letter-spacing="2"><text x="30" y="33">VAOS / SPATIAL COMMAND</text><text x="1170" y="33" text-anchor="end">CONCEPTUAL ROOM</text><text x="600" y="425" text-anchor="middle">JARVIS / COGNITIVE CORE</text></g></svg></div>
-            <div class="jarvis-hologram-controls"><button type="button" id="jarvis-hologram-toggle" aria-pressed="false">Enter 3D command room</button><button id="jarvis-room-fullscreen" type="button">Full screen</button><label class="jarvis-quality-label" for="jarvis-room-quality">Graphics <select id="jarvis-room-quality"><option value="auto">Auto</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><a class="jarvis-room-detail-link" href="#jarvis-room-details">Source evidence &amp; team ↓</a><p id="jarvis-hologram-notice" role="status">Conceptual architecture · microphone controls unchanged.</p></div>
+            <div class="jarvis-hologram-controls"><button type="button" id="jarvis-hologram-toggle" aria-pressed="false">Open 3D navigation</button><button id="jarvis-room-fullscreen" type="button">Full screen</button><label class="jarvis-quality-label" for="jarvis-room-quality">Graphics <select id="jarvis-room-quality"><option value="auto">Auto</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><a class="jarvis-room-detail-link" href="#jarvis-room-details">Source evidence &amp; team ↓</a><p id="jarvis-hologram-notice" role="status">Optional interactive 3D navigation.</p></div>
           </div>
         </div>
         <nav class="jarvis-room-stations vaos-action-rail" aria-label="Quick access to workspaces">
@@ -108,17 +108,35 @@
 
       <section id="command-view" class="workspace-view">
         <div class="workspace-workbench" data-room-hud>
+          <div class="workspace-brief">
+            <section id="founder-cockpit" class="fc-intro">
+              <h2>Operations overview</h2>
+              <button id="cockpit-refresh" type="button" class="va-button va-button--outline">Refresh sources</button>
+            </section>
+            <div class="fc-metrics" aria-label="Company overview">
+              <a href="/prelaunch-workspace.html"><small>Company stage</small><strong>Pre-operations</strong><span>Open startup brief ↗</span></a>
+              <a href="/workforce-analytics.html"><small>Registered roles</small><strong id="cockpit-employee-count">—</strong><span>Open team analytics ↗</span></a>
+              <button type="button" data-view="approvals"><small>Decisions waiting</small><strong id="cockpit-decision-count">—</strong><span id="cockpit-decision-note">Review approvals →</span></button>
+              <a href="/visual-intelligence.html?viz=evidence"><small>Connected sources</small><strong id="cockpit-source-count">—</strong><span>Open source checks</span></a>
+            </div>
+            <a class="fc-command-link" href="/founder-console.html">Open Founder Command ↗</a>
+          </div>
         <section class="va-voice-widget" id="vaos-main-voice" aria-label="VAOS read-only voice assistant">
           <div class="va-voice-widget__intro">
-            <h2>JARVIS · Voice &amp; chat</h2>
+            <h2>JARVIS</h2>
             <span class="va-voice-badge">Read-only answers</span>
           </div>
+<section class="jarvis-transcript" aria-labelledby="jarvis-transcript-title"><h3 id="jarvis-transcript-title">Conversation</h3>
+          <div class="va-voice-response" aria-live="polite">
+            <div id="vaos-voice-answer"></div>
+            <div id="vaos-voice-sources" class="va-voice-sources"></div>
+          </div></section>
           <label class="va-voice-label" for="vaos-voice-question">Your question</label>
           <div class="va-voice-compose">
             <input id="vaos-voice-question" type="text" maxlength="300" autocomplete="off"
-              placeholder="Ask about your business…" />
+              placeholder="Ask JARVIS…" />
             <button type="button" id="vaos-voice-mic" class="va-voice-icon-button" aria-label="Ask a question once using microphone" title="Ask once, then stop listening" disabled>🎙</button>
-            <button type="button" id="vaos-voice-ask" class="va-button va-button--primary">Ask</button>
+            <button type="button" id="vaos-voice-ask" class="va-button va-button--primary" aria-label="Send question to JARVIS">Send</button>
           </div>
           <p class="va-voice-status" id="vaos-voice-status" role="status" aria-live="polite">Getting JARVIS ready…</p>
           <div class="va-wake-controls">
@@ -131,11 +149,7 @@
           </div>
           <p id="vaos-wake-status" class="va-wake-status" role="status" aria-live="polite">Hands-free listening is off.</p>
 
-          <section class="jarvis-transcript" aria-labelledby="jarvis-transcript-title"><h3 id="jarvis-transcript-title">Conversation</h3>
-          <div class="va-voice-response" aria-live="polite">
-            <div id="vaos-voice-answer"></div>
-            <div id="vaos-voice-sources" class="va-voice-sources"></div>
-          </div></section>
+          
           <div class="fc-prompts workspace-suggestions" aria-label="Suggested questions">
               <button type="button" data-jarvis-question="What needs my attention today?">What needs my attention?</button>
               <button type="button" data-jarvis-question="What is our project status?">Show project status</button>
@@ -171,19 +185,16 @@
           <a class="va-button va-button--outline" id="jarvis-google-calendar-connect" href="/api/google-workspace/start" aria-label="Connect Google Calendar to JARVIS">Connect Google Calendar ↗</a>
           </details>
         </section>
-          <div class="workspace-brief">
-            <section id="founder-cockpit" class="fc-intro">
-              <h2>Company brief</h2>
-              <button id="cockpit-refresh" type="button" class="va-button va-button--outline">Refresh sources</button>
-            </section>
-            <div class="fc-metrics" aria-label="Company overview">
-              <a href="/prelaunch-workspace.html"><small>Company stage</small><strong>Pre-operations</strong><span>Open startup brief ↗</span></a>
-              <a href="/workforce-analytics.html"><small>Registered roles</small><strong id="cockpit-employee-count">—</strong><span>Open team analytics ↗</span></a>
-              <button type="button" data-view="approvals"><small>Decisions waiting</small><strong id="cockpit-decision-count">—</strong><span id="cockpit-decision-note">Review approvals →</span></button>
-              <a href="/visual-intelligence.html?viz=evidence"><small>Connected sources</small><strong id="cockpit-source-count">—</strong><span>Open source checks</span></a>
-            </div>
-            <a class="fc-command-link" href="/founder-console.html">Open Founder Command ↗</a>
-          </div>
+
+          <div class="vaos-live-charts" aria-label="Operational charts"><section class="va-panel va-home-chart" aria-label="Agent fleet status chart">
+            <div class="va-panel__heading"><div><p class="va-eyebrow">TEAM &amp; SYSTEMS</p><h3>Digital workforce overview</h3></div><button class="va-small-link" data-view="agents">View agents ↗</button></div>
+            <div id="overview-agent-chart" class="va-agent-chart" role="img" aria-label="Agent fleet grouped by persisted runtime status"></div>
+            <p class="va-chart-footnote">Derived from the current VAOS control-plane snapshot, not estimated workforce capacity.</p>
+          </section><div class="fc-chart-card">
+                <div class="fc-chart-heading"><h3>Source connections</h3><a href="/visual-intelligence.html?viz=evidence">Inspect sources ↗</a></div><p id="cockpit-source-status" class="fc-source-note" role="status">Checking connections…</p>
+                <div id="cockpit-source-chart" role="region" aria-label="Authorized source connectivity chart"></div>
+                <p>Read access to your systems, not revenue or production results.</p>
+              </div></div>
         </div>
 
       
@@ -205,7 +216,7 @@
 
         <section id="cockpit-business" class="fc-business" aria-labelledby="cockpit-business-title">
           <div class="fc-section-head"><div><h2 id="cockpit-business-title">Your workspaces</h2></div><button type="button" class="va-small-link" data-view="portfolio">Group overview →</button></div>
-          <p id="cockpit-source-status" class="fc-source-note" role="status">Checking connections…</p>
+          
           <div id="cockpit-domains" class="fc-domain-grid"></div>
           <p class="fc-source-note fc-directory-note">A connected source means VAOS can read its records. It doesn't confirm business performance.</p>
         </section>
@@ -219,11 +230,7 @@
                 <div id="cockpit-workforce-chart" role="region" aria-label="Recorded employee lifecycle distribution"></div>
                 <p>Registration status, not a measure of live activity.</p>
               </div>
-              <div class="fc-chart-card">
-                <div class="fc-chart-heading"><h3>Source connections</h3></div>
-                <div id="cockpit-source-chart" role="region" aria-label="Authorized source connectivity chart"></div>
-                <p>Read access to your systems, not revenue or production results.</p>
-              </div>
+              
             </div>
             <details class="fc-roster-disclosure">
               <summary>Browse team records <span>Search roles and departments</span></summary>
@@ -241,11 +248,7 @@
         <div class="section-strapline">Recent activity</div>
         <div class="pulse-grid" id="pulse-grid"></div>
         <div class="va-home-insights">
-          <section class="va-panel va-home-chart" aria-label="Agent fleet status chart">
-            <div class="va-panel__heading"><div><p class="va-eyebrow">TEAM &amp; SYSTEMS</p><h3>Digital workforce overview</h3></div><button class="va-small-link" data-view="agents">View agents ↗</button></div>
-            <div id="overview-agent-chart" class="va-agent-chart" role="img" aria-label="Agent fleet grouped by persisted runtime status"></div>
-            <p class="va-chart-footnote">Derived from the current VAOS control-plane snapshot, not estimated workforce capacity.</p>
-          </section>
+          
           <section class="va-panel va-home-group" aria-label="Business group summary">
             <p class="va-eyebrow">BUSINESS OVERVIEW</p>
             <h3>Vāyú Shastr <span>× 6</span></h3>

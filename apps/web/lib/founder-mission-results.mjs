@@ -5,8 +5,20 @@
  */
 import {verifyReadOnlyMissionAudit,isMissionBridgeReadAction,currentSubmissionEvidence} from '../../../platform/execution/mission-consumer.mjs';
 
+import {routeJob} from '../../../platform/runtime/vaos-eight-operating-model.mjs';
 const MAX_JOBS=32;
-const get=(item,snake,camel)=>item?.[snake]??item?.[camel];
+const get=(item,snake,camel)=>{
+ if(item&&Object.hasOwn(item,snake)&&Object.hasOwn(item,camel)&&JSON.stringify(item[snake])!==JSON.stringify(item[camel]))
+  throw Error('MISSION_RESULTS_ALIAS_CONFLICT');
+ return item?.[snake]??item?.[camel];
+};
+function authorizedChecker(action,owner,checker){
+ try{
+  const route=routeJob(action);
+  const allowed=route.verifierAgentIds.length?route.verifierAgentIds:[owner==='orchestrator'?'project':'orchestrator'];
+  return route.ownerAgentId===owner&&checker!==owner&&allowed.includes(checker);
+ }catch{return false;}
+}
 const nonempty=x=>typeof x==='string'&&x.trim()!=='' ? x : null;
 const validId=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9._:-]{3,95}$/.test(x);
 const statuses=new Set(['PENDING','ACCEPTED','SUBMITTED','COMPLETED','RETURNED','BLOCKED','FAILED','CANCELLED']);
@@ -58,22 +70,25 @@ function evidenceRefs(handoff,events){
 }
 
 export async function loadFounderMissionResults({snapshot,getWorkEvidence}={}){
+ try{snapshot=structuredClone(snapshot);}catch{throw Error('MISSION_RESULTS_SNAPSHOT_INVALID');}
  const mission=snapshot?.mission,wp=snapshot?.workPackages,hs=snapshot?.handoffs;
  if(!validId(mission?.id)||!Array.isArray(wp)||!Array.isArray(hs)
     ||wp.length<1||wp.length>MAX_JOBS||hs.length>MAX_JOBS
     ||typeof getWorkEvidence!=='function')throw Error('MISSION_RESULTS_SNAPSHOT_INVALID');
- const ids=new Set(),handoffs=new Map();
+ const ids=new Set(),handoffIds=new Set(),handoffs=new Map();
  for(const job of wp){
-  if(typeof job?.id!=='string'||!job.id||ids.has(job.id)
+  if(typeof job?.id!=='string'||!job.id||ids.has(job.id)||
+     (get(job,'mission_id','missionId')!==undefined&&get(job,'mission_id','missionId')!==mission.id)
      ||!nonempty(get(job,'action_type','actionType'))
      ||!nonempty(get(job,'owner_agent_id','ownerAgentId')))throw Error('MISSION_RESULTS_WORK_PACKAGE_INVALID');
   ids.add(job.id);
  }
  for(const handoff of hs){
   const packageId=get(handoff,'work_package_id','workPackageId');
-  if(!ids.has(packageId)||handoffs.has(packageId)||!nonempty(handoff.id)
+  if(!ids.has(packageId)||handoffs.has(packageId)||!nonempty(handoff.id)||handoffIds.has(handoff.id)||
+     (get(handoff,'mission_id','missionId')!==undefined&&get(handoff,'mission_id','missionId')!==mission.id)
      ||!statuses.has(handoff.status))throw Error('MISSION_RESULTS_HANDOFF_INVALID');
-  handoffs.set(packageId,handoff);
+  handoffIds.add(handoff.id);handoffs.set(packageId,handoff);
  }
  const jobs=await Promise.all(wp.map(async job=>{
   const handoff=handoffs.get(job.id);
@@ -100,7 +115,8 @@ export async function loadFounderMissionResults({snapshot,getWorkEvidence}={}){
    evidence=await getWorkEvidence(evidenceId);
   }
   if(evidence&&(evidence.handoff_id!==handoff.id||evidence.author_agent_id!==owner
-      ||!nonempty(evidence.id)||(evidenceId&&evidence.id!==evidenceId)))
+      ||!nonempty(evidence.id)||(evidenceId&&evidence.id!==evidenceId)
+      ||(handoff.status==='ACCEPTED'&&get(evidence,'handoff_version','handoffVersion')!==handoff.version)))
    return {...base,resultStatus:'EVIDENCE_OWNERSHIP_MISMATCH'};
   if((handoff.status==='SUBMITTED'||handoff.status==='COMPLETED')&&!evidence)
    return {...base,resultStatus:'EVIDENCE_READBACK_MISSING'};
@@ -108,7 +124,7 @@ export async function loadFounderMissionResults({snapshot,getWorkEvidence}={}){
   if(evidence&&!projected)return {...base,resultStatus:'EVIDENCE_REPORT_INVALID'};
   const checker=get(handoff,'verified_by_agent_id','verifiedByAgentId');
   const verified=handoff.status==='COMPLETED'&&job.status==='COMPLETED'
-    &&nonempty(checker)&&checker!==owner&&evidenceId===evidence?.id
+    &&authorizedChecker(action,owner,checker)&&evidenceId===evidence?.id
     &&refs.refs.includes('REVIEWED:'+evidenceId);
   const state=persistedStatus(handoff,projected?{verified:!!verified}:null);
   return {...base,checkerAgentId:nonempty(checker),

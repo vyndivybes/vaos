@@ -12,7 +12,8 @@ test('all VAOS HTML workspaces load the shared application shell',async()=>{
   const html=await read('./'+page);
   const styles=[...html.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi)].map(match=>match[0]);
   assert.ok(styles.length>=1,page+' has styles');
-  assert.match(styles.at(-1),/href=["']\/vaos-shell\.css["']/i,page+' loads the application shell last');
+  assert.match(styles.at(-2),/href=["']\/vaos-shell\.css["']/i,page+' loads the application shell immediately before the universal theme');
+  assert.match(styles.at(-1),/href=["']\/vaos-universal-theme\.css["']/i,page+' loads the universal theme last');
   assert.equal(styles.filter(link=>link.includes('/vaos-shell.css')).length,1,page+' loads the application shell once');
   if (!['index.html','login.html'].includes(page)) {
    assert.equal([...html.matchAll(/<section\b[^>]*\bdata-jarvis-scene\b/g)].length,1,page+' has one cinematic stage');

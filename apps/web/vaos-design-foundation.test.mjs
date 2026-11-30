@@ -156,3 +156,23 @@ test('immersive shell has a coherent dark palette across authenticated workspace
  assert.match(core,/reduce\.matches/);
  assert.doesNotMatch(core,/getUserMedia|SpeechRecognition|fetch\(|\/api\//);
 });
+
+test('reference command room contains a real circular spatial environment and accessible navigation',async()=>{
+ const [html,core,css]=await Promise.all([read('./workspace.html'),read('./jarvis-hologram.mjs'),read('./vaos-shell.css')]);
+ const {commandRoomProfile}=await import('./jarvis-hologram.mjs');
+ assert.deepEqual(commandRoomProfile('auto'),{stations:8,particles:12000,segments:64});
+ assert.deepEqual(commandRoomProfile('high'),{stations:8,particles:18000,segments:96});
+ assert.deepEqual(commandRoomProfile('ultra'),{stations:8,particles:24000,segments:128});
+ assert.deepEqual(commandRoomProfile('unknown'),commandRoomProfile('auto'));
+ assert.match(html,/id="jarvis-room-fullscreen"/);
+ assert.match(html,/id="jarvis-room-quality"/);
+ assert.match(html,/class="jarvis-room-stations"/);
+ assert.match(core,/function buildCommandRoom/);
+ assert.match(core,/new THREE\.MeshStandardMaterial/);
+ assert.match(core,/new THREE\.CylinderGeometry/);
+ assert.match(core,/new THREE\.InstancedMesh/);
+ assert.match(core,/requestFullscreen/);
+ assert.match(core,/disposeCommandRoom/);
+ assert.match(css,/Reference command room/);
+ assert.match(css,/:fullscreen/);
+});

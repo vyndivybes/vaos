@@ -33,7 +33,8 @@ const workspaces = [
     ['JARVIS checks', '/founder-console.html#g3-intelligence-panel'],
     ['A03 signed-read trial', '/jarvis-a03-canary.html', 'jarvis-a03-canary'],
     ['A06–A10 qualification drills', '/jarvis-a06-a10.html', 'jarvis-a06-a10'],
-    ['Slack connection', '/slack-qualification.html', 'slack-qualification']
+    ['Slack connection', '/slack-qualification.html', 'slack-qualification'],
+    ['L5 Autonomy Lab', '/jarvis-l5-sandbox.html', 'jarvis-l5-sandbox']
   ]]
 ];
 
@@ -135,7 +136,7 @@ document.addEventListener('keydown', event => {
 });
 
 document.addEventListener('click', event => {
-  if (menu.open && !menu.contains(event.target)) menu.open = false;
+  if (menu.open && !menu.contains(event.target) && !event.target.closest?.('[data-workspace-search-trigger]')) menu.open = false;
 });
 
 /* Reuse canonical DOM controls; no duplicate records, routes or authorization state. */
@@ -156,7 +157,7 @@ function bindCommandRoomV2(){
  open.addEventListener('click',show);close.addEventListener('click',()=>drawer.close());
  drawer.addEventListener('click',event=>{if(event.target===drawer)drawer.close();});
  document.querySelector('.jarvis-room-detail-link')?.addEventListener('click',event=>{event.preventDefault();show();const section=document.getElementById('jarvis-room-details');if(section)section.open=true;});
- document.getElementById('command-v2-search').addEventListener('click',()=>{menu.open=true;search.focus();});
+ const homeSearch=document.getElementById('command-v2-search');homeSearch.setAttribute('data-workspace-search-trigger','');homeSearch.addEventListener('click',()=>{menu.open=true;search.focus();});
  const chartContainer=document.querySelector('.vaos-live-charts');
  if(chartContainer){
   const charts=[...chartContainer.children],picker=document.createElement('div');picker.className='command-v2-chart-tabs';picker.setAttribute('aria-label','Operational chart selection');
@@ -184,3 +185,45 @@ function bindKnowledgeStudioV2(){
 }
 bindCommandRoomV2();
 bindKnowledgeStudioV2();
+
+/* Universal Command Shell V2: navigation is a presentation-only projection. */
+function bindUniversalWorkbenchV2(){
+ if(!page||page==='workspace'||!header)return;
+ const main=document.querySelector('main');
+ if(!main)return;
+ const scene=main.querySelector('[data-jarvis-scene]');
+ document.body.setAttribute('data-workbench-v2',page==='factory-command-v5'?'factory':'standard');
+ if(page==='factory-command-v5'){
+  const rail=document.querySelector('.command-nav'),legacy=rail?.querySelector('nav');
+  if(rail&&legacy){legacy.hidden=true;legacy.after(nav);}
+  // Factory retains its native canvas grid, simulation controls and immersive mode.
+  return;
+ }
+ const profile=['spatial-command','factory-twin','engineering-viewer','neural-knowledge','visual-intelligence','visual-command','jarvis-multimodal'].includes(page)?'spatial':'operations';
+ document.body.dataset.workbenchProfile=profile;
+ const toolbar=document.createElement('div');toolbar.className='workbench-v2-tools';
+ toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label','Workspace commands');
+ const breadcrumb=document.createElement('span');breadcrumb.className='workbench-v2-breadcrumb';
+ breadcrumb.textContent='VAOS / '+(profile==='spatial'?'Studio':'Operations');
+ const find=document.createElement('button');find.type='button';find.setAttribute('data-workspace-search-trigger','');find.textContent='Find workspace · Ctrl K';
+ find.addEventListener('click',()=>{menu.open=true;search.focus();});
+ const select=document.createElement('select');select.setAttribute('aria-label','Go to workspace section');
+ const prompt=document.createElement('option');prompt.value='';prompt.textContent='Go to section…';select.append(prompt);
+ const targets=new Map();
+ // Use existing semantic sections without moving, duplicating or revealing hidden records.
+ const sections=[...main.querySelectorAll(':scope > section,:scope > article,:scope > aside,:scope > details')].filter(node=>node!==scene);
+ sections.forEach((section,index)=>{
+  const heading=section.querySelector(':scope > h2,:scope > h3,:scope > summary,:scope > header h2,:scope > header h3,:scope > div:first-child h2');
+  const label=(heading?.textContent||section.getAttribute('aria-label')||'').trim().replace(/\s+/g,' ');
+  if(!label||section.hidden)return;
+  const key=String(index);section.setAttribute('data-workbench-section',key);targets.set(key,section);
+  const option=document.createElement('option');option.value=key;option.textContent=label.slice(0,85);select.append(option);
+ });
+ select.addEventListener('change',()=>{const target=targets.get(select.value);if(target&&!target.hidden){if(target instanceof HTMLDetailsElement)target.open=true;target.scrollIntoView({block:'start',behavior:'instant'});}select.value='';});
+ toolbar.append(breadcrumb,find);
+ if(targets.size)toolbar.append(select);
+ const assistant=document.createElement('a');assistant.href='/workspace';assistant.textContent='Open JARVIS';assistant.className='workbench-v2-assistant';toolbar.append(assistant);
+ if(scene&&scene.parentElement===main)scene.before(toolbar);else main.prepend(toolbar);
+ if(scene)scene.setAttribute('data-workbench-heading','');
+}
+bindUniversalWorkbenchV2();

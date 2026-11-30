@@ -1,7 +1,7 @@
 // Isolated browser fixture: renders the actual candidate HTML/CSS/modules.
  // No production authentication, endpoints, records or credentials are used.
 import {createServer} from 'node:http';
-import {readFile,mkdir} from 'node:fs/promises';
+import {readFile,mkdir,readdir} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
@@ -24,6 +24,11 @@ const server=createServer(async(req,res)=>{
     .replace(/(<div[^>]+id="control-shell"[^>]*?)\s+hidden(?=[\s>])/,'$1')
     .replace(/(<[^>]+id="workspace-loading"[^>]*)(>)/,'$1 hidden$2');
   }
+  if(name.endsWith('.html')&&name!=='workspace.html'&&url.searchParams.has('shellFixture')){
+   // Layout-only fixtures cannot perform authenticated reads or writes.
+   body=body.toString('utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,tag=>/src="\/vaos-shell\.mjs"/.test(tag)?tag:'')
+    .replace(/(<main\b[^>]*?)\s+hidden(?=[\s>])/i,'$1');
+  }
   res.writeHead(200,{'Content-Type':mime[extname(path)]||'application/octet-stream','Cache-Control':'no-store'});res.end(body);
  }catch{res.writeHead(404);res.end('Fixture resource unavailable');}
 });
@@ -31,6 +36,35 @@ await new Promise((ok,fail)=>{server.once('error',fail);server.listen(port,'127.
 let browser;
 try{
  browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{}),args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+
+ // Sweep every authenticated HTML route at laptop width, and verify mobile navigation.
+ const shellPages=(await readdir(root)).filter(name=>name.endsWith('.html')&&!['index.html','login.html','workspace.html'].includes(name));
+ for(const name of shellPages){
+  const tab=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+  const errors=[];tab.on('pageerror',e=>errors.push(e.message));
+  await tab.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+  await tab.goto(base+'/'+name+'?shellFixture=1',{waitUntil:'networkidle'});
+  await tab.waitForFunction(()=>document.body.hasAttribute('data-workbench-v2'));
+  assert.equal(await tab.locator('.vaos-primary-nav').count(),1,name+' canonical nav');
+  assert.equal(await tab.locator('.vaos-primary-nav a[aria-current="page"]').count(),1,name+' active route');
+  assert.deepEqual(errors,[],name+' script errors');
+  if(name!=='factory-command-v5.html'){
+   assert.equal(await tab.locator('.workbench-v2-tools').count(),1,name+' command strip');
+   const data=await tab.evaluate(()=>{const t=document.querySelector('.workbench-v2-tools').getBoundingClientRect(),h=document.querySelector('[data-workbench-heading]').getBoundingClientRect();return {toolbarWidth:t.width,headerHeight:h.height,overflow:document.documentElement.scrollWidth-innerWidth};});
+   assert.ok(data.toolbarWidth>200,name+' toolbar width');
+   await tab.locator('.workbench-v2-tools button').click();
+   assert.equal(await tab.locator('.vaos-workspace-menu').evaluate(node=>node.open),true,name+' directory opens');
+   await tab.keyboard.press('Escape');
+   assert.equal(await tab.locator('.vaos-workspace-menu').evaluate(node=>node.open),false,name+' directory closes');
+   console.log('UNIVERSAL SHELL PASS',name,JSON.stringify(data));
+  }else{
+   assert.equal(await tab.locator('.command-nav > .vaos-primary-nav').count(),1);
+   console.log('UNIVERSAL FACTORY SHELL PASS',name);
+  }
+  await tab.screenshot({path:resolve(output,'universal-'+name.replace('.html','')+'.png'),animations:'disabled'});
+  await tab.close();
+ }
+ console.log('UNIVERSAL WORKSPACE SHELL COUNT',shellPages.length+1);
 
  // Analytics qualification: actual application and scenario renderer, isolated session fixture.
  for(const [width,height] of [[1440,810],[390,844]]){

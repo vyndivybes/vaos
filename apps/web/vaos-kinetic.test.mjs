@@ -46,3 +46,20 @@ test('new theme uses editorial typography, responsive presentation and accessibl
  assert.match(css,/:focus-visible/);
  assert.doesNotMatch(css,/@import\s+url\(https?:/i,'theme assets must not require a paid or external provider');
 });
+
+test('all authenticated entry points inherit the shared V2 command shell without introducing new authority',async()=>{
+ const pages=(await readdir(new URL('./',import.meta.url))).filter(name=>name.endsWith('.html')&&!['index.html','login.html'].includes(name));
+ const [shell,css]=await Promise.all([read('./vaos-shell.mjs'),read('./vaos-universal-theme.css')]);
+ for(const page of pages){
+  const html=await read('./'+page);
+  assert.ok(html.includes('data-vaos-view="'+page.replace('.html','')+'"'),page+' identifies its workspace');
+ }
+ assert.match(shell,/function bindUniversalWorkbenchV2/);
+ assert.match(shell,/data-workbench-v2/);
+ assert.match(shell,/data-workbench-section/);
+ assert.match(shell,/scrollIntoView/);
+ assert.match(css,/Universal Command Shell V2/);
+ assert.match(css,/data-workbench-v2/);
+ assert.match(css,/prefers-reduced-motion/);
+ assert.doesNotMatch(shell,/fetch\(|XMLHttpRequest|\/api\//);
+});

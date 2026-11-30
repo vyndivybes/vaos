@@ -58,6 +58,7 @@
     </aside>
 
     <main class="control-main">
+      <div id="command-v2-toolbar" class="command-v2-toolbar"><div><span class="command-v2-eyebrow">VAOS / OPERATIONS</span><h2>Command centre</h2></div><div class="command-v2-actions"><button type="button" id="command-v2-search">Find workspace <kbd>Ctrl K</kbd></button><button type="button" id="command-v2-open-evidence" aria-haspopup="dialog">Evidence &amp; controls</button></div></div>
       <div class="jarvis-room-layout">
       <section class="workspace-hero" data-jarvis-scene>
         <div class="workspace-breadcrumb">Workspace <span>›</span> VAOS <span>›</span> <strong id="module-group">Operate</strong></div>
@@ -89,7 +90,7 @@
  <g fill="#0b1b29" stroke="#507184"><path d="M80 340L310 309L350 337L120 382Z"/><path d="M890 309L1120 340L1080 382L850 337Z"/></g>
  <g fill="url(#room-panel)" stroke="#5fabc0"><path d="M112 333L167 327V350L112 359Z"/><path d="M184 324L239 317V340L184 350Z"/><path d="M256 314L311 308V329L256 339Z"/><path d="M889 308L944 314V339L889 329Z"/><path d="M961 317L1016 324V350L961 340Z"/><path d="M1033 327L1088 333V359L1033 350Z"/></g>
  <g font-family="monospace" fill="#8bc9dc" font-size="10" letter-spacing="2"><text x="30" y="33">VAOS / SPATIAL COMMAND</text><text x="1170" y="33" text-anchor="end">CONCEPTUAL ROOM</text><text x="600" y="425" text-anchor="middle">JARVIS / COGNITIVE CORE</text></g></svg></div>
-            <div class="jarvis-hologram-controls"><button type="button" id="jarvis-hologram-toggle" aria-pressed="false">Open 3D navigation</button><button id="jarvis-room-fullscreen" type="button">Full screen</button><label class="jarvis-quality-label" for="jarvis-room-quality">Graphics <select id="jarvis-room-quality"><option value="auto">Auto</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><a class="jarvis-room-detail-link" href="#jarvis-room-details">Source evidence &amp; team ↓</a><p id="jarvis-hologram-notice" role="status">Optional interactive 3D navigation.</p></div>
+            <div class="jarvis-hologram-controls"><button type="button" id="jarvis-hologram-toggle" aria-pressed="false">Open 3D navigation</button><button id="jarvis-room-fullscreen" type="button">Full screen</button><label class="jarvis-quality-label" for="jarvis-room-quality">Graphics <select id="jarvis-room-quality"><option value="auto">Auto</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><a class="jarvis-room-detail-link" href="#jarvis-room-details">Source evidence &amp; team ↓</a><p id="jarvis-hologram-notice" role="status">Select a workspace from the scene or navigation.</p></div>
           </div>
         </div>
         <nav class="jarvis-room-stations vaos-action-rail" aria-label="Quick access to workspaces">
@@ -110,7 +111,7 @@
         <div class="workspace-workbench" data-room-hud>
           <div class="workspace-brief">
             <section id="founder-cockpit" class="fc-intro">
-              <h2>Operations overview</h2>
+              <h2>Operating picture</h2>
               <button id="cockpit-refresh" type="button" class="va-button va-button--outline">Refresh sources</button>
             </section>
             <div class="fc-metrics" aria-label="Company overview">
@@ -123,7 +124,7 @@
           </div>
         <section class="va-voice-widget" id="vaos-main-voice" aria-label="VAOS read-only voice assistant">
           <div class="va-voice-widget__intro">
-            <h2>JARVIS</h2>
+            <h2>JARVIS assistant</h2>
             <span class="va-voice-badge">Read-only answers</span>
           </div>
 <section class="jarvis-transcript" aria-labelledby="jarvis-transcript-title"><h3 id="jarvis-transcript-title">Conversation</h3>
@@ -614,6 +615,7 @@
         </section>
         <div class="module-foundation-grid" id="module-foundation-grid"></div>
       </section>
+      <dialog id="command-v2-evidence" class="command-v2-evidence" aria-labelledby="command-v2-evidence-title"><header><div><p class="command-v2-eyebrow">GOVERNED RECORDS</p><h2 id="command-v2-evidence-title">Evidence &amp; controls</h2></div><button type="button" id="command-v2-close-evidence" aria-label="Close evidence drawer">Close</button></header><div id="command-v2-evidence-content"></div></dialog>
     </main>
 
     <footer class="workspace-license">

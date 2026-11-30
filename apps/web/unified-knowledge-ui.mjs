@@ -9,6 +9,7 @@ const LABELS=Object.fromEntries([...SOURCE_INFO.map(x=>[x.id,x.label]),
 const governed=new Set(SOURCE_INFO.map(x=>x.id));
 const docs=new Map(),statuses=new Map(),holds=new Map();
 let graph={nodes:[],edges:[],sources:[]},focus=null;
+let spatialRenderer=null,spatialGeneration=0;
 const renderer=createUniverseRenderer($('universe-svg'),id=>{focus=id;$('universe-search').value='';$('universe-mode').value='lineage';render();});
 const status=(message,blocked=false)=>{
  const el=$('universe-status');el.textContent=message;el.classList.toggle('is-hold',blocked);
@@ -84,6 +85,28 @@ function results(view){
   list.append(item);
  }
 }
+function renderSpatial(view,mode){
+ const generation=++spatialGeneration;
+ const host=$('universe-three-host'),svg=$('universe-svg'),notice=$('universe-three-status');
+ spatialRenderer?.dispose();spatialRenderer=null;host.hidden=true;svg.hidden=false;notice.hidden=true;
+ if(mode!=='spatial'||!view.nodes.length)return;
+ notice.hidden=false;notice.textContent='Loading interactive 3D layout…';
+ function fallback(){
+  if(generation!==spatialGeneration)return;
+  spatialRenderer?.dispose();spatialRenderer=null;host.hidden=true;svg.hidden=false;
+  notice.textContent='3D unavailable. The source-linked 2D graph remains available.';
+ }
+ import('./unified-knowledge-three.mjs').then(async ({mountKnowledgeThree})=>{
+  if(generation!==spatialGeneration)return;
+  host.hidden=false;svg.hidden=true;
+  const instance=await mountKnowledgeThree(host,view,{
+   onSelect:id=>{focus=id;$('universe-search').value='';render();},onUnavailable:fallback
+  });
+  if(generation!==spatialGeneration){instance.dispose();return;}
+  spatialRenderer=instance;
+  notice.textContent='Drag to orbit · scroll or use zoom controls · select a record. Positions are illustrative; inspect source evidence for relationship direction.';
+ }).catch(fallback);
+}
 function render(){
  const sources=selected();
  if(focus&&!graph.nodes.some(n=>n.id===focus&&sources.includes(n.source)))focus=null;
@@ -99,7 +122,7 @@ function render(){
  $('universe-links').textContent=String(view.edges.length);
  $('universe-truncated').textContent=view.truncated?'Bounded view; narrow the search':'Selected view';
  $('universe-empty').hidden=view.nodes.length>0;
- inspect();results(view);renderer.render(view,mode,focus);
+ inspect();results(view);renderer.render(view,mode==='spatial'?'constellation':mode,focus);renderSpatial(view,mode);
 }
 async function load(){
  const button=$('universe-load');button.disabled=true;holds.clear();
@@ -196,7 +219,9 @@ $('universe-chat-file').addEventListener('change',importHistory);
 for(const name of ['universe-search','universe-mode','universe-direction','universe-depth','universe-date'])
  $(name).addEventListener(name==='universe-search'?'input':'change',render);
 $('universe-clear-focus').addEventListener('click',()=>{focus=null;render();});
-$('universe-reset').addEventListener('click',renderer.reset);
-$('universe-zoom-in').addEventListener('click',()=>renderer.adjust(1.2));
-$('universe-zoom-out').addEventListener('click',()=>renderer.adjust(.83));
+$('universe-reset').addEventListener('click',()=> (spatialRenderer||renderer).reset());
+$('universe-zoom-in').addEventListener('click',()=> (spatialRenderer||renderer).adjust(1.2));
+$('universe-zoom-out').addEventListener('click',()=> (spatialRenderer||renderer).adjust(.83));
+window.addEventListener('pagehide',()=>{spatialGeneration++;spatialRenderer?.dispose();spatialRenderer=null;});
+window.addEventListener('pageshow',event=>{if(event.persisted)render();});
 choices();render();

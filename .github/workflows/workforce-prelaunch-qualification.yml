@@ -1,7 +1,7 @@
 name: Workforce 16-identity prelaunch policy qualification
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'jarvis-v3/p2a-spatial-intelligence']
     paths:
       - 'platform/qualification/workforce-prelaunch-drills.test.mjs'
       - 'platform/runtime/policy-engine.mjs'

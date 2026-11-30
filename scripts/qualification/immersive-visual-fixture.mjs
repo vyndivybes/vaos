@@ -58,7 +58,16 @@ try{
    await page.locator('#jarvis-hologram-stage canvas').waitFor({state:'visible'});
    await page.waitForFunction(()=>document.querySelector('#jarvis-hologram-toggle')?.getAttribute('aria-pressed')==='true');
    assert.deepEqual(errors,[]);
+   assert.equal(await page.locator('#jarvis-room-quality').inputValue(),'auto');
    await page.screenshot({path:resolve(output,'jarvis-webgl-1366.png'),animations:'disabled'});
+   await page.locator('#jarvis-room-quality').selectOption('high');
+   await page.waitForFunction(()=>document.querySelector('#jarvis-hologram-toggle')?.getAttribute('aria-pressed')==='true');
+   assert.equal(await page.locator('#jarvis-hologram-stage canvas').count(),1);
+   await page.locator('#jarvis-room-quality').selectOption('ultra');
+   await page.waitForFunction(()=>document.querySelector('#jarvis-hologram-toggle')?.getAttribute('aria-pressed')==='true');
+   assert.equal(await page.locator('#jarvis-hologram-stage canvas').count(),1);
+   assert.deepEqual(errors,[]);
+   await page.screenshot({path:resolve(output,'jarvis-command-room-ultra-1366.png'),animations:'disabled'});
    await page.locator('#jarvis-hologram-toggle').click();
    assert.equal(await page.locator('#jarvis-hologram-stage canvas').count(),0);
   }

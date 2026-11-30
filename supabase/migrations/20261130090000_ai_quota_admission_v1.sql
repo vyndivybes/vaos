@@ -5,7 +5,10 @@
 create table if not exists vaos_private.ai_quota_counters (
  day date not null,
  scope text not null check (scope in ('tenant','user','provider','operation')),
- scope_id text not null check (char_length(scope_id) between 1 and 128),
+ scope_id text not null check (
+   char_length(scope_id) between 1 and
+   case when scope='user' then 261 else 128 end
+ ),
  units bigint not null default 0 check (units >= 0),
  updated_at timestamptz not null default now(),
  primary key (day, scope, scope_id)
@@ -32,6 +35,7 @@ declare
  v_provider_used bigint;
  v_operation_used bigint;
  v_reason text := null;
+ v_user_scope text;
 begin
  perform vaos_private.assert_server_key(p_server_key);
  if p_tenant_id is null or p_tenant_id !~ '^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$'
@@ -46,16 +50,19 @@ begin
     or p_operation_limit is null or p_operation_limit < 1
  then raise exception 'AI_QUOTA_INPUT_INVALID'; end if;
 
+ -- Length-prefixed tenant/user tuple is injective even if either ID contains ':'.
+ v_user_scope := char_length(p_tenant_id)::text || ':' || p_tenant_id || ':' || p_user_id;
+
  -- Consistent lock order prevents deadlocks across concurrent admissions.
  perform pg_advisory_xact_lock(hashtext('AI_QUOTA:TENANT:' || p_tenant_id));
- perform pg_advisory_xact_lock(hashtext('AI_QUOTA:USER:' || p_tenant_id || ':' || p_user_id));
+ perform pg_advisory_xact_lock(hashtext('AI_QUOTA:USER:' || v_user_scope));
  perform pg_advisory_xact_lock(hashtext('AI_QUOTA:PROVIDER:' || p_provider_id));
  perform pg_advisory_xact_lock(hashtext('AI_QUOTA:OPERATION:' || p_operation));
 
  insert into vaos_private.ai_quota_counters(day,scope,scope_id,units)
   values (v_day,'tenant',p_tenant_id,0) on conflict do nothing;
  insert into vaos_private.ai_quota_counters(day,scope,scope_id,units)
-  values (v_day,'user',p_tenant_id || ':' || p_user_id,0) on conflict do nothing;
+  values (v_day,'user',v_user_scope,0) on conflict do nothing;
  insert into vaos_private.ai_quota_counters(day,scope,scope_id,units)
   values (v_day,'provider',p_provider_id,0) on conflict do nothing;
  insert into vaos_private.ai_quota_counters(day,scope,scope_id,units)
@@ -64,7 +71,7 @@ begin
  select units into v_tenant_used from vaos_private.ai_quota_counters
   where day=v_day and scope='tenant' and scope_id=p_tenant_id for update;
  select units into v_user_used from vaos_private.ai_quota_counters
-  where day=v_day and scope='user' and scope_id=p_tenant_id || ':' || p_user_id for update;
+  where day=v_day and scope='user' and scope_id=v_user_scope for update;
  select units into v_provider_used from vaos_private.ai_quota_counters
   where day=v_day and scope='provider' and scope_id=p_provider_id for update;
  select units into v_operation_used from vaos_private.ai_quota_counters
@@ -90,7 +97,7 @@ begin
  update vaos_private.ai_quota_counters set units=units+p_units, updated_at=now()
   where day=v_day and scope='tenant' and scope_id=p_tenant_id;
  update vaos_private.ai_quota_counters set units=units+p_units, updated_at=now()
-  where day=v_day and scope='user' and scope_id=p_tenant_id || ':' || p_user_id;
+  where day=v_day and scope='user' and scope_id=v_user_scope;
  update vaos_private.ai_quota_counters set units=units+p_units, updated_at=now()
   where day=v_day and scope='provider' and scope_id=p_provider_id;
  update vaos_private.ai_quota_counters set units=units+p_units, updated_at=now()

@@ -358,3 +358,10 @@ body[data-vaos-view="agent-supervision"] #supervision-scope{color:var(--u-text);
 body[data-vaos-view="agent-supervision"] #supervision-observed{font-size:12px;color:var(--u-muted);margin:4px 0 0;overflow-wrap:anywhere}
 body[data-vaos-view="agent-supervision"] .agent-approval-card .va-small-link{display:inline-flex;align-items:center;min-height:var(--vaos-control-min,44px)}
 @media(max-width:1100px){body[data-vaos-view="agent-supervision"] .agent-command-grid{grid-template-columns:minmax(0,1fr)}}
+
+
+/* JARVIS 3.0 — Brain: five focused views and one authority boundary. */
+body[data-knowledge-studio-v2] .command-v2-knowledge-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+body[data-knowledge-studio-v2] .command-v2-knowledge-tabs button{min-width:0;min-height:var(--vaos-control-min,44px);white-space:normal;overflow-wrap:anywhere}
+body[data-knowledge-studio-v2] .command-v2-knowledge-tabs button:focus-visible{outline:var(--vaos-focus-width,2px) solid var(--u-accent);outline-offset:var(--vaos-focus-offset,3px)}
+@media(max-width:700px){body[data-knowledge-studio-v2] .command-v2-knowledge-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}

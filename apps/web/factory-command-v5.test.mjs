@@ -590,3 +590,20 @@ test('industrial commissioning console is mounted as offline review only',async(
  assert.match(js,/buildOtCommissioningReview\(otAsset.value\)/);
  assert.match(js,/reviewOtPracticePacket\(JSON.parse\(raw\)\)/);
 });
+
+
+test('P0D4 factory opens focused overview and reveals deep-linked specialist panels',async()=>{
+ const [html,client,css,shell]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5.mjs'),read('./factory-command-v5.css'),read('./vaos-shell.mjs')]);
+ assert.match(html,/data-tab="overview" aria-pressed="true"/);
+ assert.match(html,/data-tab="all" aria-pressed="false"/);
+ assert.match(client,/setWorkspaceTab\('overview'\);/);
+ assert.match(client,/target\.closest\(selector\)/);
+ assert.match(client,/revealWorkspaceTarget\(location\.hash\)/);
+ assert.match(client,/command-bi-jump'\)\?\.addEventListener\('click',\(\)=>setWorkspaceTab\('bi'\),true\)/);
+ assert.match(css,/\.command-main :is\(\.command-facilities,#command-bottom-cards,\.command-workbench,#command-business-bi\)\[hidden\]\{display:none!important\}/);
+ assert.match(shell,/\['Twin', '\/factory-command-v5\.html', 'factory-command-v5'\]/);
+ assert.match(shell,/\['Advanced engineering twin','\/factory-twin\.html','factory-twin'\]/);
+ assert.match(html,/Ctrl\+Shift\+K/);
+ assert.match(client,/!e\.defaultPrevented.*e\.shiftKey/);
+ assert.match(html,/UNCOMMISSIONED · DESIGN CONCEPT/);
+});

@@ -575,3 +575,29 @@ test('H8B governed reservation recovery', async () => {
     await db.close();
   }
 });
+
+
+test('P0B2 user quotas isolate delimiter-bearing tenant and user identities', async () => {
+  const db = await database();
+  try {
+    const first = { tenantId: 'tenant-a:team', userId: 'user', userDaily: 1, providerDaily: 10 };
+    const second = { tenantId: 'tenant-a', userId: 'team:user', userDaily: 1, providerDaily: 10 };
+    assert.equal((await claim(db, first)).admitted, true);
+    assert.equal((await claim(db, second)).admitted, true);
+    assert.equal((await claim(db, first)).reason, 'USER_LIMIT');
+    assert.equal((await claim(db, second)).reason, 'USER_LIMIT');
+  } finally {
+    await db.close();
+  }
+});
+
+test('P0B2 user quota accepts two independently valid maximum-length identifiers', async () => {
+  const db = await database();
+  try {
+    const input = { tenantId: 't'.repeat(128), userId: 'u'.repeat(128), userDaily: 1, providerDaily: 10 };
+    assert.equal((await claim(db, input)).admitted, true);
+    assert.equal((await claim(db, input)).reason, 'USER_LIMIT');
+  } finally {
+    await db.close();
+  }
+});

@@ -27,7 +27,7 @@
 <button type="button" id="startup-feedback-run">Get JARVIS startup feedback</button>
 <p id="startup-feedback-status" role="status" aria-live="polite">Request advice when needed. Model review uses the existing bounded quota.</p>
 <div id="startup-feedback-answer" style="white-space:pre-wrap" hidden></div>
-<h3>Latest hourly internal drafts</h3><p id="startup-draft-status" role="status">Loading draft evidence…</p><ul id="startup-drafts"></ul>
+<details><summary>Latest hourly internal drafts</summary><p id="startup-draft-status" role="status">Loading draft evidence…</p><ul id="startup-drafts"></ul></details>
 </article>
 <article id="operational-watch" aria-labelledby="operational-watch-title">
 <h2 id="operational-watch-title">Live autonomy operations</h2>
@@ -41,8 +41,8 @@
 <div><small>Full unrestricted autonomy</small><strong id="watch-full">—</strong></div>
 </div>
 <h3>Source and provider holds</h3><ul id="watch-holds"></ul>
-<div class="table-scroll"><table><thead><tr><th>Agent</th><th>Lifecycle</th><th>Qualification record</th><th>Heartbeat evidence</th></tr></thead><tbody id="watch-agents"></tbody></table></div>
-<h3>Execution providers</h3><ul id="watch-providers"></ul>
+<details><summary>Agent qualification and heartbeat records</summary><div class="table-scroll"><table><thead><tr><th>Agent</th><th>Lifecycle</th><th>Qualification record</th><th>Heartbeat evidence</th></tr></thead><tbody id="watch-agents"></tbody></table></div></details>
+<details><summary>Execution providers</summary><ul id="watch-providers"></ul></details>
 </div></article>
 <article><h2>Run the full decision cycle</h2>
 <p class="safety">This operation evaluates all 15 prepared business mutation routes against the production policy, then records synthetic in-memory decisions. It does not invoke AI providers, use business data, call external systems, spend money, or save simulated transactions.</p>

@@ -46,6 +46,7 @@ try{
   await tab.goto(base+'/'+name+'?shellFixture=1',{waitUntil:'networkidle'});
   await tab.waitForFunction(()=>document.body.hasAttribute('data-workbench-v2'));
   assert.equal(await tab.locator('.vaos-primary-nav').count(),1,name+' canonical nav');
+  assert.equal(await tab.locator('.vaos-primary-nav > a').count(),6,name+' six functional domains');
   assert.equal(await tab.locator('.vaos-primary-nav a[aria-current="page"]').count(),1,name+' active route');
   assert.deepEqual(errors,[],name+' script errors');
   if(name!=='factory-command-v5.html'){
@@ -54,6 +55,14 @@ try{
    assert.ok(data.toolbarWidth>200,name+' toolbar width');
    await tab.locator('.workbench-v2-tools button').click();
    assert.equal(await tab.locator('.vaos-workspace-menu').evaluate(node=>node.open),true,name+' directory opens');
+   assert.equal(await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible').count(),0,name+' no default tool clutter');
+   await tab.locator('.task-nav-diagnostics').click();
+   assert.equal(await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible').count(),6,name+' explicit diagnostics');
+   await tab.locator('.vaos-workspace-search').fill('factory twin');
+   assert.equal(await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible').count(),1,name+' task search');
+   const directoryBounds=await tab.locator('.vaos-workspace-directory').boundingBox();
+   assert.ok(directoryBounds.y>=0&&directoryBounds.y+directoryBounds.height<=768+2,name+' bounded menu');
+
    await tab.keyboard.press('Escape');
    assert.equal(await tab.locator('.vaos-workspace-menu').evaluate(node=>node.open),false,name+' directory closes');
    console.log('UNIVERSAL SHELL PASS',name,JSON.stringify(data));

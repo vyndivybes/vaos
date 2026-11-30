@@ -2,42 +2,54 @@ import { startSceneParallax } from './scene-parallax.mjs';
 
 startSceneParallax(document.querySelector('[data-jarvis-scene]'));
 
-// Five core destinations stay visible; specialist tools remain in the directory.
+// Six task domains. Routes remain available but are not presented as independent products.
 const primary = [
   ['JARVIS', '/workspace', 'workspace'],
-  ['Missions', '/mission-status.html', 'mission-status'],
+  ['Operations', '/mission-status.html', 'mission-status'],
   ['Intelligence', '/visual-intelligence.html?viz=overview', 'visual-intelligence'],
   ['Agents', '/agent-supervision.html', 'agent-supervision'],
-  ['Knowledge', '/neural-knowledge.html', 'neural-knowledge']
+  ['Knowledge', '/neural-knowledge.html', 'neural-knowledge'],
+  ['Engineering', '/factory-twin.html', 'factory-twin']
 ];
-
-const workspaces = [
-  ['Operate', [
-    ['Founder Command', '/founder-console.html', 'founder-console'],
-    ['Agent Exchange', '/agent-exchange.html', 'agent-exchange'],
-    ['Team analytics', '/workforce-analytics.html', 'workforce-analytics'],
-    ['Company startup', '/prelaunch-workspace.html', 'prelaunch-workspace'],
-    ['Workforce exercises', '/workforce-exercise.html', 'workforce-exercise']
-  ]],
-  ['Explore', [
-    ['Spatial Command', '/spatial-command.html', 'spatial-command'],
-    ['Factory Command V5', '/factory-command-v5.html', 'factory-command-v5'],
-    ['Factory Twin', '/factory-twin.html', 'factory-twin'],
-    ['Visual Command', '/visual-command.html', 'visual-command'],
-    ['Market intelligence', '/market-intelligence.html', 'market-intelligence'],
-    ['Engineering viewer', '/engineering-viewer.html', 'engineering-viewer'],
-    ['Camera and files', '/jarvis-multimodal.html', 'jarvis-multimodal']
-  ]],
-  ['Manage', [
-    ['JARVIS skills', '/skills.html', 'skills'],
-    ['JARVIS checks', '/founder-console.html#g3-intelligence-panel'],
-    ['A03 signed-read trial', '/jarvis-a03-canary.html', 'jarvis-a03-canary'],
-    ['A06–A10 qualification drills', '/jarvis-a06-a10.html', 'jarvis-a06-a10'],
-    ['Slack connection', '/slack-qualification.html', 'slack-qualification'],
-    ['L5 Autonomy Lab', '/jarvis-l5-sandbox.html', 'jarvis-l5-sandbox']
-  ]]
+const domains = [
+ ['JARVIS','workspace',[
+  ['Skills & tasks','/skills.html','skills'],
+  ['Camera & files','/jarvis-multimodal.html','jarvis-multimodal']
+ ]],
+ ['Operations','mission-status',[
+  ['Mission tracking','/mission-status.html','mission-status'],
+  ['Decisions & approvals','/founder-console.html','founder-console'],
+  ['Company readiness','/prelaunch-workspace.html','prelaunch-workspace']
+ ]],
+ ['Intelligence','visual-intelligence',[
+  ['Analytics','/visual-intelligence.html?viz=overview','visual-intelligence'],
+  ['Evidence explorer','/visual-command.html','visual-command'],
+  ['Market research','/market-intelligence.html','market-intelligence']
+ ]],
+ ['Agents','agent-supervision',[
+  ['Fleet & approvals',primary[3][1],primary[3][2]],
+  ['Agent Exchange','/agent-exchange.html','agent-exchange'],
+  ['Team analytics','/workforce-analytics.html','workforce-analytics']
+ ]],
+ ['Knowledge','neural-knowledge',[
+  ['Knowledge graph','/neural-knowledge.html','neural-knowledge'],
+  ['Spatial evidence','/spatial-command.html','spatial-command']
+ ]],
+ ['Engineering','factory-twin',[
+  ['Factory Twin','/factory-twin.html','factory-twin'],
+  ['Factory control room','/factory-command-v5.html','factory-command-v5'],
+  ['CAD & engineering files','/engineering-viewer.html','engineering-viewer']
+ ]]
 ];
-
+const diagnostics = [
+ ['Workforce exercises','/workforce-exercise.html','workforce-exercise'],
+ ['JARVIS checks','/founder-console.html#g3-intelligence-panel'],
+ ['A03 signed-read trial','/jarvis-a03-canary.html','jarvis-a03-canary'],
+ ['A06–A10 qualification drills','/jarvis-a06-a10.html','jarvis-a06-a10'],
+ ['Slack connection','/slack-qualification.html','slack-qualification'],
+ ['L5 Autonomy Lab','/jarvis-l5-sandbox.html','jarvis-l5-sandbox']
+];
+const workspaces = [...domains.map(([label,owner,links])=>[label,owner==='workspace'?[primary[0],...links]:links]),['Diagnostics & settings',diagnostics]];
 const header = document.querySelector('[data-vaos-header]');
 const page = document.body.dataset.vaosView;
 const nav = document.createElement('nav');
@@ -52,24 +64,34 @@ function createLink([label, href, view]) {
   return link;
 }
 
-nav.append(...primary.map(createLink));
+const activeDomain=domains.find(([,owner,links])=>owner===page||links.some(link=>link[2]===page));
+const primaryLinks=primary.map(route=>{
+ const link=createLink(route);
+ if(activeDomain?.[1]===route[2]&&page!==route[2])link.dataset.activeDomain='true';
+ return link;
+});
+nav.append(...primaryLinks);
 
 const menu = document.createElement('details');
 menu.className = 'vaos-workspace-menu';
 const toggle = document.createElement('summary');
-toggle.textContent = 'All workspaces';
+toggle.textContent = 'Find a tool';
 const directory = document.createElement('div');
 directory.className = 'vaos-workspace-directory';
 const search = document.createElement('input');
 search.type = 'search';
 search.className = 'vaos-workspace-search';
-search.placeholder = 'Find workspace…';
+search.placeholder = 'Search tools or settings…';
 search.setAttribute('aria-label', 'Find workspace');
 search.autocomplete = 'off';
 const status = document.createElement('p');
 status.className = 'vaos-workspace-search-status';
 status.setAttribute('role', 'status');
-directory.append(search, status);
+const intro=document.createElement('p');intro.className='task-nav-intro';intro.textContent='Search by task, tool or system. Everyday work is in the six main areas.';
+const diagnosticToggle=document.createElement('button');diagnosticToggle.type='button';diagnosticToggle.className='task-nav-diagnostics';diagnosticToggle.textContent='Show diagnostics & settings';diagnosticToggle.setAttribute('aria-pressed','false');
+let showDiagnostics=false;
+diagnosticToggle.addEventListener('click',()=>{showDiagnostics=!showDiagnostics;diagnosticToggle.setAttribute('aria-pressed',String(showDiagnostics));diagnosticToggle.textContent=showDiagnostics?'Hide diagnostics & settings':'Show diagnostics & settings';filterWorkspaces();});
+directory.append(search,intro,diagnosticToggle,status);
 
 function filterWorkspaces() {
   const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -78,31 +100,35 @@ function filterWorkspaces() {
     let visible = 0;
     for (const row of list.querySelectorAll('li:not(.vaos-workspace-group)')) {
       const haystack = (list.getAttribute('aria-label') + ' ' + row.textContent).toLowerCase();
-      row.hidden = !terms.every(term => haystack.includes(term));
+      row.hidden = !((terms.length>0 || (showDiagnostics&&list.dataset.diagnostic==='true')) && terms.every(term => haystack.includes(term)));
       if (!row.hidden) visible++;
     }
     list.hidden = visible === 0;
     total += visible;
   }
-  status.textContent = total === 0 ? 'No matching workspaces' : total + (total === 1 ? ' workspace' : ' workspaces');
+  status.textContent = !terms.length&&!showDiagnostics?'':total === 0 ? 'No matching tools' : total + (total === 1 ? ' tool' : ' tools');
+  intro.hidden=terms.length>0||showDiagnostics;
 }
 search.addEventListener('input', filterWorkspaces);
 menu.addEventListener('toggle', () => {
   if (!menu.open) {
-    search.value = '';
+    search.value = '';showDiagnostics=false;diagnosticToggle.setAttribute('aria-pressed','false');diagnosticToggle.textContent='Show diagnostics & settings';
     filterWorkspaces();
   }
 });
 for (const [group, links] of workspaces) {
   const list = document.createElement('ul');
   list.setAttribute('aria-label', group);
+  if(group==='Diagnostics & settings')list.dataset.diagnostic='true';
   const heading = document.createElement('li');
   heading.className = 'vaos-workspace-group';
   heading.textContent = group;
   list.append(heading);
   for (const route of links) {
     const row = document.createElement('li');
-    row.append(createLink(route));
+    const link=createLink(route);
+    if(primary.some(item=>item[2]===route[2]))link.removeAttribute('aria-current');
+    row.append(link);
     list.append(row);
   }
   directory.append(list);
@@ -204,8 +230,8 @@ function bindUniversalWorkbenchV2(){
  const toolbar=document.createElement('div');toolbar.className='workbench-v2-tools';
  toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label','Workspace commands');
  const breadcrumb=document.createElement('span');breadcrumb.className='workbench-v2-breadcrumb';
- breadcrumb.textContent='VAOS / '+(profile==='spatial'?'Studio':'Operations');
- const find=document.createElement('button');find.type='button';find.setAttribute('data-workspace-search-trigger','');find.textContent='Find workspace · Ctrl K';
+ breadcrumb.textContent='VAOS / '+(activeDomain?.[0]||'Diagnostics');
+ const find=document.createElement('button');find.type='button';find.setAttribute('data-workspace-search-trigger','');find.textContent='Find a tool · Ctrl K';
  find.addEventListener('click',()=>{menu.open=true;search.focus();});
  const select=document.createElement('select');select.setAttribute('aria-label','Go to workspace section');
  const prompt=document.createElement('option');prompt.value='';prompt.textContent='Go to section…';select.append(prompt);
@@ -227,3 +253,21 @@ function bindUniversalWorkbenchV2(){
  if(scene)scene.setAttribute('data-workbench-heading','');
 }
 bindUniversalWorkbenchV2();
+
+function bindContextNavigation(){
+ // Only the active domain gets a local switcher. Other domains are accessible through the rail.
+ const group=activeDomain;
+ if(!group||page==='workspace')return;
+ const context=document.createElement('div');context.className='task-domain-nav';context.setAttribute('data-context-navigation','');context.setAttribute('role','group');context.setAttribute('aria-label',group[0]+' tools');
+ for(const route of group[2]){
+  const link=document.createElement('a');link.href=route[1];link.textContent=route[0];
+  if(route[2]===page){link.dataset.current='true';link.setAttribute('aria-current','page');}
+  context.append(link);
+ }
+ if(page==='factory-command-v5'){
+  document.querySelector('.command-nav > .vaos-primary-nav')?.after(context);
+ }else{
+  const toolbar=document.querySelector('.workbench-v2-tools');toolbar?.after(context);
+ }
+}
+bindContextNavigation();

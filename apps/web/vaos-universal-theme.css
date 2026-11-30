@@ -329,3 +329,11 @@ body[data-workbench-v2="factory"] .command-nav .task-domain-nav{flex-direction:c
 body[data-workbench-v2="factory"] .command-nav .task-domain-nav a{min-height:32px;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:700px){.task-domain-nav a,.task-nav-diagnostics{min-height:44px}}
 @media(prefers-reduced-motion:reduce){body .vaos-workspace-menu[open] .vaos-workspace-directory{animation:none!important}.task-domain-nav a{transition:none}}
+
+
+/* JARVIS 3.0 — compact contextual tool switcher, shared theme tokens. */
+body .task-domain-nav{min-width:0;gap:8px;padding:0 0 8px;margin:0 0 8px}
+body .task-domain-nav select{display:block;min-height:var(--vaos-control-min,44px);max-width:100%;width:min(100%,280px);box-sizing:border-box;padding:8px 12px;border:1px solid var(--u-border);border-radius:var(--vaos-control-radius,8px);background:var(--u-surface);color:var(--u-text);font:inherit;font-size:13px}
+body .task-domain-nav select:focus-visible{outline:var(--vaos-focus-width,2px) solid var(--u-accent);outline-offset:var(--vaos-focus-offset,3px)}
+body[data-workbench-v2="factory"] .command-nav .task-domain-nav select{width:100%}
+@media(max-width:700px){body .task-domain-nav select{width:100%}}

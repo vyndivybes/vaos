@@ -1,0 +1,86 @@
+name: JARVIS P3 isolated PostgreSQL migration rehearsal
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261130090000_ai_quota_admission_v1.sql'
+      - '.github/workflows/jarvis-p3-postgres-rehearsal.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17.6
+        env:
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: vaos_fixture
+        options: >-
+          --health-cmd "pg_isready -U postgres -d vaos_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rehearse exact migration and concurrent controls against disposable PostgreSQL
+        shell: bash
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          test -n "$PG_CONTAINER"
+          sql() { docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d vaos_fixture "$@"; }
+          scalar() { sql -Atq -c "$1"; }
+          expect() { actual="$(scalar "$1")"; test "$actual" = "$2" || { echo "Unexpected result: $actual (expected $2)" >&2; exit 1; }; }
+          sql <<'SQL'
+          create role anon;
+          create role authenticated;
+          create role service_role;
+          create schema vaos_private;
+          create function vaos_private.assert_server_key(p_server_key text)
+          returns void language plpgsql as $$
+          begin
+            if p_server_key is distinct from 'fixture-key' then
+              raise exception 'VAOS_SERVER_KEY_INVALID';
+            end if;
+          end $$;
+          SQL
+          migration=supabase/migrations/20261130090000_ai_quota_admission_v1.sql
+          sql -1 < "$migration"
+          expect "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='vaos_private' and c.relname in ('ai_quota_counters','ai_execution_fences','ai_telemetry_ledger') and c.relrowsecurity" 3
+          expect "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in ('vaos_ai_quota_claim','vaos_ai_fence_acquire','vaos_ai_fence_release','vaos_ai_fence_reconcile','vaos_ai_telemetry_record') and p.prosecdef and has_function_privilege('service_role',p.oid,'EXECUTE') and not has_function_privilege('anon',p.oid,'EXECUTE') and not has_function_privilege('authenticated',p.oid,'EXECUTE')" 5
+          if scalar "select public.vaos_ai_quota_claim('wrong-key','tenant','user','fixture','generation',1,10,10,2,10)" >/dev/null 2>&1; then echo "Invalid key admitted" >&2; exit 1; fi
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          pids=()
+          for i in $(seq 1 10); do
+            scalar "select public.vaos_ai_quota_claim('fixture-key','tenant','user','fixture','generation',1,10,10,2,10)->>'admitted'" > "$tmp/quota-$i" &
+            pids+=("$!")
+          done
+          for pid in "${pids[@]}"; do wait "$pid"; done
+          test "$(grep -hx true "$tmp"/quota-* | wc -l)" -eq 2
+          test "$(grep -hx false "$tmp"/quota-* | wc -l)" -eq 8
+          expect "select count(*) from vaos_private.ai_quota_counters where units=2" 4
+          pids=()
+          for i in $(seq 1 10); do
+            token="$(printf '00000000-0000-4000-8000-%012d' "$i")"
+            scalar "select public.vaos_ai_fence_acquire('fixture-key','google-gemini','$token')->>'admitted'" > "$tmp/fence-$i" &
+            pids+=("$!")
+          done
+          for pid in "${pids[@]}"; do wait "$pid"; done
+          test "$(grep -hx true "$tmp"/fence-* | wc -l)" -eq 1
+          test "$(grep -hx false "$tmp"/fence-* | wc -l)" -eq 9
+          expect "select count(*) from vaos_private.ai_execution_fences where released_at is null" 1
+          token="$(scalar "select token from vaos_private.ai_execution_fences where released_at is null")"
+          expect "select public.vaos_ai_fence_release('fixture-key','google-gemini','$token','PROVIDER_COMPLETED')->>'released'" false
+          expect "select public.vaos_ai_fence_reconcile('fixture-key','google-gemini','$token',false)->>'status'" HOLD_NO_COMPLETION
+          # Reapplication must not discard counters or an outstanding fence.
+          sql -1 < "$migration"
+          expect "select count(*) from vaos_private.ai_quota_counters where units=2" 4
+          expect "select count(*) from vaos_private.ai_execution_fences where token='$token' and released_at is null" 1
+          expect "select public.vaos_ai_fence_release('fixture-key','google-gemini','$token','NOT_DISPATCHED')->>'released'" true
+          expect "select count(*) from vaos_private.ai_execution_fences where released_at is null" 0
+          echo "PASS: disposable PostgreSQL migration, ACL/RLS, 10 independent quota admissions, 10 independent fence admissions, unresolved completion hold, reapplication and known-not-dispatched release."
+          echo "No production data, credentials, provider calls, or deployment used."

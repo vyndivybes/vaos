@@ -125,3 +125,16 @@ test('lineage layout uses shortest hop distance independent of asserted edge ord
  assert.equal(forward.get('b'),forward.get('d'));
  assert.ok(forward.get('c')>forward.get('b'));
 });
+
+test('spatial universe projects only visible source nodes and asserted relationships',async()=>{
+ const {spatialKnowledgeGeometry}=await import('../unified-knowledge-three.mjs');
+ const view={nodes:[{id:'a',source:'graphify'},{id:'b',source:'graphiti'},{id:'c',source:'graphify'}],edges:[{from:'a',to:'b',source:'graphify'},{from:'b',to:'outside',source:'graphiti'}],focus:'a'};
+ const geometry=spatialKnowledgeGeometry(view);
+ assert.equal(geometry.nodes.length,3);
+ assert.equal(geometry.edges.length,1);
+ assert.deepEqual(geometry.nodes.find(n=>n.id==='a').position,[0,0,0]);
+ assert.ok(geometry.nodes.every(n=>n.position.every(Number.isFinite)));
+ assert.deepEqual(geometry.edges.map(e=>[e.from,e.to]),[['a','b']]);
+ assert.deepEqual(spatialKnowledgeGeometry(view),geometry);
+ assert.deepEqual(spatialKnowledgeGeometry({nodes:[],edges:[]}),{nodes:[],edges:[]});
+});

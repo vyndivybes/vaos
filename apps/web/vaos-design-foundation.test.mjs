@@ -234,7 +234,7 @@ test('operational dashboard is the default and the 3D scene is not a decorative 
   assert.equal(html.split('id="'+id+'"').length-1,1,id+' is unique');
  }
  assert.ok(workbench.indexOf('workspace-brief')<workbench.indexOf('vaos-main-voice'));
- assert.ok(workbench.indexOf('jarvis-transcript')<workbench.indexOf('vaos-voice-compose'));
+ assert.ok(workbench.indexOf('jarvis-transcript')>=0 && workbench.indexOf('va-voice-compose')>workbench.indexOf('jarvis-transcript'));
  assert.match(css,/\.jarvis-hologram-stage:not\(:has\(canvas\)\)/);
  assert.match(css,/\.jarvis-orb-fallback\{display:none!important\}/);
  assert.match(core,/toggle\.addEventListener\('click',\(\)=>\{void startRoom\(\);\}\)/);

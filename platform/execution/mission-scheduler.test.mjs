@@ -69,7 +69,7 @@ test('scheduler prepares a fully verified mission for human closure without mark
     async listRunnableMissions() { return { missionIds: ['mission-001'] }; },
     async dispatchMission() { events.push('dispatch'); return { count: 0 }; },
     async snapshot() { events.push('snapshot'); return { mission: { id:'mission-001',status: 'ACTIVE' }, metrics: { readyForClosure: true } }; },
-    async prepareMissionClosure(id) { events.push('prepare:' + id); return { outcome: 'PREPARED', status: 'READY_FOR_CLOSURE' }; },
+    async prepareMissionClosure(id) { events.push('prepare:' + id); return { outcome: 'PREPARED', missionId:id,status: 'READY_FOR_CLOSURE',requiresHumanApproval:true }; },
   };
   const result = await runScheduledMissionSweep({
     service,
@@ -112,7 +112,7 @@ test('manual RUN_SAFE completion is recovered by scheduled closure preparation w
     },
     async prepareMissionClosure(missionId) {
       events.push('prepare:' + missionId);
-      return { outcome: 'PREPARED', status: 'READY_FOR_CLOSURE' };
+      return { outcome: 'PREPARED', missionId,status: 'READY_FOR_CLOSURE',requiresHumanApproval:true };
     },
   };
   const result = await runScheduledMissionSweep({

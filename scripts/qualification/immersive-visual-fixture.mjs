@@ -73,6 +73,35 @@ try{
   }
   console.log('VISUAL FIXTURE PASS',width,height,JSON.stringify(actual));await page.close();
  }
+
+ // Reproduce the user's default desktop entry: no click or fullscreen request to see 3D.
+ const viewportPage=await browser.newPage({viewport:{width:1440,height:810},reducedMotion:'no-preference',deviceScaleFactor:1});
+ await viewportPage.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+ const viewportErrors=[];viewportPage.on('pageerror',e=>viewportErrors.push(e.message));
+ await viewportPage.goto(base+'/',{waitUntil:'networkidle'});
+ await viewportPage.locator('#jarvis-hologram-stage canvas').waitFor({state:'visible'});
+ await viewportPage.waitForFunction(()=>document.querySelector('#jarvis-hologram-toggle')?.getAttribute('aria-pressed')==='true');
+ const hud=await viewportPage.evaluate(()=>{
+  const rect=s=>{const b=document.querySelector(s).getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height,bottom:b.bottom,right:b.right};};
+  const question=rect('#vaos-voice-question'),button=rect('#vaos-voice-ask');
+  const target=document.elementFromPoint(button.x+button.width/2,button.y+button.height/2);
+  return {scene:rect('#jarvis-hologram-stage'),voice:rect('#vaos-main-voice'),brief:rect('.workspace-brief'),question,button,
+   header:rect('[data-vaos-header]'),viewport:[innerWidth,innerHeight],clickable:target?.closest('#vaos-voice-ask')!==null&&!!target,canvasCount:document.querySelectorAll('#jarvis-hologram-stage canvas').length,
+   overflow:document.documentElement.scrollWidth-innerWidth};
+ });
+ assert.ok(hud.scene.width>=hud.viewport[0]*.94,JSON.stringify(hud));
+ assert.ok(hud.scene.height>=hud.viewport[1]*.85,JSON.stringify(hud));
+ assert.ok(hud.brief.right<hud.voice.x,JSON.stringify(hud));
+ assert.ok(hud.question.bottom<=hud.viewport[1]&&hud.clickable,JSON.stringify(hud));
+ assert.ok(hud.header.height<=80&&hud.overflow<=4,JSON.stringify(hud));
+ assert.equal(hud.canvasCount,1);assert.deepEqual(viewportErrors,[]);
+ await viewportPage.screenshot({path:resolve(output,'jarvis-default-viewport-1440.png'),animations:'disabled'});
+ await viewportPage.locator('#jarvis-hologram-toggle').click();
+ assert.equal(await viewportPage.locator('#jarvis-hologram-stage canvas').count(),0);
+ await viewportPage.waitForTimeout(250);
+ assert.equal(await viewportPage.locator('#jarvis-hologram-stage canvas').count(),0);
+ await viewportPage.close();
+ console.log('DEFAULT VIEWPORT HUD PASS',JSON.stringify(hud));
  // Exercise the real source-bound graph renderer using explicitly synthetic fixture records.
  const page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'});
  await page.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {
  GRAPHIFY_VAOS_SNAPSHOT,GRAPHIFY_VAOS_NODES,GRAPHIFY_VAOS_EDGES,
- projectGraphifyArchitecture,graphifyNodeHref
+ projectGraphifyArchitecture,graphifyNodeHref,analyzeGraphifyImpact
 } from './graphify-architecture-model.mjs';
 
 const read=path=>readFile(new URL(path,import.meta.url),'utf8');
@@ -94,4 +94,36 @@ test('business analytics exposes the same pinned Graphify code lens without rewr
  assert.match(controller,/mountGraphifyArchitecture/);
  assert.match(controller,/businessStatus:'NOT_CHECKED'/);
  assert.match(controller,/\/api\/enterprise-bi\?/);
+});
+
+
+test('P0C4 reverse dependencies expose direct and transitive change impact in the pinned subset',()=>{
+ const result=analyzeGraphifyImpact({nodeId:'auth'});
+ assert.equal(result.status,'OBSERVED_PINNED_SUBSET');
+ assert.deepEqual(result.impacted.map(n=>[n.id,n.distance]),[['bi-api',1],['worker',2]]);
+ assert.equal(result.directDependents,1);
+ assert.equal(result.snapshotSha,GRAPHIFY_VAOS_SNAPSHOT.commitSha);
+ assert.equal(result.coverageComplete,false);
+ assert.equal(result.currentRepositoryVerified,false);
+ assert.equal(result.actionAuthorized,false);
+ assert.equal(result.readOnly,true);
+ assert.equal(result.impacted[1].sourceHref,graphifyNodeHref(GRAPHIFY_VAOS_NODES.find(n=>n.id==='worker')));
+ const shallow=analyzeGraphifyImpact({nodeId:'auth',depth:1});
+ assert.deepEqual(shallow.impacted.map(n=>n.id),['bi-api']);
+ assert.equal(shallow.depthTruncated,true);
+});
+
+test('P0C4 unknown modules and empty reverse dependencies never imply safe change',()=>{
+ const unknown=analyzeGraphifyImpact({nodeId:'not-indexed'});
+ assert.equal(unknown.status,'NOT_IN_PINNED_SUBSET');
+ assert.deepEqual(unknown.impacted,[]);
+ assert.equal(unknown.coverageComplete,false);
+ assert.equal(unknown.actionAuthorized,false);
+ const empty=analyzeGraphifyImpact({nodeId:'worker'});
+ assert.equal(empty.status,'OBSERVED_PINNED_SUBSET');
+ assert.deepEqual(empty.impacted,[]);
+ assert.equal(empty.coverageComplete,false);
+ for(const depth of [0,6,'2',null,1.5]){
+  assert.throws(()=>analyzeGraphifyImpact({nodeId:'auth',depth}),/GRAPHIFY_IMPACT_DEPTH_INVALID/);
+ }
 });

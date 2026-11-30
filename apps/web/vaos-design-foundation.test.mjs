@@ -138,3 +138,21 @@ test('cinematic JARVIS landing composition is visible at laptop sizes without We
  assert.match(css,/@media \(max-width: 900px\)/);
  assert.match(css,/prefers-reduced-motion: reduce/);
 });
+
+test('immersive shell has a coherent dark palette across authenticated workspaces and a real spatial core',async()=>{
+ const [css,html,core]=await Promise.all([read('./vaos-shell.css'),read('./workspace.html'),read('./jarvis-hologram.mjs')]);
+ assert.match(css,/VAOS immersive operating system/);
+ assert.match(css,/body\.vaos-shell\[data-vaos-view\]:not\(\.cinematic-login\)/);
+ assert.match(css,/--shell-canvas:\s*#07111f/);
+ assert.match(css,/--shell-accent:\s*#80e7f5/);
+ assert.match(css,/--shell-on-accent:\s*#07111f/);
+ assert.match(css,/\.vaos-primary-nav/);
+ assert.match(html,/href="\/spatial-command\.html"/);
+ assert.match(core,/new THREE\.ShaderMaterial/);
+ assert.match(core,/gl_PointCoord/);
+ assert.match(core,/stage\.addEventListener\('pointermove'/);
+ assert.match(core,/stage\.removeEventListener\('pointermove'/);
+ assert.match(core,/IntersectionObserver/);
+ assert.match(core,/reduce\.matches/);
+ assert.doesNotMatch(core,/getUserMedia|SpeechRecognition|fetch\(|\/api\//);
+});

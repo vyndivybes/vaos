@@ -100,3 +100,32 @@ test('persistence cannot confirm a receipt without identity and explicit non-aut
   assert.equal(result.productionWriteAuthorized,false);
  }
 });
+
+
+test('P1A1 durable admission persists only the detached digest-checked observation',async()=>{
+ const observation=await fixture();let saved;
+ const adapter=createDurableReceiptIngestor({enabled:true,writeReceipt:async data=>{
+  saved=data;return {status:'SOURCE_UNVERIFIED',sourceKind:'inventory',receiptId:'r-1',
+   durableReceiptStored:true,sourceCompletenessVerified:false,agentUsable:false,
+   actionAuthorized:false,productionWriteAuthorized:false};
+ }});
+ const pending=adapter.store(observation);
+ observation.data.records[0].quantity_balance=999;
+ observation.data.records[0].sku='SUBSTITUTED';
+ observation.data.actionAuthorized=true;
+ const result=await pending;
+ assert.equal(result.status,'SOURCE_UNVERIFIED');
+ assert.equal(saved.records[0].sku,'F-1');
+ assert.equal(saved.records[0].quantity_balance,2);
+ assert.equal(saved.actionAuthorized,false);
+ assert.notEqual(saved,observation.data);
+ assert.notEqual(saved.records,observation.data.records);
+});
+test('P1A1 inherited route names and uncloneable observation are not admissible',async()=>{
+ let writes=0;const adapter=createDurableReceiptIngestor({enabled:true,writeReceipt:async()=>{writes++;}});
+ const good=await fixture();
+ for(const row of [{...good,actionType:'constructor'},{...good,data:{...good.data,unexpected:()=>true}}]){
+  assert.equal((await adapter.store(row)).status,'HOLD');
+ }
+ assert.equal(writes,0);
+});

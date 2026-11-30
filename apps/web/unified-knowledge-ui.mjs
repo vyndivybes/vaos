@@ -61,6 +61,7 @@ function inspect(){
   ['Pinned checksum',node.integrityVerified?'Verified':'Unverified'],
   ['Independent validation',node.independentVerification?'Verified':'Not certified'],
   ['Authority','Read only · no release authority']])pair(details,label,value);
+ if(node.reviewState){pair(details,'Source review declaration',node.reviewState.replaceAll('_',' ').toLowerCase());pair(details,'Note content','Not independently verified');}
  const edges=graph.edges.filter(e=>e.from===node.id||e.to===node.id).slice(0,40);
  if(!edges.length){related.textContent='No asserted relationships.';return;}
  for(const edge of edges){

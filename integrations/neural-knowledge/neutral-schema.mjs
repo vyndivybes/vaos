@@ -38,12 +38,19 @@ function dateOnly(value){
 function node(x,source,kindKey,titleKey){
  if(!x||typeof x!=='object'||Array.isArray(x))fail('NODE_INVALID');
  const key=id(x.id),label=text(x[titleKey],140);
- const kind=text(x[kindKey],50)||'record';
+ const wiki=source==='llm-wiki'||source==='obsidian';
+ const declaredKind=text(x[kindKey],50);
+ if(wiki&&x[kindKey]!=null&&!declaredKind)fail('NODE_INVALID');
+ const kind=declaredKind||'record';
  if(!key||!label||!KIND.test(kind))fail('NODE_INVALID');
  if(HIDDEN.has(kind.toLowerCase()))return null;
  const ref=text(source==='vyndi-vedm'?x.sourceRef:(source==='llm-wiki'||source==='obsidian')?x.sourceRef:key,180);
  if(!ref)fail('NODE_INVALID');
- return Object.freeze({id:key,label,kind,sourceRef:ref,authorityClass:CLASS[source],...(source==='vyndi-vedm'?{
+ if(wiki&&Object.hasOwn(x,'reviewed')&&typeof x.reviewed!=='boolean')fail('PROVENANCE_INVALID');
+ return Object.freeze({id:key,label,kind,sourceRef:ref,authorityClass:CLASS[source],...(wiki?{
+  reviewState:x.reviewed===true?'SOURCE_DECLARED_REVIEWED':x.reviewed===false?'SOURCE_DECLARED_UNREVIEWED':'UNSPECIFIED',
+  contentVerified:false,
+ }:{}),...(source==='vyndi-vedm'?{
   releaseEffect:text(x.releaseEffect,40)||'none',
   revision:optionalText(x.revision,80),lifecycle:optionalText(x.lifecycle,50),
   gateStatus:optionalText(x.gateStatus,50),evidenceState:optionalText(x.evidenceState,50),
@@ -71,7 +78,7 @@ export function normalizeNeutralGraph(input,{integrityVerified=false}={}){
  const source=input.sourceType;
  if(!NEUTRAL_GRAPH_SOURCES.includes(source))fail('SOURCE_DENIED');
  const observedAt=source==='graphiti'?temporalIso(input.observedAt):iso(input.observedAt);
- if(!SHA.test(input.sourceRevision||'')||!observedAt)fail('PROVENANCE_INVALID');
+ if(typeof input.sourceRevision!=='string'||!SHA.test(input.sourceRevision)||!observedAt)fail('PROVENANCE_INVALID');
  const raw=input.payload;
  if(!raw||typeof raw!=='object'||Array.isArray(raw))fail('SOURCE_INVALID');
  if(source==='vyndi-vedm'){
@@ -88,6 +95,13 @@ export function normalizeNeutralGraph(input,{integrityVerified=false}={}){
   originalNodes=array(raw.pages,300);originalEdges=array(raw.links,600);kindKey='kind';titleKey='title';
  }else{
   originalNodes=array(raw.nodes,300);originalEdges=array(raw.edges,600);kindKey='type';titleKey='title';
+ }
+ // Validate identity before redaction so hidden rows cannot shadow visible records.
+ const originalIds=new Set();
+ for(const row of originalNodes){
+  const key=id(row?.id);
+  if(!key||originalIds.has(key))fail('NODE_INVALID');
+  originalIds.add(key);
  }
  const filtered=originalNodes.map(x=>node(x,source,kindKey,titleKey)).filter(Boolean);
  const unique=new Set();

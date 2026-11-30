@@ -46,7 +46,7 @@ try{
   await tab.goto(base+'/'+name+'?shellFixture=1',{waitUntil:'networkidle'});
   await tab.waitForFunction(()=>document.body.hasAttribute('data-workbench-v2'));
   assert.equal(await tab.locator('.vaos-primary-nav').count(),1,name+' canonical nav');
-  assert.equal(await tab.locator('.vaos-primary-nav > a').count(),6,name+' six functional domains');
+  assert.equal(await tab.locator('.vaos-primary-nav > a') .count(),4,name+' four primary workspaces');
   assert.equal(await tab.locator('.vaos-primary-nav a[aria-current="page"]').count(),1,name+' active route');
   assert.deepEqual(errors,[],name+' script errors');
   if(name!=='factory-command-v5.html'){

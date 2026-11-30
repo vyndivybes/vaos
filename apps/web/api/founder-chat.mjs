@@ -11,7 +11,7 @@ import {runFounderMultiTopicDraft} from '../lib/founder-multitopic-draft.mjs';
 import {getFounderConversationStore} from '../lib/founder-conversation-provider.mjs';
 import {featureControl} from '../lib/feature-flags.mjs';
 import {GEMINI_PROVIDER,isGeminiModel} from '../lib/gemini-reasoning.mjs';
-import {WORKERS_AI_PROVIDER,createFounderModelGateway} from '../lib/ai-model-gateway.mjs';
+import {WORKERS_AI_PROVIDER,createFounderModelGateway,inferenceIdentity} from '../lib/ai-model-gateway.mjs';
 const GEMINI_CONTROL='gemini-founder-v1';
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MISSION=/^[a-zA-Z0-9][a-zA-Z0-9._:-]{3,95}$/;
@@ -61,7 +61,7 @@ export function createFounderChatHandler({getInbox=getFounderInboxStore,
    try{
     // Even the fixed synthetic qualification probe shares the governed path so
     // it cannot bypass provider authorization, zero-cost evidence or quota.
-    const probeGateway=createFounderModelGateway({env:req.env,runGemini});
+    const probeGateway=createFounderModelGateway({env:req.env,runGemini,identity:inferenceIdentity(session)});
     const probe=probeGateway.adapterFor(GEMINI_PROVIDER);
     const result=await probe.run(FOUNDER_AI_MODEL,{max_tokens:128,
      prompt:'A factory mock-up has four stations. Each completes three synthetic jobs. One job fails QA. Return only JSON with the single numeric field acceptedJobs.'});
@@ -120,7 +120,7 @@ export function createFounderChatHandler({getInbox=getFounderInboxStore,
   // P0-A: one governed provider-routing path. Gemini is permitted only by the
   // existing founder control; Workers AI remains the existing free binding.
   // No paid provider key is read, registered or used as a fallback.
-  const modelGateway=createFounderModelGateway({env:req.env,runGemini});
+  const modelGateway=createFounderModelGateway({env:req.env,runGemini,identity:inferenceIdentity(session)});
   const ai=modelGateway.adapterFor(useGemini?GEMINI_PROVIDER:WORKERS_AI_PROVIDER);
   let report;
   try{

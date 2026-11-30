@@ -65,6 +65,7 @@ export function createDurableControlService({
     const agent = byId.get(intent.agentId);
     let authority = null;
     let result;
+    let effectiveRisk = 'critical';
 
     if (!agent) {
       result = { status: 'DENIED', reason: 'AGENT_NOT_FOUND', effectExecuted: false, authority: null };
@@ -121,6 +122,7 @@ export function createDurableControlService({
                     authority,
                     risk: intent.risk,
                   });
+                  effectiveRisk = policy.risk ?? effectiveRisk;
                   if (
                     policy.decision === POLICY_DECISION.DENY
                     || policy.decision === POLICY_DECISION.PREPARE_ONLY
@@ -156,6 +158,7 @@ export function createDurableControlService({
               authority,
               risk: intent.risk,
             });
+        effectiveRisk = policy.risk ?? effectiveRisk;
         result = resultFromPolicy(policy, authority);
       }
     }
@@ -170,6 +173,7 @@ export function createDurableControlService({
 
     const persisted = await store.submitIntent({
       ...intent,
+      risk: effectiveRisk,
       requestHash,
       authority,
       result,

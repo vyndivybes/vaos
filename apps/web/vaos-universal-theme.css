@@ -233,3 +233,14 @@ body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .workspace-sug
 @media(max-width:340px){
  body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics{grid-template-columns:minmax(0,1fr)!important}
 }
+
+/* Keep the JARVIS composer near the top on phones; charts follow it. */
+body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud]{
+ grid-template-areas:"overview assistant" "charts assistant";
+}
+body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] > .workspace-brief{grid-area:overview!important}
+body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] > #vaos-main-voice{grid-area:assistant!important}
+body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud] > .vaos-live-charts{grid-area:charts;margin:0;align-self:start}
+@media(max-width:850px){
+ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud]{grid-template-areas:"overview" "assistant" "charts"}
+}

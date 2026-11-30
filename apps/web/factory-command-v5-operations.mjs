@@ -81,7 +81,7 @@ export function resolveReferenceStation(raw,origin){
 }
 
 export function resolveOperationsThreadRecord(data,expectedSerial){
- if(!data||typeof data!=='object'||!Array.isArray(data.frames))return null;
+ if(!data||typeof data!=='object'||!Array.isArray(data.frames)||data.frames.length!==1||data.truncated===true||typeof expectedSerial!=='string'||!expectedSerial.trim())return null;
  const frame=data.frames[0];
  if(!frame||frame.serial!==expectedSerial)return null;
  if(data.sourceMode==='VERIFIED_LIVE'&&data.authority==='VYNDI_OS'&&frame.sourceMode==='VERIFIED_LIVE'&&
@@ -94,7 +94,9 @@ export function resolveOperationsThreadRecord(data,expectedSerial){
  return null;
 }
 
-export function calculateReferenceSchedule({queued,missedSlots,paintDown,operators}){
+export function calculateReferenceSchedule(input){
+ if(!input||typeof input!=='object'||Array.isArray(input))return null;
+ const {queued,missedSlots,paintDown,operators}=input;
  if(typeof paintDown!=='boolean'||![queued,missedSlots,operators].every(Number.isInteger)||queued<0||queued>1000||
   missedSlots<0||missedSlots>2||operators<0||operators>1000)return null;
  const scenario=compareCarbonScenarios({},{availableOperators:operators});
@@ -102,7 +104,8 @@ export function calculateReferenceSchedule({queued,missedSlots,paintDown,operato
  const {base,alternative}=scenario;
  const cureLimit=Math.max(0,alternative.curedFramesPerShift-missedSlots*alternative.cureBatchSize);
  const perShift=paintDown?0:Math.min(cureLimit,alternative.goodBicyclesPerShift);
- return {baseline:base.goodBicyclesPerShift,perShift,remaining:Math.max(queued-perShift,0),
+ const scheduledThisShift=Math.min(queued,perShift);
+ return {baseline:base.goodBicyclesPerShift,perShift,scheduledThisShift,remaining:queued-scheduledThisShift,
   shifts:queued===0?0:perShift?Math.ceil(queued/perShift):null};
 }
 

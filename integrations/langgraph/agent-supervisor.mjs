@@ -2,7 +2,11 @@ import { Annotation, StateGraph, START, END } from '@langchain/langgraph';
 import { createMissionConsumer, SAFE_MISSION_JOBS, verifyReadOnlyMissionAudit } from '../../platform/execution/mission-consumer.mjs';
 import { routeJob, VAOS_WORKFORCE_QUALIFICATION_FLOOR } from '../../platform/runtime/vaos-eight-operating-model.mjs';
 
-const field = (obj, snake, camel) => obj?.[snake] ?? obj?.[camel];
+const field = (obj, snake, camel) => {
+  if (obj && Object.hasOwn(obj,snake) && Object.hasOwn(obj,camel)
+    && JSON.stringify(obj[snake])!==JSON.stringify(obj[camel])) throw Error('LANGGRAPH_SCOPE_ALIAS_CONFLICT');
+  return obj?.[snake] ?? obj?.[camel];
+};
 const safeJobs = new Set(SAFE_MISSION_JOBS);
 const idPattern = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{3,95}$/;
 const State = Annotation.Root({
@@ -79,11 +83,32 @@ export function createAgentSupervisor({ controlService, missionService, isContro
   if (typeof controlService?.snapshot !== 'function' || typeof missionService?.snapshot !== 'function'
     || typeof isControlEnabled !== 'function') throw new Error('LANGGRAPH_SERVICES_REQUIRED');
 
+  function bindingMatches(handoff, snapshot, selected) {
+    const wp=snapshot.workPackages.find(item=>item.id===selected.workPackageId);
+    if(!handoff||!wp||handoff.id!==selected.id||snapshot.mission.status!=='ACTIVE')return false;
+    const route=routeJob(selected.action);
+    const verifier=route.verifierAgentIds.find(id=>id!==selected.owner)
+      || (selected.owner==='orchestrator'?'project':'orchestrator');
+    return field(handoff,'work_package_id','workPackageId')===selected.workPackageId
+      &&field(handoff,'to_agent_id','toAgentId')===selected.owner
+      &&field(handoff,'requested_job','requestedJob')===selected.action
+      &&route.ownerAgentId===selected.owner&&verifier===selected.verifier
+      &&field(wp,'owner_agent_id','ownerAgentId')===selected.owner
+      &&field(wp,'action_type','actionType')===selected.action
+      &&field(wp,'execution_mode','executionMode')===route.executionMode
+      &&wp.authority===route.authority&&wp.authority<=2
+      &&!route.humanApprovalRequired&&field(wp,'human_approval_required','humanApprovalRequired')===false
+      &&Array.isArray(field(wp,'depends_on','dependsOn'))
+      &&field(wp,'depends_on','dependsOn').every(id=>snapshot.workPackages.find(item=>item.id===id)?.status==='COMPLETED');
+  }
+
   function scopedService(selected) {
     return {
       async snapshot(id) {
         const snapshot = validMission(await missionService.snapshot(id), id);
-        return { ...snapshot, handoffs: snapshot.handoffs.filter(h => h.id === selected) };
+        const handoff=snapshot.handoffs.find(h=>h.id===selected.id);
+        if(!bindingMatches(handoff,snapshot,selected))throw Error('LANGGRAPH_HANDOFF_BINDING_CHANGED');
+        return { ...snapshot, handoffs:[handoff] };
       },
       transitionHandoff: input => missionService.transitionHandoff(input),
       recordWorkEvidence: input => missionService.recordWorkEvidence(input),
@@ -104,6 +129,7 @@ export function createAgentSupervisor({ controlService, missionService, isContro
           currentAssignment: e?.currentAssignment ?? null };
       });
       const handoffs = mission?.handoffs.map(h => ({ id: h.id, status: h.status,
+        workPackageId:field(h,'work_package_id','workPackageId'),
         owner: field(h, 'to_agent_id', 'toAgentId'), action: field(h, 'requested_job', 'requestedJob'),
         ...assess(h, mission, employees) })) || [];
       const selected = handoffs.find(h => h.eligible)?.id || null;
@@ -125,8 +151,9 @@ export function createAgentSupervisor({ controlService, missionService, isContro
       const snapshot = validMission(await missionService.snapshot(state.missionId), state.missionId);
       const employees = workforce(await controlService.snapshot());
       const handoff = snapshot.handoffs.find(h => h.id === state.selected);
-      if (!handoff || !assess(handoff, snapshot, employees).eligible) return { status: 'HOLD', reason: 'HANDOFF_ADMISSION_CHANGED' };
-      const consumed = await createMissionConsumer({ service: scopedService(state.selected) }).consume(state.missionId, { maxHandoffs: 1 });
+      const selected=state.monitor.mission.handoffs.find(h=>h.id===state.selected);
+      if (!selected||!bindingMatches(handoff,snapshot,selected)||!assess(handoff, snapshot, employees).eligible) return { status: 'HOLD', reason: 'HANDOFF_ADMISSION_CHANGED' };
+      const consumed = await createMissionConsumer({ service: scopedService(selected) }).consume(state.missionId, { maxHandoffs: 1 });
       return { consumed, status: consumed.submitted === 1 ? 'SUBMITTED' : 'HOLD',
         reason: consumed.submitted === 1 ? 'EVIDENCE_SUBMITTED' : 'HANDOFF_NOT_SUBMITTED' };
     })
@@ -137,7 +164,7 @@ export function createAgentSupervisor({ controlService, missionService, isContro
       if (!qualified(employees, selected.owner) || !qualified(employees, selected.verifier)) {
         return { status: 'HOLD', reason: 'VERIFIER_ADMISSION_CHANGED' };
       }
-      const reviewed = await createMissionConsumer({ service: scopedService(state.selected) }).review(state.missionId, { maxHandoffs: 1 });
+      const reviewed = await createMissionConsumer({ service: scopedService(selected) }).review(state.missionId, { maxHandoffs: 1 });
       return { reviewed, status: reviewed.verified === 1 ? 'VERIFIED' : 'HOLD',
         reason: reviewed.verified === 1 ? 'INDEPENDENT_ROLE_VERIFIED' : 'INDEPENDENT_VERIFICATION_FAILED' };
     })
@@ -148,7 +175,7 @@ export function createAgentSupervisor({ controlService, missionService, isContro
       const refs = field(h, 'evidence_refs', 'evidenceRefs');
       const originals = Array.isArray(refs) ? refs.filter(ref => typeof ref === 'string' && !ref.startsWith('REVIEWED:')) : [];
       const wp = snapshot.workPackages.find(item => item.id === field(h, 'work_package_id', 'workPackageId'));
-      if (h?.status !== 'COMPLETED' || wp?.status !== 'COMPLETED'
+      if (!bindingMatches(h,snapshot,selected) || h?.status !== 'COMPLETED' || wp?.status !== 'COMPLETED'
         || field(h, 'verified_by_agent_id', 'verifiedByAgentId') !== selected.verifier
         || field(h, 'to_agent_id', 'toAgentId') !== selected.owner
         || field(h, 'requested_job', 'requestedJob') !== selected.action
@@ -156,7 +183,7 @@ export function createAgentSupervisor({ controlService, missionService, isContro
         return { status: 'HOLD', reason: 'PERSISTED_VERIFICATION_MISSING' };
       }
       const evidence = await missionService.getWorkEvidence(originals[0]);
-      if (evidence?.handoff_id !== h.id || evidence?.report?.actionType !== selected.action
+      if (evidence?.id!==originals[0] || evidence?.author_agent_id!==selected.owner || evidence?.handoff_id !== h.id || evidence?.report?.actionType !== selected.action
         || !verifyReadOnlyMissionAudit(evidence.report, snapshot.workPackages, wp.id)) {
         return { status: 'HOLD', reason: 'PERSISTED_EVIDENCE_INVALID' };
       }

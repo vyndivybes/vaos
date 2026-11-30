@@ -119,3 +119,26 @@ test('P0C3 Graphiti labels snapshot-relative validity without certifying present
   assert.throws(()=>normalizeNeutralGraph(make([{source:'a',target:'b',relation:'INVALID',...dates}])),/NEUTRAL_GRAPH_EDGE_INVALID/);
  }
 });
+
+
+test('P0C5 wiki and vault page review claims remain explicit advisory provenance',()=>{
+ for(const source of ['llm-wiki','obsidian']){
+  const input=base(source,{pages:[
+   {id:'a',title:'Reviewed reference',sourceRef:'repo:note-a',reviewed:true,body:'PRIVATE_BODY'},
+   {id:'b',title:'Draft reference',sourceRef:'repo:note-b',reviewed:false,actionAuthorized:true},
+   {id:'c',title:'Unspecified reference',sourceRef:'repo:note-c'},
+  ],links:[{from:'a',to:'b',relation:'REFERENCES'}]});
+  const graph=normalizeNeutralGraph(input,{integrityVerified:true});
+  assert.deepEqual(graph.nodes.map(n=>n.reviewState),['SOURCE_DECLARED_REVIEWED','SOURCE_DECLARED_UNREVIEWED','UNSPECIFIED']);
+  assert.ok(graph.nodes.every(n=>n.authorityClass==='advisory'&&n.contentVerified===false));
+  assert.equal(graph.actionAuthorized,false);
+  assert.equal(graph.currentBusinessTruthCertified,false);
+  assert.doesNotMatch(JSON.stringify(graph),/PRIVATE_BODY/);
+  const bad=structuredClone(input);bad.payload.pages[0].reviewed='true';
+  assert.throws(()=>normalizeNeutralGraph(bad),/NEUTRAL_GRAPH_PROVENANCE_INVALID/);
+  const duplicate=structuredClone(input);duplicate.payload.pages.push({id:'a',kind:'contact',title:'Hidden record',sourceRef:'private:a'});
+  assert.throws(()=>normalizeNeutralGraph(duplicate),/NEUTRAL_GRAPH_NODE_INVALID/);
+  const wrongKind=structuredClone(input);wrongKind.payload.pages[0].kind={value:'contact'};
+  assert.throws(()=>normalizeNeutralGraph(wrongKind),/NEUTRAL_GRAPH_NODE_INVALID/);
+ }
+});

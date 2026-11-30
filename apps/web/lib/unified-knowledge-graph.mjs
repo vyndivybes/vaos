@@ -15,6 +15,19 @@ const SHA40=/^[a-f0-9]{40}$/;
 const safe=(value,max=180)=>typeof value==='string'&&value.trim()&&value.length<=max&&!/[\u0000-\u001f\u007f]/.test(value)?value.trim():null;
 const date=(value)=>typeof value==='string'&&Number.isFinite(Date.parse(value))?new Date(value).toISOString():null;
 const failure=(name)=>{throw Error('KNOWLEDGE_'+name)};
+function temporalDate(value){
+ if(typeof value!=='string'||!value.match(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/))return null;
+ const day=value.slice(0,10),calendar=new Date(day+'T00:00:00Z');
+ if(!Number.isFinite(calendar.getTime())||calendar.toISOString().slice(0,10)!==day
+  ||Number(value.slice(11,13))>23||Number(value.slice(14,16))>59||Number(value.slice(17,19))>59)return null;
+ return date(value);
+}
+function temporalState(from,to,reference){
+ if(to&&to<=reference)return 'SUPERSEDED';
+ if(!from)return 'UNKNOWN';
+ if(from>reference)return 'FUTURE';
+ return 'VALID_AT_REFERENCE';
+}
 function dateFilter(asOf){
  if(asOf==null||asOf==='')return null;
  if(!/^\d{4}-\d\d-\d\d$/.test(asOf))failure('DATE_INVALID');
@@ -37,7 +50,7 @@ export function mergeKnowledgeSources(documents=[]){
     edges.length+doc.edges.length>MAX_EDGES)failure('SIZE_DENIED');
   const source=doc.source;
   const revision=safe(doc.sourceRevision,180);
-  const observedAt=date(doc.observedAt);
+  const observedAt=source==='graphiti'?temporalDate(doc.observedAt):date(doc.observedAt);
   if(!revision||!observedAt)failure('PROVENANCE_INVALID');
   const accepted=new Set();
   for(const row of doc.nodes){
@@ -55,10 +68,15 @@ export function mergeKnowledgeSources(documents=[]){
   for(const row of doc.edges){
    const from=safe(row?.from,260),to=safe(row?.to,260),relation=safe(row?.relation,80);
    if(!from||!to||!relation||!accepted.has(from)||!accepted.has(to))continue;
-   const validFrom=date(row.validFrom),validTo=date(row.validTo);
+   const parse=source==='graphiti'?temporalDate:date;
+   const validFrom=parse(row.validFrom),validTo=parse(row.validTo);
+   if(source==='graphiti'&&((row.validFrom!=null&&!validFrom)||(row.validTo!=null&&!validTo)
+    ||(validFrom&&validTo&&validFrom>=validTo)))continue;
    if(validFrom&&validTo&&validFrom>validTo)continue;
    edges.push({from:source+'::'+from,to:source+'::'+to,relation,
-    source,validFrom,validTo,sourceRevision:revision});
+    source,validFrom,validTo,sourceRevision:revision,...(source==='graphiti'?{
+     temporalState:temporalState(validFrom,validTo,observedAt),temporalReference:observedAt
+    }:{})});
   }
   sources.push({id:source,observedAt,sourceRevision:revision,
    integrityVerified:doc.integrityVerified===true,nodeCount:accepted.size});
@@ -73,8 +91,10 @@ export function selectKnowledgeView(graph,{sources=[],search='',focus=null,direc
  const ids=new Set(selected.map(n=>n.id));
  const now=dateFilter(asOf);
  const candidateEdges=(Array.isArray(graph?.edges)?graph.edges:[]).filter(e=>
-  ids.has(e.from)&&ids.has(e.to)&&(!now||(!e.validFrom||e.validFrom<=now)&&
-   (!e.validTo||e.validTo>=now)));
+  ids.has(e.from)&&ids.has(e.to)&&(!now||(e.source==='graphiti'
+   ?temporalState(e.validFrom,e.validTo,now)==='VALID_AT_REFERENCE'
+   :(!e.validFrom||e.validFrom<=now)&&(!e.validTo||e.validTo>=now))))
+  .map(e=>now&&e.source==='graphiti'?{...e,temporalState:'VALID_AT_REFERENCE',temporalReference:now}:e);
  let visible=new Set(ids);
  const distance=new Map();
  if(focus){

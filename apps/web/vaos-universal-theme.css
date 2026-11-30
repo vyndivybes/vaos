@@ -244,3 +244,14 @@ body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbe
 @media(max-width:850px){
  body.vaos-shell.workspace-body[data-jarvis-home] #command-view .workspace-workbench[data-room-hud]{grid-template-areas:"overview" "assistant" "charts"}
 }
+
+/* Keep the operational dashboard within its padded content box at every width. */
+body.vaos-shell.va-premium.workspace-body[data-jarvis-home] #control-shell .control-main{
+ box-sizing:border-box;width:100%!important;max-width:100%!important;margin-inline:0!important;
+ padding:clamp(12px,2vw,24px)!important;background-image:none!important;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] :is(.jarvis-room-layout,.workspace-hero,#command-view,.workspace-workbench,.vaos-live-charts,.workspace-brief,#vaos-main-voice,.workspace-license,.workspace-details,.vaos-command-disclosure){
+ box-sizing:border-box;min-width:0;max-width:100%!important;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero__row > *{min-width:0;max-width:100%}
+body.vaos-shell.workspace-body[data-jarvis-home] .jarvis-hologram-stage canvas{display:block;max-width:100%}

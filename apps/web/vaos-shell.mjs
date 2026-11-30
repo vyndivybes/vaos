@@ -49,7 +49,7 @@ const diagnostics = [
  ['Slack connection','/slack-qualification.html','slack-qualification'],
  ['L5 Autonomy Lab','/jarvis-l5-sandbox.html','jarvis-l5-sandbox']
 ];
-const workspaces = [...domains.map(([label,owner,links])=>[label,links.filter(route=>route[2]!==owner)]).filter(([,links])=>links.length),['Diagnostics & settings',diagnostics]];
+const workspaces = [...domains.map(([label,owner,links])=>[label,owner==='workspace'?[primary[0],...links]:links]),['Diagnostics & settings',diagnostics]];
 const header = document.querySelector('[data-vaos-header]');
 const page = document.body.dataset.vaosView;
 const nav = document.createElement('nav');
@@ -100,7 +100,7 @@ function filterWorkspaces() {
     let visible = 0;
     for (const row of list.querySelectorAll('li:not(.vaos-workspace-group)')) {
       const haystack = (list.getAttribute('aria-label') + ' ' + row.textContent).toLowerCase();
-      row.hidden = (!terms.length && !(showDiagnostics&&list.dataset.diagnostic==='true')) || !terms.every(term => haystack.includes(term));
+      row.hidden = !((terms.length>0 || (showDiagnostics&&list.dataset.diagnostic==='true')) && terms.every(term => haystack.includes(term)));
       if (!row.hidden) visible++;
     }
     list.hidden = visible === 0;
@@ -126,7 +126,9 @@ for (const [group, links] of workspaces) {
   list.append(heading);
   for (const route of links) {
     const row = document.createElement('li');
-    row.append(createLink(route));
+    const link=createLink(route);
+    if(primary.some(item=>item[2]===route[2]))link.removeAttribute('aria-current');
+    row.append(link);
     list.append(row);
   }
   directory.append(list);

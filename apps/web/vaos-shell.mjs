@@ -27,8 +27,8 @@ const domains = [
   ['Market research','/market-intelligence.html','market-intelligence']
  ]],
  ['Agents','agent-supervision',[
-  ['Fleet & approvals','/agent-supervision.html','agent-supervision'],
-  ['Agent exchange','/agent-exchange.html','agent-exchange'],
+  ['Fleet & approvals',primary[3][1],primary[3][2]],
+  ['Agent Exchange','/agent-exchange.html','agent-exchange'],
   ['Team analytics','/workforce-analytics.html','workforce-analytics']
  ]],
  ['Knowledge','neural-knowledge',[

@@ -2002,3 +2002,13 @@ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero:fullscreen .jar
 @media(max-width:1099px),(max-height:649px){
  body.vaos-shell.workspace-body[data-jarvis-home] .control-main:fullscreen{overflow-y:auto}
 }
+
+/* Mobile consolidation: canonical navigation and readable company metrics. */
+#vaos-wake-status:empty{display:none!important}
+@media(max-width:700px){
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero .jarvis-room-stations{display:none!important}
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-metrics{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;min-width:0!important}
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-metrics > :is(a,button){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:4px!important;min-width:0!important;width:100%!important;box-sizing:border-box;text-align:left}
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-metrics :is(small,strong,span){grid-column:1/-1!important;min-width:0!important;max-width:100%;white-space:normal!important;word-break:normal!important;overflow-wrap:break-word!important}
+}
+@media(max-width:340px){body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-metrics{grid-template-columns:minmax(0,1fr)!important}}

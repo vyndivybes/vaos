@@ -14,7 +14,6 @@ const primary = [
 const workspaces = [
   ['Operate', [
     ['Founder Command', '/founder-console.html', 'founder-console'],
-    ['Agent monitoring', '/agent-supervision.html', 'agent-supervision'],
     ['Agent Exchange', '/agent-exchange.html', 'agent-exchange'],
     ['Team analytics', '/workforce-analytics.html', 'workforce-analytics'],
     ['Company startup', '/prelaunch-workspace.html', 'prelaunch-workspace'],

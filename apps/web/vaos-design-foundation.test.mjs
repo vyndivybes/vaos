@@ -185,7 +185,7 @@ test('command room remains an optional interactive mode with real controls',asyn
  assert.match(core,/shell\.hidden/);
  assert.match(core,/prefers-reduced-motion: reduce/);
  assert.match(core,/syncRoomVisibility\(\)/);
- assert.match(core,/Never automatically start WebGL/);
+ assert.match(core,/autoStarted/);
  assert.match(css,/Viewport command HUD/);
  assert.match(css,/\.workspace-hero\[data-jarvis-scene\]/);
  assert.match(css,/\.workspace-workbench\[data-room-hud\]/);
@@ -237,9 +237,10 @@ test('operational dashboard is the default and the 3D scene is not a decorative 
  assert.ok(workbench.indexOf('jarvis-transcript')>=0 && workbench.indexOf('va-voice-compose')>workbench.indexOf('jarvis-transcript'));
  assert.match(css,/\.jarvis-hologram-stage:not\(:has\(canvas\)\)/);
  assert.match(css,/\.jarvis-orb-fallback\{display:none!important\}/);
- assert.match(core,/toggle\.addEventListener\('click',\(\)=>\{void startRoom\(\);\}\)/);
+ assert.match(core,/toggle\.addEventListener\('click',\(\)=>\{autoStarted=true;void startRoom\(\);\}\)/);
  const sync=core.slice(core.indexOf('function syncRoomVisibility'),core.indexOf("toggle.addEventListener('click'"));
- assert.doesNotMatch(sync,/startRoom\(/);
+ assert.match(sync,/prefers-reduced-motion: no-preference/);
+ assert.match(sync,/!autoStarted/);
 });
 
 test('command room v2 has a single control surface, evidence dialog and workspace-specific view modes',async()=>{

@@ -47,7 +47,7 @@ export function evaluateTrainingRecord(employeeId,record,{environment,observedAt
  case 'maintenance':flag(Date.parse(record.dueAt)<Date.parse(observedAt),'MAINTENANCE_OVERDUE');flag(!record.returnProof,'RETURN_PROOF_MISSING');break;
  case 'finance':flag(record.debitPaise!==record.creditPaise,'LEDGER_UNBALANCED');flag(!record.paymentApproved,'PAYMENT_APPROVAL_MISSING');break;
  case 'people':flag(blank(record.attendanceRef),'ATTENDANCE_SOURCE_MISSING');flag(!record.payrollApproved,'PAYROLL_UNAPPROVED');break;
- case 'engineering-configuration':flag(record.expectedRevision!==record.observedRevision,'BOM_REVISION_MISMATCH');flag(!record.effectivityApproved,'EFFECTIVITY_UNAPPROVED');break;
+ case 'engineering-configuration':flag(blank(record.expectedRevision)||blank(record.observedRevision),'BOM_REVISION_MISSING');flag(record.expectedRevision!==record.observedRevision,'BOM_REVISION_MISMATCH');flag(!record.effectivityApproved,'EFFECTIVITY_UNAPPROVED');break;
  }
  return {schemaVersion:'VAOS_ROLE_TRAINING_OUTPUT_V1',employeeId,sourceRef:record.id,
   sourceHash:evidenceHash(record),environment,observedAt,findings,

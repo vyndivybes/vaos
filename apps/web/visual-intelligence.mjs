@@ -28,7 +28,7 @@ const descriptions={
  logistics:['Logistics coordinate sketch','Show supplied geographic points and straight connections, not delivery routes, location tracking or ETAs.']
 };
 let graphifyLens=null;
-let current='evidence',scenario=DEMO_VISUAL_SCENARIO,source='SYNTHETIC DEMO',factoryDispose=null,evidenceDispose=null,simulation=null;
+let current='evidence',scenario=DEMO_VISUAL_SCENARIO,source='SYNTHETIC DEMO',factoryDispose=null,evidenceDispose=null,overviewDispose=null,simulation=null;
 
 function setProvenance(){
  $('av-provenance').textContent=source;
@@ -38,6 +38,7 @@ function setProvenance(){
 }
 function fail(message){$('av-status').hidden=false;$('av-status').textContent='HOLD — '+message;}
 function renderCurrent(){
+ overviewDispose?.();overviewDispose=null;
  factoryDispose?.();factoryDispose=null;
  evidenceDispose?.();evidenceDispose=null;
  viewPicker.value=current;
@@ -56,9 +57,9 @@ function renderCurrent(){
  host.replaceChildren();
  try{
   if(current==='evidence')evidenceDispose=mountExecutiveEvidence(host);
-  else if(current==='overview')renderVisualOverview(host,scenario,{provenance:source,onNavigate:kind=>select(kind)});
+  else if(current==='overview')renderVisualOverview(host,scenario,{provenance:source,onNavigate:kind=>select(kind),onDispose:dispose=>{overviewDispose=dispose;}});
    else if(current==='sankey')renderSankey(host,scenario.sankey);
-  else if(current==='factory')factoryDispose=mountFactoryTwin(host,scenario.factory);
+  else if(current==='factory')factoryDispose=mountFactoryTwin(host,scenario.factory,{autoThree:true});
   else if(current==='heatmap')renderHeatmap(host,scenario.heatmap);
   else if(current==='waterfall')renderWaterfall(host,scenario.waterfall);
   else if(current==='funnel')renderFunnel(host,scenario.funnel);
@@ -183,7 +184,7 @@ async function bootstrap(){
   if(result?.authenticated!==true)throw Error('Session not authenticated');
   sessionStatus.hidden=true;$('av-main').hidden=false;
   graphifyLens=mountGraphifyArchitecture($('graphify-code-lens-analytics'),{businessStatus:'NOT_CHECKED'});
-  window.addEventListener('pagehide',()=>graphifyLens.dispose(),{once:true});
+  window.addEventListener('pagehide',()=>{overviewDispose?.();factoryDispose?.();evidenceDispose?.();graphifyLens.dispose();},{once:true});
   $('av-json').value=JSON.stringify(scenario,null,2);
   setProvenance();bind();
   const kind=new URL(location.href).searchParams.get('viz');

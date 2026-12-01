@@ -319,3 +319,28 @@ test('synthetic evidence obeys the same exact validity interval', async () => {
  assert.equal((await authority.verify('free-a',new Date('2026-11-01T00:00:00.000Z'))).verified,true);
  assert.equal((await authority.verify('free-a',new Date('2027-01-01T00:00:00.000Z'))).reason,'EXPIRED_EVIDENCE');
 });
+
+test('version-scoped live receipt reader cannot fall back to static evidence and requires a fresh valid signature', async () => {
+ const {zeroCostSigningBytes}=await import('./zero-cost-authority.mjs');
+ const keys=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+ const publicJwk=await crypto.subtle.exportKey('jwk',keys.publicKey);
+ const providerId='cloudflare-workers-ai';
+ const accountRef='a'.repeat(32);
+ const credentialSha256='b'.repeat(64);
+ const candidate=record({providerId,recordedAt:'2026-11-29T23:30:00.000Z',validUntil:'2026-11-30T00:30:00.000Z',billing:{...record().billing,billingEnabled:false,accountRef,credentialSha256,allowedModels:['free-model'],hardStopEnforced:true,hardStopEvidenceRef:record().evidenceRefs[0]}});
+ async function sign(raw) {
+  const normalized=validateZeroCostEvidence([raw],{now:now()}).get(providerId);
+  const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},keys.privateKey,zeroCostSigningBytes(normalized));
+  return {...raw,signature:Buffer.from(sig).toString('hex')};
+ }
+ const signed=await sign(candidate);
+ const binding={credentialSha256,models:['free-model']};
+ let current=signed;
+ const authority=createZeroCostAuthority({records:[signed],now,trustedPublicJwk:publicJwk,trustedBillingAccounts:{[providerId]:accountRef},liveRecordSources:{[providerId]:async()=>{if(current instanceof Error)throw current;return current;}}});
+ assert.equal((await authority.verify(providerId,now(),binding)).liveVerified,true);
+ assert.equal((await authority.verify(providerId,now(),{...binding,credentialSha256:'c'.repeat(64)})).verified,false);
+ for(const invalid of [null,new Error('store offline'),{...signed,signature:'0'.repeat(128)},{...signed,evidenceClass:'synthetic'},{...signed,providerId:'cloudflare-aura'},await sign({...candidate,validUntil:'2026-11-30T00:31:00.000Z'})]){
+  current=invalid;
+  assert.equal((await authority.verify(providerId,now(),binding)).verified,false);
+ }
+});

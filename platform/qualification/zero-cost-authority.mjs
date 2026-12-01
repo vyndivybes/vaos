@@ -241,6 +241,12 @@ export function createZeroCostAuthority({
     }
     const record = lastKnown.get(providerId);
     if (!record) return Object.freeze({ verified: false, reason: 'MISSING_EVIDENCE', evidenceClass: null });
+    if (at.getTime() < new Date(record.recordedAt).getTime()) {
+      return Object.freeze({
+        verified: false, liveVerified: false, reason: 'EVIDENCE_NOT_YET_VALID',
+        evidenceClass: record.evidenceClass,
+      });
+    }
     if (new Date(record.validUntil).getTime() <= at.getTime()) {
       return Object.freeze({
         verified: false, reason: 'EXPIRED_EVIDENCE', evidenceClass: record.evidenceClass,

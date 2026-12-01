@@ -423,7 +423,7 @@ test('U03: the main composer owns hands-free, camera and file entry, and context
  assert.match(composer,/id="vaos-media-camera"/);
  assert.match(html,/href="\/jarvis-multimodal.html"/);
  assert.doesNotMatch(composer,/id="vaos-voice-mic"/);
- assert.match(html,/<details class="fc-voice-settings">[\s\S]*id="vaos-voice-mic"/);
+ assert.match(html,/<details class="fc-voice-settings"[^>]*>[\s\S]*id="vaos-voice-mic"/);
  assert.match(js,/stop.hidden=stop.disabled\|\|wakeEnabled\|\|speechSetupPending/);
  assert.match(js,/if\(speechSetupPending\)\{endConversation\(/);
 });

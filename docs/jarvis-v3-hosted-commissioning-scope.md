@@ -1,0 +1,11 @@
+# Hosted JARVIS 3.0 commissioning scope — 1 December 2026
+
+Founder instruction: local AI runtimes (Hermes, OmniRoute, Ollama and SPARK) remain independent and are not required for VAOS commissioning. Do not install, provision, connect, or route inference through these local services as part of P3. Do not treat local integration as a release blocker.
+
+The VAOS hosted inference gateway admits only the reviewed Cloudflare Workers AI modalities and Google Gemini adapters, with durable quota, execution fence, telemetry, signed version-bound zero-cost evidence and no paid fallback. Browser-native microphone/input processing is not a separate AI server dependency. Existing separately opted-in local companion features are not proof of hosted voice, memory, or research readiness; no pairing or migration of private local history is authorized by this release. Hosted historical conversation retention and retrieval require separate authenticated authority, retention and isolation qualification.
+
+Integrated release vehicle: PR #694; overlapping PR #699 is integrated by a reviewed merge commit, retaining P0-D memory/settings controls and contextual cancellation. Do not merge stacked PRs independently.
+
+Live read-only Supabase catalog inspection: the quota/fence/telemetry tables exist in vaos_private with RLS enabled; all five required public RPCs are present, have empty search_path, deny anon/authenticated EXECUTE, and admit service_role. The quota migration is recorded as 20261130090000 and the Gemma configuration migration as 20261201123737 (reconcile this timestamp against repository 20261201130000 rather than reapplying blindly). vaos-control v36 is active. This is schema/privilege evidence, not proof of concurrent live admission or backup/restore. Do not execute additional migrations or reset counters on this evidence alone.
+
+Remaining mandatory gates: exact candidate CI, verified deployment authority and approved rollback, independent live zero-cost account/provider evidence and signed receipts, bounded canaries, authenticated live source and workforce acceptance, device and recovery qualification. Preserve purchase issuance and external communication approval gates. No camera access through VYNDI OS. No paid provisioning or secret disclosure.

@@ -36,10 +36,14 @@ test('P0D2 assistant retains one primary composer and keeps safety controls outs
  const start=html.indexOf('id="vaos-main-voice"'),end=html.indexOf('class="vaos-live-charts"',start);
  const widget=html.slice(start,end),settings=widget.indexOf('id="jarvis-assistant-settings"');
  assert.ok(settings>0);
- for(const id of ['vaos-voice-question','vaos-voice-ask','vaos-voice-mic','vaos-wake-toggle','vaos-voice-stop','vaos-voice-speak','vaos-wake-indicator']){
+ for(const id of ['vaos-voice-question','vaos-voice-ask','vaos-wake-toggle','vaos-voice-stop','vaos-voice-speak','vaos-wake-indicator','vaos-media-attach','vaos-media-camera']){
   assert.equal(widget.split('id="'+id+'"').length,2,id+' unique');
   assert.ok(widget.indexOf('id="'+id+'"')<settings,id+' always accessible');
  }
+ assert.equal(widget.split('id="vaos-voice-mic"').length,2,'one-shot microphone unique');
+ assert.ok(widget.indexOf('id="vaos-voice-mic"')>settings,'optional one-shot dictation is in advanced settings');
+ assert.match(voice,/stop\.hidden=stop\.disabled\|\|wakeEnabled\|\|speechSetupPending/);
+ assert.match(voice,/wakeToggle\.textContent=speechSetupPending\?'Cancel voice setup':wakeEnabled\?'Stop voice':'Start voice'/);
  assert.match(voice,/mountNeuralConnection\(advanced\)/);
  assert.match(voice,/mountJarvisTools\(root,\{container:advanced\}\)/);
  assert.match(voice,/mountConversationMemory\(\{container:advanced/);
@@ -125,8 +129,12 @@ test('P0D5 concealed universe does not allocate a 3D renderer and invalidates pe
 });
 
 
-test('P0D7 idle Stop remains discoverable without permitting disabled activation',()=>{
- const css=read('./vaos-shell.css'),html=read('./workspace.html');
+test('P0D7 cancellation is contextual: idle Stop hidden, active voice has immediate Stop or Cancel',()=>{
+ const css=read('./vaos-shell.css'),html=read('./workspace.html'),voice=read('./main-voice.mjs');
  assert.doesNotMatch(css,/#vaos-voice-stop:disabled\s*\{[^}]*display:\s*none/);
- assert.match(html,/<button id="vaos-voice-stop" type="button" disabled>/);
+ assert.match(html,/<button id="vaos-voice-stop" type="button" disabled hidden>/);
+ assert.match(voice,/stop\.disabled=!recognition&&!controller&&!player\.active\(\)&&!wakeEnabled&&!speechSetupPending/);
+ assert.match(voice,/stop\.hidden=stop\.disabled\|\|wakeEnabled\|\|speechSetupPending/);
+ assert.match(voice,/if\(speechSetupPending\)\{endConversation\(/);
+ assert.match(voice,/if\(wake\.isEnabled\(\)\)\{endConversation\(/);
 });

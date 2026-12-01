@@ -112,7 +112,7 @@ test('main voice offering distinguishes the two controls in accessible copy',asy
  const {readFile}=await import('node:fs/promises');
  const markup=await readFile(new URL('./workspace.html',import.meta.url),'utf8');
  assert.match(markup,/id="vaos-wake-toggle"[^>]*>Start voice<\/button>/);
- assert.match(markup,/<details class="fc-voice-settings">[\s\S]*id="vaos-voice-mic"/);
+ assert.match(markup,/<details class="fc-voice-settings"[^>]*>[\s\S]*id="vaos-voice-mic"/);
  assert.match(markup,/title="Ask once, then stop listening"/);
  assert.match(markup,/“Hey JARVIS” is optional/);
 });

@@ -630,14 +630,14 @@ test('Workers AI adapter preserves the existing ai.run contract', async () => {
     zeroCostEvidence: [evidence('cloudflare-workers-ai')],
   });
   const result = await model.generate(request({
-    model: '@cf/meta/llama-3.1-8b-instruct-fp8',
+    model: '@cf/google/gemma-4-26b-a4b-it',
     prompt: 'Return {"total":4}',
     temperature: 0,
   }));
   assert.equal(result.ok, true);
   assert.equal(result.providerId, 'cloudflare-workers-ai');
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].model, '@cf/meta/llama-3.1-8b-instruct-fp8');
+  assert.equal(calls[0].model, '@cf/google/gemma-4-26b-a4b-it');
   assert.equal(calls[0].options.prompt, 'Return {"total":4}');
   assert.equal(calls[0].options.max_tokens, 32);
   assert.equal(calls[0].options.temperature, 0);

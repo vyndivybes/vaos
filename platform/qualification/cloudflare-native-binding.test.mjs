@@ -82,3 +82,22 @@ test('receipt store rejects wrong provider, malformed metadata, oversize, synthe
  assert.equal(await loadNativeWorkersAiReceipt({bucket:bucketFor(good),version,providerId:'../secret'}),null);
  assert.equal(await loadNativeWorkersAiReceipt({bucket:bucketFor(good),version:{...version,tag:null},providerId}),null);
 });
+
+test('checker accepts packed nonsecret authority pins within the existing feature bundle and rejects ambiguous or incomplete pins',async()=>{
+ const flags={VAOS_AI_CLOUDFLARE_ACCOUNT_REF:accountRef,VAOS_AI_COST_AUTHORITY_PUBLIC_JWK:JSON.stringify(publicJwk),VAOS_AI_GEMINI_PROJECT_REF:'fixture-project',VAOS_FOUNDER_REASONING_CONTROL:'gemini-founder-v1'};
+ const packed={name:'VAOS_FEATURE_FLAGS',type:'plain_text',text:JSON.stringify(flags)};
+ const others=versionDetails.resources.bindings.filter(b=>!['VAOS_AI_CLOUDFLARE_ACCOUNT_REF','VAOS_AI_COST_AUTHORITY_PUBLIC_JWK'].includes(b.name));
+ const check=bindings=>attestNativeWorkersAiVersion({...observed,versionDetails:{...versionDetails,resources:{bindings}}});
+ assert.equal((await check([...others,packed])).credentialSha256,await fingerprintNativeWorkersAiBinding(base));
+ for(const bad of [
+  [...others,packed,packed],
+  [...others,packed,{name:'VAOS_AI_CLOUDFLARE_ACCOUNT_REF',type:'plain_text',text:accountRef}],
+  [...others,{...packed,type:'secret_text'}],
+  [...others,{...packed,text:'{}'}],
+  [...others,{...packed,text:'{'}],
+  [...others,{...packed,text:JSON.stringify({...flags,VAOS_AI_GEMINI_PROJECT_REF:null})}],
+  [...others,{...packed,text:JSON.stringify({...flags,VAOS_AI_CLOUDFLARE_ACCOUNT_REF:'f'.repeat(32)})}],
+  [...others,{...packed,text:JSON.stringify({...flags,VAOS_AI_COST_AUTHORITY_PUBLIC_JWK:JSON.stringify({...publicJwk,x:'c'.repeat(43)})})}],
+  [...others,{...packed,text:JSON.stringify({...flags,padding:'x'.repeat(4096)})}],
+ ]) await assert.rejects(check(bad),/NATIVE_AI_BINDING_UNVERIFIED/);
+});

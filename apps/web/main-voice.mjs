@@ -307,6 +307,9 @@ function init(){
   ask.disabled=busy;
   if(wakeToggle)wakeToggle.disabled=!micState.mayListen||speechSetupPending;
   stop.disabled=!recognition&&!controller&&!player.active()&&!wake?.isEnabled()&&!speechSetupPending;
+  stop.hidden=stop.disabled;
+  if(wakeStatus)wakeStatus.hidden=!wake?.isEnabled();
+  speech.hidden=!lastAnswer;
   speech.disabled=!lastAnswer||(!voiceEnabled&&!(authenticatedFounder&&lastAnswer===loginWelcome))||!speechOutputReady();};
  localCompanion.subscribe(()=>{player.cancel();acknowledgement.cancel();if(!busy)resumeConversation();state();});
  const interruptionListener=createG6BargeInListener({
@@ -681,7 +684,7 @@ function init(){
   onStatus:message=>{if(wakeStatus)wakeStatus.textContent=message;},
   onChange:info=>{
    if(!info.enabled){releaseConversationInput();stopInterruption();conversation.clear();}
-   if(wakeToggle){wakeToggle.setAttribute('aria-pressed',String(info.enabled));wakeToggle.textContent=info.enabled?'Stop conversation':'Start conversation';}
+   if(wakeToggle){wakeToggle.setAttribute('aria-pressed',String(info.enabled));wakeToggle.textContent=info.enabled?'End talk':'Talk';wakeToggle.setAttribute('aria-label',info.enabled?'Stop conversation':'Start conversation');}
    if(wakeIndicator){
     wakeIndicator.dataset.mode=info.active?'listening':info.enabled?'paused':'off';
     const stateLabel=info.active?'Microphone listening':info.enabled?'Microphone on':'Microphone off';

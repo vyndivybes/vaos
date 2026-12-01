@@ -32,6 +32,7 @@ import {attestNativeWorkersAiVersion, loadNativeWorkersAiReceipt, nativeWorkersA
 
 const versionMetadataName='VAOS_AI_VERSION_METADATA';
 const bucketName='vaos-qualification-artifacts';
+const publicJwk={kty:'EC',crv:'P-256',x:'a'.repeat(43),y:'b'.repeat(43)};
 const versionDetails={
  id:version.id,
  annotations:{'workers/tag':version.tag},
@@ -39,9 +40,11 @@ const versionDetails={
   {name:'AI',type:'ai'},
   {name:versionMetadataName,type:'version_metadata'},
   {name:'VAOS_ARTIFACTS',type:'r2_bucket',bucket_name:bucketName},
+  {name:'VAOS_AI_CLOUDFLARE_ACCOUNT_REF',type:'plain_text',text:accountRef},
+  {name:'VAOS_AI_COST_AUTHORITY_PUBLIC_JWK',type:'plain_text',text:JSON.stringify(publicJwk)},
  ]}
 };
-const observed={accountRef,workerName,expectedVersion:version,versionDetails,subtle:webcrypto.subtle};
+const observed={accountRef,workerName,expectedVersion:version,expectedPublicJwk:publicJwk,versionDetails,subtle:webcrypto.subtle};
 
 test('checker hashes exact version readback and rejects substitution of source or native bindings',async()=>{
  const result=await attestNativeWorkersAiVersion(observed);
@@ -55,6 +58,8 @@ test('checker hashes exact version readback and rejects substitution of source o
   {...versionDetails,resources:{bindings:versionDetails.resources.bindings.map(b=>b.name===versionMetadataName?{...b,type:'plain_text'}:b)}},
   {...versionDetails,resources:{bindings:versionDetails.resources.bindings.map(b=>b.name==='VAOS_ARTIFACTS'?{...b,bucket_name:'other-bucket'}:b)}},
   {...versionDetails,resources:{bindings:[...versionDetails.resources.bindings,{name:'AI',type:'ai'}]}},
+  {...versionDetails,resources:{bindings:versionDetails.resources.bindings.map(b=>b.name==='VAOS_AI_CLOUDFLARE_ACCOUNT_REF'?{...b,text:'f'.repeat(32)}:b)}},
+  {...versionDetails,resources:{bindings:versionDetails.resources.bindings.map(b=>b.name==='VAOS_AI_COST_AUTHORITY_PUBLIC_JWK'?{...b,text:JSON.stringify({...publicJwk,x:'c'.repeat(43)})}:b)}},
  ]) await assert.rejects(attestNativeWorkersAiVersion({...observed,versionDetails:modified}),/NATIVE_AI_BINDING_UNVERIFIED/);
 });
 test('receipt store reads only the exact deployment/provider object, never invokes inference',async()=>{

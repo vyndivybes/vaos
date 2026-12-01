@@ -27,7 +27,7 @@ export async function restorePrelaunchArchive({archive,expectedSha256,identityFi
  const bytes=await readFile(resolve(archive));if(createHash('sha256').update(bytes).digest('hex')!==expectedSha256)throw Error('RECOVERY_CIPHERTEXT_HASH_MISMATCH');
  // createdb fails if the target already exists. Nothing is dropped or replaced.
  await run('createdb',['--maintenance-db=postgres',target.PGDATABASE],{...target,PGDATABASE:'postgres'});
- await run('psql',['--no-psqlrc','--set','ON_ERROR_STOP=on','-c',"create schema if not exists extensions; create extension if not exists pgcrypto with schema extensions;"],target);
+ await run('psql',['--no-psqlrc','--set','ON_ERROR_STOP=on','-c',"create schema if not exists vaos_private; create schema if not exists extensions; create extension if not exists pgcrypto with schema extensions;"],target);
  await new Promise((resolvePromise,reject)=>{
   const decrypt=spawn('age',['-d','-i',resolve(identityFile),resolve(archive)],{env:target,windowsHide:true,stdio:['ignore','pipe','ignore']});
   const restore=spawn('pg_restore',['--exit-on-error','--no-owner','--no-acl','--schema=vaos_private','--dbname',target.PGDATABASE],{env:target,windowsHide:true,stdio:['pipe','ignore','ignore']});

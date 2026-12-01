@@ -106,3 +106,20 @@ test('permission denial cannot retry microphone access',()=>{
  d.start();instances[0].onerror({error:'not-allowed'});
  assert.equal(instances.length,1);assert.equal(d.active(),false);
 });
+
+test('cancelled permission request cannot prevent immediate reopening or remove the new preview',async()=>{
+ const requests=[];const streams=[];
+ const makeStream=()=>{const track={stopped:false,stop(){this.stopped=true;}};const stream={getVideoTracks:()=>[track],getTracks:()=>[track]};streams.push({track,stream});return stream;};
+ const cameraMedia={getUserMedia:()=>new Promise((resolve,reject)=>requests.push({resolve,reject}))};
+ const video={srcObject:null,async play(){},pause(){}};
+ const camera=createCameraSession({mediaDevices:cameraMedia,video,createCanvas:()=>({})});
+ const old=camera.start();camera.stop();const next=camera.start();
+ assert.equal(requests.length,2,'reopen initiates a distinct permission request');
+ const fresh=makeStream();requests[1].resolve(fresh);
+ assert.equal(await next,true);
+ requests[0].reject(new Error('stale permission denial'));
+ assert.equal(await old,false);
+ assert.equal(video.srcObject,fresh,'stale failure cannot clear fresh preview');
+ assert.equal(camera.active(),true);
+ camera.stop();assert.equal(streams[0].track.stopped,true);
+});

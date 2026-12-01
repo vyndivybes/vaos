@@ -35,7 +35,7 @@ const server=createServer(async(req,res)=>{
 await new Promise((ok,fail)=>{server.once('error',fail);server.listen(port,'127.0.0.1',ok);});
 let browser;
 try{
- browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{}),args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+ browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{}),args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
 
  // Sweep every authenticated HTML route at laptop width, and verify mobile navigation.
  const shellPages=(await readdir(root)).filter(name=>name.endsWith('.html')&&!['index.html','login.html','workspace.html'].includes(name));
@@ -266,7 +266,11 @@ try{
   await page.locator('#jarvis-assistant-settings > summary').click();
   assert.equal(await page.locator('#jarvis-assistant-settings').evaluate(node=>node.open),true);
   await page.locator('#jarvis-assistant-settings > summary').click();
-  assert.equal(await page.locator('#vaos-voice-stop').isVisible(),true);
+  assert.equal(await page.locator('#vaos-voice-stop').isVisible(),false,'idle Stop is hidden');
+  assert.equal(await page.locator('#vaos-voice-stop').isDisabled(),true);
+  assert.equal(await page.locator('#vaos-wake-toggle').isVisible(),true,'primary voice control stays discoverable');
+  assert.equal(await page.locator('#vaos-media-camera').isVisible(),true);
+  assert.equal(await page.locator('#vaos-media-attach').isVisible(),true);
   assert.equal(await page.locator('#vaos-voice-speak').isVisible(),true);
   if(width===390){
    const controls=await page.locator('.va-wake-controls').boundingBox();
@@ -312,6 +316,52 @@ try{
   }
   console.log('VISUAL FIXTURE PASS',width,height,JSON.stringify(actual));await page.close();
  }
+
+ // Runtime media acceptance against the actual composer/module. Synthetic device only;
+ // no production authentication, actual camera, AI dispatch, or source persistence.
+ const mediaPage=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+ await mediaPage.context().grantPermissions(['camera'],{origin:base});
+ let providerPosts=0;const mediaErrors=[];mediaPage.on('pageerror',error=>mediaErrors.push(error.message));
+ await mediaPage.route('**/*',route=>{
+  const url=new URL(route.request().url());
+  if(url.origin!==base)return route.abort();
+  if(url.pathname==='/api/jarvis-multimodal'){
+   if(route.request().method()==='GET')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({data:{enabled:true,writeAuthorized:false,noPersistence:true}})});
+   providerPosts++;return route.fulfill({status:403,body:'Fixture prohibits provider dispatch'});
+  }
+  return url.pathname.startsWith('/api/')?route.fulfill({status:403,body:'Fixture prohibits production calls'}):route.continue();
+ });
+ await mediaPage.goto(base+'/',{waitUntil:'networkidle'});
+ await mediaPage.evaluate(async()=>{
+  const {mountInlineJarvisMedia}=await import('/lib/inline-jarvis-media.mjs');
+  window.fixtureCaptureRequests=0;
+  const acquire=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  navigator.mediaDevices.getUserMedia=constraints=>{window.fixtureCaptureRequests++;if(constraints.audio!==false)throw Error('Unexpected audio capture');return acquire(constraints);};
+  window.fixtureMedia=mountInlineJarvisMedia(document.querySelector('#vaos-main-voice'));
+  document.querySelector('#vaos-voice-ask').addEventListener('click',()=>window.fixtureMedia.submit(document.querySelector('#vaos-voice-question').value));
+ });
+ assert.equal(await mediaPage.evaluate(()=>window.fixtureCaptureRequests),0,'no capture on mount');
+ await mediaPage.locator('#vaos-media-camera').click();
+ await mediaPage.waitForFunction(()=>{const video=document.querySelector('#vaos-media-video');return !window.fixtureMedia.busy()&&video.srcObject?.getVideoTracks().length>0&&video.readyState>=2;});
+ assert.equal(await mediaPage.evaluate(()=>window.fixtureCaptureRequests),1);
+ assert.equal(providerPosts,0,'local preview never dispatches a snapshot');
+ await mediaPage.evaluate(()=>{window.fixtureTracks=document.querySelector('#vaos-media-video').srcObject.getTracks();});
+ await mediaPage.locator('#vaos-voice-question').fill('Describe this synthetic fixture.');
+ mediaPage.once('dialog',dialog=>dialog.dismiss());
+ await mediaPage.locator('#vaos-voice-ask').click();
+ await mediaPage.waitForFunction(()=>!window.fixtureMedia.busy());
+ assert.equal(providerPosts,0,'declining consent prevents dispatch');
+ await mediaPage.locator('#vaos-media-clear').click();
+ assert.equal(await mediaPage.evaluate(()=>window.fixtureTracks.every(track=>track.readyState==='ended')),true,'stop releases synthetic camera');
+ assert.equal(await mediaPage.locator('#vaos-media-preview').isVisible(),false);
+ await mediaPage.locator('#vaos-media-file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 fixture only')});
+ assert.equal(await mediaPage.locator('#vaos-media-preview').isVisible(),true);
+ assert.equal(providerPosts,0,'file selection never uploads');
+ await mediaPage.locator('#vaos-media-clear').click();
+ assert.equal(await mediaPage.locator('#vaos-media-preview').isVisible(),false);
+ assert.deepEqual(mediaErrors,[]);
+ await mediaPage.close();
+ console.log('JARVIS SYNTHETIC MEDIA CONSENT AND TRACK RELEASE PASS');
 
  // Command Room V2: automatic desktop spatial scene, accessible fallback and canonical evidence drawer.
  const viewportPage=await browser.newPage({viewport:{width:1440,height:810},reducedMotion:'no-preference',deviceScaleFactor:1});

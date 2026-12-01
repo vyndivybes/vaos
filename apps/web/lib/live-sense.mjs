@@ -12,6 +12,7 @@ export function createCameraSession({
  const stopTracks=value=>{for(const track of value?.getTracks?.()||[])try{track.stop()}catch{}};
  function stop(){
   generation++;
+  opening=null;
   const previous=stream;stream=null;
   try{video.pause?.()}catch{}
   try{video.srcObject=null}catch{}
@@ -19,8 +20,8 @@ export function createCameraSession({
   onStatus('Camera off. No live video is being sent.');
  }
  async function start(){
-  if(stream)return true;
   if(opening)return opening;
+  if(stream)return true;
   if(typeof mediaDevices?.getUserMedia!=='function')throw Error('CAMERA_UNAVAILABLE');
   const generationAtStart=++generation;
   const task=(async()=>{
@@ -39,8 +40,8 @@ export function createCameraSession({
     return true;
    }catch(error){
     stopTracks(candidate);
-    if(stream===candidate)stream=null;
-    try{video.srcObject=null}catch{}
+    if(stream===candidate){stream=null;try{video.srcObject=null}catch{}}
+    else if(generationAtStart===generation){try{video.srcObject=null}catch{}}
     if(generationAtStart===generation){
      onStatus('Camera permission or preview unavailable. Webcam stopped.');
      throw error;

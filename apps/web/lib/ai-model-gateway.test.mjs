@@ -466,3 +466,41 @@ test('native deployment receipts are loaded from version-scoped storage and fail
  }
  assert.equal(AI.calls.length,0);
 });
+
+test('Gemini requires a current signed R2 receipt for the exact Worker version and actual key before quota or dispatch',async()=>{
+ const {validateZeroCostEvidence,zeroCostSigningBytes}=await import('../../../platform/qualification/zero-cost-authority.mjs');
+ const now=()=>new Date('2026-12-01T00:00:00.000Z');
+ const version={id:'12345678-1234-4234-8234-123456789abc',tag:'b'.repeat(40)};
+ const accountRef='fixture-gemini-project',apiKey='fixture-gemini-key';
+ const credentialSha256=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(apiKey))).toString('hex');
+ const keys=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+ const publicJwk=await crypto.subtle.exportKey('jwk',keys.publicKey);
+ const hardStopEvidenceRef='qualification:fixture:hard-stop';
+ const versionRef='qualification:vaos:worker-version:'+version.id+':'+version.tag;
+ const raw={schemaVersion:'vaos.provider-qualification.zero-cost.v1',providerId:GEMINI_PROVIDER,capability:'ai.inference',checkId:'ai-zero-cost-billing',outcome:'pass',evidenceClass:'live',billing:{tier:'free',inputPerMillionUsd:0,outputPerMillionUsd:0,paidFallback:false,billingEnabled:false,accountRef,credentialSha256,allowedModels:['gemini-3.6-flash'],hardStopEnforced:true,hardStopEvidenceRef},authorityRef:'qualification:fixture:checker',evidenceRefs:[hardStopEvidenceRef,versionRef],recordedAt:'2026-11-30T23:30:00.000Z',validUntil:'2026-12-01T00:30:00.000Z'};
+ async function sign(record){
+  const normalized=validateZeroCostEvidence([record],{now:now()}).get(GEMINI_PROVIDER);
+  return {...record,signature:Buffer.from(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},keys.privateKey,zeroCostSigningBytes(normalized))).toString('hex')};
+ }
+ const valid=await sign(raw);
+ let receipt=null,dispatches=0;
+ const reads=[];
+ const bucket={async get(key){reads.push(key);if(!receipt)return null;const body=JSON.stringify(receipt);return {size:Buffer.byteLength(body),async text(){return body;}}}};
+ const base={GEMINI_API_KEY:apiKey,VAOS_AI_VERSION_METADATA:version,VAOS_ARTIFACTS:bucket,VAOS_FEATURE_FLAGS:JSON.stringify({VAOS_AI_CLOUDFLARE_ACCOUNT_REF:'a'.repeat(32),VAOS_AI_GEMINI_PROJECT_REF:accountRef,VAOS_AI_COST_AUTHORITY_PUBLIC_JWK:JSON.stringify(publicJwk),VAOS_FOUNDER_REASONING_CONTROL:'gemini-founder-v1'}),VAOS_AI_ZERO_COST_EVIDENCE:JSON.stringify([valid])};
+ const request={operation:'generation',prompt:'fixture only',allowedProviderIds:[GEMINI_PROVIDER]};
+ const check=async(extra={})=>createFounderModelGateway({env:{...base,...extra},now,runGemini:async()=>{dispatches++;throw Error('Must not dispatch without quota');}}).gateway.generate(request);
+ assert.equal((await check()).code,'ZERO_COST_UNVERIFIED','static receipt cannot bypass absent R2 evidence');
+ assert.equal(reads[0],'qualification/zero-cost/gemini/'+version.id+'/google-gemini.json');
+ receipt=valid;
+ assert.notEqual((await check()).code,'ZERO_COST_UNVERIFIED','valid receipt reaches remaining governance gates');
+ assert.equal((await check({GEMINI_API_KEY:'wrong-key'})).code,'ZERO_COST_UNVERIFIED');
+ assert.equal((await check({VAOS_AI_VERSION_METADATA:{...version,id:'12345678-1234-4234-8234-123456789abd'}})).code,'ZERO_COST_UNVERIFIED');
+ assert.equal((await check({VAOS_AI_VERSION_METADATA:{...version,tag:'c'.repeat(40)}})).code,'ZERO_COST_UNVERIFIED');
+ receipt=await sign({...raw,evidenceRefs:[hardStopEvidenceRef]});
+ assert.equal((await check()).code,'ZERO_COST_UNVERIFIED');
+ receipt=await sign({...raw,validUntil:'2026-12-01T00:31:00.000Z'});
+ assert.equal((await check()).code,'ZERO_COST_UNVERIFIED');
+ receipt={...valid,signature:'0'.repeat(128)};
+ assert.equal((await check()).code,'ZERO_COST_UNVERIFIED');
+ assert.equal(dispatches,0);
+});

@@ -411,3 +411,24 @@ test('JARVIS hologram has an explicit opt-in and maps only existing voice UI sta
  assert.doesNotMatch(code,/getUserMedia|SpeechRecognition|fetch\(|\/api\/|localStorage|sessionStorage/);
  assert.match(css,/\.jarvis-hologram-stage/);
 });
+
+test('unified composer keeps one default conversation microphone and one camera/files entry; diagnostics stay collapsed',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const html=await readFile(new URL('./workspace.html',import.meta.url),'utf8');
+ const code=await readFile(new URL('./main-voice.mjs',import.meta.url),'utf8');
+ const panel=html.split('id="vaos-main-voice"')[1].split('</section>\n\n          <div class="vaos-live-charts"')[0];
+ const composer=panel.match(/<div class="va-voice-compose">([\s\S]*?)<\/div>/)?.[1];
+ assert.ok(composer);
+ assert.match(composer,/id="vaos-voice-question"/);
+ assert.match(composer,/id="vaos-wake-toggle"/);
+ assert.match(composer,/id="vaos-voice-ask"/);
+ assert.match(composer,/id="jarvis-camera-files"[^>]*href="\/jarvis-multimodal.html"/);
+ assert.doesNotMatch(composer,/id="vaos-voice-mic"/);
+ const settings=panel.split('id="jarvis-assistant-settings"')[1];
+ for(const id of ['vaos-voice-mic','vaos-voice-test','vaos-voice-language','vaos-voice-mic-check'])
+  assert.ok(settings.includes('id="'+id+'"'),id+' belongs in collapsed settings');
+ assert.equal((panel.match(/href="\/jarvis-multimodal.html"/g)||[]).length,1);
+ assert.match(code,/stop\.hidden\s*=\s*stop\.disabled/);
+ assert.match(code,/speech\.hidden\s*=\s*speech\.disabled/);
+ assert.match(code,/wakeToggle\.setAttribute\('aria-label'/);
+});

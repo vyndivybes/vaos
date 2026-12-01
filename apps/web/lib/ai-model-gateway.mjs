@@ -27,6 +27,7 @@ import {
 } from '../../../platform/services/ai-quota-admission.mjs';
 import { createSupabaseControlStore } from '../../../platform/persistence/supabase-store.mjs';
 import { parseZeroCostEvidence } from '../../../platform/qualification/zero-cost-authority.mjs';
+import { loadNativeWorkersAiReceipt } from '../../../platform/qualification/cloudflare-native-binding.mjs';
 import { featureControl } from './feature-flags.mjs';
 import { generateGeminiReasoning } from './gemini-reasoning.mjs';
 
@@ -189,26 +190,38 @@ export function createSentinelModelGateway({
   });
   const providers = [];
   const ai = env?.AI;
+  const nativeBinding = Object.freeze({
+    accountRef: env?.VAOS_AI_CLOUDFLARE_ACCOUNT_REF,
+    workerName: 'vaos',
+    version: Object.freeze({
+      id: env?.VAOS_AI_VERSION_METADATA?.id,
+      tag: env?.VAOS_AI_VERSION_METADATA?.tag,
+    }),
+  });
   if (typeof ai?.run === 'function') {
     providers.push(createWorkersAiProvider({
       ai,
+      nativeBinding,
       authorize: () => typeof env?.AI?.run === 'function',
     }));
     providers.push(createWorkersAiVisionProvider({
       ai,
+      nativeBinding,
       model: VISION_MODEL,
       authorize: () => typeof env?.AI?.run === 'function',
     }));
     providers.push(createWorkersAuraProvider({
       ai,
+      nativeBinding,
       model: SPEECH_MODEL,
       authorize: () => featureControl(env, 'VAOS_AURA_VOICE_CONTROL') === 'founder-workers-free-v1',
     }));
-    providers.push(createWorkersTranslationProvider({ ai, model: TRANSLATION_MODEL }));
+    providers.push(createWorkersTranslationProvider({ ai, nativeBinding, model: TRANSLATION_MODEL }));
   }
   if (typeof ai?.toMarkdown === 'function') {
     providers.push(createWorkersDocumentProvider({
       ai,
+      nativeBinding,
       authorize: () => featureControl(env, 'VAOS_MULTIMODAL_CONTROL') === 'founder-preview-only-v1',
     }));
   }
@@ -234,6 +247,15 @@ export function createSentinelModelGateway({
   const evidence = syntheticRequested && !allowSynthetic
     ? []
     : parseZeroCostEvidence(env?.VAOS_AI_ZERO_COST_EVIDENCE || []);
+  // Native receipts are independent of the Worker version's configuration,
+  // avoiding a circular upload/tag/receipt cycle. Static evidence cannot
+  // authorize a native adapter when its exact-version receipt is unavailable.
+  const liveCostRecordSources = allowSynthetic ? {} : Object.fromEntries([
+    WORKERS_AI_PROVIDER, WORKERS_VISION_PROVIDER, WORKERS_SPEECH_PROVIDER,
+    WORKERS_DOCUMENT_PROVIDER, WORKERS_TRANSLATION_PROVIDER,
+  ].map(providerId => [providerId, () => syntheticRequested ? null : loadNativeWorkersAiReceipt({
+    bucket: env?.VAOS_ARTIFACTS, version: nativeBinding.version, providerId,
+  })]));
   const quotaAdmission = quota || resolveQuotaAdmission(env, { now, limits });
 
   const gateway = createAiModelGateway({
@@ -248,6 +270,7 @@ export function createSentinelModelGateway({
       ? null
       : resolveExecutionFence(env),
     zeroCostEvidence: evidence,
+    liveCostRecordSources,
     allowSyntheticZeroCostEvidence: allowSynthetic,
     trustedCostAuthorityPublicJwk:
       env?.VAOS_AI_COST_AUTHORITY_PUBLIC_JWK,

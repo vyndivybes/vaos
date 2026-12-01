@@ -84,3 +84,66 @@ jobs:
           expect "select count(*) from vaos_private.ai_execution_fences where released_at is null" 0
           echo "PASS: disposable PostgreSQL migration, ACL/RLS, 10 independent quota admissions, 10 independent fence admissions, unresolved completion hold, reapplication and known-not-dispatched release."
           echo "No production data, credentials, provider calls, or deployment used."
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Rehearse encrypted PostgreSQL archive restore against disposable target
+        shell: bash
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          test -n "$PG_CONTAINER"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          chmod 700 "$tmp"
+          mkdir "$tmp/bin"
+          # Only the fixture container is reachable by the PostgreSQL CLI wrappers.
+          cat > "$tmp/bin/psql" <<'SH'
+          #!/bin/bash
+          set -euo pipefail
+          exec docker exec -i -e PGDATABASE="$PGDATABASE" "$PG_CONTAINER" "$(basename "$0")" -U postgres "$@"
+          SH
+          chmod 700 "$tmp/bin/psql"
+          cp "$tmp/bin/psql" "$tmp/bin/createdb"
+          cp "$tmp/bin/psql" "$tmp/bin/pg_restore"
+          export PATH="$tmp/bin:$PATH"
+          export PGDATABASE=vaos_fixture
+          export FIXTURE_DIR="$tmp"
+          unset PGHOSTADDR PGSERVICE PGSERVICEFILE PGSYSCONFDIR
+          age-keygen -o "$tmp/identity" 2>/dev/null
+          recipient="$(age-keygen -y "$tmp/identity")"
+          docker exec -i "$PG_CONTAINER" pg_dump -U postgres -d vaos_fixture -Fc --schema=vaos_private | age -r "$recipient" -o "$tmp/archive.age"
+          psql -X -v ON_ERROR_STOP=1 -q -c 'create schema if not exists extensions; create extension if not exists pgcrypto with schema extensions;'
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {readFile} from 'node:fs/promises';
+          import {createHash} from 'node:crypto';
+          import {join} from 'node:path';
+          import {restorePrelaunchArchive} from './scripts/prelaunch-recovery.mjs';
+          const dir=process.env.FIXTURE_DIR;
+          const archive=join(dir,'archive.age');
+          const identityFile=join(dir,'identity');
+          const hash=createHash('sha256').update(await readFile(archive)).digest('hex');
+          const sql=query=>execFileSync('psql',['-X','-v','ON_ERROR_STOP=1','-At','-c',query],{encoding:'utf8'}).trim();
+          const tables=sql("select tablename from pg_tables where schemaname='vaos_private' order by tablename").split('\n');
+          const expectedTables=tables.map(name=>{
+            assert.match(name,/^[a-z0-9_]+$/);
+            return JSON.parse(sql("select jsonb_build_object('name','"+name+"','rows',count(*),'sha256',encode(extensions.digest(convert_to(coalesce(string_agg(to_jsonb(t)::text,E'\\n' order by to_jsonb(t)::text collate \"C\"),''),'UTF8'),'sha256'),'hex'))::text from vaos_private.\""+name+"\" t"));
+          });
+          assert.equal(expectedTables.length,3);
+          const env={...process.env,PGHOST:'127.0.0.1',VAOS_RECOVERY_DATABASE:'vaos_restore_fixture_green'};
+          const report=await restorePrelaunchArchive({archive,expectedSha256:hash,identityFile,expectedTables,env});
+          assert.equal(report.sourceComparisonPassed,true);
+          assert.equal(report.comparison.tablesCompared,3);
+          assert.equal(report.productionCutoverAuthorized,false);
+          await assert.rejects(restorePrelaunchArchive({archive,expectedSha256:hash,identityFile,expectedTables,env}),/RECOVERY_STEP_FAILED:createdb/);
+          await assert.rejects(restorePrelaunchArchive({archive,expectedSha256:'0'.repeat(64),identityFile,expectedTables,env:{...env,VAOS_RECOVERY_DATABASE:'vaos_restore_fixture_corrupt'}}),/RECOVERY_CIPHERTEXT_HASH_MISMATCH/);
+          await assert.rejects(restorePrelaunchArchive({archive,expectedSha256:hash,identityFile,expectedTables:expectedTables.map((row,i)=>i===0?{...row,rows:row.rows+1}:row),env:{...env,VAOS_RECOVERY_DATABASE:'vaos_restore_fixture_mismatch'}}),/RECOVERY_SOURCE_CONTENT_MISMATCH/);
+          assert.equal(sql("select count(*) from pg_database where datname='vaos_restore_fixture_corrupt'"),'0');
+          console.log('PASS: real pg_dump/age/pg_restore fixture; 3/3 fingerprints; existing target, bad ciphertext and source mismatch rejected; no production cutover.');
+          JS

@@ -66,3 +66,29 @@ test('provider failure is terminal and does not retry or return secret',async()=
 test('fails closed when required ports are absent',()=>{
  assert.throws(()=>createPublicResearchReader(),/PORTS_REQUIRED/);
 });
+
+import { createFirecrawlProductionReader } from './production-reader.mjs';
+const productionEnv={FIRECRAWL_INFISICAL_CLIENT_ID:'test-id',FIRECRAWL_INFISICAL_CLIENT_SECRET:'test-secret',
+ FIRECRAWL_INFISICAL_PROJECT_ID:'test-project',INFISICAL_ENVIRONMENT:'dev'};
+test('Firecrawl uses an explicit Production-only credential binding, independent of dev',async()=>{
+ const calls=[];
+ const reader=createFirecrawlProductionReader({env:productionEnv,authorize:async()=>true,reserve:async()=>true,
+ recordAudit:async entry=>calls.push({audit:entry}),
+ fetchImpl:async (endpoint,opts)=>{
+  const u=new URL(endpoint);calls.push({host:u.hostname,path:u.pathname,environment:u.searchParams.get('environment'),secretPath:u.searchParams.get('secretPath')});
+  const json=body=>new Response(JSON.stringify(body),{headers:{'content-type':'application/json'}});
+  if(u.pathname.endsWith('/login'))return json({accessToken:'test-token',expiresIn:300});
+  if(u.pathname.endsWith('/FIRECRAWL_API_KEY'))return json({secret:{secretValue:'test-provider-key'}});
+  assert.equal(opts.headers.Authorization,'Bearer test-provider-key');
+  return json({success:true,data:{markdown:'Public evidence',metadata:{sourceURL:url,url,statusCode:200,contentType:'text/html'}}});
+ }});
+ const result=await reader({actor,sourceId});
+ assert.equal(result.readOnly,true);
+ const secretRead=calls.find(x=>x.path?.endsWith('/FIRECRAWL_API_KEY'));
+ assert.equal(secretRead.environment,'prod');
+ assert.equal(secretRead.secretPath,'/');
+ assert.doesNotMatch(JSON.stringify(calls),/test-provider-key|test-token|test-secret/);
+});
+test('Firecrawl does not fall back to existing dev identity when dedicated bindings are missing',()=>{
+ assert.throws(()=>createFirecrawlProductionReader({env:{INFISICAL_CLIENT_ID:'old-id',INFISICAL_CLIENT_SECRET:'old-secret',INFISICAL_PROJECT_ID:'old-project'},authorize:async()=>true,reserve:async()=>true,recordAudit:async()=>{}}),/FIRECRAWL_BINDING_HOLD/);
+});

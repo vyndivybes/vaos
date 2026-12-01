@@ -52,3 +52,10 @@ test('G8 operational watch changes enter the protected exact-SHA release pipelin
     assert.ok(workflow.split('\n').some(line=>line.trim()==="- '"+path+"'"),path+' must trigger controlled release');
   }
 });
+
+
+test('live VYNDI bridge contract changes enter the protected exact-SHA release pipeline',()=>{
+  for(const path of ["platform/execution/vyndi-read-bridge-client.mjs","platform/execution/vyndi-source-receipt.mjs","packages/contracts/vyndi-write-bridge.mjs"]){
+    assert.ok(workflow.split('\n').some(line=>line.trim()==="- '"+path+"'"),path+' must trigger controlled release');
+  }
+});

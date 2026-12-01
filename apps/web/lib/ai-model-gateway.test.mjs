@@ -449,5 +449,20 @@ test('native deployment receipts are loaded from version-scoped storage and fail
  const valid=await createFounderModelGateway({env:base,now}).gateway.generate(request);
  assert.equal(valid.ok,false);
  assert.notEqual(valid.code,'ZERO_COST_UNVERIFIED');
+
+ const packed={...base,VAOS_FEATURE_FLAGS:JSON.stringify({VAOS_AI_CLOUDFLARE_ACCOUNT_REF:accountRef,VAOS_AI_COST_AUTHORITY_PUBLIC_JWK:JSON.stringify(publicJwk),VAOS_AI_GEMINI_PROJECT_REF:'fixture-project'})};
+ delete packed.VAOS_AI_CLOUDFLARE_ACCOUNT_REF;
+ delete packed.VAOS_AI_COST_AUTHORITY_PUBLIC_JWK;
+ const packedValid=await createFounderModelGateway({env:packed,now}).gateway.generate(request);
+ assert.equal(packedValid.ok,false);
+ assert.notEqual(packedValid.code,'ZERO_COST_UNVERIFIED');
+ for(const invalid of [
+  {...packed,VAOS_AI_CLOUDFLARE_ACCOUNT_REF:accountRef},
+  {...packed,VAOS_FEATURE_FLAGS:'{'},
+  {...packed,VAOS_FEATURE_FLAGS:JSON.stringify({VAOS_AI_CLOUDFLARE_ACCOUNT_REF:accountRef,VAOS_AI_COST_AUTHORITY_PUBLIC_JWK:JSON.stringify(publicJwk)})}
+ ]) {
+  const denied=await createFounderModelGateway({env:invalid,now}).gateway.generate(request);
+  assert.equal(denied.code,'ZERO_COST_UNVERIFIED');
+ }
  assert.equal(AI.calls.length,0);
 });

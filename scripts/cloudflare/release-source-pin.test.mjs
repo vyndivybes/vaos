@@ -23,7 +23,13 @@ test('release preserves SHA fence, protected environment, and regression admissi
   assert.match(workflow,/Recheck main before deployment/);
   assert.match(workflow,/Require exact reviewed main and existing credential/);
   assert.match(workflow,/node --test scripts\/cloudflare\/release-source-pin\.test\.mjs/);
-  assert.match(workflow,/name: Full regression before release\n\s+run: npm test/);
+  const regressionStep=/name: Full regression before release\r?\n\s+run: npm test/;
+  const lf=workflow.replace(/\r\n/g,'\n');
+  const crlf=lf.replace(/\n/g,'\r\n');
+  for(const source of [lf,crlf]){
+    assert.match(source,regressionStep);
+    assert.doesNotMatch(source.replace('run: npm test','run: echo skipped'),regressionStep);
+  }
 });
 
 test('PR Cloudflare smoke uses same locked Wrangler and detects release workflow edits',()=>{

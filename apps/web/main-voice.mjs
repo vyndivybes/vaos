@@ -16,6 +16,7 @@ import {founderLoginGreeting} from './lib/founder-voice-identity.mjs';
 import {localCompanion,createNeuralSynthesis,NeuralUtterance,mountNeuralConnection,speechOutputReady,voiceOutputAuthorized,authorizeVoiceOutput,neuralSpeechFailureMessage} from './lib/local-neural-speech.mjs';
 import {mountConversationMemory,historicalQuery,formatHistoricalAnswer} from './lib/conversation-memory-ui.mjs';
 import {currentSpatialMemory,isSpatialRecall} from './lib/spatial-view-memory.mjs';
+import {mountInlineJarvisMedia} from './lib/inline-jarvis-media.mjs';
 // Same signed VYNDI reads and repository evidence used by existing Founder Voice.
 // Business reads retain their original gates. Local tools require pairing and
 // exact clicked approval for effectful tasks; results cannot grant authority.
@@ -236,7 +237,7 @@ function init(){
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
  let localSpeech=null,conversationInput=null,speechSetupGeneration=0,speechSetupPending=false,micProbePending=false;
  let recognition=null,controller=null,voiceEnabled=false,lastAnswer='',spokenAnswer='',busy=false,speechRun=0,wake=null,answerLanguage='en',capability='loading',micPermission='unknown',voiceRequestPending=false;
- let pendingReminderTitle=null;
+ let pendingReminderTitle=null,media=null;
  let authenticatedFounder=false,loginWelcome='';
  let lastExchange=null;
  const g5Timing=createG5ResponseTiming();
@@ -303,11 +304,12 @@ function init(){
   const micState=readiness();
   if(micDiagnostic)micDiagnostic.textContent=micState.message;
   const wakeEnabled=wake?.isEnabled()===true;
-  mic.disabled=!micState.mayListen||!!recognition||busy||wakeEnabled||speechSetupPending||micProbePending;
-  if(micCheck)micCheck.disabled=micProbePending||!!recognition||wakeEnabled||speechSetupPending;
-  ask.disabled=busy;
+  const mediaActive=media?.active()===true;
+  mic.disabled=!micState.mayListen||!!recognition||busy||wakeEnabled||speechSetupPending||micProbePending||mediaActive;
+  if(micCheck)micCheck.disabled=micProbePending||!!recognition||wakeEnabled||speechSetupPending||mediaActive;
+  ask.disabled=busy||media?.busy()===true;
   if(wakeToggle){
-   wakeToggle.disabled=!wakeEnabled&&!speechSetupPending&&(!micState.mayListen||!!recognition||micProbePending);
+   wakeToggle.disabled=!wakeEnabled&&!speechSetupPending&&(!micState.mayListen||!!recognition||micProbePending||mediaActive);
    wakeToggle.textContent=speechSetupPending?'Cancel voice setup':wakeEnabled?'Stop voice':'Start voice';
    wakeToggle.setAttribute('aria-pressed',String(wakeEnabled));
   }
@@ -411,7 +413,7 @@ function init(){
   state();
  });
  mic.addEventListener('click',async()=>{
-  if(!voiceEnabled||!SpeechRecognition||recognition||busy||wake?.isEnabled()||speechSetupPending||micProbePending)return;
+  if(!voiceEnabled||!SpeechRecognition||recognition||busy||wake?.isEnabled()||speechSetupPending||micProbePending||media?.active())return;
   wake?.pause();
   stopInterruption();
   player.cancel();
@@ -467,6 +469,7 @@ function init(){
  speech.addEventListener('click',()=>{if(authorizeVoiceOutput())speakAnswer();});
  ask.addEventListener('click',async()=>{
   if(busy)return;
+  if(media?.active()){await media.submit(input.value);return;}
   const requestCameFromVoice=voiceRequestPending;
   voiceRequestPending=false;
   if(isSpatialRecall(sanitizeVoiceTranscript(input.value))){
@@ -699,7 +702,7 @@ function init(){
  wakeToggle?.addEventListener('click',async()=>{
   if(speechSetupPending){endConversation('Voice setup cancelled. Microphone off.');return;}
   if(wake.isEnabled()){endConversation('Conversation ended. Microphone off.');}
-  else if(!voiceEnabled||recognition||micProbePending)return;
+  else if(!voiceEnabled||recognition||micProbePending||media?.active())return;
   else {
    if(speakToggle?.checked===true)authorizeVoiceOutput();
    const generation=++speechSetupGeneration;speechSetupPending=true;state();
@@ -735,7 +738,7 @@ function init(){
   state();
  });
  replyLanguage?.addEventListener('change',()=>{localSpeech=null;endConversation('Language changed. Start a new conversation to use it.');});
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')endConversation('Conversation paused because the tab is hidden. Start again when you return.');});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'){media?.clear();endConversation('Conversation paused because the tab is hidden. Start again when you return.');}});
  const refreshVoiceCapability=async()=>{
   let mode='unavailable';
   try{
@@ -758,7 +761,7 @@ function init(){
  // Only this explicit user gesture requests microphone permission. The probe
  // stops every captured track immediately; no microphone audio is persisted.
  micCheck?.addEventListener('click',async()=>{
-  if(micCheck.disabled||recognition||wake?.isEnabled()||speechSetupPending||micProbePending)return;
+  if(micCheck.disabled||recognition||wake?.isEnabled()||speechSetupPending||micProbePending||media?.active())return;
   micProbePending=true;state();
   setStatus('Checking VAOS voice qualification and browser microphone permission…');
   try{
@@ -772,6 +775,13 @@ function init(){
    setStatus(readiness().message);
   }finally{micProbePending=false;state();}
  });
- window.addEventListener('pagehide',()=>endConversation('Session ended. Microphone off.'),{once:true});
+ media=mountInlineJarvisMedia(root,{
+  canOpen:()=>!busy&&!micProbePending&&document.visibilityState==='visible',
+  beforeOpen:()=>{endConversation('Voice ended. Selected media stays local until confirmed.');lastExchange=null;},
+  onChange:state,onStatus:setStatus,
+  onResult:text=>{lastAnswer=text;spokenAnswer='';lastExchange=null;answer.textContent=text;answer.className='';sources.replaceChildren();state();}
+ });
+ state();
+ window.addEventListener('pagehide',()=>{media?.clear();endConversation('Session ended. Microphone off.');},{once:true});
 }
 if(typeof document!=='undefined')init();

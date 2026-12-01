@@ -425,3 +425,11 @@ test('U03: the main composer owns hands-free, camera and file entry, and context
  assert.match(js,/stop.hidden=stop.disabled\|\|wakeEnabled\|\|speechSetupPending/);
  assert.match(js,/if\(speechSetupPending\)\{endConversation\(/);
 });
+
+test('U03: diagnostic permission probe is mutually exclusive with voice setup and active capture',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const js=await readFile(new URL('./main-voice.mjs',import.meta.url),'utf8');
+ assert.match(js,/if\(micCheck\.disabled\|\|recognition\|\|wake\?\.isEnabled\(\)\|\|speechSetupPending\|\|micProbePending\)return/);
+ assert.match(js,/else if\(!voiceEnabled\|\|recognition\|\|micProbePending\)return/);
+ assert.match(js,/finally\{micProbePending=false;state\(\);\}/);
+});

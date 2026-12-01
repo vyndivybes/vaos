@@ -1260,3 +1260,16 @@ test('H8D2 Gemini preserves usage metadata', async () => {
     }
   }
 });
+
+test('five native adapters derive the actual version-bound identity and reject missing metadata',async()=>{
+ const {createWorkersAiVisionProvider,createWorkersAuraProvider,createWorkersDocumentProvider,createWorkersTranslationProvider}=await import('./ai-model-gateway.mjs');
+ const {fingerprintNativeWorkersAiBinding}=await import('../qualification/cloudflare-native-binding.mjs');
+ const ai={run(){throw Error('no inference');},toMarkdown(){throw Error('no conversion');}};
+ const nativeBinding={accountRef:'a'.repeat(32),workerName:'vaos',version:{id:'12345678-1234-4234-8234-123456789abc',tag:'b'.repeat(40)}};
+ const expected=await fingerprintNativeWorkersAiBinding({...nativeBinding,ai});
+ for(const factory of [createWorkersAiProvider,createWorkersAiVisionProvider,createWorkersAuraProvider,createWorkersDocumentProvider,createWorkersTranslationProvider]){
+  const provider=factory({ai,nativeBinding});
+  assert.equal(await provider.credentialFingerprint(),expected);
+  await assert.rejects(factory({ai}).credentialFingerprint(),/NATIVE_AI_BINDING_UNVERIFIED/);
+ }
+});

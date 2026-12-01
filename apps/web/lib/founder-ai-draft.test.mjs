@@ -14,7 +14,7 @@ test('independent facts round-trip through a real-schema model output, no tools'
  const calls=[];
  const ai={async run(model,opts){calls.push({model,opts});return respond(facts);}};
  const result=await runFounderAiDraft({...input,ai});
- assert.equal(FOUNDER_AI_MODEL,'@cf/meta/llama-3.1-8b-instruct-fp8');
+ assert.equal(FOUNDER_AI_MODEL,'@cf/google/gemma-4-26b-a4b-it');
  assert.equal(result.status,'AI_DRAFT_UNVERIFIED');
  assert.equal(result.actionAuthorized,false);
  assert.match(result.content,/No blocked work packages/);

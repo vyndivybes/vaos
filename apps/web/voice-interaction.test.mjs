@@ -104,7 +104,7 @@ test('current voice handoff module and wake listener use distinct cache-busted p
  const {readFile}=await import('node:fs/promises');
  const html=await readFile(new URL('./workspace.html',import.meta.url),'utf8');
  const script=await readFile(new URL('./main-voice.mjs',import.meta.url),'utf8');
- assert.match(html,/main-voice\.mjs\?v=20261116-hands-free/);
+ assert.match(html,/main-voice\.mjs\?v=20261201-unified-conversation/);
  assert.match(script,/hey-vaos\.mjs\?v=20261116-hands-free/);
 });
 

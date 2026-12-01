@@ -343,3 +343,21 @@ test('Ask JARVIS reads connected Google Calendar instead of falling through to V
   assert.match(nodes['vaos-voice-answer'].textContent,/1 upcoming/);
  }finally{Object.assign(globalThis,original);}
 });
+
+
+test('JARVIS conversation console has one primary Talk, Camera and Send row; optional controls are outside it',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const html=await readFile(new URL('./workspace.html',import.meta.url),'utf8');
+ const app=await readFile(new URL('./main-voice.mjs',import.meta.url),'utf8');
+ const compose=html.match(/<div class="va-voice-compose"[^>]*>([\s\S]*?)<\/div>/)?.[1]||'';
+ assert.match(compose,/id="vaos-voice-question"/);
+ assert.match(compose,/id="vaos-wake-toggle"/);
+ assert.match(compose,/id="jarvis-camera-action"[^>]*href="\/jarvis-multimodal.html"/);
+ assert.match(compose,/id="vaos-voice-ask"/);
+ assert.doesNotMatch(compose,/id="vaos-voice-mic"|id="vaos-voice-test"|id="vaos-voice-mic-check"/);
+ const settings=html.match(/<details class="fc-voice-settings" id="jarvis-assistant-settings">([\s\S]*?)<\/details>/)?.[1]||'';
+ for(const id of ['vaos-voice-mic','vaos-voice-language','vaos-voice-test','vaos-voice-mic-check','vaos-wake-status'])assert.ok(settings.includes('id="'+id+'"'),id+' belongs in optional settings');
+ assert.match(html,/id="vaos-voice-stop"[^>]*hidden/);
+ assert.match(app,/stop\.hidden=stop\.disabled/);
+ assert.equal((html.match(/href="\/jarvis-multimodal.html"/g)||[]).length>=1,true);
+});

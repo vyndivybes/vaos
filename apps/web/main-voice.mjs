@@ -234,7 +234,7 @@ function init(){
   note=$('vaos-voice-status'),sources=$('vaos-voice-sources'),speakToggle=$('vaos-voice-speech-toggle'),
   wakeToggle=$('vaos-wake-toggle'),wakeIndicator=$('vaos-wake-indicator'),wakeStatus=$('vaos-wake-status'),testSpeaker=$('vaos-voice-test'),replyLanguage=$('vaos-voice-language'),adaptive=$('vaos-voice-adaptive'),micCheck=$('vaos-voice-mic-check'),micDiagnostic=$('vaos-voice-mic-diagnostic');
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
- let localSpeech=null,conversationInput=null,speechSetupGeneration=0,speechSetupPending=false;
+ let localSpeech=null,conversationInput=null,speechSetupGeneration=0,speechSetupPending=false,micProbePending=false;
  let recognition=null,controller=null,voiceEnabled=false,lastAnswer='',spokenAnswer='',busy=false,speechRun=0,wake=null,answerLanguage='en',capability='loading',micPermission='unknown',voiceRequestPending=false;
  let pendingReminderTitle=null;
  let authenticatedFounder=false,loginWelcome='';
@@ -303,10 +303,11 @@ function init(){
   const micState=readiness();
   if(micDiagnostic)micDiagnostic.textContent=micState.message;
   const wakeEnabled=wake?.isEnabled()===true;
-  mic.disabled=!micState.mayListen||!!recognition||busy||wakeEnabled||speechSetupPending;
+  mic.disabled=!micState.mayListen||!!recognition||busy||wakeEnabled||speechSetupPending||micProbePending;
+  if(micCheck)micCheck.disabled=micProbePending||!!recognition||wakeEnabled||speechSetupPending;
   ask.disabled=busy;
   if(wakeToggle){
-   wakeToggle.disabled=!wakeEnabled&&!speechSetupPending&&(!micState.mayListen||!!recognition);
+   wakeToggle.disabled=!wakeEnabled&&!speechSetupPending&&(!micState.mayListen||!!recognition||micProbePending);
    wakeToggle.textContent=speechSetupPending?'Cancel voice setup':wakeEnabled?'Stop voice':'Start voice';
    wakeToggle.setAttribute('aria-pressed',String(wakeEnabled));
   }
@@ -410,11 +411,11 @@ function init(){
   state();
  });
  mic.addEventListener('click',async()=>{
-  if(!voiceEnabled||!SpeechRecognition||recognition||busy||wake?.isEnabled()||speechSetupPending)return;
+  if(!voiceEnabled||!SpeechRecognition||recognition||busy||wake?.isEnabled()||speechSetupPending||micProbePending)return;
   wake?.pause();
   stopInterruption();
   player.cancel();
-  const active=new SpeechRecognition();recognition=active;
+  const active=new SpeechRecognition();recognition=active;state();
   const language=replyLanguage?.value||'en';
   const available=await prepareLocalSpeech(SpeechRecognition,language);
   if(recognition!==active||!voiceEnabled)return;
@@ -698,7 +699,7 @@ function init(){
  wakeToggle?.addEventListener('click',async()=>{
   if(speechSetupPending){endConversation('Voice setup cancelled. Microphone off.');return;}
   if(wake.isEnabled()){endConversation('Conversation ended. Microphone off.');}
-  else if(!voiceEnabled||recognition)return;
+  else if(!voiceEnabled||recognition||micProbePending)return;
   else {
    if(speakToggle?.checked===true)authorizeVoiceOutput();
    const generation=++speechSetupGeneration;speechSetupPending=true;state();
@@ -757,8 +758,8 @@ function init(){
  // Only this explicit user gesture requests microphone permission. The probe
  // stops every captured track immediately; no microphone audio is persisted.
  micCheck?.addEventListener('click',async()=>{
-  if(micCheck.disabled)return;
-  micCheck.disabled=true;
+  if(micCheck.disabled||recognition||wake?.isEnabled()||speechSetupPending||micProbePending)return;
+  micProbePending=true;state();
   setStatus('Checking VAOS voice qualification and browser microphone permission…');
   try{
    await refreshVoiceCapability();
@@ -769,7 +770,7 @@ function init(){
     if(micPermission==='unsupported')micPermission='unavailable';
    }
    setStatus(readiness().message);
-  }finally{micCheck.disabled=false;state();}
+  }finally{micProbePending=false;state();}
  });
  window.addEventListener('pagehide',()=>endConversation('Session ended. Microphone off.'),{once:true});
 }

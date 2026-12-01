@@ -1,5 +1,5 @@
 import {createKnowledgeExchangePersistence} from '../../intelligence/knowledge-exchange-persistence.mjs';
-import {createKnowledgeExchangeScopeLoader} from '../../intelligence/knowledge-exchange-scope.mjs';
+import {createKnowledgeExchangeScopeLoader,C01_DEPARTMENT_READ_ACTIONS} from '../../intelligence/knowledge-exchange-scope.mjs';
 
 // Direct SQL connection only: a server-owned adapter must supply a true
 // transaction with SERIALIZABLE isolation and rollback on throw. Independent
@@ -8,17 +8,17 @@ const SCOPE_SQL=`select
  jsonb_build_object('id',m.id,'status',m.status) as mission,
  jsonb_build_object('id',w.id,'missionId',w.mission_id,'status',w.status,'ownerAgentId',w.owner_agent_id,
  'verifierAgentIds',w.verifier_agent_ids,'minimumQualificationLevel',w.minimum_qualification_level,
- 'authority',w.authority,'humanApprovalRequired',w.human_approval_required) as work,
+ 'authority',w.authority,'actionType',w.action_type,'executionMode',w.execution_mode,'humanApprovalRequired',w.human_approval_required) as work,
  jsonb_build_object('id',h.id,'missionId',h.mission_id,'workPackageId',h.work_package_id,
  'ownerAgentId',h.to_agent_id,'checkerAgentId',h.verified_by_agent_id,'status',h.status,'version',h.version) as handoff,
- e.handoff_id,e.handoff_version,e.author_agent_id,e.report_sha256,s.source_scope,s.source_revision,s.observed_at
+ e.handoff_id,e.handoff_version,e.author_agent_id,e.report_sha256,e.report,s.source_scope,s.source_revision,s.observed_at
  from vaos_private.work_packages w
  join vaos_private.missions m on m.id=w.mission_id
  join vaos_private.agent_handoffs h on h.work_package_id=w.id and h.mission_id=m.id
  join vaos_private.handoff_work_evidence e on e.handoff_id=h.id and e.handoff_version=h.version-2
  join vaos_private.c01_source_bindings s on s.evidence_id=e.evidence_id
  where m.id=$1 and w.id=$2 and h.status='COMPLETED' and h.verified_at is not null
- and w.execution_mode='ANALYSE' and w.authority between 0 and 2
+ and w.execution_mode='ANALYSE' and (w.authority between 0 and 2 or (w.authority=5 and w.action_type=any($3::text[])))
  and w.human_approval_required=false and h.requested_job=w.action_type and e.action_type=w.action_type
  and e.evidence_id=any(h.evidence_refs) and ('REVIEWED:'||e.evidence_id)=any(h.evidence_refs)
  for update of w for share of m,h,e,s`;
@@ -33,11 +33,11 @@ const IDENTITY_SQL=`select i.agent_id,i.principal_id,i.public_key,i.key_status,i
  for share of i,d,a`;
 const iso=x=>new Date(x).toISOString();
 async function readSnapshot(tx,{missionId,workPackageId}){
- const {rows}=await tx.query(SCOPE_SQL,[missionId,workPackageId]);
+ const {rows}=await tx.query(SCOPE_SQL,[missionId,workPackageId,C01_DEPARTMENT_READ_ACTIONS]);
  if(rows.length!==1)return null;
  const r=rows[0];
  const identities=(await tx.query(IDENTITY_SQL,[[r.work.ownerAgentId,r.handoff.checkerAgentId]])).rows.map(x=>({agentId:x.agent_id,principalId:x.principal_id,publicKey:x.public_key,keyStatus:x.key_status,keyValidFrom:iso(x.valid_from),keyValidUntil:iso(x.valid_until),status:x.status,qualificationLevel:x.qualification_level,assessmentStatus:x.assessment_status,assessmentLevel:x.assessment_level}));
- return {mission:r.mission,work:r.work,handoff:r.handoff,evidence:{handoffId:r.handoff_id,handoffVersion:r.handoff_version,authorAgentId:r.author_agent_id,reportSha256:r.report_sha256,sourceScope:r.source_scope,sourceRevision:r.source_revision,observedAt:iso(r.observed_at)},identities};
+ return {mission:r.mission,work:r.work,handoff:r.handoff,evidence:{handoffId:r.handoff_id,handoffVersion:r.handoff_version,authorAgentId:r.author_agent_id,reportSha256:r.report_sha256,report:r.report,sourceScope:r.source_scope,sourceRevision:r.source_revision,observedAt:iso(r.observed_at)},identities};
 }
 async function insertOrRead(tx,c){
  const values=[c.receiptId,c.missionId,c.workPackageId,JSON.stringify(c)];

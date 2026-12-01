@@ -16,6 +16,7 @@
  * never retried or failed over.
  */
 import { createZeroCostAuthority, parseZeroCostEvidence } from '../qualification/zero-cost-authority.mjs';
+import { fingerprintNativeWorkersAiBinding } from '../qualification/cloudflare-native-binding.mjs';
 
 export const AI_GATEWAY_SCHEMA = 'vaos.ai.model-gateway.v1';
 export const AI_GATEWAY_TELEMETRY_SCHEMA = 'vaos.ai.gateway.telemetry.v1';
@@ -533,6 +534,7 @@ export function createAiModelGateway({
   allowSyntheticZeroCostEvidence = false,
   trustedCostAuthorityPublicJwk = null,
   trustedBillingAccounts = {},
+  liveCostRecordSources = {},
   executionFence = null,
   recordTelemetry = null,
   requireDurableAudit = false,
@@ -575,6 +577,7 @@ export function createAiModelGateway({
       allowSyntheticEvidence: allowSyntheticZeroCostEvidence === true,
       trustedPublicJwk: trustedCostAuthorityPublicJwk,
       trustedBillingAccounts,
+      liveRecordSources: liveCostRecordSources,
     });
   } catch (error) {
     throw fail(AI_GATEWAY_CODES.ZERO_COST_EVIDENCE_INVALID,
@@ -1219,6 +1222,7 @@ export function createAiModelGateway({
 
 export function createWorkersAiProvider({
   ai,
+  nativeBinding,
   model = '@cf/meta/llama-3.1-8b-instruct-fp8',
   authorize,
   providerId = AI_GATEWAY_PROVIDERS.WORKERS_AI,
@@ -1226,6 +1230,9 @@ export function createWorkersAiProvider({
   if (!ai || typeof ai.run !== 'function') throw providerError('ai', providerId);
   return {
     providerId,
+    async credentialFingerprint() {
+      return fingerprintNativeWorkersAiBinding({ ...nativeBinding, ai });
+    },
     models: [model],
     operations: ['generation'],
     authorized: true,
@@ -1251,6 +1258,7 @@ export function createWorkersAiProvider({
 
 export function createWorkersAiVisionProvider({
   ai,
+  nativeBinding,
   model = '@cf/google/gemma-4-26b-a4b-it',
   authorize,
   providerId = AI_GATEWAY_PROVIDERS.WORKERS_VISION,
@@ -1258,6 +1266,9 @@ export function createWorkersAiVisionProvider({
   if (!ai || typeof ai.run !== 'function') throw providerError('ai', providerId);
   return {
     providerId,
+    async credentialFingerprint() {
+      return fingerprintNativeWorkersAiBinding({ ...nativeBinding, ai });
+    },
     models: [model],
     operations: ['vision'],
     authorized: true,
@@ -1275,6 +1286,7 @@ export function createWorkersAiVisionProvider({
 
 export function createWorkersAuraProvider({
   ai,
+  nativeBinding,
   model = '@cf/deepgram/aura-1',
   authorize,
   providerId = AI_GATEWAY_PROVIDERS.WORKERS_SPEECH,
@@ -1282,6 +1294,9 @@ export function createWorkersAuraProvider({
   if (!ai || typeof ai.run !== 'function') throw providerError('ai', providerId);
   return {
     providerId,
+    async credentialFingerprint() {
+      return fingerprintNativeWorkersAiBinding({ ...nativeBinding, ai });
+    },
     models: [model],
     operations: ['speech'],
     authorized: true,
@@ -1299,6 +1314,7 @@ export function createWorkersAuraProvider({
 
 export function createWorkersDocumentProvider({
   ai,
+  nativeBinding,
   model = 'workers-ai-to-markdown',
   authorize,
   providerId = AI_GATEWAY_PROVIDERS.WORKERS_DOCUMENT,
@@ -1306,6 +1322,9 @@ export function createWorkersDocumentProvider({
   if (!ai || typeof ai.toMarkdown !== 'function') throw providerError('ai', providerId);
   return {
     providerId,
+    async credentialFingerprint() {
+      return fingerprintNativeWorkersAiBinding({ ...nativeBinding, ai });
+    },
     models: [model],
     operations: ['document-conversion'],
     authorized: true,
@@ -1323,6 +1342,7 @@ export function createWorkersDocumentProvider({
 
 export function createWorkersTranslationProvider({
   ai,
+  nativeBinding,
   model = '@cf/ai4bharat/indictrans2-en-indic-1B',
   authorize,
   providerId = AI_GATEWAY_PROVIDERS.WORKERS_TRANSLATION,
@@ -1330,6 +1350,9 @@ export function createWorkersTranslationProvider({
   if (!ai || typeof ai.run !== 'function') throw providerError('ai', providerId);
   return {
     providerId,
+    async credentialFingerprint() {
+      return fingerprintNativeWorkersAiBinding({ ...nativeBinding, ai });
+    },
     models: [model],
     operations: ['translation'],
     authorized: true,

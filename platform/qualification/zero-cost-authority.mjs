@@ -228,10 +228,13 @@ export function createZeroCostAuthority({
   allowSyntheticEvidence = false,
   trustedPublicJwk = null,
   trustedBillingAccounts = {},
+  liveRecordSources = {},
 } = {}) {
   if (typeof now !== 'function') throw fail('ZERO_COST_EVIDENCE_INVALID:now');
   const validated = validateZeroCostEvidence(records, { now: now(), allowSyntheticEvidence });
   const lastKnown = new Map(validated);
+  if (!liveRecordSources || typeof liveRecordSources !== 'object' || Array.isArray(liveRecordSources) || Object.values(liveRecordSources).some(read => typeof read !== 'function')) throw fail('ZERO_COST_EVIDENCE_INVALID:liveRecordSources');
+  const sources = new Map(Object.entries(liveRecordSources));
 
   async function verify(
     providerId, at = now(), binding = null
@@ -239,7 +242,23 @@ export function createZeroCostAuthority({
     if (!(at instanceof Date) || Number.isNaN(at.getTime())) {
       return Object.freeze({ verified: false, reason: 'CLOCK_INVALID', evidenceClass: null });
     }
-    const record = lastKnown.get(providerId);
+    let record = lastKnown.get(providerId);
+    if (sources.has(providerId)) {
+      // A designated external source is authoritative: never fall back to a
+      // static, previously accepted or synthetic record on a read failure.
+      try {
+        if (!binding?.credentialSha256 || !trustedPublicJwk) throw fail('ZERO_COST_EVIDENCE_INVALID:binding');
+        const raw = await sources.get(providerId)();
+        if (raw?.providerId !== providerId || raw.evidenceClass !== 'live') throw fail('ZERO_COST_EVIDENCE_INVALID:source');
+        const fresh = now();
+        if (!(fresh instanceof Date) || Number.isNaN(fresh.getTime())) throw fail('ZERO_COST_EVIDENCE_INVALID:clock');
+        at = new Date(Math.max(at.getTime(), fresh.getTime()));
+        record = normalizeRecord(raw, {now: at, allowSyntheticEvidence: false});
+        if (Date.parse(record.validUntil) - Date.parse(record.recordedAt) > 3600000) throw fail('ZERO_COST_EVIDENCE_INVALID:receiptLifetime');
+      } catch {
+        return Object.freeze({verified:false,liveVerified:false,reason:'LIVE_RECEIPT_UNAVAILABLE',evidenceClass:null});
+      }
+    }
     if (!record) return Object.freeze({ verified: false, reason: 'MISSING_EVIDENCE', evidenceClass: null });
     if (at.getTime() < new Date(record.recordedAt).getTime()) {
       return Object.freeze({

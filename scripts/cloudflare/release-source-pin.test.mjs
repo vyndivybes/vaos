@@ -13,15 +13,16 @@ test('controlled Cloudflare release resolves the exact locally installed locked 
   assert.match(declared,/^\d+\.\d+\.\d+$/,'Wrangler version must be pinned, not a range');
   assert.equal(lock.packages?.['']?.devDependencies?.wrangler,declared);
   assert.equal(lock.packages?.['node_modules/wrangler']?.version,declared);
-  assert.match(workflow,/run: npx --no-install wrangler deploy --config wrangler\.jsonc/);
-  assert.match(workflow,/--tag "\$EXPECTED_SHA" --message "VAOS release \$EXPECTED_SHA"/);
+  assert.doesNotMatch(workflow,/\bwrangler\s+(?:deploy|versions\s+(?:upload|deploy)|triggers\s+deploy)\b/,'CI must not replace or promote the signed staged version');
+  assert.doesNotMatch(workflow,/\$\{\{\s*secrets\.|CLOUDFLARE_API_TOKEN|environment:\s*production-deploy/,'verification job must never receive deployment credentials');
+  assert.doesNotMatch(workflow,/^  deploy:/m);
   assert.doesNotMatch(workflow,/npx\s+(?:--yes\s+)?wrangler@/,'Avoid a second, unreviewed Wrangler download');
 });
 
-test('release preserves SHA fence, protected environment, and regression admission',()=>{
-  assert.match(workflow,/environment: production-deploy/);
-  assert.match(workflow,/Recheck main before deployment/);
-  assert.match(workflow,/Require exact reviewed main and existing credential/);
+test('release preserves exact SHA and regression admission without production effects',()=>{
+  assert.match(workflow,/Require exact reviewed main/);
+  assert.match(workflow,/test "\$\(git rev-parse HEAD\)" = "\$EXPECTED_SHA"/);
+  assert.match(workflow,/persist-credentials: false/);
   assert.match(workflow,/node --test scripts\/cloudflare\/release-source-pin\.test\.mjs/);
   const regressionStep=/name: Full regression before release\r?\n\s+run: npm test/;
   const lf=workflow.replace(/\r\n/g,'\n');
@@ -43,7 +44,7 @@ test('PR Cloudflare smoke uses same locked Wrangler and detects release workflow
 test('core release paths use the current Node 24-capable setup action',()=>{
   const webSmoke=read('../../.github/workflows/web-smoke.yml');
   for(const [name,source,expected] of [
-    ['controlled release',workflow,2],
+    ['controlled release',workflow,1],
     ['Cloudflare PR smoke',smoke,1],
     ['web smoke',webSmoke,1],
   ]){

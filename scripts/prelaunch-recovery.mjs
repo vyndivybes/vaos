@@ -5,9 +5,11 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 export function validateRestoreTarget(env){
- const host=env.PGHOST||'127.0.0.1',database=env.VAOS_RECOVERY_DATABASE;
- if(!['127.0.0.1','localhost','::1'].includes(host)||typeof database!=='string'||!/^vaos_restore_[a-z0-9_]{6,48}$/.test(database))throw Error('FRESH_LOOPBACK_RECOVERY_TARGET_REQUIRED');
- return {...env,PGHOST:host,PGDATABASE:database};
+ const requested=env.PGHOST||'127.0.0.1',database=env.VAOS_RECOVERY_DATABASE;
+ if(!['127.0.0.1','localhost','::1'].includes(requested)||typeof database!=='string'||!/^vaos_restore_[a-z0-9_]{6,48}$/.test(database)||
+ ['PGHOSTADDR','PGSERVICE','PGSERVICEFILE','PGSYSCONFDIR'].some(key=>env[key]!==undefined&&env[key]!==''))throw Error('FRESH_LOOPBACK_RECOVERY_TARGET_REQUIRED');
+ const host=requested==='::1'?'::1':'127.0.0.1';
+ return {...env,PGHOST:host,PGHOSTADDR:host,PGDATABASE:database};
 }
 export function compareTableFingerprints(source,restored){
  const valid=rows=>Array.isArray(rows)&&rows.length>0&&new Set(rows.map(r=>r.name)).size===rows.length&&rows.every(r=>typeof r.name==='string'&&/^[a-z0-9_]+$/.test(r.name)&&Number.isSafeInteger(r.rows)&&r.rows>=0&&/^[a-f0-9]{64}$/.test(r.sha256||''));

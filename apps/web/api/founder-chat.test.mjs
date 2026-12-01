@@ -86,6 +86,8 @@ test('new draft requires evidence lookup, bounded model and durable append',asyn
  assert.equal(out.o.body.data.actionAuthorized,false);
  assert.deepEqual(f.calls.map(x=>x[0]),['inbox','get','mission','claim','model','append']);
  assert.match(f.calls.find(x=>x[0]==='append')[1].sourceHash,/^[a-f0-9]{64}$/);
+ assert.equal(f.calls.find(x=>x[0]==='append')[1].model,FOUNDER_AI_MODEL);
+ assert.equal(f.calls.find(x=>x[0]==='append')[1].provider,'cloudflare-workers-ai');
 });
 test('provider and persistence failure fail closed without model pass claims',async()=>{
  for(const opts of [{model:false},{write:false}]){

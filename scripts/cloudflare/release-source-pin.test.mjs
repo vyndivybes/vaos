@@ -52,3 +52,26 @@ test('G8 operational watch changes enter the protected exact-SHA release pipelin
     assert.ok(workflow.split('\n').some(line=>line.trim()==="- '"+path+"'"),path+' must trigger controlled release');
   }
 });
+
+test('P4 uses one existing feature bundle for three public authority pins, with no additional variable bindings',()=>{
+  const config=JSON.parse(read('../../wrangler.jsonc'));
+  const raw=config.vars.VAOS_FEATURE_FLAGS;
+  assert.equal(typeof raw,'string');
+  assert.ok(raw.length<=4096);
+  const flags=JSON.parse(raw);
+  const names=['VAOS_AI_CLOUDFLARE_ACCOUNT_REF','VAOS_AI_COST_AUTHORITY_PUBLIC_JWK','VAOS_AI_GEMINI_PROJECT_REF'];
+  for(const name of names) {
+    assert.equal(Object.hasOwn(config.vars,name),false,name+' must not consume a separate Worker variable slot');
+    assert.equal(typeof flags[name],'string');
+  }
+  assert.match(flags.VAOS_AI_CLOUDFLARE_ACCOUNT_REF,/^[a-f0-9]{32}$/);
+  assert.match(flags.VAOS_AI_GEMINI_PROJECT_REF,/^[a-z0-9-]+$/);
+  const jwk=JSON.parse(flags.VAOS_AI_COST_AUTHORITY_PUBLIC_JWK);
+  assert.equal(jwk.kty,'EC');
+  assert.equal(jwk.crv,'P-256');
+  assert.equal(Object.hasOwn(jwk,'d'),false);
+  assert.match(jwk.x,/^[A-Za-z0-9_-]{43}$/);
+  assert.match(jwk.y,/^[A-Za-z0-9_-]{43}$/);
+  assert.equal(config.keep_vars,true);
+  assert.equal(config.version_metadata.binding,'VAOS_AI_VERSION_METADATA');
+});

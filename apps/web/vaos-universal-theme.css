@@ -399,3 +399,39 @@ body[data-knowledge-studio-v2] .command-v2-knowledge-tabs button:focus-visible{o
  body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice :is(#vaos-wake-toggle,.va-wake-readiness){grid-column:1/-1;min-width:0;max-width:100%;box-sizing:border-box}
  body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-wake-indicator{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
 }
+
+
+/* JARVIS single conversation console — one input, three primary actions.
+   Preserve the shared theme and explicit permission/status controls. */
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-compose[data-conversation-console]{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:6px!important;padding:6px!important;align-items:stretch!important;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-compose[data-conversation-console] input{
+ grid-column:1/-1!important;width:100%!important;box-sizing:border-box;min-width:0;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-compose[data-conversation-console] :is(button,a){
+ grid-column:auto!important;min-width:0!important;width:100%!important;min-height:44px!important;
+ display:flex;justify-content:center;align-items:center;text-align:center;box-sizing:border-box;
+ white-space:normal;overflow-wrap:anywhere;margin:0!important;padding:7px!important;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .jarvis-answer-actions{
+ display:flex;justify-content:flex-end;gap:6px;align-items:center;margin:0!important;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .jarvis-answer-actions button{
+ font-size:12px;min-height:32px;padding:5px 10px!important;margin:0!important;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .jarvis-conversation-status{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .jarvis-conversation-status .va-voice-status{
+ flex:1 1 160px;overflow-wrap:anywhere;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .jarvis-quiet-label{
+ position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;
+ clip-path:inset(50%);white-space:nowrap!important;padding:0!important;margin:0!important;
+}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice :is(#vaos-voice-stop,#vaos-voice-speak,#vaos-wake-status)[hidden]{display:none!important}
+body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice #jarvis-assistant-settings .va-voice-icon-button{
+ width:auto;flex:0 1 auto;min-width:0;
+}

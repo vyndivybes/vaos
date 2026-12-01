@@ -10,7 +10,7 @@ Using independent account-scoped Cloudflare API credentials, read GET /accounts/
 For each approved native provider, use the existing canonical zero-cost record schema, validateZeroCostEvidence and zeroCostSigningBytes. Sign only verified evidence with the independent authority P-256 private key; ECDSA SHA-256 raw 64-byte signature hex. Store signed records as separate JSON objects in the existing private R2 bucket, key qualification/zero-cost/native/{version_id}/{provider_id}.json, maximum 32 KiB each, validity at most 60 minutes. Include account, deployment fingerprint, exact allowed model, genuine billing-disabled evidence and hard-stop evidence reference. Never fabricate evidence or put private keys in R2. No native static fallback or synthetic substitution. Uploading a receipt does not change the Worker version. Revoke by deleting the receipt and keeping signing authority disabled; a captured valid receipt could be replayed until its expiry, so compromise requires revocation of write access and rotation of the pinned public key in a new version. Do not renew automatically unless a trusted checker has freshly verified all evidence. Do not enable paid storage or provision new resources.
 
 ## P3-4D adapter coverage
-- cloudflare-workers-ai: @cf/meta/llama-3.1-8b-instruct-fp8
+- cloudflare-workers-ai: @cf/google/gemma-4-26b-a4b-it
 - cloudflare-workers-ai-vision: @cf/google/gemma-4-26b-a4b-it
 - cloudflare-aura: @cf/deepgram/aura-1
 - cloudflare-workers-document: workers-ai-to-markdown

@@ -29,6 +29,7 @@ test('signed source rows are selected without enabling writes',async()=>{
   assert.equal(input.purpose,'read-observe');assert.equal(input.actionType,'COMMERCIAL.OBSERVE_PIPELINE');
   assert.equal(input.approvalId,null);
   return new Response(JSON.stringify({ok:true,readOnly:true,actionType:input.actionType,
+   protocolVersion:input.protocolVersion,nonce:options.headers['x-vaos-nonce'],bodySha256:options.headers['x-vaos-body-sha256'],effectClass:'read',
    sourceAuthority:'listSalesOrders',data:{records:[{id:'SO-1',status:'lead',updated_at:'2026-10-11T10:00:00Z'}]}}),{status:200});
  }}};
  const {res,data}=response();await handler(request(undefined,query,'GET',env),res);

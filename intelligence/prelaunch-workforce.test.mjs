@@ -57,3 +57,12 @@ test('engineering camera presets support direct and voice-driven inspection',asy
  assert.deepEqual(ENGINEERING_VIEWS.SIDE,[Math.PI/2,0]);
  assert.deepEqual(ENGINEERING_VIEWS.ISOMETRIC,[.35,.15]);
 });
+
+test('recovery rejects libpq connection overrides rather than inheriting a remote target',()=>{
+ const env={VAOS_RECOVERY_DATABASE:'vaos_restore_fixture'};
+ for(const overrides of [{PGHOSTADDR:'203.0.113.1'},{PGHOST:'localhost',PGHOSTADDR:'203.0.113.2'},{PGSERVICE:'production'},{PGSERVICEFILE:'/tmp/fixture.conf'},{PGSYSCONFDIR:'/tmp/fixture'}]){
+  assert.throws(()=>validateRestoreTarget({...env,...overrides}),/FRESH_LOOPBACK_RECOVERY_TARGET_REQUIRED/);
+ }
+ const local=validateRestoreTarget({...env,PGHOST:'localhost',PGPORT:'5432'});
+ assert.equal(local.PGHOST,'127.0.0.1');assert.equal(local.PGHOSTADDR,'127.0.0.1');assert.equal(local.PGDATABASE,'vaos_restore_fixture');
+});

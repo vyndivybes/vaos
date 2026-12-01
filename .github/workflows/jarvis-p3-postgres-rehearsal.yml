@@ -5,6 +5,8 @@ on:
     paths:
       - 'supabase/migrations/20261130090000_ai_quota_admission_v1.sql'
       - '.github/workflows/jarvis-p3-postgres-rehearsal.yml'
+      - 'scripts/prelaunch-backup.mjs'
+      - 'scripts/prelaunch-recovery.mjs'
 permissions:
   contents: read
 jobs:
@@ -110,14 +112,18 @@ jobs:
           chmod 700 "$tmp/bin/psql"
           cp "$tmp/bin/psql" "$tmp/bin/createdb"
           cp "$tmp/bin/psql" "$tmp/bin/pg_restore"
+          cp "$tmp/bin/psql" "$tmp/bin/pg_dump"
           export PATH="$tmp/bin:$PATH"
-          export PGDATABASE=vaos_fixture
+          export PGDATABASE=vaos_fixture PGHOST=127.0.0.1 PGUSER=postgres
           export FIXTURE_DIR="$tmp"
           unset PGHOSTADDR PGSERVICE PGSERVICEFILE PGSYSCONFDIR
           age-keygen -o "$tmp/identity" 2>/dev/null
           recipient="$(age-keygen -y "$tmp/identity")"
-          docker exec -i "$PG_CONTAINER" pg_dump -U postgres -d vaos_fixture -Fc --schema=vaos_private | age -r "$recipient" -o "$tmp/archive.age"
           psql -X -v ON_ERROR_STOP=1 -q -c 'create schema if not exists extensions; create extension if not exists pgcrypto with schema extensions;'
+          export VAOS_BACKUP_AGE_RECIPIENT="$recipient"
+          node scripts/prelaunch-backup.mjs "$tmp/snapshot"
+          test -s "$tmp/snapshot/archive.age"
+          test -s "$tmp/snapshot/manifest.json"
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
           import {execFileSync} from 'node:child_process';
@@ -126,7 +132,8 @@ jobs:
           import {join} from 'node:path';
           import {restorePrelaunchArchive} from './scripts/prelaunch-recovery.mjs';
           const dir=process.env.FIXTURE_DIR;
-          const archive=join(dir,'archive.age');
+          const archive=join(dir,'snapshot','archive.age');
+          const manifest=JSON.parse(await readFile(join(dir,'snapshot','manifest.json'),'utf8'));
           const identityFile=join(dir,'identity');
           const hash=createHash('sha256').update(await readFile(archive)).digest('hex');
           const sql=query=>execFileSync('psql',['-X','-v','ON_ERROR_STOP=1','-At','-c',query],{encoding:'utf8'}).trim();
@@ -136,6 +143,10 @@ jobs:
             return JSON.parse(sql("select jsonb_build_object('name','"+name+"','rows',count(*),'sha256',encode(extensions.digest(convert_to(coalesce(string_agg(to_jsonb(t)::text,E'\\n' order by to_jsonb(t)::text collate \"C\"),''),'UTF8'),'sha256'),'hex'))::text from vaos_private.\""+name+"\" t"));
           });
           assert.equal(expectedTables.length,3);
+          assert.equal(manifest.ciphertextSha256,hash);
+          assert.equal(manifest.scope,'VAOS_PRIVATE_APPLICATION_SCHEMA_ONLY');
+          assert.equal(manifest.productionCutoverAuthorized,false);
+          assert.deepEqual(manifest.tables,expectedTables);
           const env={...process.env,PGHOST:'127.0.0.1',VAOS_RECOVERY_DATABASE:'vaos_restore_fixture_green'};
           const report=await restorePrelaunchArchive({archive,expectedSha256:hash,identityFile,expectedTables,env});
           assert.equal(report.sourceComparisonPassed,true);

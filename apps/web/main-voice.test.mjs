@@ -411,3 +411,17 @@ test('JARVIS hologram has an explicit opt-in and maps only existing voice UI sta
  assert.doesNotMatch(code,/getUserMedia|SpeechRecognition|fetch\(|\/api\/|localStorage|sessionStorage/);
  assert.match(css,/\.jarvis-hologram-stage/);
 });
+
+test('U03: the main composer owns hands-free, camera and file entry, and contextual cancellation',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const html=await readFile(new URL('./workspace.html',import.meta.url),'utf8');
+ const js=await readFile(new URL('./main-voice.mjs',import.meta.url),'utf8');
+ const composer=html.match(/<div class="va-voice-compose"[^>]*>([\s\S]*?)<\/div>\s*<p class="va-voice-status"/)?.[1]||'';
+ assert.match(composer,/id="vaos-wake-toggle"/);
+ assert.match(composer,/id="vaos-voice-stop"/);
+ assert.match(composer,/href="\/jarvis-multimodal.html"/);
+ assert.doesNotMatch(composer,/id="vaos-voice-mic"/);
+ assert.match(html,/<details class="fc-voice-settings">[\s\S]*id="vaos-voice-mic"/);
+ assert.match(js,/stop.hidden=stop.disabled\|\|wakeEnabled\|\|speechSetupPending/);
+ assert.match(js,/if\(speechSetupPending\)\{endConversation\(/);
+});

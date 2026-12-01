@@ -115,7 +115,36 @@ export function nativeWorkersAiReceiptKey(version, providerId) {
  * until the existing independent public-key verifier accepts its signature. */
 export async function loadNativeWorkersAiReceipt({bucket,version,providerId} = {}) {
   try {
-    const key = nativeWorkersAiReceiptKey(version, providerId);
+    return await loadWorkerReceipt(bucket,nativeWorkersAiReceiptKey(version,providerId),providerId);
+  } catch {
+    return null;
+  }
+}
+
+export function geminiWorkerReceiptKey(version) {
+  if (typeof version?.id !== 'string' || !VERSION_ID.test(version.id) ||
+      typeof version?.tag !== 'string' || !SOURCE_SHA.test(version.tag)) throw new Error('GEMINI_WORKER_VERSION_UNVERIFIED');
+  return 'qualification/zero-cost/gemini/' + version.id + '/google-gemini.json';
+}
+
+export function geminiWorkerVersionEvidenceRef(version) {
+  geminiWorkerReceiptKey(version);
+  return 'qualification:vaos:worker-version:' + version.id + ':' + version.tag;
+}
+
+/** Gemini retains its actual credential hash check. The signed version ref
+ * additionally prevents replay of a valid receipt into a different version. */
+export async function loadGeminiWorkerReceipt({bucket,version} = {}) {
+  try {
+    const record = await loadWorkerReceipt(bucket,geminiWorkerReceiptKey(version),'google-gemini');
+    return Array.isArray(record?.evidenceRefs) && record.evidenceRefs.includes(geminiWorkerVersionEvidenceRef(version)) ? record : null;
+  } catch {
+    return null;
+  }
+}
+
+async function loadWorkerReceipt(bucket,key,providerId) {
+  try {
     if (typeof bucket?.get !== 'function') return null;
     const object = await bucket.get(key);
     if (!object || !Number.isSafeInteger(object.size) || object.size < 1 ||

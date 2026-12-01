@@ -302,10 +302,16 @@ function init(){
  const state=()=>{
   const micState=readiness();
   if(micDiagnostic)micDiagnostic.textContent=micState.message;
-  mic.disabled=!micState.mayListen||!!recognition||busy||!!wake?.state().active;
+  const wakeEnabled=wake?.isEnabled()===true;
+  mic.disabled=!micState.mayListen||!!recognition||busy||wakeEnabled||speechSetupPending;
   ask.disabled=busy;
-  if(wakeToggle)wakeToggle.disabled=!micState.mayListen||speechSetupPending;
-  stop.disabled=!recognition&&!controller&&!player.active()&&!wake?.isEnabled()&&!speechSetupPending;
+  if(wakeToggle){
+   wakeToggle.disabled=!wakeEnabled&&!speechSetupPending&&(!micState.mayListen||!!recognition);
+   wakeToggle.textContent=speechSetupPending?'Cancel voice setup':wakeEnabled?'Stop voice':'Start voice';
+   wakeToggle.setAttribute('aria-pressed',String(wakeEnabled));
+  }
+  stop.disabled=!recognition&&!controller&&!player.active()&&!wakeEnabled&&!speechSetupPending;
+  stop.hidden=stop.disabled||wakeEnabled||speechSetupPending;
   speech.disabled=!lastAnswer||(!voiceEnabled&&!(authenticatedFounder&&lastAnswer===loginWelcome))||!speechOutputReady();};
  localCompanion.subscribe(()=>{player.cancel();acknowledgement.cancel();if(!busy)resumeConversation();state();});
  const interruptionListener=createG6BargeInListener({
@@ -404,7 +410,7 @@ function init(){
   state();
  });
  mic.addEventListener('click',async()=>{
-  if(!voiceEnabled||!SpeechRecognition||recognition||busy)return;
+  if(!voiceEnabled||!SpeechRecognition||recognition||busy||wake?.isEnabled()||speechSetupPending)return;
   wake?.pause();
   stopInterruption();
   player.cancel();
@@ -680,7 +686,7 @@ function init(){
   onStatus:message=>{if(wakeStatus)wakeStatus.textContent=message;},
   onChange:info=>{
    if(!info.enabled){releaseConversationInput();stopInterruption();conversation.clear();}
-   if(wakeToggle){wakeToggle.setAttribute('aria-pressed',String(info.enabled));wakeToggle.textContent=info.enabled?'Stop conversation':'Start conversation';}
+   if(wakeToggle){wakeToggle.setAttribute('aria-pressed',String(info.enabled));wakeToggle.textContent=info.enabled?'Stop voice':'Start voice';}
    if(wakeIndicator){
     wakeIndicator.dataset.mode=info.active?'listening':info.enabled?'paused':'off';
     const stateLabel=info.active?'Microphone listening':info.enabled?'Microphone on':'Microphone off';
@@ -690,8 +696,9 @@ function init(){
   },
  });
  wakeToggle?.addEventListener('click',async()=>{
-  if(!voiceEnabled||speechSetupPending)return;
+  if(speechSetupPending){endConversation('Voice setup cancelled. Microphone off.');return;}
   if(wake.isEnabled()){endConversation('Conversation ended. Microphone off.');}
+  else if(!voiceEnabled||recognition)return;
   else {
    if(speakToggle?.checked===true)authorizeVoiceOutput();
    const generation=++speechSetupGeneration;speechSetupPending=true;state();

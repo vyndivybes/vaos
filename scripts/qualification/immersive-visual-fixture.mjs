@@ -266,8 +266,12 @@ try{
   await page.locator('#jarvis-assistant-settings > summary').click();
   assert.equal(await page.locator('#jarvis-assistant-settings').evaluate(node=>node.open),true);
   await page.locator('#jarvis-assistant-settings > summary').click();
-  assert.equal(await page.locator('#vaos-voice-stop').isVisible(),true);
-  assert.equal(await page.locator('#vaos-voice-speak').isVisible(),true);
+  assert.equal(await page.locator('#vaos-voice-stop').isVisible(),!(await page.locator('#vaos-voice-stop').isDisabled()));
+  assert.equal(await page.locator('#vaos-voice-speak').isVisible(),!(await page.locator('#vaos-voice-speak').isDisabled()));
+  assert.equal(await page.locator('.va-voice-compose #vaos-wake-toggle').count(),1);
+  assert.equal(await page.locator('.va-voice-compose #jarvis-camera-files').count(),1);
+  assert.equal(await page.locator('#vaos-voice-mic').isVisible(),false);
+  assert.equal(await page.locator('#jarvis-camera-files').isVisible(),true);
   if(width===390){
    const controls=await page.locator('.va-wake-controls').boundingBox();
    const indicator=await page.locator('#vaos-wake-indicator').boundingBox();

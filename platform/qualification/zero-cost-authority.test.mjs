@@ -76,16 +76,24 @@ test('H3 signed live evidence and tamper rejection', async () => {
     binding = {
       credentialSha256: 'a'.repeat(64),
       models: ['free-model']
-    }
+    },
+    at = now()
   ) =>
     createZeroCostAuthority({
       records: [candidate],
       now,
       trustedPublicJwk,
       trustedBillingAccounts
-    }).verify('free-a', now(), binding);
+    }).verify('free-a', at, binding);
 
   const valid = await verify(signed, publicJwk);
+  // P3-4: valid signatures do not authorize retrospective or expired admissions.
+  const early = await verify(signed, publicJwk, undefined, undefined, new Date('2026-10-31T23:59:59.999Z'));
+  assert.equal(early.verified, false);
+  assert.equal(early.liveVerified, false);
+  assert.equal(early.reason, 'EVIDENCE_NOT_YET_VALID');
+  assert.equal((await verify(signed, publicJwk, undefined, undefined, new Date(unsigned.recordedAt))).verified, true);
+  assert.equal((await verify(signed, publicJwk, undefined, undefined, new Date(unsigned.validUntil))).verified, false);
 
   // H8C: a rotated or substituted credential is denied.
   assert.equal(
@@ -303,4 +311,11 @@ test('H4C signed evidence without provider hard stop is denied', async () => {
     (await authority.verify('free-a')).verified,
     false
   );
+});
+
+test('synthetic evidence obeys the same exact validity interval', async () => {
+ const authority = createZeroCostAuthority({records:[record({evidenceClass:'synthetic'})],now,allowSyntheticEvidence:true});
+ assert.equal((await authority.verify('free-a',new Date('2026-10-31T23:59:59.999Z'))).reason,'EVIDENCE_NOT_YET_VALID');
+ assert.equal((await authority.verify('free-a',new Date('2026-11-01T00:00:00.000Z'))).verified,true);
+ assert.equal((await authority.verify('free-a',new Date('2027-01-01T00:00:00.000Z'))).reason,'EXPIRED_EVIDENCE');
 });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createVyndiReadBridgeClient,VYNDI_BRIDGE_KEY_ID} from './vyndi-read-bridge-client.mjs';
 const readerFor=(data)=>createVyndiReadBridgeClient({
  signer:{async signVyndiBridgeRequest(){return {keyId:VYNDI_BRIDGE_KEY_ID,signature:'test-signature'}}},
- serviceBinding:{async fetch(_url,opts){const b=JSON.parse(opts.body);return new Response(JSON.stringify({ok:true,readOnly:true,effectClass:'read',actionType:b.actionType,sourceAuthority:'getAuthoritativeInventory',data}),{status:200})}},
+ serviceBinding:{async fetch(_url,opts){const b=JSON.parse(opts.body);return new Response(JSON.stringify({ok:true,readOnly:true,effectClass:'read',protocolVersion:b.protocolVersion,nonce:opts.headers['x-vaos-nonce'],bodySha256:opts.headers['x-vaos-body-sha256'],actionType:b.actionType,sourceAuthority:'getAuthoritativeInventory',data}),{status:200})}},
  now:()=>1760000000000,nonce:()=> 'p01-source-receipt-test',
 });
 const job={actionType:'INVENTORY.OBSERVE_STOCK',id:'test-job',intentId:'test-intent',payload:{limit:100}};

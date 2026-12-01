@@ -60,3 +60,39 @@ test('A01 legacy source observation cannot smuggle new fingerprint authority cla
  ])await assert.rejects(()=>checkVyndiSourceReceipt(action,{...base,...change}),
   /VYNDI_SOURCE_RECEIPT_INVALID/);
 });
+
+import {verifyVyndiSignedPageCandidate} from './vyndi-signed-page-candidate.mjs';
+import {createHash,generateKeyPairSync,sign,randomUUID} from 'node:crypto';
+
+function signedPageFixture(){
+ const key=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+ const context={tenant:'fixture-alpha',query:'fixture-sales-orders-v1',nonce:randomUUID(),sourceSha:'9a709883477281f3c6b6ccb64983d0f522e804f6',generation_id:randomUUID(),revision:'140'};
+ const records=Array.from({length:137},(_,i)=>({id:'A01-PAGE-A-'+String(i+1).padStart(4,'0'),revision:1,status:'confirmed'}));
+ const sourceDigest=createHash('sha256').update(JSON.stringify(records)).digest('hex');
+ const expected={context,count:137,sourceDigest};
+ const wrap=p=>{const body=JSON.stringify(p);return {body,signature:sign('sha256',Buffer.from(body),{key:key.privateKey,dsaEncoding:'ieee-p1363'}).toString('base64url')}};
+ const pages=[records.slice(0,100),records.slice(100)].map((window,page)=>wrap({context,count:137,sourceDigest,page,after:page?records[99].id:null,records:window,hasMore:page===0,next:page===0?records[99].id:null,sourceCompletenessVerified:false,productionWriteAuthorized:false}));
+ return {pages,expected,publicJwk:key.publicKey.export({format:'jwk'}),wrap};
+}
+test('A01 independent VAOS consumer accepts VYNDI signed 100+37 fixture pages, never source authority',async()=>{
+ const {pages,expected,publicJwk}=signedPageFixture();
+ assert.deepEqual(await verifyVyndiSignedPageCandidate({pages,expected,publicJwk}),{pageSetVerified:true,count:137,sourceCompletenessVerified:false,productionWriteAuthorized:false});
+});
+test('A01 independent consumer rejects forged, incomplete, stale and cross-scope page sets',async()=>{
+ const {pages,expected,publicJwk,wrap}=signedPageFixture();
+ const replace=(i,fn)=>pages.map((p,n)=>n===i?wrap(fn(JSON.parse(p.body))):p);
+ const rejects=[
+ {pages:pages.slice(0,1)},{pages:[...pages].reverse()},{pages:[pages[0],pages[0]]},
+ {pages:replace(1,p=>({...p,after:null}))},{pages:replace(1,p=>({...p,records:p.records.slice(1)}))},
+ {pages:replace(1,p=>({...p,records:[...p.records.slice(0,-1),{...p.records.at(-1),status:'forged'}]}))},
+ {pages:replace(1,p=>({...p,context:{...p.context,tenant:'fixture-beta'}}))},
+ {pages:replace(1,p=>({...p,sourceCompletenessVerified:true}))},{pages:replace(1,p=>({...p,productionWriteAuthorized:true}))},
+ {pages:[{...pages[0],body:pages[0].body+' '},pages[1]]},
+ {expected:{...expected,context:{...expected.context,nonce:randomUUID()}}},
+ {expected:{...expected,context:{...expected.context,revision:'141'}}},
+ {expected:{...expected,context:{...expected.context,sourceSha:'b'.repeat(40)}}},
+ {expected:null},{expected:{...expected,sourceDigest:'a'.repeat(64)}},
+ {publicJwk:generateKeyPairSync('ec',{namedCurve:'prime256v1'}).publicKey.export({format:'jwk'})}
+ ];
+ for(const change of rejects)await assert.rejects(()=>verifyVyndiSignedPageCandidate({pages,expected,publicJwk,...change}),/VYNDI_SIGNED_PAGE_CANDIDATE_INVALID/);
+});

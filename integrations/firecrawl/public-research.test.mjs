@@ -92,3 +92,36 @@ test('Firecrawl uses an explicit Production-only credential binding, independent
 test('Firecrawl does not fall back to existing dev identity when dedicated bindings are missing',()=>{
  assert.throws(()=>createFirecrawlProductionReader({env:{INFISICAL_CLIENT_ID:'old-id',INFISICAL_CLIENT_SECRET:'old-secret',INFISICAL_PROJECT_ID:'old-project'},authorize:async()=>true,reserve:async()=>true,recordAudit:async()=>{}}),/FIRECRAWL_BINDING_HOLD/);
 });
+
+import {createFirecrawlQuotaReservation,FIRECRAWL_QUOTA_KEY} from './shared-quota.mjs';
+const quotaTime=()=>new Date('2026-12-15T00:00:00Z');
+const quotaPeriod={schema:1,start:'2026-12-01T17:54:26.641Z',end:'2027-01-01T17:54:26.641Z',limit:300,used:0};
+function quotaStore(initial=quotaPeriod){
+ let current=initial?{etag:'v0',value:{...initial}}:null,version=0;
+ return {
+  async get(key){assert.equal(key,FIRECRAWL_QUOTA_KEY);const snapshot=current;return snapshot?{etag:snapshot.etag,json:async()=>({...snapshot.value})}:null},
+  async put(key,raw,options){assert.equal(key,FIRECRAWL_QUOTA_KEY);if(options.onlyIf.etagMatches!==current?.etag)return null;current={etag:'v'+(++version),value:JSON.parse(raw)};return {etag:current.etag}},
+  count:()=>current?.value.used
+ };
+}
+test('shared quota reserves one credit atomically before public retrieval',async()=>{
+ const bucket=quotaStore({...quotaPeriod,used:299});
+ const reserve=createFirecrawlQuotaReservation({bucket,now:quotaTime});
+ const outcomes=await Promise.all(Array.from({length:4},()=>reserve({provider:'firecrawl',credits:1})));
+ assert.equal(outcomes.filter(Boolean).length,1);
+ assert.equal(bucket.count(),300);
+});
+test('shared quota fails closed without a pre-provisioned period ledger',async()=>{
+ const reserve=createFirecrawlQuotaReservation({bucket:quotaStore(null),now:quotaTime});
+ assert.equal(await reserve({provider:'firecrawl',credits:1}),false);
+});
+test('shared quota blocks expired periods, exhausted limits and oversized requests',async()=>{
+ const bucket=quotaStore({...quotaPeriod,used:300});
+ const reserve=createFirecrawlQuotaReservation({bucket,now:quotaTime});
+ assert.equal(await reserve({provider:'firecrawl',credits:1}),false);
+ assert.equal(await reserve({provider:'firecrawl',credits:2}),false);
+ const expired=createFirecrawlQuotaReservation({bucket:quotaStore(),now:()=>new Date('2027-01-02T00:00:00Z')});
+ assert.equal(await expired({provider:'firecrawl',credits:1}),false);
+ const over=createFirecrawlQuotaReservation({bucket:quotaStore({...quotaPeriod,limit:1001}),now:quotaTime});
+ assert.equal(await over({provider:'firecrawl',credits:1}),false);
+});

@@ -22,3 +22,14 @@ test('Edge routes expose no model invocation, only read-only reply audit RPC',as
  assert.match(code,/vaos_founder_chat_get/);
  assert.match(code,/vaos_founder_chat_append/);
 });
+
+test('current model is admitted without deleting historical Llama provenance or widening the RPC grant',async()=>{
+ const sql=await readFile(new URL('../../supabase/migrations/20261201130000_founder_workers_gemma_model.sql',import.meta.url),'utf8');
+ assert.ok(sql.includes("@cf/meta/llama-3.1-8b-instruct-fp8"));
+ assert.ok(sql.includes("@cf/google/gemma-4-26b-a4b-it"));
+ assert.match(sql,/p_provider='cloudflare-workers-ai' and p_model in \(/);
+ assert.match(sql,/assert_server_key\(p_server_key\)/);
+ assert.match(sql,/set search_path=''/);
+ assert.match(sql,/grant execute on function public.vaos_founder_chat_append_with_model[^;]+to service_role;/);
+ assert.doesNotMatch(sql,/grant execute[^;]+to (?:anon|authenticated|public)\b/i);
+});

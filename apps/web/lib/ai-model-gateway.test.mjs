@@ -418,3 +418,36 @@ test('P0B1 adapter creation cannot substitute a bound tenant or principal', asyn
   assert.equal(claims[0].tenantId, 'tenant-a');
   assert.equal(claims[0].userId, 'user-a');
 });
+
+test('native deployment receipts are loaded from version-scoped storage and fail closed before inference',async()=>{
+ const {validateZeroCostEvidence,zeroCostSigningBytes}=await import('../../../platform/qualification/zero-cost-authority.mjs');
+ const {fingerprintNativeWorkersAiBinding,nativeWorkersAiReceiptKey}=await import('../../../platform/qualification/cloudflare-native-binding.mjs');
+ const now=()=>new Date('2026-12-01T00:00:00.000Z');
+ const version={id:'12345678-1234-4234-8234-123456789abc',tag:'b'.repeat(40)};
+ const accountRef='a'.repeat(32), providerId=WORKERS_AI_PROVIDER;
+ const AI=aiBinding();
+ const credentialSha256=await fingerprintNativeWorkersAiBinding({accountRef,workerName:'vaos',version,ai:AI});
+ const keys=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+ const publicJwk=await crypto.subtle.exportKey('jwk',keys.publicKey);
+ const raw={schemaVersion:'vaos.provider-qualification.zero-cost.v1',providerId,capability:'ai.inference',checkId:'ai-zero-cost-billing',outcome:'pass',evidenceClass:'live',billing:{tier:'free',inputPerMillionUsd:0,outputPerMillionUsd:0,paidFallback:false,billingEnabled:false,accountRef,credentialSha256,allowedModels:[FOUNDER_AI_MODEL],hardStopEnforced:true,hardStopEvidenceRef:'qualification:fixture:hard-stop'},authorityRef:'qualification:fixture:checker',evidenceRefs:['qualification:fixture:hard-stop'],recordedAt:'2026-11-30T23:30:00.000Z',validUntil:'2026-12-01T00:30:00.000Z'};
+ const normalized=validateZeroCostEvidence([raw],{now:now()}).get(providerId);
+ const signature=Buffer.from(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},keys.privateKey,zeroCostSigningBytes(normalized))).toString('hex');
+ const signed={...raw,signature};
+ const reads=[];
+ let receipt=null;
+ const bucket={async get(key){reads.push(key);if(!receipt)return null;const body=JSON.stringify(receipt);return {size:Buffer.byteLength(body),async text(){return body;}}}};
+ const base={AI,VAOS_AI_CLOUDFLARE_ACCOUNT_REF:accountRef,VAOS_AI_VERSION_METADATA:version,VAOS_ARTIFACTS:bucket,VAOS_AI_COST_AUTHORITY_PUBLIC_JWK:publicJwk,VAOS_AI_ZERO_COST_EVIDENCE:JSON.stringify([signed])};
+ const request={operation:'generation',model:FOUNDER_AI_MODEL,prompt:'fixture only',allowedProviderIds:[providerId]};
+ const missing=await createFounderModelGateway({env:base,now}).gateway.generate(request);
+ assert.equal(missing.ok,false);
+ assert.equal(missing.code,'ZERO_COST_UNVERIFIED');
+ assert.deepEqual(reads,[nativeWorkersAiReceiptKey(version,providerId)]);
+ receipt=signed;
+ const changed=await createFounderModelGateway({env:{...base,VAOS_AI_VERSION_METADATA:{...version,id:'12345678-1234-4234-8234-123456789abd'}},now}).gateway.generate(request);
+ assert.equal(changed.ok,false);
+ assert.equal(changed.code,'ZERO_COST_UNVERIFIED');
+ const valid=await createFounderModelGateway({env:base,now}).gateway.generate(request);
+ assert.equal(valid.ok,false);
+ assert.notEqual(valid.code,'ZERO_COST_UNVERIFIED');
+ assert.equal(AI.calls.length,0);
+});

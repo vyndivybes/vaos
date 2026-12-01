@@ -27,7 +27,7 @@ import {
 } from '../../../platform/services/ai-quota-admission.mjs';
 import { createSupabaseControlStore } from '../../../platform/persistence/supabase-store.mjs';
 import { parseZeroCostEvidence } from '../../../platform/qualification/zero-cost-authority.mjs';
-import { loadNativeWorkersAiReceipt, readAiAuthorityPins } from '../../../platform/qualification/cloudflare-native-binding.mjs';
+import { loadNativeWorkersAiReceipt, loadGeminiWorkerReceipt, readAiAuthorityPins } from '../../../platform/qualification/cloudflare-native-binding.mjs';
 import { featureControl } from './feature-flags.mjs';
 import { generateGeminiReasoning } from './gemini-reasoning.mjs';
 
@@ -245,18 +245,22 @@ export function createSentinelModelGateway({
     env?.[Symbol.for('vaos.synthetic-ai-test-only')] === true &&
     Boolean(globalThis.process?.env?.NODE_TEST_CONTEXT);
 
-  const evidence = syntheticRequested && !allowSynthetic
-    ? []
-    : parseZeroCostEvidence(env?.VAOS_AI_ZERO_COST_EVIDENCE || []);
-  // Native receipts are independent of the Worker version's configuration,
-  // avoiding a circular upload/tag/receipt cycle. Static evidence cannot
-  // authorize a native adapter when its exact-version receipt is unavailable.
+  const evidence = allowSynthetic
+    ? parseZeroCostEvidence(env?.VAOS_AI_ZERO_COST_EVIDENCE || [])
+    : [];
+  // All live receipts are external to the Worker version configuration.
+  // Static evidence is confined to isolated synthetic qualification.
   const liveCostRecordSources = allowSynthetic ? {} : Object.fromEntries([
     WORKERS_AI_PROVIDER, WORKERS_VISION_PROVIDER, WORKERS_SPEECH_PROVIDER,
     WORKERS_DOCUMENT_PROVIDER, WORKERS_TRANSLATION_PROVIDER,
   ].map(providerId => [providerId, () => syntheticRequested ? null : loadNativeWorkersAiReceipt({
     bucket: env?.VAOS_ARTIFACTS, version: nativeBinding.version, providerId,
   })]));
+  if (!allowSynthetic) {
+    liveCostRecordSources[GEMINI_PROVIDER] = () => syntheticRequested ? null : loadGeminiWorkerReceipt({
+      bucket: env?.VAOS_ARTIFACTS, version: nativeBinding.version,
+    });
+  }
   const quotaAdmission = quota || resolveQuotaAdmission(env, { now, limits });
 
   const gateway = createAiModelGateway({

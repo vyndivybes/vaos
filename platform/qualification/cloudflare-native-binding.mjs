@@ -34,9 +34,18 @@ const MAX_RECEIPT_BYTES = 32768;
  * establish the response provenance and billing evidence; this does not sign.
  */
 export async function attestNativeWorkersAiVersion({
-  accountRef, workerName, expectedVersion, versionDetails, subtle,
+  accountRef, workerName, expectedVersion, expectedPublicJwk, versionDetails, subtle,
 } = {}) {
   const bindings = versionDetails?.resources?.bindings;
+  const keyIdentity = raw => {
+    try {
+      const jwk = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (jwk?.kty !== 'EC' || jwk.crv !== 'P-256' || Object.hasOwn(jwk,'d') ||
+          !/^[A-Za-z0-9_-]{43}$/.test(jwk.x ?? '') || !/^[A-Za-z0-9_-]{43}$/.test(jwk.y ?? '')) return null;
+      return JSON.stringify([jwk.kty,jwk.crv,jwk.x,jwk.y]);
+    } catch { return null; }
+  };
+  const expectedKey = keyIdentity(expectedPublicJwk);
   const matches = (name, type, predicate = () => true) => {
     const entries = bindings.filter(b => b?.name === name);
     return entries.length === 1 && entries[0].type === type && predicate(entries[0]);
@@ -46,7 +55,9 @@ export async function attestNativeWorkersAiVersion({
       !Array.isArray(bindings) ||
       !matches('AI', 'ai') ||
       !matches('VAOS_AI_VERSION_METADATA', 'version_metadata') ||
-      !matches('VAOS_ARTIFACTS', 'r2_bucket', b => b.bucket_name === 'vaos-qualification-artifacts')) {
+      !matches('VAOS_ARTIFACTS', 'r2_bucket', b => b.bucket_name === 'vaos-qualification-artifacts') ||
+      !matches('VAOS_AI_CLOUDFLARE_ACCOUNT_REF', 'plain_text', b => b.text === accountRef) ||
+      !expectedKey || !matches('VAOS_AI_COST_AUTHORITY_PUBLIC_JWK', 'plain_text', b => keyIdentity(b.text) === expectedKey)) {
     throw new Error('NATIVE_AI_BINDING_UNVERIFIED');
   }
   // This inert stand-in represents the independently observed native binding;

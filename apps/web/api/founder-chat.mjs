@@ -23,7 +23,7 @@ function valid(b){return b&&typeof b==='object'&&!Array.isArray(b)
  &&typeof b.messageId==='string'&&ID.test(b.messageId)
  &&typeof b.missionId==='string'&&MISSION.test(b.missionId);}
 function replyModelValid(reply){
- return (reply?.model===FOUNDER_AI_MODEL && (!reply.provider || reply.provider==='cloudflare-workers-ai'))
+ return ((reply?.model===FOUNDER_AI_MODEL || reply?.model==='@cf/meta/llama-3.1-8b-instruct-fp8') && (!reply.provider || reply.provider==='cloudflare-workers-ai'))
   || (reply?.provider===GEMINI_PROVIDER && isGeminiModel(reply.model));
 }
 function replyValid(reply,messageId,agentId,missionId){
@@ -164,10 +164,10 @@ export function createFounderChatHandler({getInbox=getFounderInboxStore,
    const sourceHash=crypto.createHash('sha256').update(JSON.stringify(report)).digest('hex');
    const saved=await store.append({messageId,agentId,missionId,actorEmail:session.email,
     content:draft.content,sourceHash,evidenceRefs:report.evidenceRefs,
-    ...(useGemini?{provider:draft.provider,model:draft.model}:{})});
+    provider:useGemini?draft.provider:WORKERS_AI_PROVIDER,model:draft.model});
    if(!['RECORDED','REPLAY'].includes(saved?.outcome)
       ||!replyValid(saved.reply,messageId,agentId,missionId)
-      ||(saved.outcome==='RECORDED'&&useGemini&&(saved.reply.provider!==draft.provider||saved.reply.model!==draft.model)))throw Error();
+      ||(saved.outcome==='RECORDED'&&((saved.reply.provider??WORKERS_AI_PROVIDER)!==(useGemini?draft.provider:WORKERS_AI_PROVIDER)||saved.reply.model!==draft.model)))throw Error();
    return res.status(saved.outcome==='RECORDED'?201:200).json({data:{
     outcome:saved.outcome,reply:saved.reply,modelInvoked:saved.outcome==='RECORDED',actionAuthorized:false}});
   }catch{return res.status(503).json(apiError('FOUNDER_CHAT_STORAGE_UNAVAILABLE','Draft persistence not verified; do not claim delivery'));}

@@ -27,3 +27,53 @@ test('document-only native binding is eligible for fingerprint construction with
  const ai={toMarkdown(){throw Error('No conversion allowed');}};
  assert.equal(await fingerprintNativeWorkersAiBinding({...base,ai}),await fingerprintNativeWorkersAiBinding(base));
 });
+
+import {attestNativeWorkersAiVersion, loadNativeWorkersAiReceipt, nativeWorkersAiReceiptKey} from './cloudflare-native-binding.mjs';
+
+const versionMetadataName='VAOS_AI_VERSION_METADATA';
+const bucketName='vaos-qualification-artifacts';
+const versionDetails={
+ id:version.id,
+ annotations:{'workers/tag':version.tag},
+ resources:{bindings:[
+  {name:'AI',type:'ai'},
+  {name:versionMetadataName,type:'version_metadata'},
+  {name:'VAOS_ARTIFACTS',type:'r2_bucket',bucket_name:bucketName},
+ ]}
+};
+const observed={accountRef,workerName,expectedVersion:version,versionDetails,subtle:webcrypto.subtle};
+
+test('checker hashes exact version readback and rejects substitution of source or native bindings',async()=>{
+ const result=await attestNativeWorkersAiVersion(observed);
+ assert.equal(result.credentialSha256,await fingerprintNativeWorkersAiBinding(base));
+ assert.equal(result.versionId,version.id);
+ for(const modified of [
+  {...versionDetails,id:'12345678-1234-4234-8234-123456789abd'},
+  {...versionDetails,annotations:{}},
+  {...versionDetails,annotations:{'workers/tag':'f'.repeat(40)}},
+  {...versionDetails,resources:{bindings:versionDetails.resources.bindings.filter(b=>b.name!=='AI')}},
+  {...versionDetails,resources:{bindings:versionDetails.resources.bindings.map(b=>b.name===versionMetadataName?{...b,type:'plain_text'}:b)}},
+  {...versionDetails,resources:{bindings:versionDetails.resources.bindings.map(b=>b.name==='VAOS_ARTIFACTS'?{...b,bucket_name:'other-bucket'}:b)}},
+  {...versionDetails,resources:{bindings:[...versionDetails.resources.bindings,{name:'AI',type:'ai'}]}},
+ ]) await assert.rejects(attestNativeWorkersAiVersion({...observed,versionDetails:modified}),/NATIVE_AI_BINDING_UNVERIFIED/);
+});
+test('receipt store reads only the exact deployment/provider object, never invokes inference',async()=>{
+ const providerId='cloudflare-workers-ai';
+ const raw={providerId,evidenceClass:'live',signature:'a'.repeat(128)};
+ const payload=JSON.stringify(raw);
+ const keys=[];
+ const bucket={async get(key){keys.push(key);return {size:Buffer.byteLength(payload),async text(){return payload;}}}};
+ assert.deepEqual(await loadNativeWorkersAiReceipt({bucket,version,providerId}),raw);
+ assert.deepEqual(keys,[nativeWorkersAiReceiptKey(version,providerId)]);
+ assert.equal(keys[0],'qualification/zero-cost/native/'+version.id+'/'+providerId+'.json');
+});
+test('receipt store rejects wrong provider, malformed metadata, oversize, synthetic or missing receipt',async()=>{
+ const providerId='cloudflare-workers-ai';
+ const good={providerId,evidenceClass:'live'};
+ const bucketFor=raw=>({async get(){const payload=JSON.stringify(raw);return {size:Buffer.byteLength(payload),async text(){return payload;}}}});
+ for(const b of [null,{async get(){return null;}},{async get(){throw Error('store offline');}},{async get(){return {size:32769,async text(){throw Error('must not read');}}}},bucketFor({...good,providerId:'cloudflare-aura'}),bucketFor({...good,evidenceClass:'synthetic'}),{async get(){return {size:2,async text(){return '!!';}}}}]){
+  assert.equal(await loadNativeWorkersAiReceipt({bucket:b,version,providerId}),null);
+ }
+ assert.equal(await loadNativeWorkersAiReceipt({bucket:bucketFor(good),version,providerId:'../secret'}),null);
+ assert.equal(await loadNativeWorkersAiReceipt({bucket:bucketFor(good),version:{...version,tag:null},providerId}),null);
+});

@@ -124,7 +124,7 @@
           </div>
         <section class="va-voice-widget" id="vaos-main-voice" aria-label="VAOS read-only voice assistant">
           <div class="va-voice-widget__intro">
-            <h2>JARVIS assistant</h2>
+            <h2>JARVIS</h2>
             <span class="va-voice-badge">Read-only answers</span>
           </div>
 <section class="jarvis-transcript" aria-labelledby="jarvis-transcript-title"><h3 id="jarvis-transcript-title">Conversation</h3>
@@ -134,31 +134,26 @@
           </div></section>
           <label class="va-voice-label" for="vaos-voice-question">Your question</label>
           <div class="va-voice-compose">
-            <input id="vaos-voice-question" type="text" maxlength="300" autocomplete="off"
-              placeholder="Ask JARVIS…" />
-            <button type="button" id="vaos-voice-mic" class="va-voice-icon-button" aria-label="Ask a question once using microphone" title="Ask once, then stop listening" disabled>🎙</button>
+            <input id="vaos-voice-question" type="text" maxlength="300" autocomplete="off" placeholder="Ask JARVIS…" />
+            <a id="jarvis-camera-files" class="va-button va-button--outline" href="/jarvis-multimodal.html" aria-label="Open camera and files">Camera &amp; files</a>
+            <button type="button" id="vaos-wake-toggle" class="va-wake-toggle" aria-label="Start conversation" aria-pressed="false" disabled>Talk</button>
             <button type="button" id="vaos-voice-ask" class="va-button va-button--primary" aria-label="Send question to JARVIS">Send</button>
           </div>
           <p class="va-voice-status" id="vaos-voice-status" role="status" aria-live="polite">Getting JARVIS ready…</p>
-          <div class="va-wake-controls">
-            <button type="button" id="vaos-wake-toggle" class="va-wake-toggle" aria-pressed="false" disabled>Start conversation</button>
-            <button id="vaos-voice-stop" type="button" disabled>■ Stop</button>
-            <button id="vaos-voice-speak" type="button" disabled>▶ Replay</button>
-            <div class="va-wake-readiness">
-              <span id="vaos-wake-indicator" class="va-wake-indicator" aria-label="Conversation microphone is off">Microphone off</span>
-              <span class="va-wake-instructions">“Hey JARVIS” is optional. Say “stop listening” to end.</span>
-            </div>
+          <div class="va-wake-controls" aria-label="Conversation state and available actions">
+            <div class="va-wake-readiness"><span id="vaos-wake-indicator" class="va-wake-indicator" aria-label="Conversation microphone is off">Microphone off</span></div>
+            <button id="vaos-voice-stop" type="button" disabled hidden>Stop</button>
+            <button id="vaos-voice-speak" type="button" disabled hidden>Replay</button>
           </div>
-          <p id="vaos-wake-status" class="va-wake-status" role="status" aria-live="polite">Hands-free listening is off.</p>
-
-          
+          <p id="vaos-wake-status" class="va-wake-status" role="status" aria-live="polite" hidden>Hands-free listening is off.</p>
+          <details class="fc-voice-settings" id="jarvis-assistant-settings"><summary>Settings</summary>
+          <p class="va-voice-privacy">“Hey JARVIS” is optional. Talk starts a conversation; say “stop listening” or select End to finish.</p>
+          <div class="va-voice-toolbar"><button type="button" id="vaos-voice-mic" class="va-voice-icon-button" aria-label="Ask a question once using microphone" title="Ask once, then stop listening" disabled>Dictate once</button></div>
           <div class="fc-prompts workspace-suggestions" aria-label="Suggested questions">
-              <button type="button" data-jarvis-question="What needs my attention today?">What needs my attention?</button>
-              <button type="button" data-jarvis-question="What is our project status?">Show project status</button>
-              <button type="button" data-jarvis-question="Show engineering verification evidence">Engineering evidence</button>
-              <a href="/jarvis-multimodal.html" title="Permission-controlled live camera and source inspection">Open JARVIS camera &amp; files ↗</a>
+            <button type="button" data-jarvis-question="What needs my attention today?">What needs my attention?</button>
+            <button type="button" data-jarvis-question="What is our project status?">Show project status</button>
+            <button type="button" data-jarvis-question="Show engineering verification evidence">Engineering evidence</button>
           </div>
-          <details class="fc-voice-settings" id="jarvis-assistant-settings"><summary>Settings, memory &amp; tools</summary>
           <div class="va-voice-toolbar">
             <label class="va-voice-switch"><input id="vaos-voice-speech-toggle" type="checkbox" checked /> Speak verified replies aloud</label>
             <div><button id="vaos-voice-test" type="button">◉ Test speaker</button></div>
@@ -170,20 +165,20 @@
           </label>
           <div class="va-advisor-options">
             <p>Ask VAOS for business analysis, alternative plans, what-if scenarios or web comparisons. Recommendations are advisory and external headlines are not verified facts.</p>
-            <label for="vaos-voice-language">Advisor reply language</label>
-            <select id="vaos-voice-language" aria-label="Advisor report language">
+            <label for="vaos-voice-language">Reply language</label>
+            <select id="vaos-voice-language" aria-label="Reply language">
               <option value="en" selected>English</option>
               <option value="ta">தமிழ் — Tamil</option>
               <option value="ml">മലയാളം — Malayalam</option>
               <option value="hi">हिन्दी — Hindi</option>
             </select>
-            <small>Ask in English. When supported, the advisory report is translated and spoken in your chosen language. Translation is subject to a small free-tier daily limit.</small>
+            <small>English is the supported hosted speech voice. Local recognition and translated reports depend on language and provider support.</small>
           </div>
           <div class="va-mic-diagnostic">
             <button type="button" id="vaos-voice-mic-check" class="va-mic-diagnostic__button">Check microphone access</button>
             <span id="vaos-voice-mic-diagnostic" role="status" aria-live="polite">Checking microphone readiness…</span>
           </div>
-          <p class="va-voice-privacy">The microphone starts when you enable conversation and turns off when you end it or hide this tab. Interruption during a reply depends on browser and microphone support. Browser recognition may send microphone audio to its speech provider with your consent. PC actions and document creation still require a separate approval.</p>
+          <p class="va-voice-privacy">Microphone and camera require your permission. The microphone stops when you end a conversation or hide the tab. Browser recognition may use a remote provider with consent. PC actions and documents require approval.</p>
           <a class="va-button va-button--outline" id="jarvis-google-calendar-connect" href="/api/google-workspace/start" aria-label="Connect Google Calendar to JARVIS">Connect Google Calendar ↗</a>
           </details>
         </section>
@@ -752,7 +747,7 @@
 
   <script type="module" src="/ontology-health.mjs?v=20261105-evidence-v1"></script>
   <script type="module" src="/workspace.mjs?v=20261012-erp-group"></script>
-  <script type="module" src="/main-voice.mjs?v=20261116-hands-free"></script>
+  <script type="module" src="/main-voice.mjs?v=20261201-unified-conversation"></script>
 <script type="module" src="/jarvis-hologram.mjs"></script>
 <script type="module" src="/vaos-interface.mjs"></script>
   <script type="module" src="/kinetic-wall.mjs"></script>

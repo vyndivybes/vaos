@@ -1,0 +1,43 @@
+name: JARVIS P3 native AI full qualification
+on:
+  pull_request:
+    paths:
+      - 'platform/qualification/cloudflare-native-binding*'
+      - 'platform/qualification/zero-cost-authority*'
+      - 'platform/services/ai-model-gateway*'
+      - 'apps/web/lib/ai-model-gateway*'
+      - 'wrangler.jsonc'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/jarvis-native-ai-qualification.yml'
+permissions:
+  contents: read
+concurrency:
+  group: jarvis-native-ai-qualification-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Require exact candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - name: Install pinned dependencies without scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Focused native AI attestation and authorization tests
+        run: node --test platform/qualification/cloudflare-native-binding.test.mjs platform/qualification/zero-cost-authority.test.mjs platform/services/ai-model-gateway.test.mjs apps/web/lib/ai-model-gateway.test.mjs
+      - name: Full repository regression (no deployment)
+        run: npm test

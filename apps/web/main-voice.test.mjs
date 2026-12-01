@@ -419,7 +419,9 @@ test('U03: the main composer owns hands-free, camera and file entry, and context
  const composer=html.match(/<div class="va-voice-compose"[^>]*>([\s\S]*?)<\/div>\s*<p class="va-voice-status"/)?.[1]||'';
  assert.match(composer,/id="vaos-wake-toggle"/);
  assert.match(composer,/id="vaos-voice-stop"/);
- assert.match(composer,/href="\/jarvis-multimodal.html"/);
+ assert.match(composer,/id="vaos-media-attach"/);
+ assert.match(composer,/id="vaos-media-camera"/);
+ assert.match(html,/href="\/jarvis-multimodal.html"/);
  assert.doesNotMatch(composer,/id="vaos-voice-mic"/);
  assert.match(html,/<details class="fc-voice-settings">[\s\S]*id="vaos-voice-mic"/);
  assert.match(js,/stop.hidden=stop.disabled\|\|wakeEnabled\|\|speechSetupPending/);
@@ -432,4 +434,20 @@ test('U03: diagnostic permission probe is mutually exclusive with voice setup an
  assert.match(js,/if\(micCheck\.disabled\|\|recognition\|\|wake\?\.isEnabled\(\)\|\|speechSetupPending\|\|micProbePending\)return/);
  assert.match(js,/else if\(!voiceEnabled\|\|recognition\|\|micProbePending\)return/);
  assert.match(js,/finally\{micProbePending=false;state\(\);\}/);
+});
+
+test('U03B: inline media has explicit consent, read-only response checks and shared capture exclusion',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const html=await readFile(new URL('./workspace.html',import.meta.url),'utf8');
+ const voice=await readFile(new URL('./main-voice.mjs',import.meta.url),'utf8');
+ const media=await readFile(new URL('./lib/inline-jarvis-media.mjs',import.meta.url),'utf8');
+ assert.match(html,/id="vaos-media-preview"/);
+ assert.match(voice,/if\(media\?\.active\(\)\)\{await media.submit\(input.value\);return;\}/);
+ assert.match(media,/createCameraSession/);
+ assert.match(media,/confirm\(/);
+ assert.match(media,/actionAuthorized!==false/);
+ assert.match(media,/stored!==false/);
+ assert.match(media,/imageSha256!==expected/);
+ assert.match(media,/camera.stop\(\)/);
+ assert.match(voice,/media\?\.clear\(\)/);
 });

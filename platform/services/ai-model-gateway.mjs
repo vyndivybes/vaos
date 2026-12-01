@@ -468,6 +468,7 @@ function createTelemetry({
   occurredAt, operation, requestModel, responseModel, providerId, status, attempts,
   durationMs, errorCode, quotaRemaining, paidFallbackBlocked, costStatus,
   outcome, cancellation, lateResponseObserved,
+  fenceState = 'NONE', fenceCause,
   providerResult,
   eventId = crypto.randomUUID(),
 }) {
@@ -488,6 +489,10 @@ function createTelemetry({
   if (Object.values(PROVIDER_OUTCOMES).includes(outcome)) attributes['vaos.ai.provider.outcome'] = outcome;
   if (Object.values(CANCELLATION_STATES).includes(cancellation)) {
     attributes['vaos.ai.cancellation'] = cancellation;
+  }
+  if (status === 'failed') {
+    if (['NONE','ACQUIRE_UNKNOWN','DENIED','ACQUIRED','RELEASED'].includes(fenceState)) attributes['vaos.ai.fence.state'] = fenceState;
+    if (Object.values(AI_GATEWAY_CODES).includes(fenceCause)) attributes['vaos.ai.fence.cause'] = fenceCause;
   }
   if (lateResponseObserved === true) attributes['vaos.ai.late_response_observed'] = true;
   return freeze({
@@ -875,7 +880,7 @@ export function createAiModelGateway({
       token: crypto.randomUUID()
     };
 
-    onReservation(reservation.token);
+    onReservation(reservation.token, 'ACQUIRE_UNKNOWN');
 
     let admission;
 
@@ -886,8 +891,10 @@ export function createAiModelGateway({
     }
 
     if (admission?.admitted !== true) {
+      if (admission?.admitted === false) onReservation(reservation.token, 'DENIED');
       throw fail('AI_FENCE_BUSY');
     }
+    onReservation(reservation.token, 'ACQUIRED');
 
     async function releaseConfirmed(resolution) {
       let result;
@@ -904,6 +911,7 @@ export function createAiModelGateway({
       if (result?.released !== true) {
         throw fail('AI_FENCE_RELEASE_UNVERIFIED');
       }
+      onReservation(reservation.token, 'RELEASED');
     }
 
     if (request.signal?.aborted) {
@@ -915,10 +923,14 @@ export function createAiModelGateway({
 
     try {
       result = await invokeLocally(provider, request);
-    } catch {
-      // Do not retry or fail over on an unresolved
-      // durable reservation.
-      throw fail('AI_FENCE_OUTCOME_UNRESOLVED');
+    } catch (error) {
+      // The underlying classification is diagnostic only, never proof of no dispatch.
+      // Retain the reservation and UNKNOWN outcome; never retry or fail over.
+      const cause = normalizeProviderError(error, provider);
+      const unresolved = fail('AI_FENCE_OUTCOME_UNRESOLVED');
+      unresolved.outcome = PROVIDER_OUTCOMES.UNKNOWN;
+      unresolved.fenceCause = Object.values(AI_GATEWAY_CODES).includes(cause.code) ? cause.code : AI_GATEWAY_CODES.PROVIDER_FAILURE;
+      throw unresolved;
     }
 
     if (!result ||
@@ -1025,6 +1037,8 @@ export function createAiModelGateway({
     let lastRemaining;
     let lastProviderId;
     let lastFenceToken;
+    let lastFenceState = 'NONE';
+    let lastFenceCause;
     let lastOutcome = PROVIDER_OUTCOMES.NOT_DISPATCHED;
     let lastCancellation = CANCELLATION_STATES.NONE;
     let lastCostStatus = baseTelemetry.costStatus;
@@ -1036,6 +1050,9 @@ export function createAiModelGateway({
       let providerFailed = false;
       for (let attempt = 1; attempt <= request.maxAttempts; attempt += 1) {
         attempts += 1;
+        lastFenceToken = undefined;
+        lastFenceState = 'NONE';
+        lastFenceCause = undefined;
         const claim = await claimQuota(provider, request, attempt);
         if (!claim.allowed) {
           lastCode = claim.code;
@@ -1048,13 +1065,11 @@ export function createAiModelGateway({
         }
         lastRemaining = claim.remaining ?? lastRemaining;
         try {
-          lastFenceToken = undefined;
-
           const invocation = await invoke(
             provider,
             request,
             lastCostStatus,
-            token => { lastFenceToken = token; }
+            (token, state) => { lastFenceToken = token; lastFenceState = state; }
           );
 
           const result = invocation.result;
@@ -1125,6 +1140,7 @@ export function createAiModelGateway({
           });
         } catch (error) {
           const normalized = normalizeProviderError(error, provider);
+          lastFenceCause = Object.values(AI_GATEWAY_CODES).includes(error?.fenceCause) ? error.fenceCause : undefined;
           lastCode = normalized.code;
           lastRetryable = normalized.retryable && normalized.outcome === PROVIDER_OUTCOMES.NOT_DISPATCHED;
           lastOutcome = normalized.outcome;
@@ -1181,6 +1197,8 @@ export function createAiModelGateway({
       durationMs,
       errorCode: finalCode,
       eventId: lastFenceToken,
+      fenceState: lastFenceState,
+      fenceCause: lastFenceCause,
       quotaRemaining: lastRemaining,
       outcome: finalOutcome,
       cancellation: lastCancellation,

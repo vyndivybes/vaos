@@ -30,6 +30,7 @@ import { parseZeroCostEvidence } from '../../../platform/qualification/zero-cost
 import { loadNativeWorkersAiReceipt, loadGeminiWorkerReceipt, readAiAuthorityPins } from '../../../platform/qualification/cloudflare-native-binding.mjs';
 import { featureControl } from './feature-flags.mjs';
 import { generateGeminiReasoning } from './gemini-reasoning.mjs';
+import { recordAiFailureDiagnostic } from './ai-execution-diagnostics.mjs';
 
 export const WORKERS_AI_PROVIDER = AI_GATEWAY_PROVIDERS.WORKERS_AI;
 export const WORKERS_VISION_PROVIDER = AI_GATEWAY_PROVIDERS.WORKERS_VISION;
@@ -138,6 +139,9 @@ function resolveTelemetryRecorder(env) {
       throw new Error('AI_TELEMETRY_UNVERIFIED');
     }
 
+    // Keep the SQL telemetry contract stable. Failed live attempts also retain
+    // immutable version-bound diagnostics in the existing private R2 bucket.
+    await recordAiFailureDiagnostic({bucket:env.VAOS_ARTIFACTS,version:env.VAOS_AI_VERSION_METADATA,event});
     return receipt;
   };
 }

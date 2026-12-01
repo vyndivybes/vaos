@@ -504,3 +504,42 @@ test('Gemini requires a current signed R2 receipt for the exact Worker version a
  assert.equal((await check()).code,'ZERO_COST_UNVERIFIED');
  assert.equal(dispatches,0);
 });
+
+{
+ const version = {id:'12345678-1234-4234-8234-123456789abc',tag:'b'.repeat(40)};
+ const eventId='01234567-89ab-4cde-8fab-0123456789ab';
+ const event={eventId,occurredAt:'2026-12-01T19:08:38.000Z',attributes:{
+  'vaos.ai.status':'failed','vaos.ai.cost.evidence_class':'live','vaos.ai.provider':'cloudflare-workers-ai','gen_ai.operation.name':'generation','error.type':'AI_FENCE_OUTCOME_UNRESOLVED','vaos.ai.provider.outcome':'UNKNOWN','vaos.ai.fence.state':'ACQUIRED','vaos.ai.fence.cause':'GATEWAY_TIMEOUT','rawMessage':'SECRET_DO_NOT_RECORD','prompt':'PRIVATE_PROMPT'
+ }};
+ function bucketFixture(){
+  const objects=new Map();
+  return {objects,async put(key,body,options){assert.equal(options.onlyIf.etagDoesNotMatch,'*');if(objects.has(key))return null;objects.set(key,body);return {};},async get(key){const body=objects.get(key);return body===undefined?null:{size:Buffer.byteLength(body),async text(){return body;}};}};
+ }
+ test('FR03 durable failure diagnostic preserves exact version and reservation without source text',async()=>{
+  const {recordAiFailureDiagnostic}=await import('./ai-execution-diagnostics.mjs');
+  const bucket=bucketFixture();
+  const result=await recordAiFailureDiagnostic({bucket,version,event});
+  assert.equal(result.eventId,eventId);assert.equal(result.fenceState,'ACQUIRED');assert.equal(result.providerOutcome,'UNKNOWN');assert.equal(result.errorCode,'AI_FENCE_OUTCOME_UNRESOLVED');assert.equal(result.causeCode,'GATEWAY_TIMEOUT');
+  const key='qualification/ai-execution/v1/'+version.id+'/'+eventId+'.json';
+  const raw=bucket.objects.get(key);assert.ok(raw);assert.equal(JSON.parse(raw).sourceSha,version.tag);assert.doesNotMatch(raw,/SECRET_DO_NOT_RECORD|PRIVATE_PROMPT/);
+  assert.deepEqual(await recordAiFailureDiagnostic({bucket,version,event}),result);
+  const conflict={...event,attributes:{...event.attributes,'vaos.ai.fence.state':'DENIED'}};
+  await assert.rejects(recordAiFailureDiagnostic({bucket,version,event:conflict}),/AI_FAILURE_DIAGNOSTIC_CONFLICT/);
+  assert.equal(bucket.objects.get(key),raw);
+ });
+ test('FR03 unknown provider text cannot enter diagnostic and synthetic/success paths do not write',async()=>{
+  const {recordAiFailureDiagnostic}=await import('./ai-execution-diagnostics.mjs');
+  const bucket=bucketFixture();
+  const altered={...event,attributes:{...event.attributes,'error.type':'SECRET_CODE','vaos.ai.fence.cause':'SECRET_CAUSE','vaos.ai.provider.outcome':'BOGUS','vaos.ai.fence.state':'BOGUS'}};
+  const result=await recordAiFailureDiagnostic({bucket,version,event:altered});
+  assert.equal(result.errorCode,'UNCLASSIFIED');assert.equal(result.causeCode,null);assert.equal(result.providerOutcome,'UNKNOWN');assert.equal(result.fenceState,'UNKNOWN');
+  for(const change of [{'vaos.ai.status':'succeeded'},{'vaos.ai.cost.evidence_class':'synthetic'}]) assert.equal(await recordAiFailureDiagnostic({bucket,version,event:{...event,attributes:{...event.attributes,...change}}}),null);
+  assert.equal(bucket.objects.size,1);
+ });
+ test('FR03 invalid version or storage readback fails closed',async()=>{
+  const {recordAiFailureDiagnostic}=await import('./ai-execution-diagnostics.mjs');
+  const bucket=bucketFixture();
+  await assert.rejects(recordAiFailureDiagnostic({bucket,version:{...version,id:'invalid'},event}),/AI_FAILURE_DIAGNOSTIC_INVALID/);
+  await assert.rejects(recordAiFailureDiagnostic({bucket:{...bucket,async get(){return null;}},version,event}),/AI_FAILURE_DIAGNOSTIC_UNVERIFIED/);
+ });
+}

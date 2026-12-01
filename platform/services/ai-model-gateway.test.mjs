@@ -1273,3 +1273,45 @@ test('five native adapters derive the actual version-bound identity and reject m
   await assert.rejects(factory({ai}).credentialFingerprint(),/NATIVE_AI_BINDING_UNVERIFIED/);
  }
 });
+
+test('FR03 failed dispatch and later denied admission retain distinct reservation evidence', async () => {
+  let active = null, calls = 0;
+  const events = [];
+  const fence = {
+    async acquire({token}) {
+      if (active) return {admitted:false};
+      active=token; return {admitted:true};
+    },
+    async release() { throw Error('Unknown outcomes must never release'); }
+  };
+  const model=gateway({
+    providers:[freeProvider({async generate(){calls++;const e=Error('SECRET_PROVIDER_MESSAGE');e.code='PROVIDER_FAILURE';throw e;}})],
+    executionFence:fence,
+    recordTelemetry:async event=>{events.push(event);return {recorded:true,eventId:event.eventId};}
+  });
+  const first=await model.generate(request());
+  const second=await model.generate(request());
+  assert.equal(first.code,'AI_FENCE_OUTCOME_UNRESOLVED');
+  assert.equal(first.outcome,'UNKNOWN');
+  assert.equal(events[0].eventId,active);
+  assert.equal(events[0].attributes['vaos.ai.fence.state'],'ACQUIRED');
+  assert.equal(events[0].attributes['vaos.ai.fence.cause'],'PROVIDER_FAILURE');
+  assert.equal(second.code,'AI_FENCE_BUSY');
+  assert.notEqual(events[1].eventId,active);
+  assert.equal(events[1].attributes['vaos.ai.fence.state'],'DENIED');
+  assert.equal(calls,1);
+  assert.doesNotMatch(JSON.stringify(events),/SECRET_PROVIDER_MESSAGE/);
+});
+
+test('FR03 uncertain fence acquisition is not misclassified as denied or safe to release',async()=>{
+  let calls=0;const events=[];
+  const model=gateway({
+    providers:[freeProvider({async generate(){calls++;return {output:{response:'unexpected'}};}})],
+    executionFence:{async acquire(){throw Error('connection lost');},async release(){throw Error('no release');}},
+    recordTelemetry:async event=>{events.push(event);return {recorded:true,eventId:event.eventId};}
+  });
+  const result=await model.generate(request());
+  assert.equal(result.code,'AI_FENCE_UNAVAILABLE');
+  assert.equal(events[0].attributes['vaos.ai.fence.state'],'ACQUIRE_UNKNOWN');
+  assert.equal(calls,0);
+});

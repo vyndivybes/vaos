@@ -136,17 +136,24 @@
           <div class="va-voice-compose">
             <input id="vaos-voice-question" type="text" maxlength="300" autocomplete="off"
               placeholder="Ask JARVIS…" />
-            <button type="button" id="vaos-voice-mic" class="va-voice-icon-button" aria-label="Ask a question once using microphone" title="Ask once, then stop listening" disabled>🎙</button>
+            <button type="button" id="vaos-media-attach" class="va-button va-button--outline">Attach</button>
+            <button type="button" id="vaos-media-camera" class="va-button va-button--outline" aria-pressed="false">Camera</button>
+            <input id="vaos-media-file" type="file" accept=".pdf,.docx,.pptx,.jpg,.jpeg,.png,.webp" hidden />
+            <button type="button" id="vaos-wake-toggle" class="va-wake-toggle" aria-pressed="false" disabled>Start voice</button>
+            <button id="vaos-voice-stop" type="button" disabled hidden>Stop</button>
             <button type="button" id="vaos-voice-ask" class="va-button va-button--primary" aria-label="Send question to JARVIS">Send</button>
           </div>
+          <section id="vaos-media-preview" class="va-inline-media" hidden aria-label="Selected source">
+            <div class="va-inline-media-header"><span id="vaos-media-label"></span><button id="vaos-media-clear" type="button">Clear source</button></div>
+            <video id="vaos-media-video" autoplay muted playsinline hidden aria-label="Local camera preview"></video>
+            <pre id="vaos-media-excerpt" hidden aria-label="Unverified extracted text"></pre>
+          </section>
           <p class="va-voice-status" id="vaos-voice-status" role="status" aria-live="polite">Getting JARVIS ready…</p>
-          <div class="va-wake-controls">
-            <button type="button" id="vaos-wake-toggle" class="va-wake-toggle" aria-pressed="false" disabled>Start conversation</button>
-            <button id="vaos-voice-stop" type="button" disabled>■ Stop</button>
+          <div class="va-wake-controls va-compact-voice-state">
             <button id="vaos-voice-speak" type="button" disabled>▶ Replay</button>
             <div class="va-wake-readiness">
               <span id="vaos-wake-indicator" class="va-wake-indicator" aria-label="Conversation microphone is off">Microphone off</span>
-              <span class="va-wake-instructions">“Hey JARVIS” is optional. Say “stop listening” to end.</span>
+              <span class="va-wake-instructions">Speak naturally after starting voice. “Hey JARVIS” is optional. Say “stop listening” or select Stop voice to end.</span>
             </div>
           </div>
           <p id="vaos-wake-status" class="va-wake-status" role="status" aria-live="polite">Hands-free listening is off.</p>
@@ -156,9 +163,10 @@
               <button type="button" data-jarvis-question="What needs my attention today?">What needs my attention?</button>
               <button type="button" data-jarvis-question="What is our project status?">Show project status</button>
               <button type="button" data-jarvis-question="Show engineering verification evidence">Engineering evidence</button>
-              <a href="/jarvis-multimodal.html" title="Permission-controlled live camera and source inspection">Open JARVIS camera &amp; files ↗</a>
           </div>
           <details class="fc-voice-settings" id="jarvis-assistant-settings"><summary>Settings, memory &amp; tools</summary>
+          <p><a href="/jarvis-multimodal.html">Advanced media: guided visual conversation, video and specialist review</a></p>
+          <div class="va-voice-toolbar"><button type="button" id="vaos-voice-mic" class="va-voice-once" aria-label="Ask a question once using microphone" title="Ask once, then stop listening" disabled>Ask once</button></div>
           <div class="va-voice-toolbar">
             <label class="va-voice-switch"><input id="vaos-voice-speech-toggle" type="checkbox" checked /> Speak verified replies aloud</label>
             <div><button id="vaos-voice-test" type="button">◉ Test speaker</button></div>
@@ -752,7 +760,7 @@
 
   <script type="module" src="/ontology-health.mjs?v=20261105-evidence-v1"></script>
   <script type="module" src="/workspace.mjs?v=20261012-erp-group"></script>
-  <script type="module" src="/main-voice.mjs?v=20261116-hands-free"></script>
+  <script type="module" src="/main-voice.mjs?v=20261201-inline-media"></script>
 <script type="module" src="/jarvis-hologram.mjs"></script>
 <script type="module" src="/vaos-interface.mjs"></script>
   <script type="module" src="/kinetic-wall.mjs"></script>

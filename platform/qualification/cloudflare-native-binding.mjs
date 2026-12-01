@@ -28,6 +28,37 @@ const VERSION_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12
 const SOURCE_SHA = /^[a-f0-9]{40}$/;
 const MAX_RECEIPT_BYTES = 32768;
 
+const AUTHORITY_PIN_NAMES = Object.freeze([
+  'VAOS_AI_CLOUDFLARE_ACCOUNT_REF',
+  'VAOS_AI_COST_AUTHORITY_PUBLIC_JWK',
+  'VAOS_AI_GEMINI_PROJECT_REF',
+]);
+
+/** Resolve only trusted deployment configuration, never request data.
+ * New releases pack all three nonsecret pins in VAOS_FEATURE_FLAGS to stay
+ * within Workers Free's binding budget. Mixed/partial/malformed pins fail closed.
+ * Legacy direct-only pins remain supported for existing deployments and tests.
+ */
+export function readAiAuthorityPins(env = {}) {
+  const raw = env?.VAOS_FEATURE_FLAGS;
+  let flags = {};
+  if (raw !== undefined) {
+    if (typeof raw !== 'string' || raw.length > 4096) return null;
+    try { flags = JSON.parse(raw); } catch { return null; }
+    if (!flags || typeof flags !== 'object' || Array.isArray(flags)) return null;
+  }
+  const packed = AUTHORITY_PIN_NAMES.some(name => Object.hasOwn(flags, name));
+  if (packed && AUTHORITY_PIN_NAMES.some(name =>
+    Object.hasOwn(env, name) || typeof flags[name] !== 'string' || !flags[name].trim())) return null;
+  const source = packed ? flags : (env ?? {});
+  return Object.freeze({
+    accountRef: source.VAOS_AI_CLOUDFLARE_ACCOUNT_REF,
+    publicJwk: source.VAOS_AI_COST_AUTHORITY_PUBLIC_JWK,
+    geminiProjectRef: source.VAOS_AI_GEMINI_PROJECT_REF,
+  });
+}
+
+
 /**
  * Checker-side validation of an exact-version response obtained via the
  * authenticated Cloudflare account/Worker API. The caller must independently
@@ -50,14 +81,19 @@ export async function attestNativeWorkersAiVersion({
     const entries = bindings.filter(b => b?.name === name);
     return entries.length === 1 && entries[0].type === type && predicate(entries[0]);
   };
+  const pinBindings = Array.isArray(bindings) ? bindings.filter(b =>
+    b?.name === 'VAOS_FEATURE_FLAGS' || AUTHORITY_PIN_NAMES.includes(b?.name)) : [];
+  const uniquePins = new Set(pinBindings.map(b => b.name)).size === pinBindings.length &&
+    pinBindings.every(b => b.type === 'plain_text' && typeof b.text === 'string');
+  const pins = uniquePins ? readAiAuthorityPins(Object.fromEntries(pinBindings.map(b => [b.name, b.text]))) : null;
   if (!expectedVersion || versionDetails?.id !== expectedVersion.id ||
       versionDetails?.annotations?.['workers/tag'] !== expectedVersion.tag ||
       !Array.isArray(bindings) ||
       !matches('AI', 'ai') ||
       !matches('VAOS_AI_VERSION_METADATA', 'version_metadata') ||
       !matches('VAOS_ARTIFACTS', 'r2_bucket', b => b.bucket_name === 'vaos-qualification-artifacts') ||
-      !matches('VAOS_AI_CLOUDFLARE_ACCOUNT_REF', 'plain_text', b => b.text === accountRef) ||
-      !expectedKey || !matches('VAOS_AI_COST_AUTHORITY_PUBLIC_JWK', 'plain_text', b => keyIdentity(b.text) === expectedKey)) {
+      !pins || pins.accountRef !== accountRef ||
+      !expectedKey || keyIdentity(pins.publicJwk) !== expectedKey) {
     throw new Error('NATIVE_AI_BINDING_UNVERIFIED');
   }
   // This inert stand-in represents the independently observed native binding;

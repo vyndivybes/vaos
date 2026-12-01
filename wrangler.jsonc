@@ -89,6 +89,9 @@
       "bucket_name": "vaos-qualification-artifacts"
     }
   ],
+  "version_metadata": {
+    "binding": "VAOS_AI_VERSION_METADATA"
+  },
   "ai": {
     "binding": "AI"
   }

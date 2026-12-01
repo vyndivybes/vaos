@@ -27,7 +27,7 @@ import {
 } from '../../../platform/services/ai-quota-admission.mjs';
 import { createSupabaseControlStore } from '../../../platform/persistence/supabase-store.mjs';
 import { parseZeroCostEvidence } from '../../../platform/qualification/zero-cost-authority.mjs';
-import { loadNativeWorkersAiReceipt } from '../../../platform/qualification/cloudflare-native-binding.mjs';
+import { loadNativeWorkersAiReceipt, readAiAuthorityPins } from '../../../platform/qualification/cloudflare-native-binding.mjs';
 import { featureControl } from './feature-flags.mjs';
 import { generateGeminiReasoning } from './gemini-reasoning.mjs';
 
@@ -190,8 +190,9 @@ export function createSentinelModelGateway({
   });
   const providers = [];
   const ai = env?.AI;
+  const authorityPins = readAiAuthorityPins(env);
   const nativeBinding = Object.freeze({
-    accountRef: env?.VAOS_AI_CLOUDFLARE_ACCOUNT_REF,
+    accountRef: authorityPins?.accountRef,
     workerName: 'vaos',
     version: Object.freeze({
       id: env?.VAOS_AI_VERSION_METADATA?.id,
@@ -273,20 +274,20 @@ export function createSentinelModelGateway({
     liveCostRecordSources,
     allowSyntheticZeroCostEvidence: allowSynthetic,
     trustedCostAuthorityPublicJwk:
-      env?.VAOS_AI_COST_AUTHORITY_PUBLIC_JWK,
+      authorityPins?.publicJwk,
     trustedBillingAccounts: {
       [WORKERS_AI_PROVIDER]:
-        env?.VAOS_AI_CLOUDFLARE_ACCOUNT_REF,
+        authorityPins?.accountRef,
       [WORKERS_VISION_PROVIDER]:
-        env?.VAOS_AI_CLOUDFLARE_ACCOUNT_REF,
+        authorityPins?.accountRef,
       [WORKERS_SPEECH_PROVIDER]:
-        env?.VAOS_AI_CLOUDFLARE_ACCOUNT_REF,
+        authorityPins?.accountRef,
       [WORKERS_DOCUMENT_PROVIDER]:
-        env?.VAOS_AI_CLOUDFLARE_ACCOUNT_REF,
+        authorityPins?.accountRef,
       [WORKERS_TRANSLATION_PROVIDER]:
-        env?.VAOS_AI_CLOUDFLARE_ACCOUNT_REF,
+        authorityPins?.accountRef,
       [GEMINI_PROVIDER]:
-        env?.VAOS_AI_GEMINI_PROJECT_REF
+        authorityPins?.geminiProjectRef
     },
     now,
     ...(maxConcurrentCalls ? { maxConcurrentCalls } : {}),

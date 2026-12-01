@@ -1223,7 +1223,7 @@ export function createAiModelGateway({
 export function createWorkersAiProvider({
   ai,
   nativeBinding,
-  model = '@cf/meta/llama-3.1-8b-instruct-fp8',
+  model = '@cf/google/gemma-4-26b-a4b-it',
   authorize,
   providerId = AI_GATEWAY_PROVIDERS.WORKERS_AI,
 } = {}) {

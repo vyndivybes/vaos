@@ -1,10 +1,12 @@
 /**
  * Track 3: Founder-only Multi-Tenant Registry & Onboarding API (/api/tenants).
- * Enforces GET/POST (405 otherwise), session auth (401), founder identity (403),
- * and tenant validation via platform/runtime/multi-tenant.mjs.
+ * Routes durable reads/writes through Supabase vaos-control Edge Function
+ * authenticated with VAOS_DB_RPC_SECRET when configured, and falls back
+ * transparently to in-isolate storage when unconfigured (tests/local dev).
  */
 import { parseCookies, SESSION_COOKIE, verifySessionToken } from '../lib/auth.mjs';
 import { apiError } from '../lib/api-contracts.mjs';
+import { resolveDurableControlConfig } from '../lib/durable-control-provider.mjs';
 import {
   MULTI_TENANT_SCHEMA,
   MAX_SUPPORTED_TENANTS_TARGET,
@@ -13,43 +15,37 @@ import {
 
 const FOUNDER = 'shyamsundhar1982@gmail.com';
 
-async function syncTenantToSupabase(env, tenant, adminEmail) {
-  const url = String(env?.SUPABASE_URL || '').trim().replace(/\/$/, '');
-  const key = String(env?.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-  const serverKey = String(env?.VAOS_SERVER_KEY || '').trim();
-  if (!url || !key || !serverKey || url.includes('.invalid')) {
-    return { persistedToSupabase: false, reason: 'SUPABASE_SERVER_RPC_NOT_CONFIGURED_IN_ISOLATE' };
+async function defaultCallControl(env, operation, payload = {}, fetchImpl = fetch) {
+  const { url, serverSecret } = resolveDurableControlConfig(env);
+  const baseUrl = String(url || '').trim().replace(/\/$/, '');
+  const secret = String(serverSecret || '').trim();
+  if (!baseUrl || !secret || baseUrl.includes('.invalid')) {
+    return { ok: false, reason: 'VAOS_CONTROL_NOT_CONFIGURED', data: null };
   }
   try {
-    const res = await fetch(`${url}/rest/v1/rpc/vaos_tenant_upsert`, {
+    const res = await fetchImpl(`${baseUrl}/functions/v1/vaos-control`, {
       method: 'POST',
       headers: {
-        apikey: key,
-        Authorization: `Bearer ${key}`,
         'Content-Type': 'application/json',
+        'x-vaos-server-key': secret,
       },
-      body: JSON.stringify({
-        p_server_key: serverKey,
-        p_tenant_id: tenant.tenantId,
-        p_slug: tenant.slug,
-        p_company_name: tenant.companyName,
-        p_admin_email: adminEmail,
-        p_config: { departments: tenant.departments, enabledEmployees: tenant.enabledEmployees },
-        p_branding: tenant.branding,
-      }),
+      body: JSON.stringify({ operation, payload }),
     });
-    return { persistedToSupabase: res.ok, httpStatus: res.status };
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      return { ok: false, httpStatus: res.status, reason: body?.error?.code || `HTTP_${res.status}`, data: null };
+    }
+    return { ok: true, httpStatus: res.status, data: body };
   } catch {
-    return { persistedToSupabase: false, reason: 'SUPABASE_RPC_NETWORK_ERROR' };
+    return { ok: false, reason: 'VAOS_CONTROL_NETWORK_ERROR', data: null };
   }
 }
 
 export function createTenantsHandler({
   getSession = (req) => verifySessionToken(parseCookies(req.headers?.cookie || '')[SESSION_COOKIE]),
   platform = createTenantPlatform(),
-  persistTenant = syncTenantToSupabase,
+  callControl = (req, operation, payload) => defaultCallControl(req?.env, operation, payload),
 } = {}) {
-  // Seed canonical Vayu Shastr tenant record cleanly if empty.
   if (platform.listTenants().length === 0) {
     platform.registerTenant({
       tenantId: 'vaos-founder',
@@ -74,11 +70,15 @@ export function createTenantsHandler({
     if (session.email !== FOUNDER) return res.status(403).json(apiError('FOUNDER_ONLY', 'Founder identity required'));
 
     if (req.method === 'GET') {
-      const tenants = platform.listTenants();
+      const durable = await callControl(req, 'tenantList', {});
+      const usingDurable = durable.ok && Array.isArray(durable.data);
+      const tenants = usingDurable ? durable.data : platform.listTenants();
       return res.status(200).json({
         data: {
           schemaVersion: MULTI_TENANT_SCHEMA,
           targetTenants: MAX_SUPPORTED_TENANTS_TARGET,
+          source: usingDurable ? 'SUPABASE_DURABLE' : 'ISOLATE_MEMORY',
+          persistedToSupabase: usingDurable,
           capacity: platform.assessInfrastructureCapacity({ activeTenants: tenants.length || 1 }),
           tenants,
           actionAuthorized: false,
@@ -105,11 +105,22 @@ export function createTenantsHandler({
         adminEmail: body.adminEmail || FOUNDER,
         branding: body.branding,
       });
-      const dbSync = await persistTenant(req.env, created, body.adminEmail || FOUNDER);
+      const durable = await callControl(req, 'tenantUpsert', {
+        tenantId: created.tenantId,
+        slug: created.slug,
+        companyName: created.companyName,
+        adminEmail: body.adminEmail || FOUNDER,
+        config: { departments: created.departments, enabledEmployees: created.enabledEmployees },
+        branding: created.branding,
+      });
       return res.status(201).json({
         data: {
           tenant: created,
-          dbSync,
+          dbSync: {
+            persistedToSupabase: durable.ok,
+            httpStatus: durable.httpStatus ?? null,
+            reason: durable.ok ? null : (durable.reason || 'VAOS_CONTROL_UNAVAILABLE'),
+          },
           actionAuthorized: false,
         },
       });

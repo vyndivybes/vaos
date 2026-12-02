@@ -1,6 +1,7 @@
 /**
  * Track 2: Founder Morning Brief & Unified Decision Queue API.
  * Founder-only, strictly read-only, zero external writes, zero secret leakage.
+ * Ingests live Windmill R2 health receipt when available on VAOS_ARTIFACTS.
  */
 import { parseCookies, SESSION_COOKIE, verifySessionToken } from '../lib/auth.mjs';
 import { apiError } from '../lib/api-contracts.mjs';
@@ -14,6 +15,19 @@ import { DEFAULT_PRODUCTION_SKILLS } from '../../../packages/skill-registry/defa
 
 const FOUNDER = 'shyamsundhar1982@gmail.com';
 
+async function readLiveWindmillHealth(artifacts) {
+  if (!artifacts || typeof artifacts.get !== 'function') return null;
+  try {
+    const obj = await artifacts.get('runtime/windmill/last-health.json');
+    if (!obj || typeof obj.text !== 'function') return null;
+    const raw = await obj.text();
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export function buildDecisionQueueSnapshot({
   metrics = [],
   holds = ['A01_EXTERNAL_WRITE_HOLD', 'PHYSICAL_OT_ACTUATION_HOLD'],
@@ -21,6 +35,7 @@ export function buildDecisionQueueSnapshot({
   credentials = [],
   contradictions = [],
   pendingDrafts = [],
+  liveTelemetry = null,
   nowMs = Date.now(),
 } = {}) {
   const generatedAt = new Date(nowMs).toISOString();
@@ -97,6 +112,7 @@ export function buildDecisionQueueSnapshot({
       skillsRegistered: DEFAULT_PRODUCTION_SKILLS.length,
       ontologyEntityTypes: ENTERPRISE_ENTITY_TYPES.length,
     }),
+    liveTelemetry: liveTelemetry || Object.freeze({ windmill: Object.freeze({ status: 'UNAVAILABLE' }) }),
     digest,
     queue: Object.freeze(queue),
   });
@@ -104,7 +120,20 @@ export function buildDecisionQueueSnapshot({
 
 export function createDecisionQueueHandler({
   getSession = (req) => verifySessionToken(parseCookies(req.headers?.cookie || '')[SESSION_COOKIE]),
-  getSnapshot = () => buildDecisionQueueSnapshot(),
+  getSnapshot = async (req) => {
+    const windmill = await readLiveWindmillHealth(req?.env?.VAOS_ARTIFACTS);
+    const providers = [
+      { id: 'vaos-native-runtime', healthy: true },
+      { id: 'vyndi-read-bridge', healthy: true },
+    ];
+    if (windmill) {
+      providers.push({ id: 'windmill-health', healthy: windmill.status === 'HEALTHY_RECORDED' });
+    }
+    return buildDecisionQueueSnapshot({
+      providers,
+      liveTelemetry: Object.freeze({ windmill: windmill || Object.freeze({ status: 'UNAVAILABLE' }) }),
+    });
+  },
 } = {}) {
   return async function decisionQueueHandler(req, res) {
     res.setHeader('Cache-Control', 'no-store');

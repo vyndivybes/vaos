@@ -96,8 +96,27 @@ test('/api/tenants enforces 405, 401, 403, founder GET (200), founder POST (201)
   }, badPost);
   assert.equal(badPost.code, 422);
 
-  const goodPost = makeRes();
-  await handler({
+  const calls = [];
+  const durableHandler = createTenantsHandler({
+    callControl: async (_req, op, payload) => {
+      calls.push({ op, payload });
+      if (op === 'tenantList') return { ok: true, httpStatus: 200, data: [{ tenantId: 'vaos-founder', slug: 'vayu-shastr', companyName: 'Vayu Shastr Composites' }] };
+      if (op === 'tenantUpsert') return { ok: true, httpStatus: 200, data: { tenantId: payload.tenantId } };
+      return { ok: false, data: null };
+    },
+  });
+  const dGet = makeRes();
+  await durableHandler({
+    method: 'GET',
+    url: 'https://vaos.example/api/tenants',
+    headers: { cookie: `${SESSION_COOKIE}=${founderToken}` },
+  }, dGet);
+  assert.equal(dGet.code, 200);
+  assert.equal(dGet.body.data.source, 'SUPABASE_DURABLE');
+  assert.equal(dGet.body.data.persistedToSupabase, true);
+
+  const dPost = makeRes();
+  await durableHandler({
     method: 'POST',
     url: 'https://vaos.example/api/tenants',
     headers: { cookie: `${SESSION_COOKIE}=${founderToken}`, origin: 'https://vaos.example' },
@@ -108,8 +127,10 @@ test('/api/tenants enforces 405, 401, 403, founder GET (200), founder POST (201)
       adminEmail: 'ops@aeroframes.example',
       branding: { primaryColor: '#22c55e', displayName: 'Aero Frames' },
     },
-  }, goodPost);
-  assert.equal(goodPost.code, 201);
-  assert.equal(goodPost.body.data.tenant.tenantId, 'aero-frames-in');
-  assert.equal(goodPost.body.data.actionAuthorized, false);
+  }, dPost);
+  assert.equal(dPost.code, 201);
+  assert.equal(dPost.body.data.tenant.tenantId, 'aero-frames-in');
+  assert.equal(dPost.body.data.dbSync.persistedToSupabase, true);
+  assert.equal(dPost.body.data.actionAuthorized, false);
+  assert.deepEqual(calls.map((c) => c.op), ['tenantList', 'tenantUpsert']);
 });

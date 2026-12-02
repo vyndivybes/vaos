@@ -95,10 +95,19 @@ test('/api/decision-queue enforces GET (405), auth (401), founder-only (403), an
     method: 'GET',
     url: 'https://vaos.example/api/decision-queue',
     headers: { cookie: `${SESSION_COOKIE}=${founderToken}` },
+    env: {
+      VAOS_ARTIFACTS: {
+        async get(key) {
+          assert.equal(key, 'runtime/windmill/last-health.json');
+          return { text: async () => JSON.stringify({ status: 'HEALTHY_RECORDED', scheduledAt: '2026-12-02T19:00:29.000Z' }) };
+        },
+      },
+    },
   }, okRes);
   assert.equal(okRes.code, 200);
   assert.equal(okRes.body.data.actionAuthorized, false);
   assert.equal(okRes.body.data.counts.skillsRegistered, 16);
   assert.equal(okRes.body.data.counts.ontologyEntityTypes, 17);
+  assert.equal(okRes.body.data.liveTelemetry.windmill.status, 'HEALTHY_RECORDED');
   assert.ok(okRes.body.data.queue.length >= 1);
 });

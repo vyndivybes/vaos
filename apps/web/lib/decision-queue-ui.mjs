@@ -71,7 +71,8 @@ export async function refreshDecisionQueue({
       return null;
     }
     if (statusNode) {
-      statusNode.textContent = `Updated ${data.generatedAt} · ${data.counts?.total ?? 0} item(s) · ${data.counts?.skillsRegistered ?? 16} skills · ${data.counts?.ontologyEntityTypes ?? 17} ontology types · Read-only.`;
+      const ts = data.generatedAt ? `Updated ${data.generatedAt}` : 'Live snapshot active';
+      statusNode.textContent = `${ts} · ${data.counts?.total ?? 0} item(s) · ${data.counts?.skillsRegistered ?? 16} skills · ${data.counts?.ontologyEntityTypes ?? 17} ontology types · Read-only.`;
     }
     renderDecisionQueue(listNode, data);
     return data;

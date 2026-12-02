@@ -60,12 +60,14 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   return tex;
  };
  const concreteTex=makeCanvasTexture(256,(ctx,s)=>{
-  ctx.fillStyle='#78848c';ctx.fillRect(0,0,s,s);
-  for(let i=0;i<900;i++){
-   const shade=108+((i*37)%34);
-   ctx.fillStyle=`rgba(${shade},${shade+6},${shade+10},0.16)`;
-   ctx.fillRect((i*73)%s,(i*131)%s,3+(i%5),3+((i*3)%4));
+  const pixels=ctx.createImageData(s,s);
+  for(let y=0;y<s;y++)for(let x=0;x<s;x++){
+   const fine=((Math.imul(x+1,73856093)^Math.imul(y+1,19349663))>>>0)%19;
+   const coarse=((Math.imul((x>>3)+1,83492791)^Math.imul((y>>3)+1,2971215073))>>>0)%13;
+   const v=113+fine+coarse,offset=(y*s+x)*4;
+   pixels.data[offset]=v;pixels.data[offset+1]=v+3;pixels.data[offset+2]=v+5;pixels.data[offset+3]=255;
   }
+  ctx.putImageData(pixels,0,0);
   ctx.strokeStyle='rgba(36,46,52,0.34)';ctx.lineWidth=2;
   ctx.strokeRect(1,1,s-2,s-2);
   ctx.beginPath();ctx.moveTo(0,s/2);ctx.lineTo(s,s/2);ctx.moveTo(s/2,0);ctx.lineTo(s/2,s);ctx.stroke();
@@ -80,11 +82,13 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   ctx.strokeRect(.5,.5,s-1,s-1);
  },{repeatX:4,repeatY:3});
  const metalBump=makeCanvasTexture(128,(ctx,s)=>{
-  ctx.fillStyle='#808080';ctx.fillRect(0,0,s,s);
-  for(let y=0;y<s;y+=2){
-   const v=116+((y*19)%28);
-   ctx.fillStyle=`rgb(${v},${v},${v})`;ctx.fillRect(0,y,s,1);
+  const pixels=ctx.createImageData(s,s);
+  for(let y=0;y<s;y++)for(let x=0;x<s;x++){
+   const fine=((Math.imul(x+1,73856093)^Math.imul(y+1,19349663))>>>0)%9;
+   const v=116+((y*19)%23)+fine,offset=(y*s+x)*4;
+   pixels.data[offset]=pixels.data[offset+1]=pixels.data[offset+2]=v;pixels.data[offset+3]=255;
   }
+  ctx.putImageData(pixels,0,0);
  },{repeatX:2,repeatY:2,color:false});
  const hazardTex=makeCanvasTexture(128,(ctx,s)=>{
   ctx.fillStyle='#d8b44c';ctx.fillRect(0,0,s,s);
@@ -147,9 +151,9 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  renderer.domElement.setAttribute('aria-hidden','true');
  renderer.domElement.tabIndex=-1;
  host.append(renderer.domElement);
- const ambient=new THREE.HemisphereLight(0xdff1fa,0x27323a,1.35);
+ const ambient=new THREE.HemisphereLight(0xe5edf2,0x30383c,1.1);
  scene.add(ambient);
- const key=new THREE.DirectionalLight(0xfff0d8,2.25);
+ const key=new THREE.DirectionalLight(0xfff5e9,2.55);
  key.position.set(-7,19,11);scene.add(key);
  key.castShadow=true;
  key.shadow.mapSize.set(2048,2048);
@@ -157,7 +161,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  key.shadow.camera.updateProjectionMatrix();
  key.shadow.bias=-.0004;
  key.shadow.normalBias=.025;
- const fill=new THREE.DirectionalLight(0x8ec2de,.68);
+ const fill=new THREE.DirectionalLight(0xb9d5e0,.86);
  fill.position.set(13,10,-8);scene.add(fill);
  // Wing accent lighting: crisp cool clean-room bounce + warm finishing bay bounce.
  const cleanLight=new THREE.PointLight(0x8be8e0,3.2,16,1.6);

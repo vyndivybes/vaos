@@ -596,6 +596,27 @@
     </div>
     <p id="command-next-status" role="status" aria-live="polite" class="command-bi-status">Layer: SIMULATED · Physical equipment actuation remains disabled.</p>
     <div id="command-next-summary" class="command-bi-summary"></div>
+    <div class="command-bi-toolbar" aria-label="Interactive spatial layout &amp; heatmap controls">
+     <label for="command-next-station">Station
+      <select id="command-next-station" aria-label="Select workcell station">
+       <option value="receiving">Receiving &amp; Store 01</option>
+       <option value="prepreg-layup">Prepreg Layup Cleanroom</option>
+       <option value="curing-autoclave" selected>Curing Autoclave Bay</option>
+       <option value="frame-dressing">Frame Dressing &amp; CNC</option>
+       <option value="frame-qa">ISO 4210 Frame QA</option>
+       <option value="final-assembly">Final Assembly &amp; Pack</option>
+      </select>
+     </label>
+     <button type="button" id="command-next-x-minus">-X</button>
+     <button type="button" id="command-next-x-plus">+X</button>
+     <button type="button" id="command-next-z-minus">-Z</button>
+     <button type="button" id="command-next-z-plus">+Z</button>
+     <button type="button" id="command-next-undo">Undo</button>
+     <button type="button" id="command-next-redo">Redo</button>
+     <button type="button" id="command-next-heatmap-toggle" aria-pressed="true">Bottleneck heatmap</button>
+     <button type="button" id="command-next-export">Export layout</button>
+    </div>
+    <svg id="command-next-floor-svg" viewBox="-26 -18 52 36" width="100%" height="180" role="img" aria-label="Interactive factory floor clearance and bottleneck heatmap"></svg>
    </section>
   </main>
  </div>

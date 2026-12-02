@@ -10,6 +10,7 @@ export const UNIVERSAL_QUICK_ACTIONS = Object.freeze([
   Object.freeze({ label: 'Open Factory Twin Inspector', href: '/factory-command-v5.html#command-next-panel', keywords: '3d twin layout scenario qr passport curing bottleneck' }),
   Object.freeze({ label: 'Browse 16 Production Skills', href: '/skills.html', keywords: 'skills registry router capabilities digital employees' }),
   Object.freeze({ label: 'Inspect 17-Entity Enterprise Ontology', href: '/neural-knowledge.html', keywords: 'ontology knowledge graph provenance lineage contradictions' }),
+  Object.freeze({ label: 'Open Multi-Tenant Enterprise Admin', href: '/tenants.html', keywords: 'tenants enterprise rls onboarding quotas rbac branding' }),
 ]);
 
 const ONTOLOGY_TYPES = Object.freeze([

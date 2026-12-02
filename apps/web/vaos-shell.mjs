@@ -41,7 +41,8 @@ const diagnostics = [
  ['A03 signed-read trial','/jarvis-a03-canary.html','jarvis-a03-canary'],
  ['A06–A10 qualification drills','/jarvis-a06-a10.html','jarvis-a06-a10'],
  ['Slack connection','/slack-qualification.html','slack-qualification'],
- ['L5 Autonomy Lab','/jarvis-l5-sandbox.html','jarvis-l5-sandbox']
+ ['L5 Autonomy Lab','/jarvis-l5-sandbox.html','jarvis-l5-sandbox'],
+ ['Tenant admin','/tenants.html','tenants']
 ];
 const workspaces = [...domains.map(([label,owner,links])=>[label,owner==='workspace'?[primary[0],...links]:links]),['Diagnostics & settings',diagnostics]];
 const header = document.querySelector('[data-vaos-header]');

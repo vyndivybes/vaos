@@ -15,6 +15,9 @@ import {
  compareFactoryScenarios,
  buildTraceabilityPassportView,
 } from './lib/factory-twin-next.mjs';
+import {
+ createSpatialFloorController,
+} from './lib/factory-twin-spatial-controls.mjs';
 
 const $=id=>document.getElementById(id);
 const el=(name,className,value)=>{
@@ -528,6 +531,55 @@ async function init(){
  };
  $('command-next-layer')?.addEventListener('change',e=>renderNextTwinPanel(e.target.value));
  renderNextTwinPanel('SIMULATED');
+ const spatialCtrl=createSpatialFloorController();
+ let heatmapEnabled=true;
+ const renderSpatialFloorSvg=(feedback='')=>{
+  const svg=$('command-next-floor-svg');if(!svg)return;
+  const snap=spatialCtrl.snapshot();const hm=spatialCtrl.heatmap();
+  const cellMap=new Map(hm.cells.map(c=>[c.id,c]));
+  const ns='http://www.w3.org/2000/svg';
+  const rect=document.createElementNS(ns,'rect');
+  rect.setAttribute('x','-24');rect.setAttribute('y','-16');rect.setAttribute('width','48');rect.setAttribute('height','32');
+  rect.setAttribute('fill','#071828');rect.setAttribute('stroke','#265a7d');rect.setAttribute('stroke-width','0.35');
+  const kids=[rect];
+  const sel=$('command-next-station')?.value;
+  for(const st of snap.stations){
+   const g=document.createElementNS(ns,'g');
+   const box=document.createElementNS(ns,'rect');
+   const cell=cellMap.get(st.id);
+   box.setAttribute('x',String(st.x-st.width/2));box.setAttribute('y',String(st.z-st.depth/2));
+   box.setAttribute('width',String(st.width));box.setAttribute('height',String(st.depth));
+   box.setAttribute('rx','0.5');
+   box.setAttribute('fill',heatmapEnabled&&cell?cell.color:'#165680');
+   box.setAttribute('fill-opacity',heatmapEnabled?'0.38':'0.55');
+   box.setAttribute('stroke',st.id===sel?'#80e7f5':(heatmapEnabled&&cell?cell.color:'#48b8dc'));
+   box.setAttribute('stroke-width',st.id===sel?'0.5':'0.25');
+   const lbl=document.createElementNS(ns,'text');
+   lbl.setAttribute('x',String(st.x));lbl.setAttribute('y',String(st.z+0.5));
+   lbl.setAttribute('text-anchor','middle');lbl.setAttribute('font-size','1.65');lbl.setAttribute('fill','#edf7ff');
+   lbl.textContent=`${st.id.split('-')[0]} (${cell?.utilizationPct??70}%)`;
+   g.append(box,lbl);kids.push(g);
+  }
+  svg.replaceChildren(...kids);
+  if(feedback&&$('command-next-status'))$('command-next-status').textContent=feedback;
+ };
+ const moveSel=(dx,dz)=>{
+  const id=$('command-next-station')?.value;if(!id)return;
+  const r=spatialCtrl.nudge(id,dx,dz);
+  const msg=r.status==='MOVED'?`Moved ${id} (rev ${r.snapshot.revision}) · Simulation only`:`Blocked ${id}: ${r.reason} · Previous safe floor layout retained`;
+  renderSpatialFloorSvg(msg);
+  window?.vaosNotify?.(msg,{level:r.status==='MOVED'?'info':'hold'});
+ };
+ $('command-next-x-minus')?.addEventListener('click',()=>moveSel(-2,0));
+ $('command-next-x-plus')?.addEventListener('click',()=>moveSel(2,0));
+ $('command-next-z-minus')?.addEventListener('click',()=>moveSel(0,-2));
+ $('command-next-z-plus')?.addEventListener('click',()=>moveSel(0,2));
+ $('command-next-station')?.addEventListener('change',()=>renderSpatialFloorSvg());
+ $('command-next-undo')?.addEventListener('click',()=>{spatialCtrl.undo();renderSpatialFloorSvg('Undid floor layout step · Simulation only');});
+ $('command-next-redo')?.addEventListener('click',()=>{spatialCtrl.redo();renderSpatialFloorSvg('Redid floor layout step · Simulation only');});
+ $('command-next-heatmap-toggle')?.addEventListener('click',e=>{heatmapEnabled=!heatmapEnabled;e.currentTarget.setAttribute('aria-pressed',String(heatmapEnabled));renderSpatialFloorSvg();});
+ $('command-next-export')?.addEventListener('click',()=>{const bytes=spatialCtrl.exportJson().length;window?.vaosNotify?.(`Exported layout JSON snapshot (${bytes} chars, non-authorizing).`,{level:'success'});});
+ renderSpatialFloorSvg();
  const inspectorPanel=$('command-next-panel'),inspectorToggle=$('command-inspector-toggle'),inspectorClose=$('command-next-close');
  const setInspectorOpen=open=>{
   if(!inspectorPanel)return;

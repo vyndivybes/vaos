@@ -73,3 +73,5 @@ cloudflare-worker.mjs
 !lib/jarvis-generative-cards.mjs
 !lib/command-palette-index.mjs
 !lib/decision-queue-ui.mjs
+!lib/factory-twin-spatial-controls.mjs
+!lib/fpa-scenarios.mjs

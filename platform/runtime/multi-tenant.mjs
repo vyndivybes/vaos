@@ -231,6 +231,7 @@ export function createTenantPlatform({
     configureTenantWorkflows,
     recordUsage,
     getTenant,
+    listTenants: () => Object.freeze([...tenants.keys()].map((id) => getTenant(id))),
     getTenantHealthReport,
     assessInfrastructureCapacity,
     tenantCount: () => tenants.size,

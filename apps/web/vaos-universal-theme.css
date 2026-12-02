@@ -399,3 +399,119 @@ body[data-knowledge-studio-v2] .command-v2-knowledge-tabs button:focus-visible{o
  body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice :is(#vaos-wake-toggle,.va-wake-readiness){grid-column:1/-1;min-width:0;max-width:100%;box-sizing:border-box}
  body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-wake-indicator{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
 }
+
+/* Visual refinement 2026-12-02 — presentation only.
+   No DOM, route, event, visibility, canvas rendering or authority changes.
+   Existing operational status and chart-series palettes are intentionally retained. */
+:root {
+ --u-canvas:#101216;
+ --u-surface:#181b20;
+ --u-raised:#22272e;
+ --u-border:#363d46;
+ --u-text:#f1f3f5;
+ --u-muted:#b0b9c4;
+ --u-accent:#8ce5dc;
+ --u-on-accent:#101e20;
+ --u-focus:#b2fff4;
+ --u-radius:10px;
+ --u-control-radius:7px;
+ --u-shadow:0 2px 12px rgb(0 0 0 / .14);
+}
+@media screen {
+ html body :is([data-vaos-header][data-vaos-ready],.command-titlebar,.command-nav,.founder-header,.wa-header,.mission-bar,.ft-header) {
+  background:var(--u-canvas)!important;
+  border-color:var(--u-border)!important;
+ }
+ html body :is(.founder-panel,.wa-panel,.wa-subpanel,.mission-lookup,.mission-report,.agent-roster-card,.av-panel,.vc-command,.sp-panel,.workspace-brief,.va-voice-widget) {
+  border-radius:var(--u-radius)!important;
+  box-shadow:none!important;
+ }
+ body[data-workbench-v2="standard"] [data-workbench-heading] {
+  background:transparent!important;
+  border-color:transparent!important;
+  border-bottom-color:var(--u-border)!important;
+  border-radius:0!important;
+ }
+ body[data-workbench-v2="standard"] [data-workbench-heading] h1 {
+  font-weight:650!important;
+  letter-spacing:-.035em!important;
+ }
+ html body :is(.founder-panel,.wa-panel,.wa-subpanel,.mission-report,.agent-roster-card) h2 {
+  font-weight:650;
+  letter-spacing:-.02em;
+ }
+ body .command-v2-toolbar {
+  padding-block:6px 12px;
+  border-bottom:1px solid var(--u-border);
+ }
+ body .command-v2-toolbar h2 {
+  font-size:clamp(24px,2.1vw,32px);
+  font-weight:650;
+  letter-spacing:-.045em;
+ }
+ body .command-v2-eyebrow {
+  letter-spacing:.11em;
+  font-weight:600;
+ }
+ body :is(.command-v2-actions,.command-v2-chart-tabs,.command-v2-knowledge-tabs) button,
+ body .workbench-v2-tools :is(button,select,a) {
+  border-radius:var(--u-control-radius);
+  box-shadow:none;
+ }
+ body .task-domain-nav a[data-current="true"],
+ body .command-v2-chart-tabs button[aria-pressed="true"],
+ body .command-v2-knowledge-tabs button[aria-pressed="true"] {
+  background:var(--u-raised);
+  border-color:var(--u-accent);
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .jarvis-room-layout {
+  gap:14px;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .workspace-hero[data-jarvis-scene],
+ body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] #command-view .workspace-workbench[data-room-hud] > :is(.workspace-brief,#vaos-main-voice) {
+  border-radius:var(--u-radius)!important;
+  border:1px solid var(--u-border)!important;
+  padding:14px!important;
+  box-shadow:none!important;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics > :is(a,button) {
+  border-radius:var(--u-control-radius)!important;
+  padding:12px!important;
+  background:var(--u-raised)!important;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-metrics strong {
+  font-size:clamp(18px,1.8vw,28px)!important;
+  font-weight:650;
+  letter-spacing:-.035em;
+  font-variant-numeric:tabular-nums;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-brief .fc-intro h2 {
+  font-size:16px!important;
+  font-weight:650;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .jarvis-transcript {
+  background:var(--u-canvas)!important;
+  border-color:var(--u-border);
+  border-radius:var(--u-control-radius);
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-response {
+  line-height:1.6!important;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home] #vaos-main-voice .va-voice-compose {
+  border-radius:var(--u-radius);
+  background:var(--u-raised);
+  border:1px solid var(--u-border);
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .workspace-hero .jarvis-hologram-stage {
+  background:radial-gradient(ellipse at 50% 42%,#193139,#10161c 78%)!important;
+  border-color:var(--u-border);
+ }
+ body.vaos-shell[data-vaos-view="agent-supervision"] .agent-metric {
+  padding:14px!important;
+  border-radius:var(--u-radius)!important;
+ }
+ @media(max-width:700px) {
+  body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] .jarvis-room-layout {gap:10px;}
+  body.vaos-shell.workspace-body[data-jarvis-home][data-command-room-v2] #command-view .workspace-workbench[data-room-hud] .workspace-brief .fc-metrics > :is(a,button) {padding:9px!important;}
+ }
+}

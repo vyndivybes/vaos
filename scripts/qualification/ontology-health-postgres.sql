@@ -140,3 +140,34 @@ begin
  raise notice 'Venture-qualified inventory projection acceptance PASS';
 end $$;
 rollback;
+
+\i supabase/migrations/20261202104000_ontology_receipt_persistence_revision_v3.sql
+begin;
+do $$
+declare r jsonb; input jsonb; w jsonb; h text; rid uuid; old_count integer;
+begin
+ input:=jsonb_build_object('schemaVersion','VYNDI_ONTOLOGY_READ_RECEIPT_V1','sourceKind','inventory','sourceScope','vyndi_inventory_by_venture:observation_v2',
+  'sourceRevision',repeat('d',64),'sourceRevisionAuthority','CONTENT_DIGEST_ONLY','sourceCompletenessVerified',false,
+  'asOf',to_char((clock_timestamp()+interval '10 seconds') at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+  'asOfAuthority','EXTRACT_TIME_NOT_SOURCE_CHANGE_TIME','complete',true,'hasMore',false,'readOnly',true,'actionAuthorized',false,'productionWriteAuthorized',false,
+  'sourceCount',1,'records','[{"venture":"A","sku":"S","unit":"ea","quantity_balance":12}]'::jsonb,
+  'sourceScopeFingerprint',repeat('a',64),'sourceMvccSnapshot','7:7:',
+  'sourceFingerprintAuthority','SAME_STATEMENT_SQL_CONTENT_DIGEST','sourceSnapshotAuthority','PG_MVCC_SNAPSHOT_NOT_SOURCE_REVISION');
+ w:=jsonb_build_object('generationId','12345678-1234-4234-8234-123456789abc','revision','0','authority','TRANSACTIONAL_SOURCE_COUNTER_OBSERVED');
+ h:=encode(sha256(convert_to('['||array_to_string(array(select to_json(v)::text from unnest(array['VYNDI_A01_REVISION_BINDING_V1',w->>'generationId',w->>'revision',input->>'sourceKind',input->>'sourceScope',input->>'sourceRevision',input->>'sourceScopeFingerprint',input->>'sourceMvccSnapshot',input->>'asOf']) v),',')||']','UTF8')),'hex');
+ w:=w||jsonb_build_object('bindingSha256',h);
+ input:=input||jsonb_build_object('databaseRevisionWitness',w);
+ select count(*) into old_count from vaos_private.ontology_source_receipts;
+ r:=public.vaos_ontology_ingest_read_receipt_v1('test-only-server-key',input||jsonb_build_object('databaseRevisionWitness',w||'{"revision":"1"}'::jsonb));
+ if r->>'reason'<>'DATABASE_REVISION_BINDING_INVALID' or (select count(*) from vaos_private.ontology_source_receipts)<>old_count then raise exception 'FORGED_WITNESS_ACCEPTED: %',r; end if;
+ r:=public.vaos_ontology_ingest_read_receipt_v1('test-only-server-key',input);
+ if r->>'status'<>'SOURCE_UNVERIFIED' or r->>'productionWriteAuthorized'<>'false' then raise exception 'REVISION_NOT_STORED: %',r; end if;
+ rid:=(r->>'receiptId')::uuid;
+ if not exists(select 1 from vaos_private.ontology_source_receipts where receipt_id=rid and database_revision_witness=w and source_scope_fingerprint=repeat('a',64) and source_mvcc_snapshot='7:7:') then raise exception 'REVISION_WITNESS_LOST';end if;
+ r:=public.vaos_ontology_ingest_read_receipt_v1('test-only-server-key',input);
+ if r->>'replay'<>'true' then raise exception 'IDENTICAL_REVISION_REPLAY_DENIED';end if;
+ r:=public.vaos_ontology_ingest_read_receipt_v1('test-only-server-key',input-'databaseRevisionWitness');
+ if r->>'reason'<>'CONFLICTING_REVISION_WITNESS' then raise exception 'REVISION_REPLAY_DOWNGRADE_ACCEPTED: %',r; end if;
+ raise notice 'Durable transactional revision binding, replay and anti-downgrade PASS';
+end $$;
+rollback;

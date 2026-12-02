@@ -18,6 +18,7 @@ import {mountConversationMemory,historicalQuery,formatHistoricalAnswer} from './
 import {currentSpatialMemory,isSpatialRecall} from './lib/spatial-view-memory.mjs';
 import {mountInlineJarvisMedia} from './lib/inline-jarvis-media.mjs';
 import {classifyJarvisStage} from './lib/jarvis-unified-composer.mjs';
+import {mountJarvisGenerativeSlot} from './lib/jarvis-generative-cards.mjs';
 // Same signed VYNDI reads and repository evidence used by existing Founder Voice.
 // Business reads retain their original gates. Local tools require pairing and
 // exact clicked approval for effectful tasks; results cannot grant authority.
@@ -277,9 +278,12 @@ function init(){
  });
  const setStage=payload=>{
   const badge=document.getElementById('jarvis-stage-indicator');
-  if(!badge)return;
-  const info=classifyJarvisStage(payload);
-  badge.textContent=info.stage+' · '+info.label;
+  if(badge){
+   const info=classifyJarvisStage(payload);
+   badge.textContent=info.stage+' · '+info.label;
+  }
+  const slot=document.getElementById('jarvis-generative-slot');
+  if(slot){try{mountJarvisGenerativeSlot(slot,payload);}catch{}}
  };
  const setStatus=message=>{
   note.textContent=message;

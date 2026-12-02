@@ -93,7 +93,7 @@ function filterWorkspaces() {
   for (const list of directory.querySelectorAll('ul')) {
     let visible = 0;
     for (const row of list.querySelectorAll('li:not(.vaos-workspace-group)')) {
-      const haystack = (list.getAttribute('aria-label') + ' ' + row.textContent).toLowerCase();
+      const haystack = (list.getAttribute('aria-label') + ' ' + row.textContent + ' ' + (row.dataset.keywords || '')).toLowerCase();
       row.hidden = !((terms.length>0 || (showDiagnostics&&list.dataset.diagnostic==='true')) && terms.every(term => haystack.includes(term)));
       if (!row.hidden) visible++;
     }
@@ -224,8 +224,33 @@ export function vaosNotify(message, { level = 'info', durationMs = 4500 } = {}) 
   return dismiss;
 }
 
+export function registerPaletteGroup(groupLabel, entries = []) {
+  if (typeof groupLabel !== 'string' || !groupLabel.trim() || !Array.isArray(entries) || !entries.length) return null;
+  const label = groupLabel.trim();
+  const existing = [...directory.querySelectorAll('ul')].find((u) => u.getAttribute('aria-label') === label);
+  if (existing) existing.remove();
+  const list = document.createElement('ul');
+  list.setAttribute('aria-label', label);
+  const heading = document.createElement('li');
+  heading.className = 'vaos-workspace-group';
+  heading.textContent = label;
+  list.append(heading);
+  for (const item of entries) {
+    if (!item || typeof item.label !== 'string' || typeof item.href !== 'string') continue;
+    const row = document.createElement('li');
+    if (typeof item.keywords === 'string' && item.keywords.trim()) row.dataset.keywords = item.keywords.trim();
+    const link = createLink([item.label, item.href, '']);
+    row.append(link);
+    list.append(row);
+  }
+  directory.append(list);
+  filterWorkspaces();
+  return list;
+}
+
 if (typeof window !== 'undefined') {
   window.vaosNotify = vaosNotify;
+  window.vaosRegisterPaletteGroup = registerPaletteGroup;
 }
 
 document.addEventListener('click', event => {

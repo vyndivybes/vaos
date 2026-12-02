@@ -20,9 +20,10 @@ function validIdentityPart(value,max=300){
  return typeof value==='string'&&value.length>0&&value.length<=max&&value.trim()===value&&
   !/[\u0000-\u001f\u007f-\u009f\uD800-\uDFFF]/u.test(value);
 }
-function canonicalSourceParts(kind,row){
+function canonicalSourceParts(kind,row,scope){
  if(!row||typeof row!=='object'||Array.isArray(row))bad();
- const keys=kind==='inventory'?['sku','unit']:
+ if(kind==='inventory'&&scope!=='vyndi_inventory_by_venture:observation_v2'&&Object.hasOwn(row,'venture'))bad();
+ const keys=kind==='inventory'?(scope==='vyndi_inventory_by_venture:observation_v2'?['venture','sku','unit']:['sku','unit']):
   kind==='shortages'?['job_card_id','job_card_line_id','sku']:
   kind==='purchaseOrders'?['id']:null;
  if(!keys||keys.some(key=>!Object.hasOwn(row,key)||!validIdentityPart(row[key])))bad();
@@ -31,21 +32,23 @@ function canonicalSourceParts(kind,row){
  // Existing persistence has a 300-character object_id bound. Inventory SQL
  // JSONB array serialization inserts one separator space; conservatively bound
  // the JS UTF-16 representation too. Do not change legacy persisted IDs.
- if((kind==='inventory'?JSON.stringify(parts).length+1:parts[0].length)>300)bad();
+ if((kind==='inventory'?JSON.stringify(parts).length+parts.length-1:parts[0].length)>300)bad();
  return parts;
 }
-function canonicalSourceIdentity(kind,row){
- return JSON.stringify(canonicalSourceParts(kind,row));
+function canonicalSourceIdentity(kind,row,scope){
+ return JSON.stringify(canonicalSourceParts(kind,row,scope));
 }
 /** Logical identity reference only. Scope inputs must later be bound by a
  * trusted integration; constructing this reference proves no tenant membership,
  * receipt validity, entity equivalence, source completeness or action authority. */
-export function describeVyndiEntityIdentity({tenantId,sourceInstanceId,actionType,row}={}){
+export function describeVyndiEntityIdentity({tenantId,sourceInstanceId,actionType,row,sourceScope}={}){
  if(!validIdentityPart(tenantId,128)||!validIdentityPart(sourceInstanceId,128)||
   typeof actionType!=='string'||!Object.hasOwn(VYNDI_SOURCE_RECEIPT_ROUTES,actionType))bad();
- const {kind,scope}=VYNDI_SOURCE_RECEIPT_ROUTES[actionType];
+ const {kind,scope:defaultScope}=VYNDI_SOURCE_RECEIPT_ROUTES[actionType];
+ const scope=sourceScope??defaultScope;
+ if(scope!==defaultScope&&!(kind==='inventory'&&scope==='vyndi_inventory_by_venture:observation_v2'))bad();
  const entityType=kind==='inventory'?'InventoryItem':kind==='shortages'?'Shortage':'PurchaseOrder';
- const identityKey=JSON.stringify(['VAOS_ENTITY_REF_V1',tenantId,'VYNDI_OS',sourceInstanceId,entityType,...canonicalSourceParts(kind,row)]);
+ const identityKey=JSON.stringify(['VAOS_ENTITY_REF_V1',tenantId,'VYNDI_OS',sourceInstanceId,entityType,...canonicalSourceParts(kind,row,scope)]);
  return Object.freeze({schemaVersion:'VAOS_ENTITY_REF_V1',identityKey,tenantId,sourceInstanceId,
   sourceSystem:'VYNDI_OS',entityType,sourceKind:kind,sourceScope:scope,
   tenantBindingVerified:false,sourceCompletenessVerified:false,agentUsable:false,
@@ -77,7 +80,7 @@ export async function checkVyndiSourceReceipt(actionType,data){
  const expected=typeof actionType==='string'&&Object.hasOwn(VYNDI_SOURCE_RECEIPT_ROUTES,actionType)?VYNDI_SOURCE_RECEIPT_ROUTES[actionType]:null;
  if(!expected||!data||typeof data!=='object'||data.schemaVersion===undefined)return false;
  if(data.schemaVersion!=='VYNDI_ONTOLOGY_READ_RECEIPT_V1'||
-   data.sourceKind!==expected.kind||data.sourceScope!==expected.scope||
+   data.sourceKind!==expected.kind||!(data.sourceScope===expected.scope||(expected.kind==='inventory'&&data.sourceScope==='vyndi_inventory_by_venture:observation_v2'))||
    data.readOnly!==true||data.actionAuthorized!==false||
    data.productionWriteAuthorized!==false||data.sourceCompletenessVerified!==false||
    data.sourceRevisionAuthority!=='CONTENT_DIGEST_ONLY'||
@@ -93,7 +96,7 @@ export async function checkVyndiSourceReceipt(actionType,data){
  if(data.sourceCount>0&&data.records.length===0)bad();
  const seen=new Set();
  for(const row of data.records){
-  const id=canonicalSourceIdentity(expected.kind,row);
+  const id=canonicalSourceIdentity(expected.kind,row,data.sourceScope);
   if(seen.has(id))bad();
   seen.add(id);
  }

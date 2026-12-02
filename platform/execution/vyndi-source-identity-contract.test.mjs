@@ -11,9 +11,9 @@ function stable(value) {
  );
  return value;
 }
-async function receipt(actionType,records,sourceCount=records.length) {
+async function receipt(actionType,records,sourceCount=records.length,scopeOverride) {
  const route=VYNDI_SOURCE_RECEIPT_ROUTES[actionType];
- const sourceKind=route.kind, sourceScope=route.scope;
+ const sourceKind=route.kind, sourceScope=scopeOverride??route.scope;
  const digestInput=JSON.stringify(stable({sourceKind,sourceScope,sourceCount,records}));
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(digestInput));
  const sourceRevision=Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
@@ -73,6 +73,15 @@ test('zero-shortage extract is checked but cannot certify absence of shortages',
  assert.equal(data.sourceCompletenessVerified,false);
 });
 
+test('venture-qualified stock keys keep shared SKU/unit observations separate',async()=>{
+ const rows=[{venture:'internal-A',sku:'S1',unit:'pcs',quantity_balance:1},{venture:'internal-B',sku:'S1',unit:'pcs',quantity_balance:2}];
+ const make=(records,scope='vyndi_inventory_by_venture:observation_v2')=>receipt(stock,records,records.length,scope);
+ assert.equal(await checkVyndiSourceReceipt(stock,await make(rows)),true);
+ for(const bad of [[rows[0],rows[0]],[{sku:'S1',unit:'pcs'}],[{...rows[0],venture:' '}],[{...rows[0],venture:' internal-A'}]]){
+  const d=await make(bad);await assert.rejects(()=>checkVyndiSourceReceipt(stock,d),/VYNDI_SOURCE_RECEIPT_INVALID/);
+ }
+ const legacy=await make([rows[0]],'vyndi_inventory_balance:all');await assert.rejects(()=>checkVyndiSourceReceipt(stock,legacy),/VYNDI_SOURCE_RECEIPT_INVALID/);
+});
 
 test('P1A2 canonical source references separate tenant, instance, type and composite key without granting authority',async()=>{
  const {describeVyndiEntityIdentity}=await import('./vyndi-source-receipt.mjs');
@@ -104,4 +113,14 @@ test('P1A2 source reference rejects inherited keys, malformed scopes and oversiz
   assert.throws(()=>describeVyndiEntityIdentity({...good,...change}),e=>e.code==='VYNDI_SOURCE_RECEIPT_INVALID');
  await invalid(stock,[{sku:'x'.repeat(301),unit:'pcs'}]);
  await invalid(stock,[{sku:'A\u0000B',unit:'pcs'}]);
+});
+
+test('venture-qualified logical identity preserves venture separation',async()=>{
+ const {describeVyndiEntityIdentity}=await import('./vyndi-source-receipt.mjs');
+ const args={tenantId:'tenant-a',sourceInstanceId:'instance-a',actionType:stock,sourceScope:'vyndi_inventory_by_venture:observation_v2'};
+ const a=describeVyndiEntityIdentity({...args,row:{venture:'A',sku:'SKU',unit:'pcs'}});
+ const b=describeVyndiEntityIdentity({...args,row:{venture:'B',sku:'SKU',unit:'pcs'}});
+ assert.notEqual(a.identityKey,b.identityKey);
+ assert.equal(a.actionAuthorized,false);
+ assert.throws(()=>describeVyndiEntityIdentity({...args,row:{sku:'SKU',unit:'pcs'}}),/VYNDI_SOURCE_RECEIPT_INVALID/);
 });

@@ -6,6 +6,7 @@ import { runReadOnlyMissionStep } from '../../../platform/execution/mission-step
 import { VAOS_JOB_CATALOG, routeJob, buildMissionPlan } from '../../../platform/runtime/vaos-eight-operating-model.mjs';
 import { getFounderInboxStore } from '../lib/founder-inbox-provider.mjs';
 import { readMissionDepartment } from '../lib/mission-department-reader.mjs';
+import { STARTUP_DEPARTMENT_JOBS, planReceiptMatches } from '../../../platform/execution/mission-scheduler.mjs';
 import { loadFounderMissionResults } from '../lib/founder-mission-results.mjs';
 
 const JOBS = new Set(Object.values(VAOS_JOB_CATALOG).flat().map((job) => job.actionType));
@@ -17,23 +18,6 @@ const FOUNDER_MESSAGE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9
 
 // One existing, non-effectful catalog action per department. The Orchestrator
 // coordinates the mission itself, and is excluded from departmental dispatch.
-const STARTUP_DEPARTMENT_JOBS = Object.freeze([
-  'PROJECT.TRACK_DEPENDENCY',
-  'ENGINEERING.ASSESS_REQUIREMENT',
-  'QA.AUDIT_EVIDENCE',
-  'RISK.IDENTIFY',
-  'SECURITY.ASSESS_ACCESS',
-  'KNOWLEDGE.DETECT_GAP',
-  'RELEASE.CHECK_OPEN_ITEMS',
-  'COMMERCIAL.OBSERVE_PIPELINE',
-  'PROCUREMENT.OBSERVE_SHORTAGE',
-  'INVENTORY.OBSERVE_STOCK',
-  'PRODUCTION.OBSERVE_WIP',
-  'MAINTENANCE.OBSERVE_ASSET',
-  'FINANCE.OBSERVE_LEDGER',
-  'PEOPLE.OBSERVE_WORKFORCE',
-  'ENGINEERING.OBSERVE_CONFIGURATION',
-]);
 
 const REPORT_JOB_BY_AGENT = new Map(STARTUP_DEPARTMENT_JOBS.map(action => [
   routeJob(action).ownerAgentId, action,
@@ -86,36 +70,6 @@ export function planFounderInstruction(messageId, instruction) {
   };
 }
 
-// Compare the durable create/replay receipt to the exact catalog-expanded plan
-// before admitting any dispatch. SQL uses snake_case; in-process stores may
-// use camelCase. Conflicting aliases are never treated as equivalent.
-function planReceiptMatches(receipt, expected) {
-  const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-  const field=(record,snake,camel)=>{
-    if(Object.hasOwn(record,snake)&&Object.hasOwn(record,camel)&&!equal(record[snake],record[camel]))
-      throw Error('MISSION_PLAN_ALIAS_CONFLICT');
-    return record[snake]??record[camel];
-  };
-  const mission=receipt?.mission;
-  if(!['CREATED','REPLAY'].includes(receipt?.outcome)||!mission||typeof mission!=='object'||
-    mission.id!==expected.id||mission.objective!==expected.objective||
-    field(mission,'catalog_version','catalogVersion')!==expected.catalogVersion||
-    field(mission,'created_by_agent_id','createdByAgentId')!==expected.createdByAgentId||
-    !Array.isArray(receipt.workPackages)||receipt.workPackages.length!==expected.workPackages.length)return false;
-  const rows=new Map(receipt.workPackages.map(row=>[row?.id,row]));
-  if(rows.size!==expected.workPackages.length)return false;
-  const fields=[
-    ['mission_id','missionId'],['action_type','actionType'],['owner_agent_id','ownerAgentId'],
-    ['verifier_agent_ids','verifierAgentIds'],['execution_mode','executionMode'],
-    ['human_approval_required','humanApprovalRequired'],['minimum_qualification_level','minimumQualificationLevel'],
-    ['depends_on','dependsOn'],['monitoring_interval_minutes','monitoringIntervalMinutes'],['sla_hours','slaHours'],
-  ];
-  return expected.workPackages.every(wp=>{
-    const row=rows.get(wp.id);
-    return row&&fields.every(([snake,camel])=>equal(field(row,snake,camel)??null,wp[camel]??null))&&
-      row.authority===wp.authority&&row.risk===wp.risk&&row.monitoring===wp.monitoring&&equal(row.kpis,wp.kpis);
-  });
-}
 
 function parseBody(req) {
   if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) return req.body;

@@ -90,3 +90,11 @@ test('A01 read-only cron and founder-controlled investigation/archive gates are 
  assert.equal(Object.hasOwn(config.vars,'VAOS_GOOGLE_CONTROL'),false);
  assert.equal(featureControl(config.vars,'VAOS_GOOGLE_CONTROL'),'founder-oauth-readonly-v1');
 });
+
+test('daily workforce reuses the idle A01 tick with no new cron or variable binding',async()=>{
+ const config=JSON.parse(await readFile(new URL('../../../wrangler.jsonc',import.meta.url),'utf8'));
+ assert.equal(featureControl(config.vars,'VAOS_DAILY_WORKFORCE_CONTROL'),'daily-readonly-v1');
+ assert.equal(Object.hasOwn(config.vars,'VAOS_DAILY_WORKFORCE_CONTROL'),false);
+ assert.equal(featureControl({},'VAOS_DAILY_WORKFORCE_CONTROL'),undefined);
+ assert.equal(config.triggers.crons.length,4);
+});

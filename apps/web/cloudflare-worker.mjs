@@ -104,7 +104,7 @@ import nvidiaOntologyReadiness from './api/nvidia-ontology-readiness.mjs';
 import {runScheduledOntologyRefresh,ONTOLOGY_REFRESH_CRON} from './lib/ontology-scheduled-refresh.mjs';
 import voiceAiFocus from './api/voice-ai-focus.mjs';
 import { getEightAgentOperatingService } from './lib/operating-provider.mjs';
-import { runScheduledMissionSweep } from '../../platform/execution/mission-scheduler.mjs';
+import { runScheduledMissionSweep, runDailyWorkforceMission } from '../../platform/execution/mission-scheduler.mjs';
 import { runA01MissionTick, A01_MISSION_CRON } from '../../platform/execution/jarvis-a01-mission-tick.mjs';
 import { readMissionDepartment } from './lib/mission-department-reader.mjs';
 import { invokeCloudflareHandler } from './lib/cloudflare-adapter.mjs';
@@ -353,9 +353,19 @@ export default {
         service:getEightAgentOperatingService(env),
         readDepartment:input=>readMissionDepartment({...input,env}),
         runSweep:runScheduledMissionSweep,
-      }).then(result=>{
+      }).then(async result=>{
         console.log('VAOS_JARVIS_A01_MISSION_TICK',JSON.stringify(result));
         if(result.status==='HOLD')throw Error('VAOS_JARVIS_A01_HOLD');
+        if(result.status==='NO_A01_RUNNABLE_WORK'){
+          const daily=await runDailyWorkforceMission({
+            control:featureControl(env,'VAOS_DAILY_WORKFORCE_CONTROL'),
+            service:getEightAgentOperatingService(env),
+            readDepartment:input=>readMissionDepartment({...input,env}),
+            scheduledTime:_controller.scheduledTime,
+          });
+          console.log('VAOS_DAILY_WORKFORCE_MISSION',JSON.stringify(daily));
+          if(daily.status==='CORRECTION_REQUIRED')throw Error('VAOS_DAILY_WORKFORCE_CORRECTION_REQUIRED');
+        }
       });
       if(ctx?.waitUntil)ctx.waitUntil(task);
       else await task;

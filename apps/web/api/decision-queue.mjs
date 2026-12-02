@@ -118,20 +118,31 @@ export function buildDecisionQueueSnapshot({
   });
 }
 
+export function isWindmillReceiptFresh(receipt, nowMs = Date.now(), maxAgeMs = 2 * 60 * 60 * 1000) {
+  if (!receipt || typeof receipt !== 'object') return false;
+  const ts = Date.parse(receipt.checkedAt || receipt.observedAt || receipt.timestamp || '');
+  return Number.isFinite(ts) && ts <= nowMs + 60_000 && (nowMs - ts) <= maxAgeMs;
+}
+
 export function createDecisionQueueHandler({
   getSession = (req) => verifySessionToken(parseCookies(req.headers?.cookie || '')[SESSION_COOKIE]),
   getSnapshot = async (req) => {
+    const nowMs = Date.now();
     const windmill = await readLiveWindmillHealth(req?.env?.VAOS_ARTIFACTS);
     const providers = [
       { id: 'vaos-native-runtime', healthy: true },
-      { id: 'vyndi-read-bridge', healthy: true },
+      { id: 'vyndi-read-bridge', healthy: typeof req?.env?.VYNDI?.fetch === 'function' },
     ];
+    let windmillTelemetry = Object.freeze({ status: 'UNAVAILABLE' });
     if (windmill) {
-      providers.push({ id: 'windmill-health', healthy: windmill.status === 'HEALTHY_RECORDED' });
+      const fresh = isWindmillReceiptFresh(windmill, nowMs);
+      providers.push({ id: 'windmill-health', healthy: fresh && windmill.status === 'HEALTHY_RECORDED' });
+      windmillTelemetry = Object.freeze({ ...windmill, stale: !fresh });
     }
     return buildDecisionQueueSnapshot({
       providers,
-      liveTelemetry: Object.freeze({ windmill: windmill || Object.freeze({ status: 'UNAVAILABLE' }) }),
+      liveTelemetry: Object.freeze({ windmill: windmillTelemetry }),
+      nowMs,
     });
   },
 } = {}) {

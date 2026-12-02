@@ -113,6 +113,9 @@ export function createTenantsHandler({
         config: { departments: created.departments, enabledEmployees: created.enabledEmployees },
         branding: created.branding,
       });
+      if (!durable.ok && durable.reason !== 'VAOS_CONTROL_NOT_CONFIGURED') {
+        return res.status(503).json(apiError('TENANT_DURABLE_WRITE_FAILED', durable.reason || 'Durable tenant write failed'));
+      }
       return res.status(201).json({
         data: {
           tenant: created,

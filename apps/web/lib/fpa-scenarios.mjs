@@ -47,8 +47,30 @@ export const PRESET_FPA_SCENARIOS = Object.freeze({
   }),
 });
 
-export function createScenarioBranchStore() {
+export function createScenarioBranchStore({
+  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storageKey = 'vaos.fpa-scenario-branches.v1',
+} = {}) {
   const branches = new Map();
+  if (storage && typeof storage.getItem === 'function') {
+    try {
+      const raw = storage.getItem(storageKey);
+      const saved = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(saved)) {
+        for (const entry of saved) {
+          if (entry && typeof entry.name === 'string') {
+            branches.set(entry.name.toLowerCase(), Object.freeze(entry));
+          }
+        }
+      }
+    } catch {}
+  }
+
+  function persist() {
+    if (storage && typeof storage.setItem === 'function') {
+      try { storage.setItem(storageKey, JSON.stringify([...branches.values()])); } catch {}
+    }
+  }
 
   function saveScenario(name, inputs) {
     const cleanName = typeof name === 'string' ? name.trim().slice(0, 64) : '';
@@ -69,6 +91,7 @@ export function createScenarioBranchStore() {
       actionAuthorized: false,
     });
     branches.set(cleanName.toLowerCase(), entry);
+    persist();
     return entry;
   }
 

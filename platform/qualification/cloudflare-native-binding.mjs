@@ -133,11 +133,17 @@ export function geminiWorkerVersionEvidenceRef(version) {
 }
 
 /** Gemini retains its actual credential hash check. The signed version ref
- * additionally prevents replay of a valid receipt into a different version. */
+ * prevents replay unless the signer explicitly grants deployment-independent scope. */
 export async function loadGeminiWorkerReceipt({bucket,version} = {}) {
   try {
-    const record = await loadWorkerReceipt(bucket,geminiWorkerReceiptKey(version),'google-gemini');
-    return Array.isArray(record?.evidenceRefs) && record.evidenceRefs.includes(geminiWorkerVersionEvidenceRef(version)) ? record : null;
+    const exactKey = geminiWorkerReceiptKey(version);
+    const record = await loadWorkerReceipt(bucket,exactKey,'google-gemini');
+    if (Array.isArray(record?.evidenceRefs) && record.evidenceRefs.includes(geminiWorkerVersionEvidenceRef(version))) return record;
+    // Only an explicitly signed deployment-independent scope can survive a release.
+    // The common authority still verifies signature, actual credential, account,
+    // model allowlist, expiry, billing and hard stop before any inference.
+    const stable = await loadWorkerReceipt(bucket,'qualification/zero-cost/gemini/credential-authorization.json','google-gemini');
+    return Array.isArray(stable?.evidenceRefs) && stable.evidenceRefs.includes('qualification:vaos:gemini:credential-authorization:v1') ? stable : null;
   } catch {
     return null;
   }

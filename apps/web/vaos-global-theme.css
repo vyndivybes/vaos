@@ -9,32 +9,35 @@
 }
 :root{
  color-scheme:dark;
- --vaos-bg:#0b141a;
- --vaos-surface:#101d26;
- --vaos-panel:#152531;
- --vaos-elevated:#1b303f;
- --vaos-line:#1f394a;
+ --vaos-bg:#050a14;
+ --vaos-surface:rgba(11,20,34,.78);
+ --vaos-panel:rgba(15,29,50,.72);
+ --vaos-elevated:rgba(22,40,66,.86);
+ --vaos-line:rgba(128,231,245,.16);
  --vaos-ink:#edf6fc;
  --vaos-muted:#9eb6c7;
- --vaos-accent:#38d9c8;
- --vaos-accent-hover:#6be8da;
- --vaos-gold:#f0b857;
+ --vaos-accent:#80e7f5;
+ --vaos-accent-hover:#a6f0fa;
+ --vaos-gold:#f59e0b;
  --vaos-focus:#f0ce98;
- --vaos-radius:12px;
- --vaos-control-radius:8px;
+ --vaos-radius:14px;
+ --vaos-control-radius:10px;
  --vaos-control-min:44px;
  --vaos-focus-width:2px;
  --vaos-focus-offset:3px;
  --vaos-interaction-quick:140ms;
  --vaos-interaction-standard:220ms;
  --vaos-motion-ease:cubic-bezier(.22,1,.36,1);
- --vaos-shadow:0 12px 32px rgba(2,8,14,.42);
+ --vaos-shadow:0 16px 40px rgba(2,6,14,.55),inset 0 1px 0 rgba(255,255,255,.05);
  --vaos-font:Manrope,'Segoe UI',system-ui,sans-serif
 }
 body{
  font-family:var(--vaos-font);
  color:var(--vaos-ink);
- background:radial-gradient(ellipse at 68% -18%,rgba(56,217,200,.10) 0,transparent 52%),var(--vaos-bg);
+ background:
+  radial-gradient(ellipse at 68% -18%,rgba(128,231,245,.12) 0,transparent 52%),
+  radial-gradient(circle at 18% 82%,rgba(245,158,11,.06) 0,transparent 42%),
+  var(--vaos-bg);
  -webkit-font-smoothing:antialiased;
  text-rendering:optimizeLegibility
 }
@@ -70,9 +73,15 @@ body.va-premium{
  color:var(--vaos-ink);
  letter-spacing:-.01em
 }
-:is(.vc-command,.vc-stage,.av-panel,.av-import,.av-evidence,.panel,.card){
+:is(.vc-command,.vc-stage,.av-panel,.av-import,.av-evidence,.panel,.card,.founder-panel){
  border-color:var(--vaos-line);
- box-shadow:var(--vaos-shadow)
+ backdrop-filter:blur(14px);
+ -webkit-backdrop-filter:blur(14px);
+ box-shadow:var(--vaos-shadow);
+ transition:border-color var(--vaos-interaction-quick) var(--vaos-motion-ease),transform var(--vaos-interaction-quick) var(--vaos-motion-ease)
+}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}
 }
 :is(.vc-stage-heading,.av-panel-head){
  background:linear-gradient(110deg,var(--vaos-elevated),var(--vaos-surface));

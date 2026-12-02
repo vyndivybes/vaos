@@ -185,7 +185,7 @@ test('FR03 founder-only admission diagnostic never invokes a model or accepts an
  assert.equal(result.o.body.data.reason,'GEMINI_KEY_UNAVAILABLE');
  assert.equal(result.o.body.data.inferenceDispatched,false);
  assert.equal(result.o.body.data.actionAuthorized,false);
- for(const [opts,status] of [[{email:null},401],[{email:'other@example.com'},403],[{origin:'https://other.example'},403]]){
+ for(const [opts,status] of [[{email:null},401],[{email:'other@example.com'},401],[{email:'kaaviyam1519@gmail.com'},403],[{origin:'https://other.example'},403]]){
   const out=response();await handler(req({...opts,body:{operation:'CHECK_GEMINI_ADMISSION'}}),out.res);assert.equal(out.o.status,status);
  }
  const extra=response();await handler(req({body:{operation:'CHECK_GEMINI_ADMISSION',prompt:'unexpected'}}),extra.res);assert.equal(extra.o.status,422);

@@ -60,13 +60,34 @@ function roomEnvironment(THREE,renderer){
  const generator=new THREE.PMREMGenerator(renderer);
  try{return generator.fromEquirectangular(texture);}finally{texture.dispose();generator.dispose();}
 }
+/* Small deterministic, linear-data textures for physically based surface detail.
+   No external assets, network requests or simulated operational data. */
+function roomMaterialTexture(THREE,kind){
+ const {canvas,ctx}=roomCanvas(128,128);
+ const pixels=ctx.createImageData(128,128);
+ for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+  const hash=((Math.imul(x+1,73856093)^Math.imul(y+1,19349663))>>>0)%29;
+  const grain=kind==='metal'?118+((y*17)%23)+hash*.22:112+hash*1.3;
+  const offset=(y*128+x)*4,value=Math.round(grain);
+  pixels.data[offset]=pixels.data[offset+1]=pixels.data[offset+2]=value;
+  pixels.data[offset+3]=255;
+ }
+ ctx.putImageData(pixels,0,0);
+ const t=new THREE.CanvasTexture(canvas);
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;
+ t.repeat.set(kind==='metal'?2:5,kind==='metal'?2:5);
+ return t;
+}
 /** Detailed conceptual architectural scene, not surveyed geometry or live telemetry. */
 function buildCommandRoom(THREE,profile,stations){
  const room=new THREE.Group();room.userData.pickables=[];
- const metal=new THREE.MeshStandardMaterial({color:0x687985,metalness:.84,roughness:.28});
+ const metal=new THREE.MeshStandardMaterial({color:0x687985,metalness:.84,roughness:.37});
  const dark=new THREE.MeshStandardMaterial({color:0x26333e,metalness:.64,roughness:.43});
- const floor=new THREE.MeshStandardMaterial({color:0x334653,metalness:.62,roughness:.34});
- const trim=new THREE.MeshStandardMaterial({color:0x9aaeb7,metalness:.91,roughness:.22});
+ const floor=new THREE.MeshStandardMaterial({color:0x37434a,metalness:.28,roughness:.72});
+ const trim=new THREE.MeshStandardMaterial({color:0x9aaeb7,metalness:.91,roughness:.34});
+ const brushed=roomMaterialTexture(THREE,'metal'),floorGrain=roomMaterialTexture(THREE,'floor');
+ for(const surface of [metal,trim]){surface.bumpMap=brushed;surface.bumpScale=.012;}
+ floor.bumpMap=floorGrain;floor.bumpScale=.018;
  const seat=new THREE.MeshStandardMaterial({color:0x141c24,metalness:.12,roughness:.85});
  const cyan=new THREE.MeshBasicMaterial({color:0x8be9ff,toneMapped:false});
  const amber=new THREE.MeshBasicMaterial({color:0xffd6a0,toneMapped:false});
@@ -134,15 +155,15 @@ function buildCommandRoom(THREE,profile,stations){
  ring(4.80,.026,3.10,amber,Math.PI*1.45,Math.PI*.275);
  ring(3.62,.075,3.30,dark);ring(3.49,.023,3.22,cyan);
  ring(2.23,.09,3.42,trim);ring(2.10,.024,3.34,amber);
- const hemi=new THREE.HemisphereLight(0xd2ecff,0x35495c,1.5);room.add(hemi);
- const key=new THREE.DirectionalLight(0xffe2b7,2.1);key.position.set(-3,7,4);room.add(key);
- const fill=new THREE.PointLight(0x6bd6ff,28,12);fill.position.set(0,2.4,0);room.add(fill);
- const rim=new THREE.DirectionalLight(0x99e3ff,1.2);rim.position.set(3,3,-6);room.add(rim);
+ const hemi=new THREE.HemisphereLight(0xe5edf2,0x333b43,1.15);room.add(hemi);
+ const key=new THREE.DirectionalLight(0xffefda,2.5);key.position.set(-3,7,4);room.add(key);
+ const fill=new THREE.PointLight(0x9bd9ec,17,12);fill.position.set(0,2.4,0);room.add(fill);
+ const rim=new THREE.DirectionalLight(0xc3e4f0,1.35);rim.position.set(3,3,-6);room.add(rim);
  return room;
 }
 function disposeCommandRoom(room){
  const geometries=new Set(),materials=new Set(),textures=new Set();
- room?.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of [].concat(o.material)){materials.add(m);for(const key of ['map','emissiveMap','roughnessMap','normalMap'])if(m[key])textures.add(m[key]);}if(o.isInstancedMesh)o.dispose();});
+ room?.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of [].concat(o.material)){materials.add(m);for(const key of ['map','emissiveMap','roughnessMap','normalMap','bumpMap'])if(m[key])textures.add(m[key]);}if(o.isInstancedMesh)o.dispose();});
  for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const texture of textures)texture.dispose();
 }
 

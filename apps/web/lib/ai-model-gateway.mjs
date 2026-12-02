@@ -325,6 +325,9 @@ export function createSentinelModelGateway({
         const result = await gateway.generate({
           operation,
           model: providerId === GEMINI_PROVIDER ? undefined : model,
+          // Gemini can exceed the generic 12-second deadline. Keep the
+          // provider-specific window bounded by the gateway's 30-second cap.
+          ...(providerId === GEMINI_PROVIDER ? { timeoutMs: 30_000 } : {}),
           ...(operation === 'generation' ? {
             prompt: options.prompt,
             maxOutputTokens: options.max_tokens ?? options.maxOutputTokens,

@@ -565,3 +565,32 @@ test('Gemini requires a current signed R2 receipt for the exact Worker version a
   await assert.rejects(recordAiFailureDiagnostic({bucket:{...bucket,async get(){return null;}},version,event}),/AI_FAILURE_DIAGNOSTIC_UNVERIFIED/);
  });
 }
+
+
+test('Gemini adapter permits a delayed response past the default 12-second gateway deadline', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let start, finish;
+  const started = new Promise(resolve => { start = resolve; });
+  const response = new Promise(resolve => { finish = resolve; });
+  const model = createFounderModelGateway({
+    env: env({ GEMINI_API_KEY: 'synthetic-gemini-key', VAOS_FEATURE_FLAGS: geminiControl() }),
+    runGemini: async ({ signal }) => {
+      start(signal);
+      return response;
+    },
+  });
+  const pending = model.adapterFor(GEMINI_PROVIDER).run(FOUNDER_AI_MODEL, {
+    prompt: 'bounded synthetic prompt', max_tokens: 128,
+  });
+  // Attach rejection handler immediately: the old deadline deliberately fails this test.
+  const settled = pending.then(output => ({ output }), error => ({ error }));
+  const signal = await started;
+  try {
+    t.mock.timers.tick(12_001);
+    assert.equal(signal.aborted, false, 'Gemini must not be aborted at the generic deadline');
+  } finally {
+    finish({ response: '{"ok":true}', model: 'gemini-3.6-flash-001' });
+    await settled;
+  }
+  assert.equal((await settled).output?.response, '{"ok":true}');
+});

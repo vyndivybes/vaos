@@ -166,7 +166,8 @@ function dailyFixture(status='PLANNED',change=x=>x){
   async planMission(input){calls.push(['plan',input.missionId]);const plan=buildMissionPlan(input);
    return change({outcome:'CREATED',mission:{...plan,status},workPackages:plan.workPackages.map(w=>({...w,status:status==='READY_FOR_CLOSURE'?'COMPLETED':'PLANNED'}))});},
   async dispatchMission(id,opts){calls.push(['dispatch',id,opts.maxAssignments]);return {missionId:id,count:1};},
-  async snapshot(id){return {mission:{id,status:'ACTIVE'}};}
+  async snapshot(id){return {mission:{id,status:'ACTIVE'}};},
+  async listRunnableMissions(){return {missionIds:['another-mission','VAOS-DAILY-WORKFORCE-2026-12-02']};}
  };
  return {calls,service};
 }
@@ -174,7 +175,7 @@ test('daily workforce creates one stable India-day mission for fifteen qualified
  const {service,calls}=dailyFixture();
  const out=await runDailyWorkforceMission({control:'daily-readonly-v1',service,readDepartment:()=>{},scheduledTime:dailyTime});
  assert.equal(out.status,'DISPATCHED');assert.equal(out.missionId,'VAOS-DAILY-WORKFORCE-2026-12-02');
- assert.equal(out.assignedDepartments,15);assert.equal(out.productionWriteAuthorized,false);assert.equal(out.aiModelInvocations,0);
+ assert.equal(out.plannedDepartments,15);assert.equal(out.productionWriteAuthorized,false);assert.equal(out.aiModelInvocations,0);
  const plan=buildMissionPlan({missionId:out.missionId,objective:'daily',requestedJobs:STARTUP_DEPARTMENT_JOBS});
  assert.deepEqual(plan.workPackages.map(w=>w.ownerAgentId).sort(),VAOS_WORKFORCE_AGENT_IDS.filter(x=>x!=='orchestrator').sort());
  assert.deepEqual(calls,[['plan',out.missionId],['dispatch',out.missionId,1]]);
@@ -197,4 +198,11 @@ test('daily workforce cannot dispatch a tampered plan, a disabled schedule, or a
  const done=dailyFixture('READY_FOR_CLOSURE');
  const out=await runDailyWorkforceMission({control:'daily-readonly-v1',service:done.service,readDepartment:()=>{},scheduledTime:dailyTime});
  assert.equal(out.status,'OBSERVATIONS_COMPLETE');assert.equal(out.completedDepartments,15);assert.equal(done.calls.length,1);
+});
+
+test('daily workforce never bypasses durable runnable-mission admission',async()=>{
+ const {service}=dailyFixture('ACTIVE');service.listRunnableMissions=async()=>({missionIds:['another-mission']});
+ const out=await runDailyWorkforceMission({control:'daily-readonly-v1',service,readDepartment:()=>{},scheduledTime:dailyTime,
+  runSweep:async input=>{assert.deepEqual(await input.service.listRunnableMissions(),{missionIds:[]});return {failures:[],submitted:0,verified:0};}});
+ assert.equal(out.status,'NO_NEW_VERIFIED_WORK');
 });

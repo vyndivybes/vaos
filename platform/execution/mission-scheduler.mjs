@@ -151,12 +151,15 @@ export async function runDailyWorkforceMission({control,service,readDepartment,
   const safe={readOnly:true,productionWriteAuthorized:false,aiModelInvocations:0};
   if(control!=='daily-readonly-v1')return {...safe,status:'DISABLED'};
   if(!Number.isFinite(scheduledTime))throw Error('DAILY_WORKFORCE_CLOCK_INVALID');
-  if(!service||['planMission','dispatchMission','snapshot'].some(k=>typeof service[k]!=='function')
+  if(!service||['planMission','dispatchMission','snapshot','listRunnableMissions'].some(k=>typeof service[k]!=='function')
      ||typeof readDepartment!=='function'||typeof runSweep!=='function')throw Error('DAILY_WORKFORCE_PORT_INVALID');
   const date=new Date(scheduledTime+330*60000).toISOString().slice(0,10);
   const missionId='VAOS-DAILY-WORKFORCE-'+date;
+  // First recover live evidence for the previously blocked read/analysis roles.
+  const recovery=['PRODUCTION.OBSERVE_WIP','INVENTORY.OBSERVE_STOCK','PROCUREMENT.OBSERVE_SHORTAGE',
+    'PROJECT.TRACK_DEPENDENCY','KNOWLEDGE.DETECT_GAP'];
   const input={missionId,objective:'Daily governed departmental observations and evidence review for '+date,
-    requestedJobs:[...STARTUP_DEPARTMENT_JOBS]};
+    requestedJobs:[...recovery,...STARTUP_DEPARTMENT_JOBS.filter(job=>!recovery.includes(job))]};
   const plan=buildMissionPlan(input);
   const owners=new Set(plan.workPackages.map(w=>w.ownerAgentId));
   if(plan.workPackages.length!==15||owners.size!==15||
@@ -169,7 +172,7 @@ export async function runDailyWorkforceMission({control,service,readDepartment,
   if(!planReceiptMatches(admitted,plan))throw Error('DAILY_WORKFORCE_PLAN_RECEIPT_INVALID');
   const status=admitted.mission.status;
   const complete=admitted.workPackages.filter(w=>w.status==='COMPLETED').length;
-  const result={...safe,missionId,date,assignedDepartments:15,completedDepartments:complete};
+  const result={...safe,missionId,date,plannedDepartments:15,completedDepartments:complete};
   if(['READY_FOR_CLOSURE','COMPLETED'].includes(status)){
     if(complete!==15)throw Error('DAILY_WORKFORCE_CLOSURE_INVALID');
     return {...result,status:'OBSERVATIONS_COMPLETE'};
@@ -183,7 +186,13 @@ export async function runDailyWorkforceMission({control,service,readDepartment,
   }
   // Limit this secondary tick to exactly today's previously admitted mission.
   // The normal hourly sweep remains responsible for historical active work.
-  const scoped=Object.freeze({...service,listRunnableMissions:async()=>({missionIds:[missionId]})});
+  const scoped=Object.freeze({...service,listRunnableMissions:async()=>{
+    const found=await service.listRunnableMissions({limit:8});
+    if(!Array.isArray(found?.missionIds)||found.missionIds.length>8||
+      found.missionIds.some(id=>typeof id!=='string')||new Set(found.missionIds).size!==found.missionIds.length)
+      throw Error('DAILY_WORKFORCE_DISCOVERY_INVALID');
+    return {missionIds:found.missionIds.includes(missionId)?[missionId]:[]};
+  }});
   const sweep=await runSweep({service:scoped,maxMissions:1,maxHandoffs:1,readDepartment});
   if(!Array.isArray(sweep?.failures)||!Number.isSafeInteger(sweep.verified)||sweep.verified<0||sweep.verified>1||
     !Number.isSafeInteger(sweep.submitted)||sweep.submitted<0||sweep.submitted>1)

@@ -601,3 +601,53 @@ test('P0B2 user quota accepts two independently valid maximum-length identifiers
     await db.close();
   }
 });
+
+
+test('operator-only unknown Gemini synthetic retirement preserves failure evidence and quota, denies replay', async () => {
+  const db = await database();
+  const token = crypto.randomUUID(), next = crypto.randomUUID();
+  const diagnostic = {
+    schemaVersion:'vaos.ai.failure-diagnostic.v1',eventId:token,
+    versionId:crypto.randomUUID(),sourceSha:'a'.repeat(40),
+    occurredAt:new Date().toISOString(),provider:'google-gemini',operation:'generation',
+    status:'failed',evidenceClass:'live',errorCode:'AI_FENCE_OUTCOME_UNRESOLVED',
+    causeCode:'GATEWAY_TIMEOUT',fenceState:'ACQUIRED',providerOutcome:'UNKNOWN'
+  };
+  const event={provider:'google-gemini',operation:'generation',status:'failed',
+    attempts:1,durationMs:12654,evidenceClass:'live',usageStatus:'UNVERIFIED'};
+  const acquire=(id)=>db.query('select public.vaos_ai_fence_acquire($1,$2,$3::uuid) as result',[SERVER_KEY,'google-gemini',id]).then(r=>r.rows[0].result);
+  const retire=(id=token,proof=diagnostic,apply=false,ack='RETIRE_UNKNOWN_SYNTHETIC_NO_REPLAY')=>db.query(
+    'select vaos_private.retire_unknown_gemini_synthetic($1::uuid,$2::jsonb,$3,$4) as result',
+    [id,JSON.stringify(proof),ack,apply]).then(r=>r.rows[0].result);
+  try {
+    await db.exec(await readFile(new URL('../../supabase/migrations/20261202090000_ai_unknown_synthetic_retirement_v1.sql',import.meta.url),'utf8'));
+    const permissions=await db.query("select has_function_privilege('anon','vaos_private.retire_unknown_gemini_synthetic(uuid,jsonb,text,boolean)','EXECUTE') as anon,has_function_privilege('authenticated','vaos_private.retire_unknown_gemini_synthetic(uuid,jsonb,text,boolean)','EXECUTE') as authenticated,has_function_privilege('service_role','vaos_private.retire_unknown_gemini_synthetic(uuid,jsonb,text,boolean)','EXECUTE') as service");
+    assert.deepEqual(permissions.rows[0],{anon:false,authenticated:false,service:false});
+    assert.equal((await claim(db,{providerId:'google-gemini',providerDaily:2})).admitted,true);
+    assert.equal((await acquire(token)).admitted,true);
+    assert.equal((await retire()).status,'HOLD_NO_MATCHING_FAILURE');
+    await db.query('select public.vaos_ai_telemetry_record($1,$2::uuid,$3::jsonb)',[SERVER_KEY,token,JSON.stringify(event)]);
+    assert.equal((await retire()).status,'HOLD_COOLDOWN');
+    // Fixture-only backdate; production recovery never changes observation times.
+    await db.query("update vaos_private.ai_execution_fences set acquired_at=now()-interval '20 minutes' where token=$1",[token]);
+    await db.query("update vaos_private.ai_telemetry_ledger set recorded_at=now()-interval '19 minutes' where event_id=$1",[token]);
+    diagnostic.occurredAt=new Date(Date.now()-19.5*60_000).toISOString();
+    assert.equal((await retire(token,{...diagnostic,eventId:next})).status,'HOLD_DIAGNOSTIC_MISMATCH');
+    assert.equal((await retire(token,diagnostic,true,'')).status,'HOLD_ACKNOWLEDGEMENT_REQUIRED');
+    assert.equal((await retire()).status,'READY_UNKNOWN_RETIREMENT');
+    assert.equal((await acquire(next)).admitted,false);
+    assert.equal((await retire(token,diagnostic,true)).status,'RETIRED_UNKNOWN');
+    assert.equal((await acquire(token)).admitted,false);
+    const original=await db.query('select resolution from vaos_private.ai_execution_fences where token=$1',[token]);
+    assert.equal(original.rows[0].resolution,'UNKNOWN_OUTCOME_RETIRED');
+    const audit=await db.query('select diagnostic,provider_outcome,quota_refunded from vaos_private.ai_unknown_synthetic_retirements where token=$1',[token]);
+    assert.deepEqual(audit.rows[0],{diagnostic,provider_outcome:'UNKNOWN',quota_refunded:false});
+    const persisted=await db.query('select event from vaos_private.ai_telemetry_ledger where event_id=$1',[token]);
+    assert.deepEqual(persisted.rows[0].event,event);
+    const quota=await db.query("select units from vaos_private.ai_quota_counters where scope='provider' and scope_id='google-gemini'");
+    assert.equal(Number(quota.rows[0].units),1);
+    assert.equal((await acquire(next)).admitted,true);
+    assert.equal((await retire(token,diagnostic,true)).status,'ALREADY_RELEASED');
+    assert.equal((await acquire(crypto.randomUUID())).admitted,false);
+  } finally { await db.close(); }
+});

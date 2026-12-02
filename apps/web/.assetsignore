@@ -69,3 +69,4 @@ cloudflare-worker.mjs
 !lib/jarvis-unified-composer.mjs
 !lib/generative-ui-registry.mjs
 !lib/fpa-planner.mjs
+!lib/factory-twin-next.mjs

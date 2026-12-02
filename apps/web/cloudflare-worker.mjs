@@ -110,6 +110,8 @@ import { readMissionDepartment } from './lib/mission-department-reader.mjs';
 import { invokeCloudflareHandler } from './lib/cloudflare-adapter.mjs';
 import {runSlackFounderAgent} from '../../platform/execution/slack-founder-agent.mjs';
 import {handleSlackEvent} from './api/slack-events.mjs';
+import skillRegistry from './api/skill-registry.mjs';
+import enterpriseOntology from './api/enterprise-ontology.mjs';
 
 export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/login': login,
@@ -218,6 +220,8 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/jarvis-a01-evidence': jarvisA01Evidence,
   '/api/nvidia/ontology/readiness': nvidiaOntologyReadiness,
   '/api/voice-ai-focus': voiceAiFocus,
+  '/api/skill-registry': skillRegistry,
+  '/api/enterprise-ontology': enterpriseOntology,
 });
 
 function loginRedirect(request) {

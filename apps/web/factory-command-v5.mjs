@@ -11,6 +11,10 @@ import {
 import {readFactorySourceHealth} from './factory-twin-source.mjs';
 import {mountCommandScene} from './factory-command-v5-scene.mjs';
 import {setupFactoryBusinessBi} from './factory-command-v5-business-ui.mjs';
+import {
+ compareFactoryScenarios,
+ buildTraceabilityPassportView,
+} from './lib/factory-twin-next.mjs';
 
 const $=id=>document.getElementById(id);
 const el=(name,className,value)=>{
@@ -504,6 +508,26 @@ async function init(){
  $('command-3d-light')?.addEventListener('change',e=>scene?.setLightingMode?.(e.target.value));
  $('command-quality').addEventListener('change',e=>scene?.setQuality(e.target.value));
  $('command-source-refresh').addEventListener('click',refreshSource);
+ const renderNextTwinPanel=(layer='SIMULATED')=>{
+  const statusNode=$('command-next-status'),summaryNode=$('command-next-summary');
+  if(!statusNode||!summaryNode)return;
+  const passport=buildTraceabilityPassportView({lotId:'LOT-T700S-01',serialId:'FRAME-V1-004',bomRevision:'VEDM-REV-C',ncrIds:[],capaIds:[],dataLayer:layer,signedGatewayVerified:false});
+  const cmp=compareFactoryScenarios({throughputPerShift:412,wipUnits:128,utilizationPct:82,curingWaitMinutes:18,unitCostInr:42000},{throughputPerShift:465,wipUnits:104,utilizationPct:89,curingWaitMinutes:9,unitCostInr:39800});
+  statusNode.textContent=`Layer: ${passport.dataLayer} · Status: ${passport.status} · Physical actuation: disabled`;
+  summaryNode.replaceChildren();
+  for(const [k,v] of [
+   ['Scenario B vs A throughput',`+${cmp.throughputDelta} units/shift`],
+   ['Curing wait delta',`${cmp.curingWaitMinutesDelta} min`],
+   ['Lot / Serial',`${passport.lotId} / ${passport.serialId}`],
+   ['Live OT verified',passport.liveVerified?'YES':'HOLD (no gateway)']
+  ]){
+   const box=el('article','command-kpi');
+   box.append(el('div','kpi-title',k),el('div','kpi-number',v));
+   summaryNode.append(box);
+  }
+ };
+ $('command-next-layer')?.addEventListener('change',e=>renderNextTwinPanel(e.target.value));
+ renderNextTwinPanel('SIMULATED');
  const onKey=e=>{
   if(!e.defaultPrevented&&!e.repeat&&!e.isComposing&&(e.ctrlKey||e.metaKey)&&e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='k'&&!e.target?.closest?.('input,textarea,select,[contenteditable="true"]')){e.preventDefault();openPalette();return}
   if(e.key==='Escape'&&document.body.classList.contains('command-immersive'))toggleImmersive();

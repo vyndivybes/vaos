@@ -571,6 +571,25 @@
     </section>
     <p class="command-bi-footnote">Actuals represent per-table business records in the selected period; related sources overlap. No cross-table totals, physical flow, machine uptime, staff productivity, autonomous execution or forecast are inferred. Absent and failed source reads are unknown, not zero. Explicit training data is excluded by the authoritative VYNDI OS reader.</p>
    </section>
+   <section id="command-next-panel" class="command-panel" aria-labelledby="command-next-heading">
+    <div class="command-bi-heading">
+     <div>
+      <p class="command-bi-eyebrow">VAOS NEXT · DIGITAL TWIN INSPECTOR</p>
+      <h2 id="command-next-heading">Data layer, scenario A/B comparator &amp; lot traceability</h2>
+     </div>
+     <label for="command-next-layer">Data layer
+      <select id="command-next-layer" aria-label="Digital twin data layer">
+       <option value="SIMULATED" selected>SIMULATED (DES &amp; Cure)</option>
+       <option value="SYNTHETIC">SYNTHETIC (Qualification)</option>
+       <option value="HISTORICAL">HISTORICAL (Snapshot)</option>
+       <option value="FORECAST">FORECAST (Inferred)</option>
+       <option value="LIVE_OT">LIVE OT (Requires signed gateway)</option>
+      </select>
+     </label>
+    </div>
+    <p id="command-next-status" role="status" aria-live="polite" class="command-bi-status">Layer: SIMULATED · Physical equipment actuation remains disabled.</p>
+    <div id="command-next-summary" class="command-bi-summary"></div>
+   </section>
   </main>
  </div>
  <dialog id="command-palette" class="command-palette" aria-label="Quick jump to workcells, frames, and modes">

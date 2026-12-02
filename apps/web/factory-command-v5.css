@@ -475,3 +475,16 @@ dialog.command-palette::backdrop { background:rgba(4,12,20,.72);backdrop-filter:
 .command-workspace-tabs button,.command-palette-btn{min-height:var(--vaos-control-min,44px)}
 .command-workspace-tabs button:focus-visible,.command-palette-btn:focus-visible{outline:2px solid #80e7f5;outline-offset:3px}
 @media(max-width:700px){.command-workspace-tabs{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.command-workspace-tabs button{white-space:normal}}
+
+/* Track 1 Spatial HUD Trust Chip, Glass Inspector Drawer & tabular figures */
+.command-kpi .kpi-number,.command-chart-row>strong{font-variant-numeric:tabular-nums}
+.command-trust-popover{position:relative}
+.command-trust-summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border-radius:999px;border:1px solid #2b648a;background:rgba(12,35,55,.88);color:#d7f1ff;font-size:.76rem;font-weight:700;cursor:pointer;list-style:none}
+.command-trust-summary::-webkit-details-marker{display:none}
+.command-trust-summary small{color:#9cc4da;font-weight:500}
+.command-trust-popover[open]>.command-source-bar{position:absolute;top:calc(100% + 8px);left:0;z-index:45;width:min(540px,90vw);padding:12px;border-radius:12px;border:1px solid rgba(72,217,236,.35);background:rgba(7,22,38,.95);backdrop-filter:blur(12px);box-shadow:0 18px 42px rgba(0,0,0,.55)}
+.command-inspector-actions{display:flex;align-items:center;gap:8px}
+.command-inspector-close{display:none;min-width:44px;min-height:44px;border-radius:8px;border:1px solid #2f6587;background:#102e46;color:#eaf8ff;font-size:1.2rem;line-height:1}
+#command-next-panel.is-drawer-open{position:fixed;top:84px;right:14px;bottom:14px;width:min(420px,92vw);z-index:50;backdrop-filter:blur(14px);background:rgba(7,22,38,.92);border:1px solid rgba(72,217,236,.4);box-shadow:0 24px 60px rgba(0,0,0,.65);overflow-y:auto;transition:transform 200ms cubic-bezier(.23,1,.32,1),opacity 180ms ease-out}
+#command-next-panel.is-drawer-open .command-inspector-close{display:inline-grid;place-items:center}
+@media (prefers-reduced-motion:reduce){#command-next-panel.is-drawer-open{transition:none}}

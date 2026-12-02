@@ -639,7 +639,8 @@
   <div class="workspace-loading" id="workspace-loading">
     <span class="loading-emblem" aria-hidden="true"><img src="/assets/vayu-shastr-original.webp" alt="" /></span>
     <strong>Authorising VAOS workspace…</strong>
-    <span>Validating session, authority and durable control-plane state</span>
+    <span id="workspace-loading-detail">Validating session, authority and durable control-plane state</span>
+    <button type="button" id="workspace-loading-retry" class="va-button va-button--outline" hidden>Retry connection</button>
   </div>
 
   <dialog class="command-dialog" id="command-dialog">

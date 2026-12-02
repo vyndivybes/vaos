@@ -528,8 +528,18 @@ async function init(){
  };
  $('command-next-layer')?.addEventListener('change',e=>renderNextTwinPanel(e.target.value));
  renderNextTwinPanel('SIMULATED');
+ const inspectorPanel=$('command-next-panel'),inspectorToggle=$('command-inspector-toggle'),inspectorClose=$('command-next-close');
+ const setInspectorOpen=open=>{
+  if(!inspectorPanel)return;
+  inspectorPanel.classList.toggle('is-drawer-open',open);
+  inspectorToggle?.setAttribute('aria-expanded',String(open));
+  if(open)inspectorPanel.scrollTop=0;
+ };
+ inspectorToggle?.addEventListener('click',()=>setInspectorOpen(!inspectorPanel?.classList.contains('is-drawer-open')));
+ inspectorClose?.addEventListener('click',()=>{setInspectorOpen(false);inspectorToggle?.focus()});
  const onKey=e=>{
   if(!e.defaultPrevented&&!e.repeat&&!e.isComposing&&(e.ctrlKey||e.metaKey)&&e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='k'&&!e.target?.closest?.('input,textarea,select,[contenteditable="true"]')){e.preventDefault();openPalette();return}
+  if(e.key==='Escape'&&inspectorPanel?.classList.contains('is-drawer-open')){setInspectorOpen(false);inspectorToggle?.focus();return}
   if(e.key==='Escape'&&document.body.classList.contains('command-immersive'))toggleImmersive();
  };
  document.addEventListener('keydown',onKey);

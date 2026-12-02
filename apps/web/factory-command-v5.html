@@ -72,12 +72,15 @@
   <div id="command-auth" class="command-auth" role="status">Authenticating VAOS factory command…</div>
   <main id="command-main" class="command-main" hidden>
    <div class="command-top-strip" aria-label="Source health and workspace navigation">
-    <div id="command-source-bar" class="command-source-bar" role="status" aria-live="polite">
-     <span id="command-pill-vyndi" class="command-pill is-scenario">VYNDI OS BI · Checking…</span>
-     <span id="command-pill-thread" class="command-pill is-scenario">Digital Thread · Scenario (browser local)</span>
-     <span id="command-pill-companion" class="command-pill is-muted">Local Companion · Not linked</span>
-     <span id="command-pill-telemetry" class="command-pill is-muted">Shop-Floor Telemetry · Unconnected</span>
-    </div>
+    <details id="command-trust-popover" class="command-trust-popover">
+     <summary class="command-trust-summary"><span class="command-led"></span> System Trust &amp; Provenance <small>(Scenario · 4 sources)</small></summary>
+     <div id="command-source-bar" class="command-source-bar" role="status" aria-live="polite">
+      <span id="command-pill-vyndi" class="command-pill is-scenario">VYNDI OS BI · Checking…</span>
+      <span id="command-pill-thread" class="command-pill is-scenario">Digital Thread · Scenario (browser local)</span>
+      <span id="command-pill-companion" class="command-pill is-muted">Local Companion · Not linked</span>
+      <span id="command-pill-telemetry" class="command-pill is-muted">Shop-Floor Telemetry · Unconnected</span>
+     </div>
+    </details>
     <div class="command-strip-actions">
      <nav id="command-workspace-tabs" class="command-workspace-tabs" aria-label="Factory workspaces">
       <button type="button" data-tab="overview" aria-pressed="true">Overview</button>
@@ -86,6 +89,7 @@
       <button type="button" data-tab="bi" aria-pressed="false">Business BI</button>
       <button type="button" data-tab="all" aria-pressed="false">All views</button>
      </nav>
+     <button type="button" id="command-inspector-toggle" class="command-palette-btn" aria-expanded="false" aria-controls="command-next-panel">Inspector</button>
      <button type="button" id="command-palette-btn" class="command-palette-btn" title="Factory quick jump (Ctrl+Shift+K or Cmd+Shift+K)">Quick jump <kbd>Ctrl+Shift+K</kbd></button>
     </div>
    </div>
@@ -577,15 +581,18 @@
       <p class="command-bi-eyebrow">VAOS NEXT · DIGITAL TWIN INSPECTOR</p>
       <h2 id="command-next-heading">Data layer, scenario A/B comparator &amp; lot traceability</h2>
      </div>
-     <label for="command-next-layer">Data layer
-      <select id="command-next-layer" aria-label="Digital twin data layer">
-       <option value="SIMULATED" selected>SIMULATED (DES &amp; Cure)</option>
-       <option value="SYNTHETIC">SYNTHETIC (Qualification)</option>
-       <option value="HISTORICAL">HISTORICAL (Snapshot)</option>
-       <option value="FORECAST">FORECAST (Inferred)</option>
-       <option value="LIVE_OT">LIVE OT (Requires signed gateway)</option>
-      </select>
-     </label>
+     <div class="command-inspector-actions">
+      <label for="command-next-layer">Data layer
+       <select id="command-next-layer" aria-label="Digital twin data layer">
+        <option value="SIMULATED" selected>SIMULATED (DES &amp; Cure)</option>
+        <option value="SYNTHETIC">SYNTHETIC (Qualification)</option>
+        <option value="HISTORICAL">HISTORICAL (Snapshot)</option>
+        <option value="FORECAST">FORECAST (Inferred)</option>
+        <option value="LIVE_OT">LIVE OT (Requires signed gateway)</option>
+       </select>
+      </label>
+      <button type="button" id="command-next-close" class="command-inspector-close" aria-label="Close inspector">×</button>
+     </div>
     </div>
     <p id="command-next-status" role="status" aria-live="polite" class="command-bi-status">Layer: SIMULATED · Physical equipment actuation remains disabled.</p>
     <div id="command-next-summary" class="command-bi-summary"></div>

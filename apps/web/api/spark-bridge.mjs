@@ -2,6 +2,7 @@
  * Never accepts browser cookies, arbitrary actions, raw SQL, or desktop requests.
  */
 import {apiError} from '../lib/api-contracts.mjs';
+import {featureControl} from '../lib/feature-flags.mjs';
 import {makeCommercialReader} from './voice-commercial.mjs';
 import {getVyndiBridgeRoute} from '../../../packages/contracts/vyndi-write-bridge.mjs';
 import {resolveVoiceIntent,VOICE_DOMAIN_ACTIONS,interpretVoiceRecords,formatVoiceAnswer} from '../lib/voice-intelligence.mjs';
@@ -38,9 +39,11 @@ export function createSparkBridgeHandler({
   if(req.headers?.origin)return fail(res,403,'BROWSER_ORIGIN_DENIED');
   if(!/^application\/json(?:\s*;|$)/i.test(req.headers?.['content-type']||''))return fail(res,415,'CONTENT_TYPE_DENIED');
   const env=req.env||{};
-  if(env.VAOS_SPARK_BRIDGE_CONTROL!=='read-only-v1'||typeof env.VAOS_SPARK_BRIDGE_TOKEN!=='string'
-   ||env.VAOS_SPARK_BRIDGE_TOKEN.length<TOKEN_MIN||typeof env.VAOS_SPARK_DEVICE_ID!=='string'
-   ||!DEVICE.test(env.VAOS_SPARK_DEVICE_ID))return fail(res,503,'SPARK_BRIDGE_NOT_COMMISSIONED');
+  const bridgeControl=featureControl(env,'VAOS_SPARK_BRIDGE_CONTROL');
+  const expectedDeviceId=featureControl(env,'VAOS_SPARK_DEVICE_ID');
+  if(bridgeControl!=='read-only-v1'||typeof env.VAOS_SPARK_BRIDGE_TOKEN!=='string'
+   ||env.VAOS_SPARK_BRIDGE_TOKEN.length<TOKEN_MIN||typeof expectedDeviceId!=='string'
+   ||!DEVICE.test(expectedDeviceId))return fail(res,503,'SPARK_BRIDGE_NOT_COMMISSIONED');
   const header=String(req.headers?.authorization||'');
   if(!header.startsWith('Bearer ')||header.length>256||header.slice(7).length<TOKEN_MIN
    ||!(await tokenMatches(header.slice(7),env.VAOS_SPARK_BRIDGE_TOKEN)))return fail(res,401,'DEVICE_UNAUTHORIZED');
@@ -49,7 +52,7 @@ export function createSparkBridgeHandler({
    ||Object.keys(body).length!==5
    ||!['version','requestId','deviceId','operation','question'].every(k=>Object.hasOwn(body,k))
    ||body.version!==1||!ID.test(body.requestId||'')
-   ||body.deviceId!==env.VAOS_SPARK_DEVICE_ID
+   ||body.deviceId!==expectedDeviceId
    ||body.operation!=='ask'||typeof body.question!=='string'
    ||!QUERY.test(body.question)||/[\x00-\x1f\x7f]/.test(body.question))
    return fail(res,422,'BRIDGE_ENVELOPE_INVALID');

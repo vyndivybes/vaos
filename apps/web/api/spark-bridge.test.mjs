@@ -55,3 +55,12 @@ test('oversized and malformed requests are rejected before source calls',async()
  }
  assert.equal(calls,0);
 });
+test('SPARK bridge resolves control and deviceId from consolidated VAOS_FEATURE_FLAGS',async()=>{
+ const handler=createSparkBridgeHandler({getReader:()=>({execute:async job=>({
+   actionType:job.actionType,sourceAuthority:'getAuthoritativeInventory',data:{records:[{id:'X'}]}})})});
+ const bundledReq=req('How many stock items are recorded?',{env:{
+   VAOS_SPARK_BRIDGE_CONTROL:undefined,VAOS_SPARK_DEVICE_ID:undefined,
+   VAOS_FEATURE_FLAGS:JSON.stringify({VAOS_SPARK_BRIDGE_CONTROL:'read-only-v1',VAOS_SPARK_DEVICE_ID:DEVICE})}});
+ const out=response();await handler(bundledReq,out);
+ assert.equal(out.code,200);assert.equal(out.body.data.status,'OBSERVED');
+});

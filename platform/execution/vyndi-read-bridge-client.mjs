@@ -136,6 +136,14 @@ export function createVyndiReadBridgeClient({
       if (payload.effectClass !== undefined && payload.effectClass !== 'read') {
         throw terminalError('VYNDI_BRIDGE_RESPONSE_INVALID');
       }
+      // The authenticated service binding carries the response, but a response
+      // must still belong to this exact signed request before data is admitted.
+      // Echo correlation is not an independent VYNDI response signature.
+      if(payload.protocolVersion!==VYNDI_BRIDGE_PROTOCOL_VERSION||
+         payload.nonce!==requestNonce||payload.bodySha256!==bodySha256||
+         payload.effectClass!=='read'){
+        throw terminalError('VYNDI_BRIDGE_RESPONSE_CORRELATION_INVALID');
+      }
       const sourceReceiptChecked=await checkVyndiSourceReceipt(job.actionType,payload.data);
 
       return Object.freeze({

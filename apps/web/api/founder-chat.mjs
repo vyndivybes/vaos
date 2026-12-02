@@ -11,7 +11,8 @@ import {runFounderMultiTopicDraft} from '../lib/founder-multitopic-draft.mjs';
 import {getFounderConversationStore} from '../lib/founder-conversation-provider.mjs';
 import {featureControl} from '../lib/feature-flags.mjs';
 import {GEMINI_PROVIDER,isGeminiModel} from '../lib/gemini-reasoning.mjs';
-import {WORKERS_AI_PROVIDER,createFounderModelGateway,inferenceIdentity} from '../lib/ai-model-gateway.mjs';
+import {WORKERS_AI_PROVIDER,createFounderModelGateway,inferenceIdentity,inspectGeminiAdmission} from '../lib/ai-model-gateway.mjs';
+import {AI_GATEWAY_CODES} from '../../../platform/services/ai-model-gateway.mjs';
 const GEMINI_CONTROL='gemini-founder-v1';
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MISSION=/^[a-zA-Z0-9][a-zA-Z0-9._:-]{3,95}$/;
@@ -57,6 +58,13 @@ export function createFounderChatHandler({getInbox=getFounderInboxStore,
    return res.status(403).json(apiError('ORIGIN_DENIED','Same-origin request required'));
   if(!/^application\/json(?:\s*;|$)/i.test(req.headers?.['content-type']||''))
    return res.status(415).json(apiError('CONTENT_TYPE_DENIED','JSON required'));
+  if(req.body?.operation==='CHECK_GEMINI_ADMISSION'){
+   const fields=Object.keys(req.body);
+   const historical=fields.length===3&&fields.every(k=>['operation','receiptVersionId','receiptSourceSha'].includes(k))&&typeof req.body.receiptVersionId==='string'&&typeof req.body.receiptSourceSha==='string';
+   if(fields.length!==1&&!historical)return res.status(422).json(apiError('VALIDATION_ERROR','Admission diagnostic request invalid'));
+   const data=await inspectGeminiAdmission({env:req.env,...(historical?{receiptVersion:{id:req.body.receiptVersionId,tag:req.body.receiptSourceSha}}:{})});
+   return res.status(200).json({data});
+  }
   if(req.body?.operation==='QUALIFY_GEMINI_SYNTHETIC'&&Object.keys(req.body).length===1){
    try{
     // Even the fixed synthetic qualification probe shares the governed path so
@@ -71,7 +79,9 @@ export function createFounderChatHandler({getInbox=getFounderInboxStore,
     return res.status(200).json({data:{provider:GEMINI_PROVIDER,model:result.model,
      status:'PASS',synthetic:true,actionAuthorized:false}});
    }catch(error){
-    const code=/^GEMINI_(?:KEY_UNAVAILABLE|REQUEST_UNAVAILABLE|RESPONSE_INVALID|HTTP_[1-5][0-9]{2})$/.test(error?.message)
+    const admittedCodes=new Set([...Object.values(AI_GATEWAY_CODES),'AI_FENCE_REQUIRED','AI_FENCE_BUSY','AI_FENCE_UNAVAILABLE','AI_FENCE_RELEASE_UNVERIFIED','AI_FENCE_OUTCOME_UNRESOLVED','AI_TELEMETRY_UNAVAILABLE','AI_TELEMETRY_UNVERIFIED']);
+    const code=admittedCodes.has(error?.code)?error.code:
+     /^GEMINI_(?:KEY_UNAVAILABLE|REQUEST_UNAVAILABLE|RESPONSE_INVALID|HTTP_[1-5][0-9]{2})$/.test(error?.message)
      ? error.message : 'GEMINI_PROBE_ANSWER_INVALID';
     return res.status(503).json(apiError(code,'Synthetic Gemini qualification failed'));
    }

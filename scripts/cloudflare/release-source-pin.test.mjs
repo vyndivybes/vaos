@@ -82,3 +82,9 @@ test('P4 uses one existing feature bundle for three public authority pins, with 
   assert.equal(config.keep_vars,true);
   assert.equal(config.version_metadata.binding,'VAOS_AI_VERSION_METADATA');
 });
+
+test('live VYNDI bridge contract changes enter the protected exact-SHA release pipeline',()=>{
+  for(const path of ["platform/execution/vyndi-read-bridge-client.mjs","platform/execution/vyndi-source-receipt.mjs","packages/contracts/vyndi-write-bridge.mjs"]){
+    assert.ok(workflow.split('\n').some(line=>line.trim()==="- '"+path+"'"),path+' must trigger controlled release');
+  }
+});

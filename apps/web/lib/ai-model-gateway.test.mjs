@@ -12,6 +12,7 @@ import {
   WORKERS_VISION_PROVIDER,
   createFounderModelGateway,
   inferenceIdentity,
+  inspectGeminiAdmission,
 } from './ai-model-gateway.mjs';
 import {FOUNDER_AI_MODEL} from './founder-ai-draft.mjs';
 import {syntheticAiGovernance} from '../../../platform/testing/ai-governance-fixture.mjs';
@@ -492,6 +493,27 @@ test('Gemini requires a current signed R2 receipt for the exact Worker version a
  assert.equal((await check()).code,'ZERO_COST_UNVERIFIED','static receipt cannot bypass absent R2 evidence');
  assert.equal(reads[0],'qualification/zero-cost/gemini/'+version.id+'/google-gemini.json');
  receipt=valid;
+ const ready=await inspectGeminiAdmission({env:base,now});
+ assert.equal(ready.reason,'PROVIDER_EVIDENCE_READY');
+ assert.equal(ready.providerEvidenceReady,true);
+ assert.equal(ready.credentialMatchesSignedReceipt,true);
+ assert.equal(ready.inferenceDispatched,false);
+ assert.equal(ready.actionAuthorized,false);
+ const wrong=await inspectGeminiAdmission({env:{...base,GEMINI_API_KEY:'wrong-key'},now});
+ assert.equal(wrong.reason,'GEMINI_CREDENTIAL_MISMATCH');
+ assert.equal(wrong.providerEvidenceReady,false);
+ assert.equal(wrong.credentialMatchesSignedReceipt,false);
+ const prior=await inspectGeminiAdmission({env:{...base,VAOS_AI_VERSION_METADATA:{...version,id:'12345678-1234-4234-8234-123456789abd'}},receiptVersion:version,now});
+ assert.equal(prior.reason,'HISTORICAL_RECEIPT_ONLY');
+ assert.equal(prior.credentialMatchesSignedReceipt,true);
+ assert.equal(prior.providerEvidenceReady,false);
+ const expired=await inspectGeminiAdmission({env:base,now:()=>new Date('2026-12-01T01:00:00Z')});
+ assert.equal(expired.reason,'RECEIPT_NOT_CURRENT');
+ assert.equal(expired.credentialMatchesSignedReceipt,true);
+ assert.equal(expired.providerEvidenceReady,false);
+ const disabled=await inspectGeminiAdmission({env:{...base,VAOS_FOUNDER_REASONING_CONTROL:'off'},now});
+ assert.equal(disabled.reason,'PROVIDER_UNAUTHORIZED');
+ assert.equal(disabled.providerEvidenceReady,false);
  assert.notEqual((await check()).code,'ZERO_COST_UNVERIFIED','valid receipt reaches remaining governance gates');
  assert.equal((await check({GEMINI_API_KEY:'wrong-key'})).code,'ZERO_COST_UNVERIFIED');
  assert.equal((await check({VAOS_AI_VERSION_METADATA:{...version,id:'12345678-1234-4234-8234-123456789abd'}})).code,'ZERO_COST_UNVERIFIED');

@@ -955,8 +955,12 @@ export function createAiModelGateway({
     const occurredAt = clock(now);
     const at = new Date(occurredAt.getTime());
     const all = [...registry.values()];
+    const denied = new Set(request.deniedProviderIds);
+    const allowed = request.allowedProviderIds ? new Set(request.allowedProviderIds) : null;
     const matching = all.filter(provider => provider.operations.includes(request.operation)
-      && (!request.model || provider.models.includes(request.model)));
+      && (!request.model || provider.models.includes(request.model))
+      && !denied.has(provider.providerId)
+      && (!allowed || allowed.has(provider.providerId)));
     const statuses = new Map(await Promise.all(
       matching.map(async provider => [
         provider.providerId,
@@ -969,10 +973,7 @@ export function createAiModelGateway({
       const status = statuses.get(provider.providerId);
       return !status.eligible && !status.paid;
     });
-    const denied = new Set(request.deniedProviderIds);
-    const allowed = request.allowedProviderIds ? new Set(request.allowedProviderIds) : null;
-    const permitted = zeroCost.filter(provider => !denied.has(provider.providerId)
-      && (!allowed || allowed.has(provider.providerId)));
+    const permitted = zeroCost;
     const authorized = [];
     for (const provider of sortCandidates(permitted, request.preferredProviderIds)) {
       if (await providerAuthorized(provider, request)) authorized.push(provider);
@@ -983,7 +984,7 @@ export function createAiModelGateway({
       occurredAt,
       operation: request.operation,
       requestModel: request.model || matching[0]?.models?.[0],
-      providerId: authorized[0]?.providerId,
+      providerId: authorized[0]?.providerId || (matching.length === 1 ? matching[0].providerId : undefined),
       paidFallbackBlocked,
       costStatus: authorized[0] ? statuses.get(authorized[0].providerId) : null,
     };

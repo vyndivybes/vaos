@@ -1315,3 +1315,14 @@ test('FR03 uncertain fence acquisition is not misclassified as denied or safe to
   assert.equal(events[0].attributes['vaos.ai.fence.state'],'ACQUIRE_UNKNOWN');
   assert.equal(calls,0);
 });
+
+test('FR03 admission reports the explicitly selected provider, not unrelated missing evidence',async()=>{
+  let calls=0;
+  const result=await gateway({
+    providers:[freeProvider({providerId:'other-free'}),freeProvider({authorized:false,async generate(){calls++;return {output:{response:'unexpected'}};}})],
+  }).generate(request({allowedProviderIds:['free-a']}));
+  assert.equal(result.code,'PROVIDER_UNAUTHORIZED');
+  assert.equal(result.attempts,0);
+  assert.equal(result.telemetry.attributes['vaos.ai.provider'],'free-a');
+  assert.equal(calls,0);
+});

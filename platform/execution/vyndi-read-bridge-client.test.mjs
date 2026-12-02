@@ -19,6 +19,7 @@ test('signed read client binds action, intent and verification metadata', async(
       return new Response(JSON.stringify({
         ok:true,
         actionType:body.actionType,
+        protocolVersion:body.protocolVersion,nonce:options.headers['x-vaos-nonce'],bodySha256:options.headers['x-vaos-body-sha256'],effectClass:'read',
         readOnly:true,
         sourceAuthority:'getAuthoritativeInventory',
         data:{records:[{sku:'SKU-1'}]},
@@ -96,6 +97,7 @@ test('protocol-v2 signed execution context binds service, audience, route and ex
         return new Response(JSON.stringify({
           ok:true,
           actionType:body.actionType,
+          protocolVersion:body.protocolVersion,nonce:options.headers['x-vaos-nonce'],bodySha256:options.headers['x-vaos-body-sha256'],effectClass:'read',
           readOnly:true,
           sourceAuthority:'getAuthoritativeInventory',
           data:{records:[]},
@@ -230,6 +232,7 @@ test('signed project schedule action binds projectId and rejects source authorit
     request=JSON.parse(opts.body);
     return new Response(JSON.stringify({
       ok:true,readOnly:true,actionType:request.actionType,sourceAuthority:'readGovernedProgramSchedule',
+      protocolVersion:request.protocolVersion,nonce:opts.headers['x-vaos-nonce'],bodySha256:opts.headers['x-vaos-body-sha256'],effectClass:'read',
       data:{schemaVersion:'vyndi.program.schedule-export.v1',approvalStatus:'UNAPPROVED_SOURCE_EXPORT',tasks:[]},
     }),{status:200,headers:{'content-type':'application/json'}});
   }};
@@ -294,4 +297,30 @@ test('VYNDI bridge 401 remains terminal and captures only an HTTP status', async
     },
   );
   assert.equal(calls,1);
+});
+
+test('live read bridge rejects missing, mismatched or replayed response correlation',async()=>{
+ const job={id:'correlation-job',intentId:'correlation-intent',actionType:'INVENTORY.OBSERVE_STOCK',payload:{}};
+ const changes=[
+  {protocolVersion:undefined},{protocolVersion:'vaos-vyndi-bridge.v1'},
+  {nonce:undefined},{nonce:'nonce-from-prior-request'},
+  {bodySha256:undefined},{bodySha256:'0'.repeat(64)},
+  {effectClass:undefined}
+ ];
+ for(const delta of changes){
+  let calls=0;
+  const client=createVyndiReadBridgeClient({
+   signer:{async signVyndiBridgeRequest(){return {keyId:VYNDI_BRIDGE_KEY_ID,signature:'fixture-signature'}}},
+   serviceBinding:{async fetch(_url,opts){
+    calls++;
+    const request=JSON.parse(opts.body);
+    return new Response(JSON.stringify({ok:true,readOnly:true,actionType:request.actionType,
+      sourceAuthority:'getAuthoritativeInventory',protocolVersion:request.protocolVersion,nonce:opts.headers['x-vaos-nonce'],bodySha256:opts.headers['x-vaos-body-sha256'],effectClass:'read',
+      data:{records:[]},...delta}),{status:200});
+   }},
+   now:()=>1760000000000,nonce:()=> 'current-correlation-nonce',
+  });
+  await assert.rejects(()=>client.execute(job),e=>e.code==='VYNDI_BRIDGE_RESPONSE_CORRELATION_INVALID'&&e.retryable===false);
+  assert.equal(calls,1);
+ }
 });

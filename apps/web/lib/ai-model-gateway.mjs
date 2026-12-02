@@ -26,7 +26,7 @@ import {
   providerQuotaScope
 } from '../../../platform/services/ai-quota-admission.mjs';
 import { createSupabaseControlStore } from '../../../platform/persistence/supabase-store.mjs';
-import { parseZeroCostEvidence } from '../../../platform/qualification/zero-cost-authority.mjs';
+import { createZeroCostAuthority, parseZeroCostEvidence } from '../../../platform/qualification/zero-cost-authority.mjs';
 import { loadNativeWorkersAiReceipt, loadGeminiWorkerReceipt, readAiAuthorityPins } from '../../../platform/qualification/cloudflare-native-binding.mjs';
 import { featureControl } from './feature-flags.mjs';
 import { generateGeminiReasoning } from './gemini-reasoning.mjs';
@@ -427,6 +427,52 @@ export function createSentinelModelGateway({
 
 // Backwards-compatible name used by the founder conversation routes.
 export const createFounderModelGateway = createSentinelModelGateway;
+
+/** Read-only diagnostics. Historical receipts can establish credential identity,
+ * never authorize another version or expired inference. No secret is returned. */
+export async function inspectGeminiAdmission({env={},receiptVersion,now=()=>new Date()}={}) {
+  const current={id:env.VAOS_AI_VERSION_METADATA?.id,tag:env.VAOS_AI_VERSION_METADATA?.tag};
+  const validVersion=v=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v?.id??'')&&/^[a-f0-9]{40}$/.test(v?.tag??'');
+  const currentVersionValid=validVersion(current);
+  const target=receiptVersion??current;
+  const exactVersion=currentVersionValid&&target?.id===current.id&&target?.tag===current.tag;
+  const reasoningEnabled=featureControl(env,'VAOS_FOUNDER_REASONING_CONTROL')===GEMINI_FOUNDER_CONTROL;
+  const base={provider:GEMINI_PROVIDER,model:'gemini-3.6-flash',currentVersionId:currentVersionValid?current.id:null,currentVersionValid,exactVersion,reasoningEnabled,credentialMatchesSignedReceipt:null,receiptSignatureValid:false,receiptCurrent:false,providerEvidenceReady:false,inferenceDispatched:false,actionAuthorized:false};
+  const finish=(reason,extra={})=>Object.freeze({...base,...extra,reason});
+  if(typeof env.GEMINI_API_KEY!=='string'||!env.GEMINI_API_KEY.trim())return finish('GEMINI_KEY_UNAVAILABLE');
+  const pins=readAiAuthorityPins(env);
+  if(!pins?.publicJwk||!pins?.geminiProjectRef)return finish('AUTHORITY_PINS_UNAVAILABLE');
+  if(!validVersion(target))return finish('VERSION_METADATA_INVALID');
+  try{
+    const raw=await loadGeminiWorkerReceipt({bucket:env.VAOS_ARTIFACTS,version:target});
+    if(!raw)return finish('RECEIPT_MISSING_OR_INVALID');
+    const recordedAt=new Date(raw.recordedAt),checkedAt=now();
+    if(!Number.isFinite(recordedAt.getTime())||!(checkedAt instanceof Date)||!Number.isFinite(checkedAt.getTime()))return finish('RECEIPT_INVALID');
+    const signedFingerprint=raw.billing?.credentialSha256;
+    if(!/^[a-f0-9]{64}$/.test(signedFingerprint??''))return finish('RECEIPT_INVALID');
+    // Historical signature verification is diagnostic only. Live gateway
+    // admission independently enforces the actual current time and version.
+    const checker=createZeroCostAuthority({
+      now:()=>recordedAt,
+      trustedPublicJwk:pins.publicJwk,
+      trustedBillingAccounts:{[GEMINI_PROVIDER]:pins.geminiProjectRef},
+      liveRecordSources:{[GEMINI_PROVIDER]:async()=>raw}
+    });
+    const proof=await checker.verify(GEMINI_PROVIDER,recordedAt,{credentialSha256:signedFingerprint,models:['gemini-3.6-flash']});
+    if(!proof.verified||!proof.liveVerified)return finish('RECEIPT_SIGNATURE_OR_SCOPE_INVALID');
+    const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(env.GEMINI_API_KEY))),b=>b.toString(16).padStart(2,'0')).join('');
+    const matches=actual===signedFingerprint;
+    const receiptCurrent=recordedAt.getTime()<=checkedAt.getTime()&&checkedAt.getTime()<Date.parse(raw.validUntil);
+    const observed={receiptSignatureValid:true,credentialMatchesSignedReceipt:matches,receiptCurrent};
+    if(!matches)return finish('GEMINI_CREDENTIAL_MISMATCH',observed);
+    if(!currentVersionValid)return finish('VERSION_METADATA_INVALID',observed);
+    if(!reasoningEnabled)return finish('PROVIDER_UNAUTHORIZED',observed);
+    if(!exactVersion)return finish('HISTORICAL_RECEIPT_ONLY',observed);
+    if(!receiptCurrent)return finish('RECEIPT_NOT_CURRENT',observed);
+    return finish('PROVIDER_EVIDENCE_READY',{...observed,providerEvidenceReady:true});
+  }catch{return finish('GEMINI_ADMISSION_DIAGNOSTIC_UNAVAILABLE');}
+}
+
 
 /** Identity used for durable quota admission. Tenant and user are separate
  * dimensions so a single founder session cannot exhaust another tenant's quota. */

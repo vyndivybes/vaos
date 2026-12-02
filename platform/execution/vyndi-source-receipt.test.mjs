@@ -96,3 +96,19 @@ test('A01 independent consumer rejects forged, incomplete, stale and cross-scope
  ];
  for(const change of rejects)await assert.rejects(()=>verifyVyndiSignedPageCandidate({pages,expected,publicJwk,...change}),/VYNDI_SIGNED_PAGE_CANDIDATE_INVALID/);
 });
+
+async function withDatabaseWitness(base,generationId='12345678-1234-4234-8234-123456789abc',revision='0'){
+ const data={...base,sourceScopeFingerprint:'a'.repeat(64),sourceMvccSnapshot:'7:7:',sourceFingerprintAuthority:'SAME_STATEMENT_SQL_CONTENT_DIGEST',sourceSnapshotAuthority:'PG_MVCC_SNAPSHOT_NOT_SOURCE_REVISION'};
+ const binding=JSON.stringify(['VYNDI_A01_REVISION_BINDING_V1',generationId,revision,data.sourceKind,data.sourceScope,data.sourceRevision,data.sourceScopeFingerprint,data.sourceMvccSnapshot,data.asOf]);
+ data.databaseRevisionWitness={generationId,revision,authority:'TRANSACTIONAL_SOURCE_COUNTER_OBSERVED',bindingSha256:createHash('sha256').update(binding).digest('hex')};
+ return data;
+}
+test('revision binding rejects tampering and false certification; preserves legacy observation',async()=>{
+ const old=await data(),v=await withDatabaseWitness(old);
+ assert.equal(await checkVyndiSourceReceipt(action,v),true);
+ assert.equal(await checkVyndiSourceReceipt(action,old),true);
+ for(const field of [{revision:'1'},{generationId:randomUUID()},{authority:'CDC_CERTIFIED'},{bindingSha256:'a'.repeat(64)},{independentSignatureVerified:true}])
+  await assert.rejects(()=>checkVyndiSourceReceipt(action,{...v,databaseRevisionWitness:{...v.databaseRevisionWitness,...field}}),/VYNDI_SOURCE_RECEIPT_INVALID/);
+ for(const candidate of [{...v,asOf:'2026-11-19T13:20:01.000Z'},{...v,sourceScopeFingerprint:'b'.repeat(64)},{...old,databaseRevisionWitness:v.databaseRevisionWitness},await withDatabaseWitness(old,randomUUID(),'01'),await withDatabaseWitness(old,randomUUID(),'9223372036854775808')])
+  await assert.rejects(()=>checkVyndiSourceReceipt(action,candidate),/VYNDI_SOURCE_RECEIPT_INVALID/);
+});

@@ -38,7 +38,7 @@ async function inspectSingle(kind,reply,now){
  const extractedAt=finiteTime(d.asOf);
  if(extractedAt===null||extractedAt>now+60000||now-extractedAt>900000)
   return {valid:false,hold:'SOURCE_EXTRACT_STALE'};
- return {valid:true,revision:d.sourceRevision,count:d.sourceCount,extractedAt:d.asOf,scopeFingerprint:d.sourceScopeFingerprint??null};
+ return {valid:true,revision:d.sourceRevision,count:d.sourceCount,extractedAt:d.asOf,scopeFingerprint:d.sourceScopeFingerprint??null,databaseWitness:d.databaseRevisionWitness??null};
 }
 function inspectProjection(kind,entry,count,now){
  const slo=kind==='purchaseOrders'?3600:900;
@@ -105,6 +105,9 @@ export async function reconcileA01Sources({first,second,health,now=Date.now()}={
    holds.push('SIGNED_READ_DRIFT');
   if(a.valid&&b.valid&&Date.parse(b.extractedAt)<Date.parse(a.extractedAt))holds.push('SIGNED_READ_TIME_REVERSED');
   if(a.valid&&b.valid&&a.scopeFingerprint!==b.scopeFingerprint)holds.push('SOURCE_SCOPE_FINGERPRINT_DRIFT');
+  if(a.valid&&b.valid&&(a.databaseWitness||b.databaseWitness)&&
+   (!a.databaseWitness||!b.databaseWitness||a.databaseWitness.generationId!==b.databaseWitness.generationId||a.databaseWitness.revision!==b.databaseWitness.revision))
+   holds.push('DATABASE_REVISION_DRIFT_OR_MISSING');
   if(a.valid&&b.valid&&!holds.length){
    const projectionHold=healthAuthorized
     ?inspectProjection(kind,health.sources.find(s=>s.sourceKind===kind),a.count,now)
@@ -119,18 +122,27 @@ export async function reconcileA01Sources({first,second,health,now=Date.now()}={
    checkedAt:new Date(now).toISOString(),
    ...(a.valid?{extractedAt:a.extractedAt}:{}),
    sourceRevisionAuthority:'CONTENT_DIGEST_ONLY',
+   databaseRevisionObserved:!!(a.valid&&a.databaseWitness&&b.valid&&b.databaseWitness&&a.databaseWitness.generationId===b.databaseWitness.generationId&&a.databaseWitness.revision===b.databaseWitness.revision),
+   databaseRevisionWitness:a.valid&&a.databaseWitness?{generationId:a.databaseWitness.generationId,revision:a.databaseWitness.revision,bindingSha256:a.databaseWitness.bindingSha256}:null,
+   sourceScopeFingerprint:a.valid?a.scopeFingerprint:null,
    authoritativeRevisionVerified:false,sourceCompletenessVerified:false,
    projectionReconciled:holds.length===0,
    readOnly:true,productionWriteAuthorized:false,holds:[...new Set(holds)]});
  }));
- const consistencyGate=sources.every(s=>s.consistency==='MATCHED')?'PASS':'HOLD';
+ const observed=sources.filter(s=>s.databaseRevisionObserved);
+ const witnesses=sources.filter(s=>s.databaseRevisionWitness).length;
+ const revisionMatched=observed.length===3&&observed.every(s=>s.databaseRevisionWitness.generationId===observed[0].databaseRevisionWitness.generationId&&s.databaseRevisionWitness.revision===observed[0].databaseRevisionWitness.revision);
+ const databaseRevisionGate=revisionMatched?'MATCHED':witnesses>0||sources.some(s=>s.holds.includes('DATABASE_REVISION_DRIFT_OR_MISSING'))?'HOLD':'MISSING';
+ const consistencyGate=sources.every(s=>s.consistency==='MATCHED')&&databaseRevisionGate!=='HOLD'?'PASS':'HOLD';
  const holds=[...new Set([
   ...sources.flatMap(s=>s.holds.map(code=>s.sourceKind+':'+code)),
+  ...(databaseRevisionGate==='HOLD'?['DATABASE_REVISION_DRIFT_OR_MISSING']:[]),
   'AUTHORITATIVE_DATABASE_REVISION_REQUIRED'
  ])];
  return Object.freeze({
   schemaVersion:'VAOS_JARVIS_A01_SOURCE_RECONCILIATION_V1',
-  mission:'JARVIS-A01',status:'HOLD',consistencyGate,
+  mission:'JARVIS-A01',status:'HOLD',consistencyGate,databaseRevisionGate,
+  databaseRevisionWitness:revisionMatched?{generationId:observed[0].databaseRevisionWitness.generationId,revision:observed[0].databaseRevisionWitness.revision,independentSourceSignatureVerified:false}:null,
   sources,holds,sourceCount:sources.length,
   ontologyEvidence:ontologyEvidence(first,consistencyGate),
   nextActions:consistencyGate==='PASS'

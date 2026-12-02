@@ -1,4 +1,4 @@
-import { ORIGINAL_VAOS_AGENT_IDS, VYNDI_OPERATIONAL_AGENT_IDS } from '../platform/runtime/vaos-eight-operating-model.mjs';
+import { ORIGINAL_VAOS_AGENT_IDS, VYNDI_OPERATIONAL_AGENT_IDS, VAOS_WORKFORCE_AGENT_IDS } from '../platform/runtime/vaos-eight-operating-model.mjs';
 
 // Reuse the existing six-times-hourly trigger: zero additional Cron Trigger slots.
 export const AGENT_EXCHANGE_TRIGGER='5,15,25,35,45,55 * * * *';
@@ -53,6 +53,55 @@ export const exchangeHistoryKey=period=>{
   return 'runtime/jarvis-exchange/v1/'+period.kind+'/'+period.date+'.json';
 };
 
+
+/** Archive only verified handoff lineage already admitted by workforce analytics.
+ * This is evidence of governed role outputs/reviews, not model inference, a newly
+ * authored period narrative, an independent signature, or memory promotion. */
+function workforceReportEvidence({vaos,period,observedAt,live}){
+  const roster=new Set(VAOS_WORKFORCE_AGENT_IDS);
+  const rows=new Map((vaos?.employees||[]).filter(e=>roster.has(e?.id)).map(e=>[e.id,e]));
+  const shift=live?0:330*60000;
+  const first=Date.parse(period.from+'T00:00:00Z')-shift;
+  const end=Date.parse(period.to+'T00:00:00Z')+MS_DAY-shift;
+  const now=Date.parse(observedAt),asOf=Date.parse(vaos?.observedAt);
+  const instant=Math.min(now,asOf);
+  const safeId=x=>typeof x==='string'&&/^[A-Za-z0-9._:-]{1,300}$/.test(x);
+  const validPeriod=Number.isFinite(first)&&Number.isFinite(end)&&end>first&&end-first<=31*MS_DAY;
+  const readable=e=>validPeriod&&e?.sourceStatus==='RECORDED'&&
+    ['VERIFIED_EMPLOYEE_HANDOFF_REPORTS','NO_VERIFIED_EMPLOYEE_REPORTS'].includes(e?.reports?.status)&&Array.isArray(e.reports.reports)&&e.reports.reports.length<=200;
+  const known=VAOS_WORKFORCE_AGENT_IDS.filter(id=>readable(rows.get(id)));
+  const authored=new Map(),reviewed=new Map(),seen=new Set();
+  for(const id of known){
+    const row=rows.get(id);
+    for(const v of row.reports.reports){
+      const created=Date.parse(v?.createdAt),verified=Date.parse(v?.verifiedAt);
+      if(v?.author!==id||!roster.has(v?.reviewer)||v.reviewer===id||
+        ![v.id,v.handoffId,v.workPackageId,v.actionType].every(safeId)||
+        !/^[a-f0-9]{64}$/.test(v.reportSha256||'')||
+        !Number.isFinite(created)||!Number.isFinite(verified)||!Number.isFinite(instant)||
+        created>verified||verified>instant||verified<first||verified>=end||seen.has(v.id))continue;
+      seen.add(v.id);
+      const proof={id:v.id,handoffId:v.handoffId,workPackageId:v.workPackageId,
+        actionType:v.actionType,reviewer:v.reviewer,verifiedAt:validInstant(v.verifiedAt),reportSha256:v.reportSha256};
+      authored.set(id,[...(authored.get(id)||[]),proof]);
+      reviewed.set(v.reviewer,(reviewed.get(v.reviewer)||0)+1);
+    }
+  }
+  const complete=known.length===roster.size;
+  return {status:complete?'RECORDED_ROLE_EVIDENCE':known.length?'PARTIAL_ROLE_EVIDENCE':'REPORT_SOURCE_UNAVAILABLE',
+    expectedRoles:roster.size,observedRoles:known.length,
+    periodTimezone:live?'UTC':'Asia/Kolkata',verifiedReportCount:known.length?seen.size:null,
+    employeesWithVerifiedAuthorship:authored.size,employeesWithVerifiedCheckerReviews:reviewed.size,
+    independentSignatureVerified:false,semanticMemoryUpdated:false,productionWriteAuthorized:false,
+    employees:VAOS_WORKFORCE_AGENT_IDS.map(id=>{
+      const reports=authored.get(id)||[],checks=reviewed.get(id)||0,observed=known.includes(id);
+      return {id,status:observed?'SOURCE_RECORDED':'SOURCE_NOT_OBSERVED',
+        authoredReportCount:observed?reports.length:null,
+        checkerReviewCount:complete||checks>0?checks:null,
+        reports};
+    })};
+}
+
 /** Only bounded evidence metadata is archived. No raw CRM, HR, finance, document or chat rows. */
 export function buildExchangeReport({period,observedAt,vaos=null,vyndi=null,live=false}){
   if(!period||!['daily','weekly','monthly'].includes(period.kind)||
@@ -103,6 +152,7 @@ export function buildExchangeReport({period,observedAt,vaos=null,vyndi=null,live
   return {
     schemaVersion:'VAOS_AGENT_EXCHANGE_V1',
     period:{...period},generatedAt:validInstant(observedAt),
+    workforceHandoffEvidence:workforceReportEvidence({vaos:vaosVerified?vaos:null,period,observedAt,live}),
     reportingMode:live?'ON_DEMAND_OBSERVER_DIGEST_NOT_AGENT_AUTHORED':'SCHEDULED_OBSERVER_DIGEST_NOT_AGENT_AUTHORED',
     readOnly:true,productionWriteAuthorized:false,
     sources:{

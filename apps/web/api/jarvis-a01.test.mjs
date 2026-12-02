@@ -280,3 +280,33 @@ test('P1A5 snapshots mutable evidence and refuses changed database scope fingerp
  assert.equal(result.consistencyGate,'HOLD');
  assert.ok(result.sources[0].holds.includes('SOURCE_SCOPE_FINGERPRINT_DRIFT'));
 });
+
+test('A01 observes one stable transactional generation across six authenticated reads without inventing independent signature',async()=>{
+ const a=await snapshot(),b=structuredClone(a),generationId='12345678-1234-4234-8234-123456789abc';
+ async function bind(d,revision='0',generation=generationId){
+  Object.assign(d,{sourceScopeFingerprint:'a'.repeat(64),sourceMvccSnapshot:'7:7:',sourceFingerprintAuthority:'SAME_STATEMENT_SQL_CONTENT_DIGEST',sourceSnapshotAuthority:'PG_MVCC_SNAPSHOT_NOT_SOURCE_REVISION'});
+  const binding=JSON.stringify(['VYNDI_A01_REVISION_BINDING_V1',generation,revision,d.sourceKind,d.sourceScope,d.sourceRevision,d.sourceScopeFingerprint,d.sourceMvccSnapshot,d.asOf]);
+  const bindingSha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(binding))),x=>x.toString(16).padStart(2,'0')).join('');
+  d.databaseRevisionWitness={generationId:generation,revision,authority:'TRANSACTIONAL_SOURCE_COUNTER_OBSERVED',bindingSha256};
+ }
+ for(const k of kinds){await bind(a[k].data);await bind(b[k].data);}
+ const check=()=>reconcileA01Sources({first:a,second:b,health:health(),now:Date.parse(NOW)});
+ const result=await check();
+ assert.equal(result.consistencyGate,'PASS');
+ assert.equal(result.databaseRevisionGate,'MATCHED');
+ assert.equal(result.databaseRevisionWitness.revision,'0');
+ assert.equal(result.sources[0].databaseRevisionObserved,true);
+ assert.equal(result.sources[0].authoritativeRevisionVerified,false);
+ assert.equal(result.businessSourceAuthorityVerified,false);
+ assert.equal(result.actionAuthorized,false);
+ await bind(b.inventory.data,'1');
+ assert.equal((await check()).databaseRevisionGate,'HOLD');
+ assert.equal((await check()).consistencyGate,'HOLD');
+ await bind(b.inventory.data);
+ await bind(b.shortages.data,'0','22345678-1234-4234-8234-123456789abc');
+ assert.equal((await check()).databaseRevisionGate,'HOLD');
+ assert.equal((await check()).consistencyGate,'HOLD');
+ delete b.shortages.data.databaseRevisionWitness;
+ assert.equal((await check()).databaseRevisionGate,'HOLD');
+ assert.equal((await check()).consistencyGate,'HOLD');
+});

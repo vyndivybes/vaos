@@ -4,6 +4,8 @@ on:
     paths:
       - 'supabase/migrations/*ontology_receipt_persistence*'
       - 'supabase/migrations/*ontology_source_health*'
+      - 'supabase/migrations/*workforce_monitor_current_scope*'
+      - 'scripts/qualification/workforce-monitor-delta-postgres.sql'
       - 'platform/ontology/durable-receipt-*'
       - 'apps/web/api/ontology-ingest-canary.*'
       - 'apps/web/api/ontology-health.*'
@@ -49,3 +51,12 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: qualification-only
         run: psql -v ON_ERROR_STOP=1 -f scripts/qualification/ontology-health-postgres.sql
+
+      - name: PostgreSQL 16 isolated workforce current assignment and checker evidence
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGDATABASE: vaos_ontology_qualification
+          PGUSER: postgres
+          PGPASSWORD: qualification-only
+        run: psql -v ON_ERROR_STOP=1 -f scripts/qualification/workforce-monitor-delta-postgres.sql

@@ -651,3 +651,42 @@ test('operator-only unknown Gemini synthetic retirement preserves failure eviden
     assert.equal((await acquire(crypto.randomUUID())).admitted,false);
   } finally { await db.close(); }
 });
+
+
+test('native orphan administrative abandonment requires exact aged reservation and missing telemetry; retains quota and token',async()=>{
+ const db=await database();
+ const token=crypto.randomUUID(),next=crypto.randomUUID();
+ const acquire=id=>db.query('select public.vaos_ai_fence_acquire($1,$2,$3::uuid) as result',[SERVER_KEY,'cloudflare-ai-account',id]).then(r=>r.rows[0].result);
+ const ack='ABANDON_UNKNOWN_NATIVE_NO_REPLAY';
+ const ref='incident:fixture:unattributed-native-timeout';
+ const retire=(id,ts,apply=false,confirmation=ack)=>db.query('select vaos_private.abandon_unknown_native_inference($1::uuid,$2::timestamptz,$3,$4,$5) as result',[id,ts,ref,confirmation,apply]).then(r=>r.rows[0].result);
+ try{
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261202090000_ai_unknown_synthetic_retirement_v1.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261202093000_ai_native_orphan_disposition_v1.sql',import.meta.url),'utf8'));
+  const permission=await db.query("select has_function_privilege('anon','vaos_private.abandon_unknown_native_inference(uuid,timestamptz,text,text,boolean)','EXECUTE') anon,has_function_privilege('authenticated','vaos_private.abandon_unknown_native_inference(uuid,timestamptz,text,text,boolean)','EXECUTE') authenticated,has_function_privilege('service_role','vaos_private.abandon_unknown_native_inference(uuid,timestamptz,text,text,boolean)','EXECUTE') service");
+  assert.deepEqual(permission.rows[0],{anon:false,authenticated:false,service:false});
+  assert.equal((await claim(db,{providerId:'cloudflare-ai-account',providerDaily:2})).admitted,true);
+  assert.equal((await acquire(token)).admitted,true);
+  const exact=async()=>(await db.query("select acquired_at::text as stamp from vaos_private.ai_execution_fences where token=$1",[token])).rows[0].stamp;
+  assert.equal((await retire(token,await exact())).status,'HOLD_COOLDOWN');
+  await db.query("update vaos_private.ai_execution_fences set acquired_at=now()-interval '25 hours' where token=$1",[token]);
+  const stamp=await exact();
+  assert.equal((await retire(token,new Date().toISOString())).status,'HOLD_RESERVATION_MISMATCH');
+  assert.equal((await retire(token,stamp,true,'')).status,'HOLD_ACKNOWLEDGEMENT_REQUIRED');
+  assert.equal((await retire(token,stamp)).status,'READY_UNKNOWN_ABANDONMENT');
+  assert.equal((await acquire(next)).admitted,false);
+  assert.equal((await retire(token,stamp,true)).status,'ABANDONED_UNKNOWN');
+  assert.equal((await acquire(token)).admitted,false);
+  assert.equal((await acquire(next)).admitted,true);
+  assert.equal((await retire(token,stamp,true)).status,'ALREADY_RELEASED');
+  const old=(await db.query('select resolution from vaos_private.ai_execution_fences where token=$1',[token])).rows[0];
+  assert.equal(old.resolution,'UNKNOWN_OUTCOME_RETIRED');
+  const audit=(await db.query('select provider_outcome,quota_refunded,request_link_verified,incident_ref from vaos_private.ai_native_orphan_dispositions where token=$1',[token])).rows[0];
+  assert.deepEqual(audit,{provider_outcome:'UNKNOWN',quota_refunded:false,request_link_verified:false,incident_ref:ref});
+  assert.equal(Number((await db.query("select units from vaos_private.ai_quota_counters where scope='provider' and scope_id='cloudflare-ai-account'")).rows[0].units),1);
+  await db.query("update vaos_private.ai_execution_fences set acquired_at=now()-interval '25 hours' where token=$1",[next]);
+  await db.query('select public.vaos_ai_telemetry_record($1,$2::uuid,$3::jsonb)',[SERVER_KEY,next,JSON.stringify({provider:'cloudflare-workers-ai',operation:'generation',status:'succeeded',attempts:1,durationMs:100,evidenceClass:'live',usageStatus:'UNVERIFIED'})]);
+  const nextStamp=(await db.query("select acquired_at::text stamp from vaos_private.ai_execution_fences where token=$1",[next])).rows[0].stamp;
+  assert.equal((await retire(next,nextStamp,true)).status,'HOLD_TELEMETRY_PRESENT');
+ }finally{await db.close();}
+});

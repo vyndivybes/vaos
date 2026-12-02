@@ -76,6 +76,20 @@ function checkDatabaseScopeObservation(data){
  }))bad();
 }
 
+/** A transaction-counter observation is content bound, not independently signed. */
+async function checkRevisionWitness(data){
+ if(!Object.hasOwn(data,'databaseRevisionWitness'))return;
+ const w=data.databaseRevisionWitness;
+ if(!w||typeof w!=='object'||Array.isArray(w)||
+  Object.keys(w).sort().join(',')!=='authority,bindingSha256,generationId,revision'||
+  typeof w.generationId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(w.generationId)||
+  typeof w.revision!=='string'||!/^(0|[1-9][0-9]{0,18})$/.test(w.revision)||BigInt(w.revision)>9223372036854775807n||
+  w.authority!=='TRANSACTIONAL_SOURCE_COUNTER_OBSERVED'||!/^[a-f0-9]{64}$/.test(w.bindingSha256||'')||
+  !data.sourceScopeFingerprint||!data.sourceMvccSnapshot)bad();
+ const binding=JSON.stringify(['VYNDI_A01_REVISION_BINDING_V1',w.generationId,w.revision,data.sourceKind,data.sourceScope,data.sourceRevision,data.sourceScopeFingerprint,data.sourceMvccSnapshot,data.asOf]);
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(binding))),x=>x.toString(16).padStart(2,'0')).join('');
+ if(hash!==w.bindingSha256)bad();
+}
 export async function checkVyndiSourceReceipt(actionType,data){
  const expected=typeof actionType==='string'&&Object.hasOwn(VYNDI_SOURCE_RECEIPT_ROUTES,actionType)?VYNDI_SOURCE_RECEIPT_ROUTES[actionType]:null;
  if(!expected||!data||typeof data!=='object'||data.schemaVersion===undefined)return false;
@@ -104,5 +118,6 @@ export async function checkVyndiSourceReceipt(actionType,data){
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical));
  const hash=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
  if(hash!==data.sourceRevision)bad();
+ await checkRevisionWitness(data);
  return true;
 }

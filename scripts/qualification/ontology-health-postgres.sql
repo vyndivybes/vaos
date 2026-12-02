@@ -114,3 +114,29 @@ begin
  raise notice 'Cancelled-origin draft aggregation, missing-receipt and drift HOLD PASS';
 end $$;
 rollback;
+
+-- New consumer migration: same stock SKU/unit in separate internal ventures.
+\i supabase/migrations/20261202060000_ontology_receipt_persistence_venture_v2.sql
+begin;
+do $$
+declare r jsonb; input jsonb; before_count integer;
+begin
+ select count(*) into before_count from vaos_private.ontology_source_receipts;
+ input:=jsonb_build_object('schemaVersion','VYNDI_ONTOLOGY_READ_RECEIPT_V1','sourceKind','inventory','sourceScope','vyndi_inventory_by_venture:observation_v2',
+  'sourceRevision',repeat('d',64),'sourceRevisionAuthority','CONTENT_DIGEST_ONLY','sourceCompletenessVerified',false,
+  'asOf',to_char((clock_timestamp()+interval '10 seconds') at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+  'asOfAuthority','EXTRACT_TIME_NOT_SOURCE_CHANGE_TIME','complete',true,'hasMore',false,'readOnly',true,'actionAuthorized',false,'productionWriteAuthorized',false,
+  'sourceCount',2,'records','[{"venture":"A","sku":"SHARED","unit":"ea","quantity_balance":12},{"venture":"B","sku":"SHARED","unit":"ea","quantity_balance":-7}]'::jsonb);
+ r:=public.vaos_ontology_ingest_read_receipt_v1('test-only-server-key',input || jsonb_build_object('records','[{"venture":"A","sku":"SHARED","unit":"ea"},{"venture":"A","sku":"SHARED","unit":"ea"}]'::jsonb));
+ if r->>'status'<>'HOLD' then raise exception 'DUPLICATE_VENTURE_KEY_ACCEPTED'; end if;
+ r:=public.vaos_ontology_ingest_read_receipt_v1('test-only-server-key',input || jsonb_build_object('records','[{"sku":"SHARED","unit":"ea"},{"venture":"B","sku":"SHARED","unit":"ea"}]'::jsonb));
+ if r->>'status'<>'HOLD' then raise exception 'MISSING_VENTURE_ACCEPTED'; end if;
+ r:=public.vaos_ontology_ingest_read_receipt_v1('test-only-server-key',input);
+ if r->>'status'<>'SOURCE_UNVERIFIED' or r->>'agentUsable'<>'false' or r->>'productionWriteAuthorized'<>'false' then raise exception 'VENTURE_PAGE_NOT_STORED: %',r; end if;
+ if (select count(*) from vaos_private.ontology_projection_objects where source_kind='inventory' and present_in_latest_receipt)<>2 or
+ (select count(distinct object_id) from vaos_private.ontology_projection_objects where source_kind='inventory' and present_in_latest_receipt)<>2 or
+ (select count(*) from vaos_private.ontology_source_receipts)<>before_count+1 then raise exception 'VENTURE_PROJECTION_COLLISION'; end if;
+ if has_function_privilege('anon','public.vaos_ontology_ingest_read_receipt_v1(text,jsonb)','EXECUTE') or has_function_privilege('authenticated','public.vaos_ontology_ingest_read_receipt_v1(text,jsonb)','EXECUTE') then raise exception 'RPC_PERMISSION_LEAK'; end if;
+ raise notice 'Venture-qualified inventory projection acceptance PASS';
+end $$;
+rollback;

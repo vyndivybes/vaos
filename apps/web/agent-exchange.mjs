@@ -64,6 +64,16 @@ function renderReport(report){
       String(agent.status||'HOLD')+' · Receipt: '+String(agent.jarvisReceipt||'NOT_RECORDED'));
     timeline.append(note);
   }
+  const evidence=report.workforceHandoffEvidence;
+  if(evidence?.expectedRoles===16&&Array.isArray(evidence.employees)&&evidence.employees.length===16){
+    const block=document.createElement('div');block.className='jix-note';
+    appendText(block,'strong','VAOS workforce · verified handoff evidence');
+    appendText(block,'p',String(evidence.observedRoles)+' of 16 report sources · '+String(evidence.verifiedReportCount??'unavailable')+' verified reports. Checker counts are evidence observed, not online presence.');
+    for(const role of evidence.employees){
+      appendText(block,'p',String(role.id)+' · authored '+String(role.authoredReportCount??'unverified')+' · checked '+String(role.checkerReviewCount??'unverified'));
+    }
+    timeline.prepend(block);
+  }else appendText(timeline,'p','This archived period predates full workforce handoff evidence.','jix-muted');
   if(!report.agents.length)appendText(timeline,'p','No agent evidence was archived.','jix-muted');
 }
 async function loadPeriod(period){

@@ -88,3 +88,14 @@ test('live VYNDI bridge contract changes enter the protected exact-SHA release p
     assert.ok(workflow.split('\n').some(line=>line.trim()==="- '"+path+"'"),path+' must trigger controlled release');
   }
 });
+
+// Regression for the observed 2 Dec legacy Slack push workflow creating an
+// untagged production Worker after the immutable release was restored.
+test('legacy Slack release checks cannot rotate the production Worker version or see deploy credentials',()=>{
+ const legacy=read('../../.github/workflows/vaos-slack-controlled-deploy.yml');
+ assert.doesNotMatch(legacy,/\bwrangler\s+(?:deploy|versions\s+(?:upload|deploy)|triggers\s+deploy)\b/);
+ assert.doesNotMatch(legacy,/\$\{\{\s*secrets\.|CLOUDFLARE_API_TOKEN|^  deploy:/m);
+ assert.match(legacy,/persist-credentials: false/);
+ assert.match(legacy,/node --test scripts\/cloudflare\/release-source-pin\.test\.mjs/);
+ assert.match(legacy,/apps\/web\/api\/missions\.test\.mjs/);
+});

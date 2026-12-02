@@ -1,5 +1,6 @@
-# Controlled VAOS Worker deployment for encrypted Slack signing-secret migration (12 Oct 2026)
-# Safe transition: do not remove the legacy binding until the encrypted replacement is installed and verified.
+# Legacy Slack release checks retained as verification only.
+# Production promotion uses the exact tagged immutable Workers Builds candidate;
+# this job must never rotate the Worker UUID or invalidate signed provider receipts.
 name: vaos-slack-controlled-deploy
 on:
   push:
@@ -63,26 +64,19 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: vaos-controlled-worker-deploy
+  group: vaos-slack-release-verification
   cancel-in-progress: false
 jobs:
-  deploy:
+  verify:
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    env:
-      CLOUDFLARE_ACCOUNT_ID: e20ce7032f6475caaf1197b09d3fe164
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
-      - name: Fail closed if deploy credential is not stored in GitHub Actions
-        run: |
-          if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
-            echo "::error::HOLD: CLOUDFLARE_API_TOKEN is not configured as a GitHub Actions secret."
-            exit 1
-          fi
       - name: Install pinned repository dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Verify secured Slack ingress and Worker compatibility
@@ -91,5 +85,5 @@ jobs:
         run: node --test apps/web/lib/jarvis-governed-capabilities.test.mjs apps/web/lib/engineering-viewer-intents.test.mjs apps/web/lib/project-notes.test.mjs apps/web/lib/visual-session-context.test.mjs apps/web/browser-asset-closure.test.mjs apps/web/api/jarvis-multimodal.test.mjs apps/web/api/jarvis-project-memory.test.mjs apps/web/lib/live-sense.test.mjs apps/web/lib/guided-visual-conversation.test.mjs
       - name: Verify founder-scoped mission authorization and role denial before deployment
         run: node --test apps/web/api/missions.test.mjs apps/web/lib/auth.test.mjs
-      - name: Deploy code with existing variables and secrets preserved
-        run: npx --yes wrangler@4.157.0 deploy --config wrangler.jsonc
+      - name: Verify immutable release contract without deployment
+        run: node --test scripts/cloudflare/release-source-pin.test.mjs

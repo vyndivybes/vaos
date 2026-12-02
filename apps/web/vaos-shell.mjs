@@ -140,6 +140,13 @@ if (existing) {
   header.append(nav);
 }
 header.dataset.vaosReady = '';
+for (const dup of document.querySelectorAll('details.va-page-links')) {
+  dup.setAttribute('data-vaos-shell-superseded', 'true');
+}
+
+function visibleDirectoryLinks() {
+  return [...directory.querySelectorAll('li:not([hidden]) > a')];
+}
 
 document.addEventListener('keydown', event => {
   const editing = event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
@@ -149,11 +156,77 @@ document.addEventListener('keydown', event => {
     search.focus();
     return;
   }
+  if (menu.open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+    const items = visibleDirectoryLinks();
+    if (!items.length) return;
+    event.preventDefault();
+    const idx = items.indexOf(document.activeElement);
+    const next = event.key === 'ArrowDown'
+      ? (idx < 0 || idx >= items.length - 1 ? 0 : idx + 1)
+      : (idx <= 0 ? items.length - 1 : idx - 1);
+    items[next].focus();
+    return;
+  }
+  if (event.key === 'Enter' && menu.open && document.activeElement === search) {
+    const first = visibleDirectoryLinks()[0];
+    if (first) {
+      event.preventDefault();
+      first.click();
+    }
+    return;
+  }
   if (event.key === 'Escape' && menu.open) {
     menu.open = false;
     toggle.focus();
   }
 });
+
+let toastHost = null;
+function ensureToastHost() {
+  if (toastHost && toastHost.isConnected) return toastHost;
+  toastHost = document.createElement('section');
+  toastHost.className = 'vaos-toast-region';
+  toastHost.setAttribute('aria-label', 'Operational notifications');
+  toastHost.setAttribute('aria-live', 'polite');
+  toastHost.setAttribute('aria-atomic', 'false');
+  document.body?.append(toastHost);
+  return toastHost;
+}
+
+export function vaosNotify(message, { level = 'info', durationMs = 4500 } = {}) {
+  const text = typeof message === 'string' ? message.trim().slice(0, 260) : '';
+  if (!text || typeof document === 'undefined' || !document.body) return null;
+  const normalizedLevel = ['info', 'warn', 'hold', 'success'].includes(level) ? level : 'info';
+  const host = ensureToastHost();
+  while (host.children.length >= 4) host.firstElementChild?.remove();
+  const item = document.createElement('div');
+  item.className = 'vaos-toast';
+  item.dataset.level = normalizedLevel;
+  item.setAttribute('role', normalizedLevel === 'hold' || normalizedLevel === 'warn' ? 'alert' : 'status');
+  const body = document.createElement('span');
+  body.textContent = text;
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'vaos-toast-close';
+  close.setAttribute('aria-label', 'Dismiss notification');
+  close.textContent = '×';
+  let timer = null;
+  const dismiss = () => {
+    if (timer) clearTimeout(timer);
+    item.remove();
+  };
+  close.addEventListener('click', dismiss);
+  item.append(body, close);
+  host.append(item);
+  if (Number.isFinite(durationMs) && durationMs > 0) {
+    timer = setTimeout(dismiss, Math.min(durationMs, 15000));
+  }
+  return dismiss;
+}
+
+if (typeof window !== 'undefined') {
+  window.vaosNotify = vaosNotify;
+}
 
 document.addEventListener('click', event => {
   if (menu.open && !menu.contains(event.target) && !event.target.closest?.('[data-workspace-search-trigger]')) menu.open = false;

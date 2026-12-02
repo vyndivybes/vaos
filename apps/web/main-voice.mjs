@@ -17,6 +17,7 @@ import {localCompanion,createNeuralSynthesis,NeuralUtterance,mountNeuralConnecti
 import {mountConversationMemory,historicalQuery,formatHistoricalAnswer} from './lib/conversation-memory-ui.mjs';
 import {currentSpatialMemory,isSpatialRecall} from './lib/spatial-view-memory.mjs';
 import {mountInlineJarvisMedia} from './lib/inline-jarvis-media.mjs';
+import {classifyJarvisStage} from './lib/jarvis-unified-composer.mjs';
 // Same signed VYNDI reads and repository evidence used by existing Founder Voice.
 // Business reads retain their original gates. Local tools require pairing and
 // exact clicked approval for effectful tasks; results cannot grant authority.
@@ -274,6 +275,12 @@ function init(){
    }
   }
  });
+ const setStage=payload=>{
+  const badge=document.getElementById('jarvis-stage-indicator');
+  if(!badge)return;
+  const info=classifyJarvisStage(payload);
+  badge.textContent=info.stage+' · '+info.label;
+ };
  const setStatus=message=>{
   note.textContent=message;
   if(root.dataset)root.dataset.voiceState=/\blistening|speech detected/i.test(message)?'listening'
@@ -613,6 +620,7 @@ function init(){
    spokenAnswer=normalized.spokenAnswer||normalized.answer;
    answerLanguage=normalized.language||'en';
    answer.textContent=normalized.answer;
+   setStage({answer:normalized.answer,recommendation:intent.kind==='ADVISORY',reasoningMode:investigate});
    answer.className='';
    if((intent.kind==='ADVISORY'||investigate)&&answerLanguage==='en'&&typeof document.createElement==='function'){
     const blocks=splitDecisionBrief(normalized.answer);

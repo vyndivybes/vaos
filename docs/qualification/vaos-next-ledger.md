@@ -1,0 +1,21 @@
+# VAOS NEXT — Engineering & Commissioning Ledger (B01–B12)
+
+- **Branch:** `feat/vaos-next-commissioning`
+- **Baseline Commit:** `667d2ca6e020ab667c1e94e71e058f24466ddcbe`
+- **Budget Constraint:** ₹0 incremental expenditure
+- **Audit Document:** [vaos-next-b01-baseline-audit.md](file:///C:/Users/shyam/.gemini/antigravity/scratch/vaos/docs/architecture/vaos-next-b01-baseline-audit.md)
+
+| Package | Assignment | Implementation Status | Qualification Status | Verified Evidence / Scope | Remaining Exceptions / Next Actions |
+|---|---|---|---|---|---|
+| **B01** | Baseline freeze, repository audit and gap analysis | **COMPLETE** | **PASS** | Synced to `667d2ca6`; `npm test` (exit 0), `test:factory-twin` (185/185), `test:market` (54/54), `test:neural-knowledge` (73/73), `wrangler deploy --dry-run` (exit 0, 644 assets); audit & benchmark matrix recorded | Hand back to planning for B02–B12 delta execution plan |
+| **B02** | Architectural simplification and duplicate removal | **COMPLETE** | **PASS** | Superseded legacy inline `.va-page-links` chrome cleanly in `vaos-shell.mjs` + `vaos-universal-theme.css`; verified 0 broken routes (`vaos-next-shell.test.mjs`) | None |
+| **B03** | Universal design system | **COMPLETE** | **PASS** | Added `vaos-global-theme.css` to all 7 remaining authenticated HTML pages; unified toast region (`vaosNotify`), `Ctrl+K` arrow-key directory nav, `44px` touch targets, reduced-motion & `:focus-visible` (`vaos-next-shell.test.mjs`, `vaos-design-foundation.test.mjs`) | Desktop/mobile Playwright screenshot checks in B12 |
+| **B04** | Unified JARVIS workspace | **COMPLETE** | **PASS** | Added U01 multimodal composer state kernel & 6-stage classifier (`apps/web/lib/jarvis-unified-composer.mjs`) + `#jarvis-stage-indicator` in `workspace.html` / `main-voice.mjs` + `.assetsignore` whitelist (`jarvis-unified-composer.test.mjs`, `main-voice.test.mjs`, `voice-interaction.test.mjs`) | None |
+| **B05** | Interactive dashboards and generative UI | **COMPLETE** | **PASS** | Built schema-validated Generative UI registry (`apps/web/lib/generative-ui-registry.mjs` / `packages/generative-ui/registry.mjs`), 18-mo BOM/FX/MOQ/WC FP&A (`apps/web/lib/fpa-planner.mjs` / `intelligence/fpa-planner.mjs`), rolling-origin conformal forecasting (`intelligence/conformal-forecast.mjs`), and live `#fpa-18m-panel` in `prelaunch-workspace.html` | None |
+| **B06** | Intelligent skill registry and routing | **QUEUED** | **PENDING** | `skills/` directory is empty; `capability-registry.mjs` only models providers | Implement 22-field skill registry + intent/role/risk/health/cost-aware router + tests |
+| **B07** | Cognitive intelligence and enterprise ontology | **QUEUED** | **PENDING** | `platform/ontology/` only has `durable-receipt-ingestor.mjs` | Implement 17-entity ontology, temporal validity, contradiction detection & tenant scoping |
+| **B08** | AI workforce and agent orchestration completion | **QUEUED** | **PENDING** | `mission-consumer.mjs` runs 20 read-only jobs; `agent-runtime.mjs` is in-memory | Add per-agent timeouts/quotas/memory, conflict arbitration & DLQ reconciliation across 16 employees |
+| **B09** | High-fidelity factory digital twin | **QUEUED** | **PENDING** | Waves 1–4.5 present; V5 KPIs hardcoded demo; no layout persistence or scenario diff | Add interactive layout state, scenario A/B comparator, QR/lot inspector, adaptive FPS & live/sim toggle |
+| **B10** | Governed autonomous intelligence | **QUEUED** | **PENDING** | Hourly watch & internal draft sync active; A01–A10 on HOLD | Add anomaly detector, credential expiry diagnostics, workflow retry/compensation & scheduled digests |
+| **B11** | Enterprise integration and multi-tenant productization | **QUEUED** | **PENDING** | Only `ai_quota_counters` is tenant-scoped; founder email hardcoded in endpoints | Build tenant registry, isolation guards, configurable org/workforce/branding, quota ledger & 500-tenant synthetic stress test |
+| **B12** | Independent qualification, deployment and commissioning | **QUEUED** | **PENDING** | Existing `.github/workflows/jarvis-controlled-release.yml` & smoke checks | Full regression, Playwright desktop/mobile visual proof, Cloudflare release & GREEN/AMBER/RED report |

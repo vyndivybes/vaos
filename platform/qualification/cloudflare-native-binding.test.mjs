@@ -101,3 +101,17 @@ test('checker accepts packed nonsecret authority pins within the existing featur
   [...others,{...packed,text:JSON.stringify({...flags,padding:'x'.repeat(4096)})}],
  ]) await assert.rejects(check(bad),/NATIVE_AI_BINDING_UNVERIFIED/);
 });
+
+import {loadGeminiWorkerReceipt} from './cloudflare-native-binding.mjs';
+test('explicit signed-scope Gemini receipt can survive release changes, but legacy receipts cannot',async()=>{
+ const scope='qualification:vaos:gemini:credential-authorization:v1';
+ const record={providerId:'google-gemini',evidenceClass:'live',evidenceRefs:[scope]};
+ const key='qualification/zero-cost/gemini/credential-authorization.json';
+ const bucket={async get(k){if(k!==key)return null;const payload=JSON.stringify(record);return {size:Buffer.byteLength(payload),async text(){return payload;}}}};
+ for(const v of [version,{...version,id:'12345678-1234-4234-8234-123456789abd'}]){
+  assert.deepEqual(await loadGeminiWorkerReceipt({bucket,version:v}),record);
+ }
+ record.evidenceRefs=['qualification:vaos:worker-version:'+version.id+':'+version.tag];
+ assert.equal(await loadGeminiWorkerReceipt({bucket,version}),null);
+ assert.equal(await loadGeminiWorkerReceipt({bucket,version:{id:'bad'}}),null);
+});

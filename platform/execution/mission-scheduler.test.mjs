@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runScheduledMissionSweep } from './mission-scheduler.mjs';
+import { runScheduledMissionSweep, runDailyWorkforceMission, STARTUP_DEPARTMENT_JOBS } from './mission-scheduler.mjs';
+import { buildMissionPlan, VAOS_WORKFORCE_AGENT_IDS } from '../runtime/vaos-eight-operating-model.mjs';
 
 test('scheduler discovers bounded active missions and runs maker then independent reviewer', async () => {
   const steps = [];
@@ -156,4 +157,52 @@ test('P1B6 substituted closure readback or failed receipt never counts prepared 
   assert.equal(result.preparedForClosure,0);assert.equal(result.failures.length,1);
   assert.equal(prepares,invalid==='wrong-mission'?0:1);
  }
+});
+
+const dailyTime=Date.parse('2026-12-01T19:07:00.000Z');
+function dailyFixture(status='PLANNED',change=x=>x){
+ const calls=[];
+ const service={
+  async planMission(input){calls.push(['plan',input.missionId]);const plan=buildMissionPlan(input);
+   return change({outcome:'CREATED',mission:{...plan,status},workPackages:plan.workPackages.map(w=>({...w,status:status==='READY_FOR_CLOSURE'?'COMPLETED':'PLANNED'}))});},
+  async dispatchMission(id,opts){calls.push(['dispatch',id,opts.maxAssignments]);return {missionId:id,count:1};},
+  async snapshot(id){return {mission:{id,status:'ACTIVE'}};},
+  async listRunnableMissions(){return {missionIds:['another-mission','VAOS-DAILY-WORKFORCE-2026-12-02']};}
+ };
+ return {calls,service};
+}
+test('daily workforce creates one stable India-day mission for fifteen qualified departmental roles; orchestrator dispatches',async()=>{
+ const {service,calls}=dailyFixture();
+ const out=await runDailyWorkforceMission({control:'daily-readonly-v1',service,readDepartment:()=>{},scheduledTime:dailyTime});
+ assert.equal(out.status,'DISPATCHED');assert.equal(out.missionId,'VAOS-DAILY-WORKFORCE-2026-12-02');
+ assert.equal(out.plannedDepartments,15);assert.equal(out.productionWriteAuthorized,false);assert.equal(out.aiModelInvocations,0);
+ const plan=buildMissionPlan({missionId:out.missionId,objective:'daily',requestedJobs:STARTUP_DEPARTMENT_JOBS});
+ assert.deepEqual(plan.workPackages.map(w=>w.ownerAgentId).sort(),VAOS_WORKFORCE_AGENT_IDS.filter(x=>x!=='orchestrator').sort());
+ assert.deepEqual(calls,[['plan',out.missionId],['dispatch',out.missionId,1]]);
+});
+test('daily workforce replay uses bounded same-day maker/checker sweep, never another mission',async()=>{
+ const {service,calls}=dailyFixture('ACTIVE');
+ const out=await runDailyWorkforceMission({control:'daily-readonly-v1',service,readDepartment:()=>{},scheduledTime:dailyTime,
+  runSweep:async input=>{
+    assert.deepEqual(await input.service.listRunnableMissions(),{missionIds:['VAOS-DAILY-WORKFORCE-2026-12-02']});
+    assert.equal(input.maxMissions,1);assert.equal(input.maxHandoffs,1);
+    return {failures:[],submitted:1,verified:1};
+  }});
+ assert.equal(out.status,'PROGRESSED');assert.equal(out.verified,1);assert.equal(calls.length,1);
+});
+test('daily workforce cannot dispatch a tampered plan, a disabled schedule, or a terminal mission',async()=>{
+ const bad=dailyFixture('PLANNED',r=>({...r,workPackages:r.workPackages.map((w,i)=>i===0?{...w,humanApprovalRequired:true}:w)}));
+ await assert.rejects(runDailyWorkforceMission({control:'daily-readonly-v1',service:bad.service,readDepartment:()=>{},scheduledTime:dailyTime}),/DAILY_WORKFORCE_PLAN_RECEIPT_INVALID/);
+ assert.equal(bad.calls.length,1);
+ assert.equal((await runDailyWorkforceMission({control:'off'})).status,'DISABLED');
+ const done=dailyFixture('READY_FOR_CLOSURE');
+ const out=await runDailyWorkforceMission({control:'daily-readonly-v1',service:done.service,readDepartment:()=>{},scheduledTime:dailyTime});
+ assert.equal(out.status,'OBSERVATIONS_COMPLETE');assert.equal(out.completedDepartments,15);assert.equal(done.calls.length,1);
+});
+
+test('daily workforce never bypasses durable runnable-mission admission',async()=>{
+ const {service}=dailyFixture('ACTIVE');service.listRunnableMissions=async()=>({missionIds:['another-mission']});
+ const out=await runDailyWorkforceMission({control:'daily-readonly-v1',service,readDepartment:()=>{},scheduledTime:dailyTime,
+  runSweep:async input=>{assert.deepEqual(await input.service.listRunnableMissions(),{missionIds:[]});return {failures:[],submitted:0,verified:0};}});
+ assert.equal(out.status,'NO_NEW_VERIFIED_WORK');
 });

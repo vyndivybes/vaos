@@ -11,9 +11,9 @@ function stable(value) {
  );
  return value;
 }
-async function receipt(actionType,records,sourceCount=records.length) {
+async function receipt(actionType,records,sourceCount=records.length,scopeOverride) {
  const route=VYNDI_SOURCE_RECEIPT_ROUTES[actionType];
- const sourceKind=route.kind, sourceScope=route.scope;
+ const sourceKind=route.kind, sourceScope=scopeOverride??route.scope;
  const digestInput=JSON.stringify(stable({sourceKind,sourceScope,sourceCount,records}));
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(digestInput));
  const sourceRevision=Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
@@ -71,4 +71,14 @@ test('zero-shortage extract is checked but cannot certify absence of shortages',
  const data=await receipt(shortage,[],0);
  assert.equal(await checkVyndiSourceReceipt(shortage,data),true);
  assert.equal(data.sourceCompletenessVerified,false);
+});
+
+test('venture-qualified stock keys keep shared SKU/unit observations separate',async()=>{
+ const rows=[{venture:'internal-A',sku:'S1',unit:'pcs',quantity_balance:1},{venture:'internal-B',sku:'S1',unit:'pcs',quantity_balance:2}];
+ const make=(records,scope='vyndi_inventory_by_venture:observation_v2')=>receipt(stock,records,records.length,scope);
+ assert.equal(await checkVyndiSourceReceipt(stock,await make(rows)),true);
+ for(const bad of [[rows[0],rows[0]],[{sku:'S1',unit:'pcs'}],[{...rows[0],venture:' '}],[{...rows[0],venture:' internal-A'}]]){
+  const d=await make(bad);await assert.rejects(()=>checkVyndiSourceReceipt(stock,d),/VYNDI_SOURCE_RECEIPT_INVALID/);
+ }
+ const legacy=await make([rows[0]],'vyndi_inventory_balance:all');await assert.rejects(()=>checkVyndiSourceReceipt(stock,legacy),/VYNDI_SOURCE_RECEIPT_INVALID/);
 });

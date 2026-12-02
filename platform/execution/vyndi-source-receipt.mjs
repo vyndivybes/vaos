@@ -16,9 +16,10 @@ function iso(s){
 }
 /** A digest alone does not establish unique business entities. Match the
  * producer's canonical keys independently, without importing producer code. */
-function canonicalSourceIdentity(kind,row){
+function canonicalSourceIdentity(kind,row,scope){
  if(!row||typeof row!=='object'||Array.isArray(row))bad();
- const keys=kind==='inventory'?['sku','unit']:
+ if(kind==='inventory'&&scope!=='vyndi_inventory_by_venture:observation_v2'&&Object.hasOwn(row,'venture'))bad();
+ const keys=kind==='inventory'?(scope==='vyndi_inventory_by_venture:observation_v2'?['venture','sku','unit']:['sku','unit']):
   kind==='shortages'?['job_card_id','job_card_line_id','sku']:
   kind==='purchaseOrders'?['id']:null;
  if(!keys)bad();
@@ -53,7 +54,7 @@ export async function checkVyndiSourceReceipt(actionType,data){
  const expected=VYNDI_SOURCE_RECEIPT_ROUTES[actionType];
  if(!expected||!data||typeof data!=='object'||data.schemaVersion===undefined)return false;
  if(data.schemaVersion!=='VYNDI_ONTOLOGY_READ_RECEIPT_V1'||
-   data.sourceKind!==expected.kind||data.sourceScope!==expected.scope||
+   data.sourceKind!==expected.kind||!(data.sourceScope===expected.scope||(expected.kind==='inventory'&&data.sourceScope==='vyndi_inventory_by_venture:observation_v2'))||
    data.readOnly!==true||data.actionAuthorized!==false||
    data.productionWriteAuthorized!==false||data.sourceCompletenessVerified!==false||
    data.sourceRevisionAuthority!=='CONTENT_DIGEST_ONLY'||
@@ -69,7 +70,7 @@ export async function checkVyndiSourceReceipt(actionType,data){
  if(data.sourceCount>0&&data.records.length===0)bad();
  const seen=new Set();
  for(const row of data.records){
-  const id=canonicalSourceIdentity(expected.kind,row);
+  const id=canonicalSourceIdentity(expected.kind,row,data.sourceScope);
   if(seen.has(id))bad();
   seen.add(id);
  }

@@ -547,6 +547,42 @@ Deno.serve(async (req: Request) => {
       p_job_id: payload.jobId,
       p_observation_id: payload.observationId,
     }
+  } else if (operation === 'aiTelemetryRecord') {
+    rpcName = 'vaos_ai_telemetry_record'
+    args = {
+      p_server_key: serverKey,
+      p_event_id: payload.eventId,
+      p_event: payload.event,
+    }
+  } else if (operation === 'aiFenceAcquire') {
+    rpcName = 'vaos_ai_fence_acquire'
+    args = {
+      p_server_key: serverKey,
+      p_scope: payload.scope,
+      p_token: payload.token,
+    }
+  } else if (operation === 'aiFenceRelease') {
+    rpcName = 'vaos_ai_fence_release'
+    args = {
+      p_server_key: serverKey,
+      p_scope: payload.scope,
+      p_token: payload.token,
+      p_resolution: payload.resolution,
+    }
+  } else if (operation === 'aiQuotaClaim') {
+    rpcName = 'vaos_ai_quota_claim'
+    args = {
+      p_server_key: serverKey,
+      p_tenant_id: payload.tenantId,
+      p_user_id: payload.userId,
+      p_provider_id: payload.providerId,
+      p_operation: payload.operation,
+      p_units: payload.units,
+      p_tenant_limit: payload.limits?.tenantDaily,
+      p_user_limit: payload.limits?.userDaily,
+      p_provider_limit: payload.limits?.providerDaily,
+      p_operation_limit: payload.limits?.operationDaily,
+    }
   } else if (operation === 'linkSecurityQualificationTrace') {
     rpcName = 'vaos_link_security_qualification_trace'
     args = {

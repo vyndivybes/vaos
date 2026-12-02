@@ -39,6 +39,7 @@ async function main() {
   });
   const audit = [];
   const broker = createCredentialBroker({
+    requireBoundLease: true,
     resolveCredential: createInfisicalSecretResolver({
       bootstrapIdentity: async () => ({ clientId, clientSecret }),
       transport: infisical,

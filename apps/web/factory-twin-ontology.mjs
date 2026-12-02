@@ -44,8 +44,11 @@ export function normalizeReadOnlyTwinEvidence(packet,{expectedZoneId,now=Date.no
 export function makeTwinKnowledgeLinks(records=[]){
  // Only explicitly recorded links; never hallucinate graph edges.
  if(!Array.isArray(records))return [];
- return records.slice(0,200).filter(x=>x&&typeof x.from==='string'&&typeof x.to==='string'
+ const seen=new Set();
+ const validId=x=>typeof x==='string'&&x.length>0&&x.length<=100&&x.trim()===x&&x.trim().length>0;
+ return records.slice(0,200).filter(x=>x&&validId(x.from)&&validId(x.to)
   &&FACTORY_OBJECT_TYPES.some(t=>t.type===x.fromType)&&FACTORY_OBJECT_TYPES.some(t=>t.type===x.toType)
   &&typeof x.evidenceId==='string'&&/^[a-zA-Z0-9:_-]{8,100}$/.test(x.evidenceId))
-  .map(x=>({from:x.from.slice(0,100),to:x.to.slice(0,100),fromType:x.fromType,toType:x.toType,evidenceId:x.evidenceId}));
+  .filter(x=>{const key=JSON.stringify([x.from,x.fromType,x.to,x.toType,x.evidenceId]);if(seen.has(key))return false;seen.add(key);return true;})
+  .map(x=>({from:x.from,to:x.to,fromType:x.fromType,toType:x.toType,evidenceId:x.evidenceId}));
 }

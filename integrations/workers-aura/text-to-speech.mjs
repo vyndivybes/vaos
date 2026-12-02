@@ -1,4 +1,5 @@
 import { featureControl } from '../../apps/web/lib/feature-flags.mjs';
+import { createGovernedInference, WORKERS_SPEECH_PROVIDER } from '../../apps/web/lib/ai-model-gateway.mjs';
 
 export const VOICE_PROFILE = 'aura-1-orpheus';
 const MODEL = '@cf/deepgram/aura-1';
@@ -12,8 +13,9 @@ function fail(code, status = 503) {
 
 export function speechConfiguration(env) {
   const bucket = env?.VAOS_ARTIFACTS;
+  const voiceRegistered = createGovernedInference(env).available(WORKERS_SPEECH_PROVIDER);
   const ready = featureControl(env, 'VAOS_AURA_VOICE_CONTROL') === 'founder-workers-free-v1'
-    && typeof env?.AI?.run === 'function' && typeof bucket?.get === 'function' && typeof bucket?.put === 'function';
+    && voiceRegistered && typeof bucket?.get === 'function' && typeof bucket?.put === 'function';
   return { ready, provider: 'cloudflare-aura', profile: VOICE_PROFILE, dailyCharacterLimit: DAILY_CHARACTERS };
 }
 
@@ -72,7 +74,10 @@ export async function createAuraSpeech({ env, text, language = 'en-US', signal, 
   }
   signal?.throwIfAborted();
   try {
-    const result = await env.AI.run(MODEL, { text, speaker: 'orpheus', encoding: 'mp3' }, { returnRawResponse: true });
+    const governed = createGovernedInference(env, { identity: { userId: 'vaos-aura-speech' } });
+    const result = await governed.speech().run(
+      text, {}, { signal }
+    );
     if (result instanceof Response && !result.ok) {
       await result.body?.cancel().catch(() => {});
       if (result.status === 429 || result.status === 402) fail('VOICE_TTS_PROVIDER_LIMIT', 429);

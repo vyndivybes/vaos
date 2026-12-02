@@ -2,6 +2,7 @@ import {parseCookies,SESSION_COOKIE,verifySessionToken} from '../lib/auth.mjs';
 import {apiError} from '../lib/api-contracts.mjs';
 import {createFederatedKnowledgeHandler} from './federated-knowledge.mjs';
 import {claimVoiceAiDailyBudget} from '../lib/voice-ai-focus.mjs';
+import {createGovernedInference,inferenceIdentity,WORKERS_AI_PROVIDER} from '../lib/ai-model-gateway.mjs';
 import {FOUNDER_AI_MODEL} from '../lib/founder-ai-draft.mjs';
 const FOUNDER='shyamsundhar1982@gmail.com';
 const RE=/^[A-Za-z0-9][A-Za-z0-9 _.,?!'-]{4,119}$/;
@@ -61,7 +62,9 @@ export function createVoiceEvidenceAiHandler({fetchImpl=globalThis.fetch,claim=c
   if(Object.keys(req.body||{}).length!==1||!RE.test(question||'')||searchQuestion.length<5
     ||/\b(password|secret|token|credentials|private key|api key)\b/i.test(question||''))
    return res.status(422).json(apiError('QUESTION_REJECTED','Bounded read-only question required'));
-  if(typeof req.env?.AI?.run!=='function'||!req.env?.VAOS_ARTIFACTS)
+  const governed=createGovernedInference(req.env,{identity:inferenceIdentity(session)});
+  const ai=governed.available(WORKERS_AI_PROVIDER)?governed.adapterFor(WORKERS_AI_PROVIDER):null;
+  if(!ai||!req.env?.VAOS_ARTIFACTS)
    return res.status(503).json(apiError('MODEL_UNAVAILABLE','AI or budget binding missing'));
   let evidenceReply,code=200;
   const inner={
@@ -78,9 +81,11 @@ export function createVoiceEvidenceAiHandler({fetchImpl=globalThis.fetch,claim=c
    if(typeof doc.repository!=='string'||typeof doc.path!=='string'||!Array.isArray(doc.excerpts))continue;
    for(const e of doc.excerpts.slice(0,2)){
     if(typeof e.text==='string'&&Number.isInteger(e.line))sources.push({repository:doc.repository,
-      path:doc.path,line:e.line,sha:doc.sha,excerpt:e.text.slice(0,180)});
+      path:doc.path,line:e.line,sha:doc.sha,blobSha:doc.blobSha,excerpt:e.text.slice(0,180)});
    }
   }
+  // Only these exact excerpts can be cited; the model never sees the rest.
+  sources.splice(8);
   if(sources.length===0)return res.status(503).json(apiError('EVIDENCE_UNAVAILABLE','No source excerpts'));
   let quota;try{quota=await claim(req.env.VAOS_ARTIFACTS)}catch{
    return res.status(503).json(apiError('AI_QUOTA_UNAVAILABLE','Inference budget unavailable'));
@@ -92,9 +97,9 @@ export function createVoiceEvidenceAiHandler({fetchImpl=globalThis.fetch,claim=c
    'Return exactly JSON with keys analysis (max 460 chars), recommendation (max 460 chars), citations (1-4 unique one-based source indices). '+
    'Cite only provided indices. State uncertainty, recommend next verification steps; never imply approval. '+
    'Start with the finding. Use short sentences that work aloud. Keep source names and caveats that affect the decision. ' +
-   'QUESTION='+JSON.stringify(question)+'\nSOURCES='+JSON.stringify(sources.slice(0,8));
+   'QUESTION='+JSON.stringify(question)+'\nSOURCES='+JSON.stringify(sources);
   try{
-   const modelOutput=await run(req.env.AI,prompt);
+   const modelOutput=await run(ai,prompt);
    if(modelOutput?.tool_calls?.length)throw Error('AI_TOOL_CALL_DENIED');
    let result;
    try{result=validateGroundedDraft(modelOutput,sources)}catch(error){
@@ -107,7 +112,7 @@ export function createVoiceEvidenceAiHandler({fetchImpl=globalThis.fetch,claim=c
    // Preserve a useful sourced answer if the hosted model returns malformed JSON.
    // This is NOT a qualified AI inference result and never claims model success.
    if(error?.message!=='AI_TOOL_CALL_DENIED'&&sources.length>0){
-     const refs=sources.slice(0,3).map(x=>({repository:x.repository,path:x.path,line:x.line,sha:x.sha,excerpt:x.excerpt}));
+     const refs=sources.slice(0,3).map(x=>({repository:x.repository,path:x.path,line:x.line,sha:x.sha,blobSha:x.blobSha,excerpt:x.excerpt}));
      return res.status(200).json({data:{
        answer:'I found '+refs.length+' repository evidence excerpts. '+
          refs.map((x,i)=>'Source '+(i+1)+', '+x.repository+', '+x.path+', line '+x.line+': '+x.excerpt).join(' ')+

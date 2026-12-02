@@ -5,25 +5,94 @@ import {FOUNDER_AI_MODEL,founderDraftModel} from './founder-ai-draft.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const FIELDS=['missionId','missionStatus','verifiedWorkPackages','totalWorkPackages','blockedWorkPackageIds','evidenceRefs'];
 const FOCUS=new Set(['status','verification','blockers','evidence','closure']);
+const MISSION=/^[a-zA-Z0-9][a-zA-Z0-9._:-]{3,95}$/;
+const CONTROL=/[\x00-\x1f\x7f]/;
+const validId=value=>typeof value==='string'&&UUID.test(value);
+const validMission=value=>typeof value==='string'&&MISSION.test(value);
+const scopedQuestion=(value,missionId,max=2000)=>validMission(missionId)
+ &&typeof value==='string'&&value.length<=max
+ &&value.startsWith('Mission '+missionId+'. ')
+ &&value.slice(('Mission '+missionId+'. ').length).trim().length>=5
+ &&!CONTROL.test(value);
+const validEvidenceRef=value=>typeof value==='string'&&value.trim().length>0
+ &&value.length<=256&&!CONTROL.test(value);
+
+// Browser history is a bounded projection of the durable ledger, not a raw RPC response.
+const validTimestamp=value=>typeof value==='string'&&value.length<=64
+ &&Number.isFinite(Date.parse(value));
+export function projectConversationHistory({history,agentId,missionId}={}){
+ const invalid=()=>{throw Error('FOUNDER_HISTORY_READBACK_INVALID');};
+ if(!history||typeof history!=='object'||Array.isArray(history)
+  ||!['project','orchestrator'].includes(agentId)||!validMission(missionId)
+  ||history.agentId!==agentId||history.missionId!==missionId||history.actionAuthorized!==false
+  ||!Array.isArray(history.turns)||history.turns.length>12
+  ||(history.threadId===null?history.turns.length!==0:!validId(history.threadId)))invalid();
+ const seen=new Set(history.threadId?[history.threadId.toLowerCase()]:[]);
+ const turns=history.turns.map((turn,index)=>{
+  if(!turn||typeof turn!=='object'||Array.isArray(turn)
+   ||!validId(turn.messageId)||seen.has(turn.messageId.toLowerCase())
+   ||turn.sequence!==index+1||turn.requestStatus!=='RECORDED_NOT_ROUTED'
+   ||!scopedQuestion(turn.instruction,missionId)||!validTimestamp(turn.createdAt))invalid();
+  seen.add(turn.messageId.toLowerCase());
+  let reply=null;
+  if(turn.reply!==null){
+   const d=turn.reply;
+   if(!d||typeof d!=='object'||Array.isArray(d)||d.status!=='AI_DRAFT_UNVERIFIED'
+    ||(Object.hasOwn(d,'actionAuthorized')&&d.actionAuthorized!==false)
+    ||typeof d.content!=='string'||d.content.length<10||d.content.length>1200
+    ||typeof d.sourceHash!=='string'||!/^[a-f0-9]{64}$/.test(d.sourceHash)
+    ||!Array.isArray(d.evidenceRefs)||d.evidenceRefs.length>20
+    ||!d.evidenceRefs.every(validEvidenceRef)||!validTimestamp(d.createdAt)
+    ||typeof d.model!=='string'||d.model.length<1||d.model.length>160||CONTROL.test(d.model))invalid();
+   reply=Object.freeze({status:d.status,content:d.content,evidenceRefs:Object.freeze([...d.evidenceRefs]),
+    sourceHash:d.sourceHash,model:d.model,createdAt:d.createdAt});
+  }else if(index!==history.turns.length-1)invalid();
+  return Object.freeze({messageId:turn.messageId,sequence:turn.sequence,instruction:turn.instruction,
+   requestStatus:turn.requestStatus,createdAt:turn.createdAt,reply});
+ });
+ return Object.freeze({threadId:history.threadId,agentId,missionId,turns:Object.freeze(turns),actionAuthorized:false});
+}
+
+// Validate again at the inference boundary, not only at history retrieval.
+// A historical question is scoped context, never an authority grant.
+export function validatePreparedConversationContext({context,agentId,missionId,messageId,instruction}={}){
+ if(!context||!['project','orchestrator'].includes(agentId)
+  ||context.agentId!==agentId||context.missionId!==missionId
+  ||context.currentMessageId!==messageId||!validId(messageId)
+  ||!validId(context.threadId)||context.threadId.toLowerCase()===messageId.toLowerCase()
+  ||!scopedQuestion(instruction,missionId)
+  ||!Number.isInteger(context.sequence)||context.sequence<2||context.sequence>12
+  ||!Array.isArray(context.prior)||context.prior.length!==Math.min(2,context.sequence-1)
+  ||!validId(context.previousMessageId)
+  ||context.prior.at(-1)?.messageId!==context.previousMessageId)return false;
+ const seen=new Set([context.threadId.toLowerCase(),messageId.toLowerCase()]);
+ for(const [i,turn] of context.prior.entries()){
+  if(!validId(turn?.messageId)||seen.has(turn.messageId.toLowerCase())
+   ||turn.sequence!==context.sequence-context.prior.length+i
+   ||!scopedQuestion(turn.instruction,missionId,320))return false;
+  seen.add(turn.messageId.toLowerCase());
+ }
+ return true;
+}
 
 export function prepareConversationContext({history,agentId,missionId,messageId,instruction}={}){
  if(!['project','orchestrator'].includes(agentId)||history?.agentId!==agentId
-    ||history?.missionId!==missionId||history.actionAuthorized!==false
-    ||typeof history.threadId!=='string'||!UUID.test(history.threadId)
+    ||!validMission(missionId)||history?.missionId!==missionId||history.actionAuthorized!==false
+    ||!validId(history.threadId)
     ||!Array.isArray(history.turns)||history.turns.length<1||history.turns.length>12
-    ||typeof instruction!=='string'||instruction.length<5||instruction.length>2000
-    ||!UUID.test(messageId))throw Error('FOUNDER_CONTEXT_SCOPE_INVALID');
- const seen=new Set();
+    ||!scopedQuestion(instruction,missionId)
+    ||!validId(messageId))throw Error('FOUNDER_CONTEXT_SCOPE_INVALID');
+ const seen=new Set([history.threadId.toLowerCase()]);
  for(const [i,t] of history.turns.entries()){
-  if(t?.sequence!==i+1||!UUID.test(t.messageId)||seen.has(t.messageId)
-    ||t.requestStatus!=='RECORDED_NOT_ROUTED'||typeof t.instruction!=='string'
-    ||t.instruction.length<5||t.instruction.length>2000
+  if(t?.sequence!==i+1||!validId(t.messageId)||seen.has(t.messageId.toLowerCase())
+    ||t.requestStatus!=='RECORDED_NOT_ROUTED'||!scopedQuestion(t.instruction,missionId)
     ||(i<history.turns.length-1&&(
       t.reply?.status!=='AI_DRAFT_UNVERIFIED'
       ||typeof t.reply.sourceHash!=='string'||!/^[a-f0-9]{64}$/.test(t.reply.sourceHash)
       ||!Array.isArray(t.reply.evidenceRefs)||t.reply.evidenceRefs.length>20
+      ||!t.reply.evidenceRefs.every(validEvidenceRef)
     )))throw Error('FOUNDER_CONTEXT_HISTORY_INVALID');
-  seen.add(t.messageId);
+  seen.add(t.messageId.toLowerCase());
  }
  const current=history.turns.at(-1);
  if(current.messageId!==messageId||current.instruction!==instruction||current.reply!==null)
@@ -39,6 +108,7 @@ export function prepareConversationContext({history,agentId,missionId,messageId,
 }
 export async function runFounderContextDraft({ai,agentId,instruction,report,context}={}){
  if(!ai||typeof ai.run!=='function'||!['project','orchestrator'].includes(agentId)
+  ||!validatePreparedConversationContext({context,agentId,missionId:report?.missionId,messageId:report?.messageId,instruction})
   ||context?.agentId!==agentId||context?.missionId!==report?.missionId
   ||context?.currentMessageId!==report?.messageId
   ||!UUID.test(context?.previousMessageId)

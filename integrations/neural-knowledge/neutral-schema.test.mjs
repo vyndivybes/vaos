@@ -95,3 +95,50 @@ test('Dify workflow graph displays metadata-only workflow nodes without credenti
  assert.equal(JSON.stringify(view).includes('DO_NOT_EXPOSE'),false);
  assert.equal(view.actionAuthorized,false);
 });
+
+
+test('P0C3 Graphiti labels snapshot-relative validity without certifying present truth',()=>{
+ const facts=[
+  {source:'a',target:'b',relation:'OLD',valid_at:'2026-10-01T00:00:00Z',invalid_at:time},
+  {source:'a',target:'b',relation:'ACTIVE_AT_SNAPSHOT',valid_at:time,invalid_at:null},
+  {source:'a',target:'b',relation:'FUTURE',valid_at:'2026-12-01T00:00:00Z'},
+  {source:'a',target:'b',relation:'UNKNOWN',valid_at:null,invalid_at:null},
+ ];
+ const make=facts=>base('graphiti',{entities:[{id:'a',name:'A'},{id:'b',name:'B'}],facts});
+ const graph=normalizeNeutralGraph(make(facts),{integrityVerified:true});
+ assert.deepEqual(graph.edges.map(e=>e.temporalState),['SUPERSEDED','VALID_AT_REFERENCE','FUTURE','UNKNOWN']);
+ assert.equal(graph.currentBusinessTruthCertified,false);
+ assert.equal(graph.sourceDataFreshnessCertified,false);
+ assert.equal(graph.actionAuthorized,false);
+ for(const dates of [
+  {valid_at:'2026-02-30T00:00:00Z'},
+  {valid_at:'2026-10-01T00:00:00'},
+  {valid_at:time,invalid_at:time},
+  {valid_at:'2026-11-04T00:00:00Z',invalid_at:time},
+ ]){
+  assert.throws(()=>normalizeNeutralGraph(make([{source:'a',target:'b',relation:'INVALID',...dates}])),/NEUTRAL_GRAPH_EDGE_INVALID/);
+ }
+});
+
+
+test('P0C5 wiki and vault page review claims remain explicit advisory provenance',()=>{
+ for(const source of ['llm-wiki','obsidian']){
+  const input=base(source,{pages:[
+   {id:'a',title:'Reviewed reference',sourceRef:'repo:note-a',reviewed:true,body:'PRIVATE_BODY'},
+   {id:'b',title:'Draft reference',sourceRef:'repo:note-b',reviewed:false,actionAuthorized:true},
+   {id:'c',title:'Unspecified reference',sourceRef:'repo:note-c'},
+  ],links:[{from:'a',to:'b',relation:'REFERENCES'}]});
+  const graph=normalizeNeutralGraph(input,{integrityVerified:true});
+  assert.deepEqual(graph.nodes.map(n=>n.reviewState),['SOURCE_DECLARED_REVIEWED','SOURCE_DECLARED_UNREVIEWED','UNSPECIFIED']);
+  assert.ok(graph.nodes.every(n=>n.authorityClass==='advisory'&&n.contentVerified===false));
+  assert.equal(graph.actionAuthorized,false);
+  assert.equal(graph.currentBusinessTruthCertified,false);
+  assert.doesNotMatch(JSON.stringify(graph),/PRIVATE_BODY/);
+  const bad=structuredClone(input);bad.payload.pages[0].reviewed='true';
+  assert.throws(()=>normalizeNeutralGraph(bad),/NEUTRAL_GRAPH_PROVENANCE_INVALID/);
+  const duplicate=structuredClone(input);duplicate.payload.pages.push({id:'a',kind:'contact',title:'Hidden record',sourceRef:'private:a'});
+  assert.throws(()=>normalizeNeutralGraph(duplicate),/NEUTRAL_GRAPH_NODE_INVALID/);
+  const wrongKind=structuredClone(input);wrongKind.payload.pages[0].kind={value:'contact'};
+  assert.throws(()=>normalizeNeutralGraph(wrongKind),/NEUTRAL_GRAPH_NODE_INVALID/);
+ }
+});

@@ -37,3 +37,16 @@ test('invalid hash bundle and mismatched bytes remain HOLD with no fallback to u
  await assert.rejects(()=>loadApprovedGraphSnapshot({env:{VAOS_FEATURE_FLAGS:'{invalid',VAOS_ARTIFACTS:bucket},sourceType:'graphify'}),/NOT_COMMISSIONED/);
  await assert.rejects(()=>loadApprovedGraphSnapshot({env:{VAOS_FEATURE_FLAGS:JSON.stringify({VAOS_NEURAL_GRAPH_SNAPSHOT_HASHES:JSON.stringify({graphify:'a'.repeat(64)})}),VAOS_ARTIFACTS:bucket},sourceType:'graphify'}),/SNAPSHOT_INTEGRITY_HOLD/);
 });
+
+
+test('P0C5 note snapshots require exact string pins, not coerced hash values',async()=>{
+ for(const sourceType of ['obsidian','llm-wiki']){
+  let reads=0;
+  for(const invalid of [['a'.repeat(64)],{'hash':'a'.repeat(64)},null]){
+   const env={VAOS_NEURAL_GRAPH_SNAPSHOT_HASHES:JSON.stringify({[sourceType]:invalid}),
+    VAOS_ARTIFACTS:{async get(){reads++;return null}}};
+   await assert.rejects(()=>loadApprovedGraphSnapshot({env,sourceType}),/SNAPSHOT_NOT_COMMISSIONED/);
+  }
+  assert.equal(reads,0);
+ }
+});

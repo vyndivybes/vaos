@@ -123,6 +123,8 @@ function inspectNode(id){
   ['Node ID',node.id],['Type',node.kind],['Original source reference',node.sourceRef],
   ['Authority',node.authorityClass],['Revision',node.revision],['Gate status',node.gateStatus],
   ['Lifecycle',node.lifecycle],['Evidence state',node.evidenceState],
+  ['Source review declaration',node.reviewState?.replaceAll('_',' ').toLowerCase()],
+  ['Note content',node.contentVerified===false?'Not independently verified':null],
   ['Release effect',node.releaseEffect||'Not applicable'],
   ['Valid from',node.effectiveFrom],['Valid to',node.effectiveTo]
  ]);
@@ -134,7 +136,8 @@ function inspectNode(id){
   const other=currentGraph.nodes.find(n=>n.id===destination);
   if(!other)continue;
   const button=document.createElement('button');button.type='button';button.className='related-item';
-  button.textContent=edge.relation+' · '+other.label;
+  button.textContent=edge.relation+' · '+other.label
+   +(currentGraph.source==='graphiti'&&edge.temporalState?' · '+edge.temporalState.replaceAll('_',' ').toLowerCase()+' ('+edge.temporalReference+')':'');
   button.addEventListener('click',()=>inspectNode(other.id));
   list.append(button);
  }

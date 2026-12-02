@@ -7,7 +7,7 @@ export function founderDraftModel(output) {
 }
 
 // Stage 4 pilot: fail-closed model-assisted evidence echo. No free-form model prose is trusted.
-export const FOUNDER_AI_MODEL='@cf/meta/llama-3.1-8b-instruct-fp8';
+export const FOUNDER_AI_MODEL='@cf/google/gemma-4-26b-a4b-it';
 const FIELDS=['missionId','missionStatus','verifiedWorkPackages','totalWorkPackages','blockedWorkPackageIds','evidenceRefs'];
 export async function runFounderAiDraft({ai,agentId,instruction,report}={}){
  if(!ai||typeof ai.run!=='function')throw Error('FOUNDER_AI_BINDING_UNAVAILABLE');

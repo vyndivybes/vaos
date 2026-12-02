@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {validateAdaptivePlan,planAdaptiveReads,formatAdaptiveEvidence,buildAdaptiveFallback,isWeatherQuestion} from './adaptive-intelligence.mjs';
 import {createAdaptiveIntelligenceHandler} from '../api/adaptive-intelligence.mjs';
 import {VAOS_WORKFORCE_AGENT_IDS,VAOS_WORKFORCE_QUALIFICATION_FLOOR} from '../../../platform/runtime/vaos-eight-operating-model.mjs';
+import {syntheticAiGovernance} from '../../../platform/testing/ai-governance-fixture.mjs';
 
 const workforceSnapshot=()=>({workforce:{digitalEmployees:VAOS_WORKFORCE_AGENT_IDS.map(id=>({
  id,status:'ACTIVE',qualificationLevel:VAOS_WORKFORCE_QUALIFICATION_FLOOR[id],
@@ -127,7 +128,7 @@ test('no evidence gives a transparent limitation, not fabricated operating advic
 function req(q='Why is the prepreg supplier bottleneck delaying our M prototype?'){
  return {method:'GET',url:'https://vaos.test/api/adaptive-intelligence?q='+encodeURIComponent(q),
  headers:{cookie:SESSION_COOKIE+'='+createSessionToken('shyamsundhar1982@gmail.com')},
- env:{VAOS_VOICE_CONTROL:'founder-readonly-browser-v1',AI:{run:async()=>({response:'{"tools":["PROCUREMENT","PRODUCTION"],"focus":"material readiness"}'})},VAOS_ARTIFACTS:{}}};
+ env:{...syntheticAiGovernance(),VAOS_VOICE_CONTROL:'founder-readonly-browser-v1',AI:{run:async()=>({response:'{"tools":["PROCUREMENT","PRODUCTION"],"focus":"material readiness"}'})},VAOS_ARTIFACTS:{}}};
 }
 const collect=()=>{const state={status:200,payload:null};const res={setHeader(){return res},status(n){state.status=n;return res},json(x){state.payload=x;return res}};return {state,res}};
 test('adaptive handler is founder-only, rejects mutations and never touches downstream readers without authorization',async()=>{

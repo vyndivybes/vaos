@@ -3,7 +3,7 @@ function req(input,key,code='INFISICAL_INPUT_INVALID'){const v=input?.[key];if(t
 function clock(now){const d=now();if(!(d instanceof Date)||Number.isNaN(d.getTime()))throw fail('INFISICAL_CLOCK_INVALID');return d}
 function normalizeConfig(config){
   if(!config?.bindings||typeof config.bindings!=='object'||Array.isArray(config.bindings))throw fail('INFISICAL_CONFIG_INVALID:bindings');
-  const bindings={};
+  const bindings=Object.create(null);
   for(const [ref,b] of Object.entries(config.bindings)){
     if(!ref.trim()||!b||typeof b!=='object')throw fail('INFISICAL_CONFIG_INVALID:bindings');
     const capabilities=Array.isArray(b.capabilities)&&b.capabilities.length
@@ -52,10 +52,15 @@ export function createInfisicalSecretResolver({
     const clientId=req(identity,'clientId','INFISICAL_BOOTSTRAP_INVALID');
     const clientSecret=req(identity,'clientSecret','INFISICAL_BOOTSTRAP_INVALID');
 
+    const loginStartedAt=clock(now).getTime();
     const login=await transport.universalLogin({clientId,clientSecret});
     if(!login||typeof login.accessToken!=='string'||!login.accessToken.trim())throw fail('INFISICAL_AUTH_FAILED');
     const expiresIn=Number(login.expiresIn);
-    if(!Number.isFinite(expiresIn)||expiresIn<=0)throw fail('INFISICAL_AUTH_FAILED');
+    if(!Number.isFinite(expiresIn)||expiresIn<1)throw fail('INFISICAL_AUTH_FAILED');
+    const ttl=Math.min(cfg.leaseTtlSeconds,Math.floor(expiresIn));
+    const deadline=loginStartedAt+ttl*1000;
+    const assertLive=()=>{const t=clock(now).getTime();if(t<loginStartedAt||t>=deadline)throw fail('INFISICAL_LEASE_EXPIRED');};
+    assertLive();
 
     const secret=await transport.readSecret({
       accessToken:login.accessToken,
@@ -67,8 +72,8 @@ export function createInfisicalSecretResolver({
     if(!secret||typeof secret.secretValue!=='string'||!secret.secretValue)throw fail('INFISICAL_SECRET_READ_FAILED');
 
     const issuedAt=clock(now);
-    const ttl=Math.min(cfg.leaseTtlSeconds,Math.floor(expiresIn));
-    const expiresAt=new Date(issuedAt.getTime()+ttl*1000).toISOString();
+    assertLive();
+    const expiresAt=new Date(deadline).toISOString();
 
     await recordAudit({
       type:'SECRET.BINDING.RESOLVED',
@@ -81,7 +86,9 @@ export function createInfisicalSecretResolver({
       occurredAt:issuedAt.toISOString(),
     });
 
+    assertLive();
     return Object.freeze({
+      leaseScope:Object.freeze({bindingRef,providerId,capability,executionJobId,intentId}),
       kind:binding.kind,
       value:secret.secretValue,
       providerId,

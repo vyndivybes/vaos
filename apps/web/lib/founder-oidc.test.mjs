@@ -153,3 +153,45 @@ test('token exchange fails closed when issuer rejects an incorrect PKCE verifier
  assert.equal(tokenAttempts,1);
  assert.equal(subsequentReads,0,'a denied code exchange cannot yield identity or session');
 });
+
+
+test('P0B4 rejects ambiguous pending cookies before contacting the issuer',async()=>{
+ const a=beginFounderOidc({env,nowMs:now});
+ const cookie=a.setCookie.split(';')[0];
+ for(const cookieHeader of [cookie+'; '+cookie,cookie+'; '+FOUNDER_OIDC_COOKIE+'=bogus']){
+  let calls=0;
+  await assert.rejects(()=>finishFounderOidc({env,nowMs:now,callbackUrl:callback(a),cookieHeader,
+   fetcher:async()=>{calls++;throw Error('unexpected');}}),/OIDC_CALLBACK_REJECTED/);
+  assert.equal(calls,0);
+ }
+});
+
+test('P0B4 rejects wrong authorized party, ambiguous audience and stale transaction tokens',async()=>{
+ const client=env.VAOS_VYNDI_OIDC_CLIENT_ID;
+ const issued=Math.floor(now/1000);
+ for(const claims of [
+  {azp:'foreign-client'},
+  {aud:[client,client],azp:client},
+  {aud:[client,null],azp:client},
+  {aud:[client,'foreign-client'],azp:client},
+  {iat:issued-600,exp:issued+300},
+ ]){
+  const a=beginFounderOidc({env,nowMs:now});
+  fakeProvider.nonce=pending(a).nonce;
+  const provider=fakeProvider({claims});
+  await assert.rejects(()=>finishFounderOidc({env,nowMs:now,callbackUrl:callback(a),
+   cookieHeader:a.setCookie.split(';')[0],fetcher:provider.fetcher}),/OIDC_IDENTITY_REJECTED/);
+  assert.equal(provider.requests.some(r=>r.url.endsWith('/userinfo')),false);
+ }
+});
+
+test('P0B4 accepts the dedicated client as a single-element audience with matching azp',async()=>{
+ const client=env.VAOS_VYNDI_OIDC_CLIENT_ID;
+ const a=beginFounderOidc({env,nowMs:now});
+ fakeProvider.nonce=pending(a).nonce;
+ const provider=fakeProvider({claims:{aud:[client],azp:client}});
+ const result=await finishFounderOidc({env,nowMs:now,callbackUrl:callback(a),
+  cookieHeader:a.setCookie.split(';')[0],fetcher:provider.fetcher});
+ assert.equal(result.founderAuthenticated,true);
+ assert.equal(result.productionWriteAuthorized,false);
+});

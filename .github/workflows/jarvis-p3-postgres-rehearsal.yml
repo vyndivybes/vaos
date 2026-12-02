@@ -1,0 +1,160 @@
+name: JARVIS P3 isolated PostgreSQL migration rehearsal
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261130090000_ai_quota_admission_v1.sql'
+      - '.github/workflows/jarvis-p3-postgres-rehearsal.yml'
+      - 'scripts/prelaunch-backup.mjs'
+      - 'scripts/prelaunch-recovery.mjs'
+permissions:
+  contents: read
+jobs:
+  isolated-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17.6
+        env:
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: vaos_fixture
+        options: >-
+          --health-cmd "pg_isready -U postgres -d vaos_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rehearse exact migration and concurrent controls against disposable PostgreSQL
+        shell: bash
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          test -n "$PG_CONTAINER"
+          sql() { docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d vaos_fixture "$@"; }
+          scalar() { sql -Atq -c "$1"; }
+          expect() { actual="$(scalar "$1")"; test "$actual" = "$2" || { echo "Unexpected result: $actual (expected $2)" >&2; exit 1; }; }
+          sql <<'SQL'
+          create role anon;
+          create role authenticated;
+          create role service_role;
+          create schema vaos_private;
+          create function vaos_private.assert_server_key(p_server_key text)
+          returns void language plpgsql as $$
+          begin
+            if p_server_key is distinct from 'fixture-key' then
+              raise exception 'VAOS_SERVER_KEY_INVALID';
+            end if;
+          end $$;
+          SQL
+          migration=supabase/migrations/20261130090000_ai_quota_admission_v1.sql
+          sql -1 < "$migration"
+          expect "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='vaos_private' and c.relname in ('ai_quota_counters','ai_execution_fences','ai_telemetry_ledger') and c.relrowsecurity" 3
+          expect "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in ('vaos_ai_quota_claim','vaos_ai_fence_acquire','vaos_ai_fence_release','vaos_ai_fence_reconcile','vaos_ai_telemetry_record') and p.prosecdef and has_function_privilege('service_role',p.oid,'EXECUTE') and not has_function_privilege('anon',p.oid,'EXECUTE') and not has_function_privilege('authenticated',p.oid,'EXECUTE')" 5
+          if scalar "select public.vaos_ai_quota_claim('wrong-key','tenant','user','fixture','generation',1,10,10,2,10)" >/dev/null 2>&1; then echo "Invalid key admitted" >&2; exit 1; fi
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          pids=()
+          for i in $(seq 1 10); do
+            scalar "select public.vaos_ai_quota_claim('fixture-key','tenant','user','fixture','generation',1,10,10,2,10)->>'admitted'" > "$tmp/quota-$i" &
+            pids+=("$!")
+          done
+          for pid in "${pids[@]}"; do wait "$pid"; done
+          test "$(grep -hx true "$tmp"/quota-* | wc -l)" -eq 2
+          test "$(grep -hx false "$tmp"/quota-* | wc -l)" -eq 8
+          expect "select count(*) from vaos_private.ai_quota_counters where units=2" 4
+          pids=()
+          for i in $(seq 1 10); do
+            token="$(printf '00000000-0000-4000-8000-%012d' "$i")"
+            scalar "select public.vaos_ai_fence_acquire('fixture-key','google-gemini','$token')->>'admitted'" > "$tmp/fence-$i" &
+            pids+=("$!")
+          done
+          for pid in "${pids[@]}"; do wait "$pid"; done
+          test "$(grep -hx true "$tmp"/fence-* | wc -l)" -eq 1
+          test "$(grep -hx false "$tmp"/fence-* | wc -l)" -eq 9
+          expect "select count(*) from vaos_private.ai_execution_fences where released_at is null" 1
+          token="$(scalar "select token from vaos_private.ai_execution_fences where released_at is null")"
+          expect "select public.vaos_ai_fence_release('fixture-key','google-gemini','$token','PROVIDER_COMPLETED')->>'released'" false
+          expect "select public.vaos_ai_fence_reconcile('fixture-key','google-gemini','$token',false)->>'status'" HOLD_NO_COMPLETION
+          # Reapplication must not discard counters or an outstanding fence.
+          sql -1 < "$migration"
+          expect "select count(*) from vaos_private.ai_quota_counters where units=2" 4
+          expect "select count(*) from vaos_private.ai_execution_fences where token='$token' and released_at is null" 1
+          expect "select public.vaos_ai_fence_release('fixture-key','google-gemini','$token','NOT_DISPATCHED')->>'released'" true
+          expect "select count(*) from vaos_private.ai_execution_fences where released_at is null" 0
+          echo "PASS: disposable PostgreSQL migration, ACL/RLS, 10 independent quota admissions, 10 independent fence admissions, unresolved completion hold, reapplication and known-not-dispatched release."
+          echo "No production data, credentials, provider calls, or deployment used."
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Rehearse encrypted PostgreSQL archive restore against disposable target
+        shell: bash
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          test -n "$PG_CONTAINER"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          chmod 700 "$tmp"
+          mkdir "$tmp/bin"
+          # Only the fixture container is reachable by the PostgreSQL CLI wrappers.
+          cat > "$tmp/bin/psql" <<'SH'
+          #!/bin/bash
+          set -euo pipefail
+          exec docker exec -i -e PGDATABASE="$PGDATABASE" "$PG_CONTAINER" "$(basename "$0")" -U postgres "$@"
+          SH
+          chmod 700 "$tmp/bin/psql"
+          cp "$tmp/bin/psql" "$tmp/bin/createdb"
+          cp "$tmp/bin/psql" "$tmp/bin/pg_restore"
+          cp "$tmp/bin/psql" "$tmp/bin/pg_dump"
+          export PATH="$tmp/bin:$PATH"
+          export PGDATABASE=vaos_fixture PGHOST=127.0.0.1 PGUSER=postgres
+          export FIXTURE_DIR="$tmp"
+          unset PGHOSTADDR PGSERVICE PGSERVICEFILE PGSYSCONFDIR
+          age-keygen -o "$tmp/identity" 2>/dev/null
+          recipient="$(age-keygen -y "$tmp/identity")"
+          psql -X -v ON_ERROR_STOP=1 -q -c 'create schema if not exists extensions; create extension if not exists pgcrypto with schema extensions;'
+          export VAOS_BACKUP_AGE_RECIPIENT="$recipient"
+          node scripts/prelaunch-backup.mjs "$tmp/snapshot"
+          test -s "$tmp/snapshot/archive.age"
+          test -s "$tmp/snapshot/manifest.json"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {readFile} from 'node:fs/promises';
+          import {createHash} from 'node:crypto';
+          import {join} from 'node:path';
+          import {restorePrelaunchArchive} from './scripts/prelaunch-recovery.mjs';
+          const dir=process.env.FIXTURE_DIR;
+          const archive=join(dir,'snapshot','archive.age');
+          const manifest=JSON.parse(await readFile(join(dir,'snapshot','manifest.json'),'utf8'));
+          const identityFile=join(dir,'identity');
+          const hash=createHash('sha256').update(await readFile(archive)).digest('hex');
+          const sql=query=>execFileSync('psql',['-X','-v','ON_ERROR_STOP=1','-At','-c',query],{encoding:'utf8'}).trim();
+          const tables=sql("select tablename from pg_tables where schemaname='vaos_private' order by tablename").split('\n');
+          const expectedTables=tables.map(name=>{
+            assert.match(name,/^[a-z0-9_]+$/);
+            return JSON.parse(sql("select jsonb_build_object('name','"+name+"','rows',count(*),'sha256',encode(extensions.digest(convert_to(coalesce(string_agg(to_jsonb(t)::text,E'\\n' order by to_jsonb(t)::text collate \"C\"),''),'UTF8'),'sha256'),'hex'))::text from vaos_private.\""+name+"\" t"));
+          });
+          assert.equal(expectedTables.length,3);
+          assert.equal(manifest.ciphertextSha256,hash);
+          assert.equal(manifest.scope,'VAOS_PRIVATE_APPLICATION_SCHEMA_ONLY');
+          assert.equal(manifest.productionCutoverAuthorized,false);
+          assert.deepEqual(manifest.tables,expectedTables);
+          const env={...process.env,PGHOST:'127.0.0.1',VAOS_RECOVERY_DATABASE:'vaos_restore_fixture_green'};
+          const report=await restorePrelaunchArchive({archive,expectedSha256:hash,identityFile,expectedTables,env});
+          assert.equal(report.sourceComparisonPassed,true);
+          assert.equal(report.comparison.tablesCompared,3);
+          assert.equal(report.productionCutoverAuthorized,false);
+          await assert.rejects(restorePrelaunchArchive({archive,expectedSha256:hash,identityFile,expectedTables,env}),/RECOVERY_STEP_FAILED:createdb/);
+          await assert.rejects(restorePrelaunchArchive({archive,expectedSha256:'0'.repeat(64),identityFile,expectedTables,env:{...env,VAOS_RECOVERY_DATABASE:'vaos_restore_fixture_corrupt'}}),/RECOVERY_CIPHERTEXT_HASH_MISMATCH/);
+          await assert.rejects(restorePrelaunchArchive({archive,expectedSha256:hash,identityFile,expectedTables:expectedTables.map((row,i)=>i===0?{...row,rows:row.rows+1}:row),env:{...env,VAOS_RECOVERY_DATABASE:'vaos_restore_fixture_mismatch'}}),/RECOVERY_SOURCE_CONTENT_MISMATCH/);
+          assert.equal(sql("select count(*) from pg_database where datname='vaos_restore_fixture_corrupt'"),'0');
+          console.log('PASS: real pg_dump/age/pg_restore fixture; 3/3 fingerprints; existing target, bad ciphertext and source mismatch rejected; no production cutover.');
+          JS

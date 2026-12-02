@@ -7,6 +7,7 @@ import {featureControl} from '../lib/feature-flags.mjs';
 import {createJarvisDataAgentHandler} from './jarvis-data-agent.mjs';
 import {selectDataAgentSources} from '../lib/data-agent-report.mjs';
 import {runJarvisGovernedAdvisory} from '../../../intelligence/jarvis-governed-model.mjs';
+import {createGovernedInference,inferenceIdentity,WORKERS_AI_PROVIDER} from '../lib/ai-model-gateway.mjs';
 import {qualifyAutonomySourceReport,finishAutonomyReview,
  claimAutonomyInferenceBudget} from '../../../intelligence/jarvis-readonly-autonomy.mjs';
 
@@ -21,13 +22,17 @@ async function defaultSourceRead({req,question}){
  if(code!==200||!body?.data)throw Error('AUTONOMY_SIGNED_SOURCE_UNAVAILABLE');
  return body.data;
 }
-const defaultAdvisory=({env,sourceReview})=>runJarvisGovernedAdvisory({
- ai:env?.AI,authorityLevel:'L2',domain:sourceReview.sources[0].domain,
- subjectId:'jarvis-founder-investigation',
- observations:sourceReview.sources.map(s=>({domain:s.domain,status:s.status,recordsObserved:s.recordsObserved})),
- // Model sees statuses and sanitized selected-record counts, not raw business data, questions or personal identifiers.
- question:'Review bounded source coverage and suggest what the founder should verify next. Do not claim any approval.',
-});
+const defaultAdvisory=({env,sourceReview,identity})=>{
+ const governed=createGovernedInference(env,{identity:identity||inferenceIdentity()});
+ const ai=governed.available(WORKERS_AI_PROVIDER)?governed.adapterFor(WORKERS_AI_PROVIDER):null;
+ return runJarvisGovernedAdvisory({
+  ai,authorityLevel:'L2',domain:sourceReview.sources[0].domain,
+  subjectId:'jarvis-founder-investigation',
+  observations:sourceReview.sources.map(s=>({domain:s.domain,status:s.status,recordsObserved:s.recordsObserved})),
+  // Model sees statuses and sanitized selected-record counts, not raw business data, questions or personal identifiers.
+  question:'Review bounded source coverage and suggest what the founder should verify next. Do not claim any approval.',
+ });
+};
 export function createJarvisAutonomyInvestigateHandler({
  readData=defaultSourceRead,
  runAdvisory=defaultAdvisory,
@@ -80,7 +85,7 @@ export function createJarvisAutonomyInvestigateHandler({
   }
   if(!budget?.allowed)return res.status(429).json(apiError('AUTONOMY_DAILY_LIMIT','Daily two-call pilot budget exhausted'));
   try{
-   const advisory=await runAdvisory({env:req.env,sourceReview});
+   const advisory=await runAdvisory({env:req.env,sourceReview,identity:inferenceIdentity(session)});
    const result=finishAutonomyReview({sourceReview,advisory});
    return res.status(200).json({data:{...result,remainingDailyModelCalls:budget.remaining}});
   }catch{

@@ -38,7 +38,7 @@ async function inspectSingle(kind,reply,now){
  const extractedAt=finiteTime(d.asOf);
  if(extractedAt===null||extractedAt>now+60000||now-extractedAt>900000)
   return {valid:false,hold:'SOURCE_EXTRACT_STALE'};
- return {valid:true,revision:d.sourceRevision,count:d.sourceCount,extractedAt:d.asOf};
+ return {valid:true,revision:d.sourceRevision,count:d.sourceCount,extractedAt:d.asOf,scopeFingerprint:d.sourceScopeFingerprint??null};
 }
 function inspectProjection(kind,entry,count,now){
  const slo=kind==='purchaseOrders'?3600:900;
@@ -57,9 +57,37 @@ function inspectProjection(kind,entry,count,now){
  return null;
 }
 
+/** Bounded departmental evidence derived only after the existing source consistency gate.
+ * Exact SKU equality is a review lead, not an entity match, quantity reconciliation,
+ * proof of unit compatibility, causal conclusion, or cross-tenant join. */
+function ontologyEvidence(first,gate){
+ const boundary={schemaVersion:'VAOS_ONTOLOGY_ADVISORY_V1',readOnly:true,tenantBindingVerified:false,
+  sourceRevisionVerified:false,sourceCompletenessVerified:false,projectionContentVerified:false,
+  crossSystemEntityResolutionVerified:false,agentUsable:false,actionAuthorized:false,
+  productionWriteAuthorized:false,aiModelInvocations:0};
+ if(gate!=='PASS')return Object.freeze({...boundary,status:'HOLD',departmentalCounts:null,relationships:null,
+  reviewCodes:Object.freeze(['RECONCILE_SOURCE_EVIDENCE'])});
+ const counts=Object.freeze(Object.fromEntries(A01_SOURCE_KINDS.map(kind=>[kind,first[kind].data.sourceCount])));
+ const stockBySku=new Map();
+ for(const row of first.inventory.data.records)stockBySku.set(row.sku,(stockBySku.get(row.sku)||0)+1);
+ let candidate=0,unmatched=0,ambiguous=0;
+ for(const row of first.shortages.data.records){
+  const n=stockBySku.get(row.sku)||0;
+  if(n===1)candidate++;else if(n===0)unmatched++;else ambiguous++;
+ }
+ const relationships=Object.freeze({shortageSkuCandidateCount:candidate,shortageSkuUnmatchedCount:unmatched,
+  shortageSkuAmbiguousCount:ambiguous,unitCompatibleVerified:false,
+  purchaseOrderLineAllocationVerified:false,jobCardParentVerified:false});
+ const reviewCodes=['VERIFY_TENANT_AND_SOURCE_REVISION','VERIFY_PROJECTION_CONTENT','VERIFY_UNITS_AND_JOB_CARD_LINEAGE'];
+ if(unmatched)reviewCodes.push('REVIEW_UNMATCHED_SHORTAGE_SKU');
+ if(ambiguous)reviewCodes.push('REVIEW_AMBIGUOUS_SHORTAGE_SKU');
+ return Object.freeze({...boundary,status:'ADVISORY_LEADS_ONLY',departmentalCounts:counts,relationships,
+  reviewCodes:Object.freeze(reviewCodes)});
+}
 /** All findings are metadata; raw source rows are never returned or stored. */
 export async function reconcileA01Sources({first,second,health,now=Date.now()}={}){
  if(!first||!second||!Number.isFinite(now))fail('A01_EVIDENCE_INVALID');
+ try{({first,second,health}=structuredClone({first,second,health}));}catch{fail('A01_EVIDENCE_INVALID');}
  const healthAuthorized=health?.status==='HOLD'&&
   health?.readOnly===true&&health?.actionAuthorized===false&&
   health?.sourceCompletenessVerified===false&&health?.agentUsable===false&&
@@ -75,6 +103,8 @@ export async function reconcileA01Sources({first,second,health,now=Date.now()}={
   if(!b.valid)holds.push(b.hold);
   if(a.valid&&b.valid&&(a.revision!==b.revision||a.count!==b.count))
    holds.push('SIGNED_READ_DRIFT');
+  if(a.valid&&b.valid&&Date.parse(b.extractedAt)<Date.parse(a.extractedAt))holds.push('SIGNED_READ_TIME_REVERSED');
+  if(a.valid&&b.valid&&a.scopeFingerprint!==b.scopeFingerprint)holds.push('SOURCE_SCOPE_FINGERPRINT_DRIFT');
   if(a.valid&&b.valid&&!holds.length){
    const projectionHold=healthAuthorized
     ?inspectProjection(kind,health.sources.find(s=>s.sourceKind===kind),a.count,now)
@@ -102,6 +132,7 @@ export async function reconcileA01Sources({first,second,health,now=Date.now()}={
   schemaVersion:'VAOS_JARVIS_A01_SOURCE_RECONCILIATION_V1',
   mission:'JARVIS-A01',status:'HOLD',consistencyGate,
   sources,holds,sourceCount:sources.length,
+  ontologyEvidence:ontologyEvidence(first,consistencyGate),
   nextActions:consistencyGate==='PASS'
    ?['Obtain independently attributable VYNDI source revision/watermark',
      'Reconcile authorized inventory, shortage and PO ledger totals against source-of-record',

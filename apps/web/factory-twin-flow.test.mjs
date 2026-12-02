@@ -57,3 +57,27 @@ test('scenario cannot request writes or record observed factory data',()=>{
  assert.equal(r.purchaseOrderCreated,false);
  assert.equal(r.monthlyShortage,Math.max(0,100-r.projectedMonthlyFinished));
 });
+
+test('parallel station capacity counts whole jobs on each independent machine',()=>{
+ const stages=DEFAULT_PROCESS_STAGES.map(x=>x.id==='assembly'?{...x,cycleMinutes:100,parallelStations:4}:x);
+ const r=simulateMultiStageFactory({stages});
+ assert.equal(r.stages.find(s=>s.id==='assembly').theoreticalPerShift,12);
+});
+test('released kits reconcile to finished, waiting and processing at shift end',()=>{
+ const r=simulateMultiStageFactory({materialAvailabilityPercent:100,materialStock:Object.fromEntries(Object.keys(DEFAULT_MATERIAL_STOCK).map(k=>[k,30]))});
+ assert.equal(r.releasedKits,r.completedPerShift+r.queuedAtShiftEnd+r.processingAtShiftEnd);
+ assert.equal(r.wipAtShiftEnd,r.queuedAtShiftEnd+r.processingAtShiftEnd);
+ assert.ok(r.stages.every(s=>s.startedWithinShift===s.completedWithinShift+s.inProcessAtShiftEnd));
+ assert.ok(r.stages.every(s=>s.inProcessAtShiftEnd<=s.parallelStations));
+});
+test('availability assumption does not falsely identify a specific depleted material',()=>{
+ const r=simulateMultiStageFactory({materialAvailabilityPercent:0});
+ assert.equal(r.constraint.type,'MATERIAL');
+ assert.equal(r.constraint.limitingMaterial,null);
+ assert.equal(r.releasedKits,0);
+});
+test('invalid scenario and non-object material inventory fail closed',()=>{
+ assert.equal(simulateMultiStageFactory(null).status,'HOLD');
+ assert.equal(simulateMultiStageFactory({materialStock:5}).status,'HOLD');
+ assert.equal(simulateMultiStageFactory({materialStock:[]}).status,'HOLD');
+});

@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080d18">
 <meta name="description" content="VAOS source-linked neural intelligence, VYNDI authority graph and reviewed SPARK knowledge snapshots.">
-<title>VAOS · Neural Intelligence</title>
+<title>VAOS · Brain</title>
 <link rel="stylesheet" href="/neural-knowledge.css">
 <link rel="stylesheet" href="/graphify-architecture.css">
 <script type="module" src="/neural-knowledge-ui.mjs"></script>
@@ -28,17 +28,17 @@
 <main>
  <section class="hero" aria-labelledby="page-title" data-jarvis-scene>
   <div class="hero-copy">
-   <h1 id="page-title">Knowledge graph</h1>
-   <p>Explore connections and verify where each record came from.</p>
+   <h1 id="page-title">Brain</h1>
+   <p>Explore governed knowledge, document evidence, private memory and repository architecture.</p>
   </div>
  </section>
- <section class="summary" aria-label="Current source measurements">
+ <section class="summary" id="brain-source-summary" aria-label="Current source measurements">
   <div><small>Knowledge sources</small><strong id="metric-sources">7</strong><span>Available source contracts</span></div>
   <div><small>Observed nodes</small><strong id="metric-nodes">—</strong><span>Selected source, not cumulative</span></div>
   <div><small>Observed links</small><strong id="metric-edges">—</strong><span>Source-linked relationships</span></div>
   <div><small>Evidence state</small><strong id="metric-evidence" class="evidence-text">NOT LOADED</strong><span>Verification is shown explicitly</span></div>
  </section>
- <section class="hub" aria-label="Neural intelligence workspace">
+ <section class="hub" id="brain-source-graph" aria-label="Neural intelligence workspace">
   <aside class="source-panel" aria-label="Knowledge sources">
    <div class="panel-heading"><h2>Sources</h2><p id="source-status" role="status" aria-live="polite">Checking founder-authorized source registry…</p></div>
    <div id="source-list" class="source-list" role="group" aria-label="Select knowledge source"></div>
@@ -135,12 +135,12 @@
   <p id="universe-status" class="universe-note" role="status" aria-live="polite">No sources loaded. Graphify, Graphiti and Obsidian require commissioned snapshots; Gmail and Drive require separate VAOS OAuth. GitHub search currently covers its configured allowlist. ChatGPT requires an export file.</p>
  </section>
 
- <section class="knowledge-search" aria-labelledby="knowledge-title">
+ <section class="knowledge-search" id="brain-repository-search" aria-labelledby="knowledge-title">
   <div class="knowledge-intro"><div><p class="eyebrow">04 / SOURCE-REFERENCED REPOSITORY WIKI</p><h2 id="knowledge-title">VYNDI OS + VAOS knowledge evidence</h2><p>Query the existing founder-only GitHub federation for source-pinned document excerpts. This search is not an LLM-generated answer or a graph sync.</p></div>
   <form id="knowledge-search" class="knowledge-form"><label for="knowledge-query" class="visually-hidden">Search source documents</label><input id="knowledge-query" type="search" placeholder="Example: geometry revision or business case study" minlength="4" maxlength="120" required autocomplete="off"><button type="submit">Search sources</button></form></div>
   <p id="knowledge-status" role="status" aria-live="polite">No source document search performed.</p><div id="knowledge-results" class="knowledge-results"></div>
  </section>
- <section class="knowledge-search" aria-labelledby="personal-google-title">
+ <section class="knowledge-search" id="brain-private-search" aria-labelledby="personal-google-title">
   <div class="knowledge-intro"><div><p class="eyebrow">05 / PERSONAL GOOGLE SOURCES</p>
    <h2 id="personal-google-title">My Drive &amp; Gmail</h2>
    <p>On-demand private results from your explicitly authorized Google account. No mail bodies or document contents are automatically copied into SPARK, GitHub, or the public knowledge graph.</p>

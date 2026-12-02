@@ -104,14 +104,15 @@ test('current voice handoff module and wake listener use distinct cache-busted p
  const {readFile}=await import('node:fs/promises');
  const html=await readFile(new URL('./workspace.html',import.meta.url),'utf8');
  const script=await readFile(new URL('./main-voice.mjs',import.meta.url),'utf8');
- assert.match(html,/main-voice\.mjs\?v=20261116-hands-free/);
+ assert.match(html,/main-voice\.mjs\?v=20261201-inline-media/);
  assert.match(script,/hey-vaos\.mjs\?v=20261116-hands-free/);
 });
 
 test('main voice offering distinguishes the two controls in accessible copy',async()=>{
  const {readFile}=await import('node:fs/promises');
  const markup=await readFile(new URL('./workspace.html',import.meta.url),'utf8');
- assert.match(markup,/Start conversation/);
+ assert.match(markup,/id="vaos-wake-toggle"[^>]*>Start voice<\/button>/);
+ assert.match(markup,/<details class="fc-voice-settings"[^>]*>[\s\S]*id="vaos-voice-mic"/);
  assert.match(markup,/title="Ask once, then stop listening"/);
  assert.match(markup,/“Hey JARVIS” is optional/);
 });

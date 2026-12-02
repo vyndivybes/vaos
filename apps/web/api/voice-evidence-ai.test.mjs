@@ -1,9 +1,20 @@
 import test from 'node:test';import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+const fixtureContent='Carbon frame risks require additional verification.';
+const fixtureSize=Buffer.byteLength(fixtureContent);
+const fixtureBlob=createHash('sha1').update('blob '+fixtureSize+'\0').update(fixtureContent).digest('hex');
+const fixtureRevision='b'.repeat(40);
+const pinnedFixture=async url=>({ok:true,json:async()=>url.includes('/search/code?')?{items:[]}:
+ url.includes('/git/ref/heads/')?{object:{type:'commit',sha:fixtureRevision}}:
+ url.includes('/git/trees/')?{tree:[{type:'blob',path:'docs/carbon-frame.md',size:fixtureSize,sha:fixtureBlob}]}:
+ url.includes('/contents/')?{encoding:'base64',size:fixtureSize,sha:fixtureBlob,content:btoa(fixtureContent)}:{default_branch:'main'}});
+
 import {createSessionToken,SESSION_COOKIE} from '../lib/auth.mjs';
 import {createVoiceEvidenceAiHandler,validateGroundedDraft,validateGroundedProse} from './voice-evidence-ai.mjs';
+import {syntheticAiGovernance} from '../../../platform/testing/ai-governance-fixture.mjs';
 import {DEFAULT_API_HANDLERS} from '../cloudflare-worker.mjs';
 function res(){const state={status:200,body:null};const r={setHeader(){return r},status(n){state.status=n;return r},json(b){state.body=b;return r}};return {state,r};}
-function req({email='shyamsundhar1982@gmail.com',flag='founder-readonly-pilot-v1',method='POST',origin='https://vaos.test',body={question:'carbon frame engineering risks'}}={}){return {method,url:'https://vaos.test/api/voice-evidence-ai',headers:{cookie:email?SESSION_COOKIE+'='+createSessionToken(email):'',origin,'content-type':'application/json'},body,env:{VAOS_VOICE_EVIDENCE_AI_CONTROL:flag,VAOS_FEDERATED_KNOWLEDGE_CONTROL:'founder-readonly-v1',VAOS_FEDERATED_GITHUB_TOKEN:'012345678901234567890123456789',AI:{run:async()=>({})},VAOS_ARTIFACTS:{}}};}
+function req({email='shyamsundhar1982@gmail.com',flag='founder-readonly-pilot-v1',method='POST',origin='https://vaos.test',body={question:'carbon frame engineering risks'}}={}){return {method,url:'https://vaos.test/api/voice-evidence-ai',headers:{cookie:email?SESSION_COOKIE+'='+createSessionToken(email):'',origin,'content-type':'application/json'},body,env:{...syntheticAiGovernance(),VAOS_VOICE_EVIDENCE_AI_CONTROL:flag,VAOS_FEDERATED_KNOWLEDGE_CONTROL:'founder-readonly-v1',VAOS_FEDERATED_GITHUB_TOKEN:'012345678901234567890123456789',AI:{run:async()=>({})},VAOS_ARTIFACTS:{}}};}
 test('registered gated route denies unauthorized without provider access',async()=>{
  assert.equal(typeof DEFAULT_API_HANDLERS['/api/voice-evidence-ai'],'function');
  let calls=0;const h=createVoiceEvidenceAiHandler({fetchImpl:async()=>{calls++},claim:async()=>{calls++}});
@@ -32,7 +43,7 @@ test('Cloudflare nested response and fenced JSON are accepted without weakening 
 
 test('invalid hosted AI response produces clearly unqualified sourced fallback',async()=>{
  const {state,r}=res();
- const fetchImpl=async url=>({ok:true,json:async()=>url.includes('/search/code?')?{items:[]}:url.includes('/git/trees/')?{tree:[{type:'blob',path:'docs/carbon-frame.md',size:50,sha:'a'.repeat(40)}]}:url.includes('/contents/')?{encoding:'base64',size:50,content:btoa('Carbon frame risks require additional verification.')}: {default_branch:'main'}});
+ const fetchImpl=pinnedFixture;
  const handler=createVoiceEvidenceAiHandler({fetchImpl,claim:async()=>({allowed:true,remaining:1}),run:async()=>({response:'not JSON'})});
  await handler(req(),r);
  assert.equal(state.status,200);
@@ -60,7 +71,7 @@ test('natural prose response produces unverified advisory with deterministic cit
 
 test('default Workers AI invocation explicitly requests strict JSON mode without streaming',async()=>{
  let observed;const handler=createVoiceEvidenceAiHandler({
-  fetchImpl:async url=>({ok:true,json:async()=>url.includes('/search/code?')?{items:[]}:url.includes('/git/trees/')?{tree:[{type:'blob',path:'docs/carbon-frame.md',size:50,sha:'a'.repeat(40)}]}:url.includes('/contents/')?{encoding:'base64',size:50,content:btoa('Carbon frame risks require additional verification.')}: {default_branch:'main'}}),
+  fetchImpl:pinnedFixture,
   claim:async()=>({allowed:true,remaining:1})
  });
  const request=req();
@@ -78,4 +89,25 @@ test('Workers AI JSON mode citation array encoded as a string is safely normaliz
  assert.match(result.answer,/Unverified AI analysis/);
  assert.throws(()=>validateGroundedDraft({response:JSON.stringify({analysis:'Pending validation evidence.',recommendation:'Review records before release.',citations:'[99]'})},source));
  assert.throws(()=>validateGroundedDraft({response:JSON.stringify({analysis:'Pending validation evidence.',recommendation:'Review records before release.',citations:'1,2'})},source));
+});
+
+
+test('P0C6 voice citations cannot refer to evidence omitted from the model prompt',async()=>{
+ const content='Carbon frame engineering risks.\nCarbon frame verification pending.';
+ const size=Buffer.byteLength(content),sha=createHash('sha1').update('blob '+size+'\0').update(content).digest('hex');
+ let prompt;
+ const handler=createVoiceEvidenceAiHandler({
+  fetchImpl:async url=>({ok:true,json:async()=>url.includes('/search/code?')?{items:[]}:
+   url.includes('/git/ref/heads/')?{object:{type:'commit',sha:fixtureRevision}}:
+   url.includes('/git/trees/')?{tree:['docs/carbon-frame-a.md','docs/carbon-frame-b.md'].map(path=>({type:'blob',path,size,sha}))}:
+   url.includes('/contents/')?{encoding:'base64',size,sha,content:btoa(content)}:{default_branch:'main'}}),
+  claim:async()=>({allowed:true,remaining:1}),
+  run:async(_ai,p)=>{prompt=p;return {response:JSON.stringify({analysis:'The evidence requires additional verification.',recommendation:'Check the technical validation records before release.',citations:[9]})}}
+ });
+ const {state,r}=res();await handler(req(),r);
+ assert.equal(JSON.parse(prompt.split('\nSOURCES=')[1]).length,8);
+ assert.equal(state.status,200);
+ assert.equal(state.body.data.modelInvoked,false);
+ assert.equal(state.body.data.mode,'DETERMINISTIC_FALLBACK_AI_UNVERIFIED');
+ assert.equal(state.body.data.actionAuthorized,false);
 });

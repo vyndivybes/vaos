@@ -468,3 +468,10 @@ dialog.command-palette::backdrop { background:rgba(4,12,20,.72);backdrop-filter:
  }
  .command-facility-plan button { grid-area:auto !important;overflow-wrap:normal;word-break:normal; }
 }
+
+
+/* JARVIS 3.0 — focused factory views. Keep the real scene mounted. */
+.command-main :is(.command-facilities,#command-bottom-cards,.command-workbench,#command-business-bi)[hidden]{display:none!important}
+.command-workspace-tabs button,.command-palette-btn{min-height:var(--vaos-control-min,44px)}
+.command-workspace-tabs button:focus-visible,.command-palette-btn:focus-visible{outline:2px solid #80e7f5;outline-offset:3px}
+@media(max-width:700px){.command-workspace-tabs{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.command-workspace-tabs button{white-space:normal}}

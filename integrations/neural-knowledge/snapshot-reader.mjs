@@ -20,7 +20,13 @@ export function readPinnedSnapshotHashes(env){
  if(typeof raw!=='string'||raw.length>1024)return null;
  try{
   const hashes=JSON.parse(raw);
-  return hashes&&typeof hashes==='object'&&!Array.isArray(hashes)?hashes:null;
+  if(!hashes||typeof hashes!=='object'||Array.isArray(hashes))return null;
+  // Do not let coercible values or inherited object keys register as approved pins.
+  const pins=Object.create(null);
+  for(const [source,digest] of Object.entries(hashes)){
+   if(SNAPSHOTS.includes(source)&&typeof digest==='string'&&HASH.test(digest))pins[source]=digest;
+  }
+  return Object.freeze(pins);
  }catch{return null}
 }
 export async function loadApprovedGraphSnapshot({env,sourceType}={}){

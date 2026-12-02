@@ -9,7 +9,12 @@ export function createDurableReceiptIngestor({writeReceipt,enabled=false}={}){
  return Object.freeze({
   async store(observation){
    if(enabled!==true)return HOLD('DURABLE_ONTOLOGY_INGEST_DISABLED');
-   const kind=VYNDI_SOURCE_RECEIPT_ROUTES[observation?.actionType]?.kind;
+   // Detach before the asynchronous digest check: the exact checked snapshot is persisted.
+   try{observation=structuredClone(observation);}
+   catch{return HOLD('SOURCE_OBSERVATION_NOT_ADMISSIBLE');}
+   if(typeof observation?.actionType!=='string'||!Object.hasOwn(VYNDI_SOURCE_RECEIPT_ROUTES,observation.actionType))
+    return HOLD('SOURCE_OBSERVATION_NOT_ADMISSIBLE');
+   const kind=VYNDI_SOURCE_RECEIPT_ROUTES[observation.actionType].kind;
    if(!kind||observation?.sourceAuthority!==getVyndiBridgeRoute(observation?.actionType)?.authority||
      observation?.actionAuthorized!==false||observation?.productionWriteAuthorized!==false||
      observation?.readOnly!==true||

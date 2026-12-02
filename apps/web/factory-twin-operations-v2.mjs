@@ -31,8 +31,9 @@ export function setupFactoryOperationsV2({scenarioValues,materialScenarioInputs,
   if(select.value===id)populate();
   const comparison=compareEquipmentLayouts(baseline,equipmentLayout);
   $('ft-v2-layout-result').textContent='SCENARIO · Virtual layout updated. '+
-   comparison.changeCount+' changed equipment positions; indicated travel '+
-   comparison.newTravelUnits+' visual units. Physical aisle and clearance approval NOT established.';
+   comparison.changeCount+' equipment changes; '+
+   (comparison.travelComparable?'indicated travel '+comparison.newTravelUnits+' visual units.':'Travel comparison unavailable: incomplete conceptual route.')+
+   ' Physical aisle and clearance approval NOT established.';
   onLayoutChanged(equipmentLayout);
   return move;
  }

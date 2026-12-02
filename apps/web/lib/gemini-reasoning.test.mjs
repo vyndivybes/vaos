@@ -50,3 +50,18 @@ test('Gemini redirects are rejected without following their location', async () 
     },
   }), {message: 'GEMINI_HTTP_307'});
 });
+
+test('Gemini forwards an injected abort signal from the gateway', async () => {
+  const controller = new AbortController();
+  await generateGeminiReasoning({
+    ...request,
+    signal: controller.signal,
+    async fetchImpl(_url, options) {
+      assert.equal(options.signal, controller.signal);
+      return Response.json({
+        modelVersion: 'gemini-3.6-flash',
+        candidates: [{finishReason: 'STOP', content: {parts: [{text: '{"total":4}'}]}}],
+      });
+    },
+  });
+});

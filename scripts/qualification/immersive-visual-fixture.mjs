@@ -35,7 +35,7 @@ const server=createServer(async(req,res)=>{
 await new Promise((ok,fail)=>{server.once('error',fail);server.listen(port,'127.0.0.1',ok);});
 let browser;
 try{
- browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{}),args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+ browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{}),args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
 
  // Sweep every authenticated HTML route at laptop width, and verify mobile navigation.
  const shellPages=(await readdir(root)).filter(name=>name.endsWith('.html')&&!['index.html','login.html','workspace.html'].includes(name));
@@ -46,8 +46,18 @@ try{
   await tab.goto(base+'/'+name+'?shellFixture=1',{waitUntil:'networkidle'});
   await tab.waitForFunction(()=>document.body.hasAttribute('data-workbench-v2'));
   assert.equal(await tab.locator('.vaos-primary-nav').count(),1,name+' canonical nav');
-  assert.equal(await tab.locator('.vaos-primary-nav > a').count(),6,name+' six functional domains');
-  assert.equal(await tab.locator('.vaos-primary-nav a[aria-current="page"]').count(),1,name+' active route');
+  assert.equal(await tab.locator('.vaos-primary-nav > a') .count(),4,name+' four primary workspaces');
+  const primaryOwner={
+   'agent-supervision.html':'Operations','factory-command-v5.html':'Twin','neural-knowledge.html':'Brain',
+   'skills.html':'Command','jarvis-multimodal.html':'Command',
+   'mission-status.html':'Operations','founder-console.html':'Operations','prelaunch-workspace.html':'Operations',
+   'visual-intelligence.html':'Operations','visual-command.html':'Operations','market-intelligence.html':'Operations',
+   'agent-exchange.html':'Operations','workforce-analytics.html':'Operations',
+   'factory-twin.html':'Twin','engineering-viewer.html':'Twin','spatial-command.html':'Brain'
+  }[name];
+  const active=tab.locator('.vaos-primary-nav > a:is([aria-current="page"],[data-active-domain="true"])');
+  assert.equal(await active.count(),primaryOwner?1:0,name+' active workspace ownership');
+  if(primaryOwner)assert.equal(await active.textContent(),primaryOwner,name+' correct workspace');
   assert.deepEqual(errors,[],name+' script errors');
   if(name!=='factory-command-v5.html'){
    assert.equal(await tab.locator('.workbench-v2-tools').count(),1,name+' command strip');
@@ -60,6 +70,7 @@ try{
    assert.equal(await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible').count(),6,name+' explicit diagnostics');
    await tab.locator('.vaos-workspace-search').fill('factory twin');
    assert.equal(await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible').count(),1,name+' task search');
+   assert.equal(await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible a').getAttribute('href'),'/factory-command-v5.html');
    const directoryBounds=await tab.locator('.vaos-workspace-directory').boundingBox();
    assert.ok(directoryBounds.y>=0&&directoryBounds.y+directoryBounds.height<=768+2,name+' bounded menu');
 
@@ -75,6 +86,108 @@ try{
  }
  console.log('UNIVERSAL WORKSPACE SHELL COUNT',shellPages.length+1);
 
+
+ // Brain: real shell interactions with no private sources or source API calls.
+ for(const [width,height] of [[1366,768],[390,844]]){
+  const brain=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
+  const errors=[];brain.on('pageerror',e=>errors.push(e.message));
+  await brain.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+  await brain.goto(base+'/neural-knowledge.html?shellFixture=1#historical-query',{waitUntil:'networkidle'});
+  await brain.waitForFunction(()=>document.body.dataset.knowledgeStudioV2==='ready');
+  const tabs=brain.locator('.command-v2-knowledge-tabs');
+  assert.equal(await tabs.locator('button').count(),5);
+  assert.equal(await tabs.locator('[aria-pressed="true"]').textContent(),'Private memory');
+  assert.equal(await brain.locator('#brain-repository-search').isVisible(),false);
+  assert.equal(await brain.locator('#historical-query').isVisible(),true);
+  await tabs.getByRole('button',{name:'Documents',exact:true}).click();
+  assert.equal(await brain.locator('#knowledge-query').isVisible(),true);
+  assert.equal(await brain.locator('#historical-query').isVisible(),false);
+  await tabs.getByRole('button',{name:'Knowledge universe',exact:true}).click();
+  assert.equal(await brain.locator('#universe-svg').isVisible(),true);
+  assert.equal(await brain.locator('#brain-source-graph').isVisible(),false);
+  await brain.evaluate(()=>{location.hash='node-query'});
+  await brain.locator('#node-query').waitFor({state:'visible'});
+  assert.equal(await tabs.locator('[aria-pressed="true"]').textContent(),'Source graph');
+  assert.deepEqual(errors,[]);
+  await brain.screenshot({path:resolve(output,'brain-'+width+'.png'),animations:'disabled'});
+  await brain.close();
+  console.log('P0D7 BRAIN VIEW AND DEEP LINK PASS',width,height);
+ }
+
+ // Actual Operations client with explicitly synthetic read-only response.
+ for(const [width,height] of [[1366,768],[390,844]]){
+  const ops=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
+  const errors=[];ops.on('pageerror',e=>errors.push(e.message));let mutations=0;
+  await ops.route('**/*',route=>{
+   const url=new URL(route.request().url());
+   if(url.origin!==base)return route.abort();
+   if(url.pathname==='/api/langgraph'&&route.request().method()==='GET'){
+    const missionId=url.searchParams.get('missionId');
+    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({data:{
+     schemaVersion:'vaos.langgraph-supervisor.v1',operation:'MONITOR',missionId,status:'OBSERVED',businessEffectsExecuted:false,
+     monitor:{observedAt:'2026-12-01T00:00:00Z',agents:[{id:'fixture-a',name:'Synthetic QA',lifecycle:'ACTIVE',qualificationLevel:2,qualified:true},{id:'fixture-b',name:'Synthetic Project',lifecycle:'TRAINING',qualificationLevel:0,qualified:false}],pendingApprovals:[{id:'FIXTURE-APPROVAL',actionType:'QA.OPEN_CAPA'}],controls:{runSafeEnabled:false},mission:null}
+    }})});
+   }
+   if(route.request().method()!=='GET')mutations++;
+   return url.pathname.startsWith('/api/')?route.fulfill({status:403,body:'Fixture prohibits source calls'}):route.continue();
+  });
+  await ops.goto(base+'/agent-supervision.html',{waitUntil:'networkidle'});
+  await ops.locator('#supervision-report').waitFor({state:'visible'});
+  assert.equal(await ops.locator('#supervision-registered').textContent(),'2');
+  assert.equal(await ops.locator('#supervision-qualified').textContent(),'1');
+  assert.equal(await ops.locator('#supervision-pending').textContent(),'1');
+  await ops.locator('#supervision-filter').fill('Synthetic QA');
+  assert.equal(await ops.locator('#supervision-agents tr:visible').count(),1);
+  assert.equal(await ops.locator('#supervision-run').isDisabled(),true);
+  await ops.locator('#supervision-mission').fill('MISSION-FIXTURE');
+  assert.equal(await ops.locator('#supervision-report').isVisible(),false);
+  assert.equal(mutations,0);assert.deepEqual(errors,[]);
+  await ops.locator('#supervision-mission').fill('');
+  await ops.locator('#supervision-form button[type="submit"]').click();
+  await ops.locator('#supervision-report').waitFor({state:'visible'});
+  await ops.screenshot({path:resolve(output,'operations-'+width+'.png'),animations:'disabled'});
+  await ops.close();
+  console.log('P0D7 OPERATIONS SYNTHETIC READ AND FILTER PASS',width,height);
+ }
+
+ // Actual V5 command client: authenticate only against a synthetic session.
+ const twin=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+ const twinErrors=[];twin.on('pageerror',e=>twinErrors.push(e.message));
+ await twin.route('**/*',route=>{
+  const url=new URL(route.request().url());
+  if(url.origin!==base)return route.abort();
+  if(url.pathname==='/api/session')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({authenticated:true})});
+  return url.pathname.startsWith('/api/')?route.fulfill({status:403,body:'Fixture prohibits source calls'}):route.continue();
+ });
+ await twin.goto(base+'/factory-command-v5.html',{waitUntil:'domcontentloaded'});
+ await twin.locator('#command-render-host canvas').waitFor({state:'visible',timeout:30000});
+ const twinTabs=twin.locator('#command-workspace-tabs');
+ assert.equal(await twinTabs.locator('[aria-pressed="true"]').getAttribute('data-tab'),'overview');
+ for(const id of ['#command-operations-lab','.command-workbench:not(#command-operations-lab)','#command-business-bi'])
+  assert.equal(await twin.locator(id).isVisible(),false,id+' initially concealed');
+ await twinTabs.locator('[data-tab="operations"]').click();
+ assert.equal(await twin.locator('#command-operations-lab').isVisible(),true);
+ assert.equal(await twin.locator('#command-render-host canvas').count(),1);
+ await twin.evaluate(()=>{location.hash='ops-frame'});
+ assert.equal(await twinTabs.locator('[aria-pressed="true"]').getAttribute('data-tab'),'operations');
+ await twinTabs.locator('[data-tab="workbench"]').click();
+ assert.equal(await twin.locator('#command-operations-lab').isVisible(),false);
+ await twin.evaluate(()=>{location.hash='ops-title'});
+ await twin.locator('#ops-title').waitFor({state:'visible'});
+ assert.equal(await twinTabs.locator('[aria-pressed="true"]').getAttribute('data-tab'),'operations');
+ await twin.locator('#command-bi-jump').click();
+ assert.equal(await twin.locator('#command-business-bi').isVisible(),true);
+ assert.equal(await twinTabs.locator('[aria-pressed="true"]').getAttribute('data-tab'),'bi');
+ await twinTabs.locator('[data-tab="overview"]').click();
+ assert.equal(await twin.locator('#command-business-bi').isVisible(),false);
+ await twin.keyboard.press('Control+Shift+k');
+ assert.equal(await twin.locator('#command-palette').evaluate(node=>node.open),true);
+ await twin.locator('#command-palette-close').click();
+ assert.equal(await twin.locator('#command-render-host canvas').count(),1);
+ assert.deepEqual(twinErrors,[]);
+ await twin.screenshot({path:resolve(output,'factory-command-focused.png'),animations:'disabled'});
+ await twin.close();
+ console.log('P0D7 FACTORY COMMAND VIEW, DEEP LINK AND PALETTE PASS');
 
  // Actual engineering factory renderer (not the Analytics factory preview).
  const factory=await browser.newPage({viewport:{width:1440,height:810},reducedMotion:'reduce'});
@@ -148,6 +261,22 @@ try{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/',{waitUntil:'networkidle'});
   await page.locator('#vaos-voice-question').waitFor({state:'visible'});
+  assert.equal(await page.locator('.vaos-primary-nav > a').count(),4);
+  assert.equal(await page.locator('#jarvis-assistant-settings').evaluate(node=>node.open),false);
+  await page.locator('#jarvis-assistant-settings > summary').click();
+  assert.equal(await page.locator('#jarvis-assistant-settings').evaluate(node=>node.open),true);
+  await page.locator('#jarvis-assistant-settings > summary').click();
+  assert.equal(await page.locator('#vaos-voice-stop').isVisible(),false,'idle Stop is hidden');
+  assert.equal(await page.locator('#vaos-voice-stop').isDisabled(),true);
+  assert.equal(await page.locator('#vaos-wake-toggle').isVisible(),true,'primary voice control stays discoverable');
+  assert.equal(await page.locator('#vaos-media-camera').isVisible(),true);
+  assert.equal(await page.locator('#vaos-media-attach').isVisible(),true);
+  assert.equal(await page.locator('#vaos-voice-speak').isVisible(),true);
+  if(width===390){
+   const controls=await page.locator('.va-wake-controls').boundingBox();
+   const indicator=await page.locator('#vaos-wake-indicator').boundingBox();
+   assert.ok(controls&&indicator&&indicator.x>=controls.x-1&&indicator.x+indicator.width<=Math.min(width,controls.x+controls.width)+1,'mobile microphone status must remain visible and inside its control group');
+  }
   await page.locator('#jarvis-hologram-stage').waitFor({state:'hidden'});
   assert.equal(await page.locator('#jarvis-hologram-stage canvas').count(),0);
   assert.equal(await page.locator('[data-jarvis-scene]').count(),1);
@@ -187,6 +316,52 @@ try{
   }
   console.log('VISUAL FIXTURE PASS',width,height,JSON.stringify(actual));await page.close();
  }
+
+ // Runtime media acceptance against the actual composer/module. Synthetic device only;
+ // no production authentication, actual camera, AI dispatch, or source persistence.
+ const mediaPage=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+ await mediaPage.context().grantPermissions(['camera'],{origin:base});
+ let providerPosts=0;const mediaErrors=[];mediaPage.on('pageerror',error=>mediaErrors.push(error.message));
+ await mediaPage.route('**/*',route=>{
+  const url=new URL(route.request().url());
+  if(url.origin!==base)return route.abort();
+  if(url.pathname==='/api/jarvis-multimodal'){
+   if(route.request().method()==='GET')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({data:{enabled:true,writeAuthorized:false,noPersistence:true}})});
+   providerPosts++;return route.fulfill({status:403,body:'Fixture prohibits provider dispatch'});
+  }
+  return url.pathname.startsWith('/api/')?route.fulfill({status:403,body:'Fixture prohibits production calls'}):route.continue();
+ });
+ await mediaPage.goto(base+'/',{waitUntil:'networkidle'});
+ await mediaPage.evaluate(async()=>{
+  const {mountInlineJarvisMedia}=await import('/lib/inline-jarvis-media.mjs');
+  window.fixtureCaptureRequests=0;
+  const acquire=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  navigator.mediaDevices.getUserMedia=constraints=>{window.fixtureCaptureRequests++;if(constraints.audio!==false)throw Error('Unexpected audio capture');return acquire(constraints);};
+  window.fixtureMedia=mountInlineJarvisMedia(document.querySelector('#vaos-main-voice'));
+  document.querySelector('#vaos-voice-ask').addEventListener('click',()=>window.fixtureMedia.submit(document.querySelector('#vaos-voice-question').value));
+ });
+ assert.equal(await mediaPage.evaluate(()=>window.fixtureCaptureRequests),0,'no capture on mount');
+ await mediaPage.locator('#vaos-media-camera').click();
+ await mediaPage.waitForFunction(()=>{const video=document.querySelector('#vaos-media-video');return !window.fixtureMedia.busy()&&video.srcObject?.getVideoTracks().length>0&&video.readyState>=2;});
+ assert.equal(await mediaPage.evaluate(()=>window.fixtureCaptureRequests),1);
+ assert.equal(providerPosts,0,'local preview never dispatches a snapshot');
+ await mediaPage.evaluate(()=>{window.fixtureTracks=document.querySelector('#vaos-media-video').srcObject.getTracks();});
+ await mediaPage.locator('#vaos-voice-question').fill('Describe this synthetic fixture.');
+ mediaPage.once('dialog',dialog=>dialog.dismiss());
+ await mediaPage.locator('#vaos-voice-ask').click();
+ await mediaPage.waitForFunction(()=>!window.fixtureMedia.busy());
+ assert.equal(providerPosts,0,'declining consent prevents dispatch');
+ await mediaPage.locator('#vaos-media-clear').click();
+ assert.equal(await mediaPage.evaluate(()=>window.fixtureTracks.every(track=>track.readyState==='ended')),true,'stop releases synthetic camera');
+ assert.equal(await mediaPage.locator('#vaos-media-preview').isVisible(),false);
+ await mediaPage.locator('#vaos-media-file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 fixture only')});
+ assert.equal(await mediaPage.locator('#vaos-media-preview').isVisible(),true);
+ assert.equal(providerPosts,0,'file selection never uploads');
+ await mediaPage.locator('#vaos-media-clear').click();
+ assert.equal(await mediaPage.locator('#vaos-media-preview').isVisible(),false);
+ assert.deepEqual(mediaErrors,[]);
+ await mediaPage.close();
+ console.log('JARVIS SYNTHETIC MEDIA CONSENT AND TRACK RELEASE PASS');
 
  // Command Room V2: automatic desktop spatial scene, accessible fallback and canonical evidence drawer.
  const viewportPage=await browser.newPage({viewport:{width:1440,height:810},reducedMotion:'no-preference',deviceScaleFactor:1});

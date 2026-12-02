@@ -56,9 +56,10 @@ export function validateDeviceEnvelope(packet,{now=Date.now(),trust=null,previou
  // trust MUST be supplied by independently authenticated server gateway, never from packet.
  if(trust?.qualifiedGateway!==true||trust?.verifiedTransport!==true||
   trust?.signatureVerified!==true||trust?.deviceId!==device.id)return hold('GATEWAY_NOT_QUALIFIED');
+ if(!Number.isFinite(now)||!Number.isSafeInteger(previousSequence)||previousSequence< -1)return hold('INVALID_GATEWAY_CLOCK_OR_SEQUENCE');
  const t=Date.parse(packet.observedAt);
  if(typeof packet.observedAt!=='string'||!Number.isFinite(t)||t>now+30000||now-t>120000)return hold('STALE_FRAME');
- if(!Number.isSafeInteger(packet.sequence)||packet.sequence<=previousSequence)return hold('REPLAY_OR_SEQUENCE');
+ if(!Number.isSafeInteger(packet.sequence)||packet.sequence<0||packet.sequence<=previousSequence)return hold('REPLAY_OR_SEQUENCE');
  if(packet.unitSystem!=='SI'||!packet.readings||typeof packet.readings!=='object'
   ||Array.isArray(packet.readings))return hold('READINGS_INVALID');
  const entries=Object.entries(packet.readings);
@@ -82,10 +83,13 @@ export function assessMaintenance(deviceId,history=[],baseline=null){
  !/^[a-zA-Z0-9:_-]{8,100}$/.test(String(baseline.approvedEvidenceId||''))||
  !proposedDeviceById(deviceId).sensorPlan.includes(baseline.metric))
  return {status:'UNCALIBRATED',reason:'Independent time-series validation and baseline approval required',maintenanceOrderCreated:false};
- if(!Array.isArray(history)||history.length<3||history.some(x=>typeof x!=='number'||!Number.isFinite(x)))
+ const bounds=SENSOR_LIMITS[baseline.metric];
+ if(!bounds||baseline.mean<bounds[0]||baseline.mean>bounds[1])return {status:'UNCALIBRATED',reason:'Baseline mean outside sensor envelope',maintenanceOrderCreated:false};
+ if(!Array.isArray(history)||history.length<3||history.length>10000||history.some(x=>typeof x!=='number'||!Number.isFinite(x)||x<bounds[0]||x>bounds[1]))
  return {status:'UNCALIBRATED',reason:'Valid sample history required',maintenanceOrderCreated:false};
  const avg=history.reduce((a,b)=>a+b,0)/history.length;
  const deviation=(avg-baseline.mean)/baseline.stdDev;
+ if(!Number.isFinite(deviation))return {status:'UNCALIBRATED',reason:'Nonfinite maintenance score',maintenanceOrderCreated:false};
  return {status:'SIMULATION_ONLY',deviceId,metric:baseline.metric,
   score:Number(deviation.toFixed(2)),indicator:Math.abs(deviation)>=3?'REVIEW':'WITHIN_BASELINE',
   reason:'Calibration inputs are supplied, not independently proven against physical machine data',

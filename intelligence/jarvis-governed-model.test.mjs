@@ -167,3 +167,5 @@ test('whitespace padding cannot satisfy minimum advisory length', () => {
     summary: ' '.repeat(25) + 'Hold',
   }, { authorityLevel: 'L2', domain: 'finance' }), { code: 'JARVIS_MODEL_OUTPUT_REJECTED' });
 });
+
+test('governed advisory default uses the currently supported Workers Free model',()=>assert.equal(JARVIS_GOVERNED_MODEL,'@cf/google/gemma-4-26b-a4b-it'));

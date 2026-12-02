@@ -123,7 +123,8 @@ export function buildWorkforceAnalytics(raw){
   actionAuthorized:false,readOnly:true,forecastQualified:false};
  for(const key of [...STATUSES,'total'])summary[key]=[...observed.values()].reduce((sum,e)=>sum+e.work[key],0);
  summary.verifiedClosures90Days=[...observed.values()].reduce((sum,e)=>sum+(e.closures?.['90d']||0),0);
- summary.verifiedHistoryComplete=[...observed.values()].every(e=>e.closures!==null);
+ summary.verifiedHistoryObservedEmployees=[...observed.values()].filter(e=>e.closures!==null).length;
+ summary.verifiedHistoryComplete=summary.verifiedHistoryObservedEmployees===VAOS_WORKFORCE_AGENT_IDS.length;
  summary.forecastQualified=employees.some(e=>e.forecast.status==='INDEPENDENTLY_QUALIFIED_PROJECTION');
  summary.employeesWithQualifiedForecast=employees.filter(e=>e.forecast.status==='INDEPENDENTLY_QUALIFIED_PROJECTION').length;
  summary.approvedBaselines=employees.reduce((s,e)=>s+(e.progress.baselineCount||0),0);

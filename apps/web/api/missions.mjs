@@ -3,7 +3,7 @@ import { apiError } from '../lib/api-contracts.mjs';
 import { getEightAgentOperatingService } from '../lib/operating-provider.mjs';
 import { createMissionConsumer } from '../../../platform/execution/mission-consumer.mjs';
 import { runReadOnlyMissionStep } from '../../../platform/execution/mission-step.mjs';
-import { VAOS_JOB_CATALOG, routeJob } from '../../../platform/runtime/vaos-eight-operating-model.mjs';
+import { VAOS_JOB_CATALOG, routeJob, buildMissionPlan } from '../../../platform/runtime/vaos-eight-operating-model.mjs';
 import { getFounderInboxStore } from '../lib/founder-inbox-provider.mjs';
 import { readMissionDepartment } from '../lib/mission-department-reader.mjs';
 import { loadFounderMissionResults } from '../lib/founder-mission-results.mjs';
@@ -60,7 +60,7 @@ const INSTRUCTION_DOMAINS = Object.freeze([
 export function planFounderInstruction(messageId, instruction) {
   if (typeof messageId !== 'string' || !FOUNDER_MESSAGE_ID.test(messageId)
       || typeof instruction !== 'string' || instruction.trim().length < 5
-      || instruction.length > 2000) {
+      || instruction.length > 2000 || instruction.trim().length > 500) {
     throw new Error('FOUNDER_MISSION_SOURCE_INVALID');
   }
   const normalized = instruction.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -81,9 +81,40 @@ export function planFounderInstruction(messageId, instruction) {
   }
   return {
     missionId: 'founder-' + messageId.toLowerCase().replace(/-/g, ''),
-    objective: instruction.trim().slice(0, 500),
+    objective: instruction.trim(),
     requestedJobs,
   };
+}
+
+// Compare the durable create/replay receipt to the exact catalog-expanded plan
+// before admitting any dispatch. SQL uses snake_case; in-process stores may
+// use camelCase. Conflicting aliases are never treated as equivalent.
+function planReceiptMatches(receipt, expected) {
+  const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const field=(record,snake,camel)=>{
+    if(Object.hasOwn(record,snake)&&Object.hasOwn(record,camel)&&!equal(record[snake],record[camel]))
+      throw Error('MISSION_PLAN_ALIAS_CONFLICT');
+    return record[snake]??record[camel];
+  };
+  const mission=receipt?.mission;
+  if(!['CREATED','REPLAY'].includes(receipt?.outcome)||!mission||typeof mission!=='object'||
+    mission.id!==expected.id||mission.objective!==expected.objective||
+    field(mission,'catalog_version','catalogVersion')!==expected.catalogVersion||
+    field(mission,'created_by_agent_id','createdByAgentId')!==expected.createdByAgentId||
+    !Array.isArray(receipt.workPackages)||receipt.workPackages.length!==expected.workPackages.length)return false;
+  const rows=new Map(receipt.workPackages.map(row=>[row?.id,row]));
+  if(rows.size!==expected.workPackages.length)return false;
+  const fields=[
+    ['mission_id','missionId'],['action_type','actionType'],['owner_agent_id','ownerAgentId'],
+    ['verifier_agent_ids','verifierAgentIds'],['execution_mode','executionMode'],
+    ['human_approval_required','humanApprovalRequired'],['minimum_qualification_level','minimumQualificationLevel'],
+    ['depends_on','dependsOn'],['monitoring_interval_minutes','monitoringIntervalMinutes'],['sla_hours','slaHours'],
+  ];
+  return expected.workPackages.every(wp=>{
+    const row=rows.get(wp.id);
+    return row&&fields.every(([snake,camel])=>equal(field(row,snake,camel)??null,wp[camel]??null))&&
+      row.authority===wp.authority&&row.risk===wp.risk&&row.monitoring===wp.monitoring&&equal(row.kpis,wp.kpis);
+  });
 }
 
 function parseBody(req) {
@@ -226,9 +257,10 @@ export function createMissionsHandler({
         if (report && agentId !== 'orchestrator') {
           plan.requestedJobs = [REPORT_JOB_BY_AGENT.get(agentId)];
         }
+        const expected=buildMissionPlan(plan);
         const service = getService(req.env);
         const created = await service.planMission(plan);
-        if (!['CREATED', 'REPLAY'].includes(created?.outcome)) {
+        if (!planReceiptMatches(created,expected)) {
           throw new Error('FOUNDER_MISSION_PLAN_UNCONFIRMED');
         }
         // The existing SQL dispatcher permits at most eight assignments per call.

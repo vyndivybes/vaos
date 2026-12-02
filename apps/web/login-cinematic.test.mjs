@@ -107,3 +107,27 @@ test('authenticated cinematic stages layer cursor lighting behind content', () =
   assert.match(css, /@media \(prefers-reduced-motion: reduce\), \(hover: none\), \(pointer: coarse\)/);
   assert.match(css, /--stage-cursor-glow:\s*transparent/);
 });
+
+
+test('P0D6 pointer lighting releases pending frames outside visible scene and resumes without stale movement',()=>{
+ const events=new Map(),styles=new Map(),frames=new Map();let serial=0,observe;
+ const doc={hidden:false,documentElement:{addEventListener(){}},addEventListener:(type,fn)=>events.set('doc:'+type,fn)};
+ const win={document:doc,innerWidth:1000,innerHeight:800,
+  matchMedia:q=>({matches:!q.includes('reduced-motion')}),
+  addEventListener:(type,fn)=>events.set(type,fn),
+  requestAnimationFrame:fn=>{frames.set(++serial,fn);return serial;},
+  cancelAnimationFrame:id=>frames.delete(id),
+  IntersectionObserver:class{constructor(fn){observe=fn;}observe(){}disconnect(){}}
+ };
+ const scene={style:{setProperty:(name,value)=>styles.set(name,value)}};
+ startSceneParallax(scene,win);
+ const move=()=>events.get('pointermove')({clientX:1000,clientY:800,pointerType:'mouse'});
+ observe([{target:scene,isIntersecting:true}]);move();assert.equal(frames.size,1);
+ observe([{target:scene,isIntersecting:false}]);assert.equal(frames.size,0);assert.equal(styles.get('--scene-x'),'0.00px');
+ move();assert.equal(frames.size,0);
+ observe([{target:scene,isIntersecting:true}]);move();assert.equal(frames.size,1);
+ doc.hidden=true;events.get('doc:visibilitychange')();assert.equal(frames.size,0);
+ move();assert.equal(frames.size,0);
+ doc.hidden=false;events.get('doc:visibilitychange')();move();assert.equal(frames.size,1);
+ events.get('pagehide')();assert.equal(frames.size,0);
+});

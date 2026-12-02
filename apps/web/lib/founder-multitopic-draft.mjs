@@ -1,6 +1,7 @@
 // Stage 7: multi-topic classification only. Models cannot author mission facts.
 // All outward-facing text is constructed from the currently verified mission snapshot.
 import {FOUNDER_AI_MODEL,founderDraftModel} from './founder-ai-draft.mjs';
+import {validatePreparedConversationContext} from './founder-context-draft.mjs';
 
 const ORDER=Object.freeze(['status','verification','blockers','evidence','closure']);
 const PATTERNS=Object.freeze({
@@ -21,6 +22,7 @@ export async function runFounderMultiTopicDraft({ai,agentId,instruction,report,c
  if(!ai||typeof ai.run!=='function'||!['project','orchestrator'].includes(agentId)
  ||report?.status!=='READ_ONLY_PREVIEW_NOT_AGENT_REPLY'
  ||report.agentId!==agentId||report.actionAuthorized!==false||report.modelInvoked!==false
+ ||!validatePreparedConversationContext({context,agentId,missionId:report.missionId,messageId:report.messageId,instruction})
  ||context?.agentId!==agentId||context.missionId!==report.missionId
  ||context.currentMessageId!==report.messageId
  ||!UUID.test(context.previousMessageId)

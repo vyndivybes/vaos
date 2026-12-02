@@ -15,20 +15,21 @@ test('Taste v1 is limited to the VAOS shell with explicit 8/5/5 controls', async
   assert.doesNotMatch(css.slice(css.indexOf('VAOS Taste v1 foundation')), /@import\s+url\(https?:/);
 });
 
-test('the VAOS navigation keeps six functional destinations and specialist tools accessible', async () => {
+test('the VAOS navigation keeps four primary workspaces and specialist tools accessible', async () => {
   const source = await read('./vaos-shell.mjs');
   const primary = source.match(/const primary = \[([\s\S]*?)\n\];/);
   assert.ok(primary, 'primary navigation is declared');
-  for (const destination of ['JARVIS', 'Operations', 'Intelligence', 'Agents', 'Knowledge', 'Engineering']) {
+  for (const destination of ['Command', 'Operations', 'Twin', 'Brain']) {
     assert.match(primary[1], new RegExp("\\['" + destination + "',"));
   }
-  assert.equal((primary[1].match(/^  \['/gm) || []).length, 6);
+  assert.equal((primary[1].match(/^  \['/gm) || []).length, 4);
   for (const destination of [
     '/spatial-command.html',
     '/visual-command.html',
     '/agent-exchange.html',
     '/founder-console.html',
-    '/jarvis-multimodal.html'
+    '/jarvis-multimodal.html', '/agent-supervision.html', '/workforce-analytics.html',
+    '/market-intelligence.html', '/visual-intelligence.html?viz=overview', '/factory-command-v5.html'
   ]) {
     assert.ok(source.includes(destination), 'retains specialist route ' + destination);
   }

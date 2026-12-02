@@ -23,3 +23,17 @@ test('universal design system uses local typography, dark tokens and bounded mot
  assert.doesNotMatch(css,/transition:\s*all|scale\(0\)|https?:\/\//);
  assert.match(css,/focus-visible/);
 });
+
+
+test('P0D6 shared theme provides short-screen conversation access, bounded controls and local table scrolling',()=>{
+ const css=read('vaos-universal-theme.css');
+ const layout=css.slice(css.indexOf('JARVIS 3.0 — responsive comfort'));
+ assert.ok(layout.length>500);
+ assert.match(layout,/@media\s*\(max-height:\s*800px\)/);
+ assert.match(layout,/#vaos-main-voice\s*\{max-height:none!important;overflow:visible!important\}/);
+ assert.match(layout,/\.jarvis-transcript\s*\{[^}]*min-height:120px/);
+ assert.match(layout,/\.mission-table-scroll[^}]*overflow-x:auto/);
+ assert.match(layout,/\.va-voice-compose[^}]*min-height:var\(--vaos-control-min,44px\)/);
+ assert.match(layout,/prefers-reduced-motion:\s*reduce/);
+ assert.doesNotMatch(layout,/overflow-x:\s*hidden|transition:\s*all/);
+});

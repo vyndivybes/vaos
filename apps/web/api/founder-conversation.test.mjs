@@ -75,3 +75,45 @@ test('persistence failure never reports success or leaks backend secrets',async(
  const f=fixture({fail:true}),r=await run(f,request());
  assert.equal(r.status,503);assert.doesNotMatch(JSON.stringify(r.body),/server-key/);
 });
+
+
+test('P0C2 history response projects only bounded mission-scoped records',async()=>{
+ const turn={messageId,sequence:1,instruction:'Mission '+missionId+'. Review evidence',
+  requestStatus:'RECORDED_NOT_ROUTED',createdAt:'2026-11-20T00:00:00Z',
+  reply:{status:'AI_DRAFT_UNVERIFIED',content:'Recorded evidence remains unverified.',
+   evidenceRefs:['evidence-1'],sourceHash:'a'.repeat(64),model:'synthetic-model',
+   createdAt:'2026-11-20T00:01:00Z',internalSecret:'PRIVATE_TEST_MARKER'},
+  internalSecret:'PRIVATE_TEST_MARKER'};
+ const history={threadId,agentId,missionId,turns:[turn],actionAuthorized:false,internalSecret:'PRIVATE_TEST_MARKER'};
+ const ok=await run(fixture({history}),request({method:'GET'}));
+ assert.equal(ok.status,200);
+ assert.equal(ok.body.data.turns[0].reply.content,turn.reply.content);
+ assert.equal(ok.body.data.turns[0].reply.sourceHash,turn.reply.sourceHash);
+ assert.doesNotMatch(JSON.stringify(ok.body),/PRIVATE_TEST_MARKER/);
+ for(const invalid of [
+  {...history,turns:[{...turn,instruction:'Mission OTHER-0001. Private question'}]},
+  {...history,turns:[{...turn,sequence:2}]},
+  {...history,turns:[{...turn,messageId:threadId}]},
+  {...history,turns:[{...turn,reply:{...turn.reply,actionAuthorized:true}}]},
+  {...history,turns:[{...turn,reply:{...turn.reply,sourceHash:'invalid'}}]},
+  {...history,turns:[{...turn,reply:{...turn.reply,evidenceRefs:[{}]}}]},
+  {...history,turns:[{...turn,reply:{...turn.reply,content:'x'.repeat(1201)}}]},
+  {...history,turns:Array(13).fill(turn)},
+  {...history,threadId:null},
+ ]){
+  const denied=await run(fixture({history:invalid}),request({method:'GET'}));
+  assert.equal(denied.status,503);
+  assert.doesNotMatch(JSON.stringify(denied.body),/PRIVATE_TEST_MARKER|Private question/);
+ }
+});
+
+test('P0C2 malformed or case-equivalent UUIDs cannot reach conversation writes',async()=>{
+ const f=fixture();
+ const same='abcdefab-0000-4000-8000-000000000201';
+ for(const payload of [{...body,threadId:[threadId]},
+  {...body,messageId:[messageId]},
+  {...body,threadId:same,messageId:same.toUpperCase()}]){
+  assert.equal((await run(f,request({payload}))).status,422);
+ }
+ assert.equal(f.calls.length,0);
+});

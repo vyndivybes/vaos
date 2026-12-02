@@ -167,7 +167,8 @@ export function runSoftPlcCommissioningCycle({
 
   const failSafeVerified = fault === 'NONE'
     ? state === 'COMPLETE' && activeAlarm === null
-    : (state === 'SAFE_HOLD' || state === 'FAULT_ABORT_COOLDOWN') && heaterDutyPct === 0 && activeAlarm !== null;
+    : state === 'SAFE_HOLD' && heaterDutyPct === 0 && activeAlarm !== null;
+  const faultTripVerified = fault !== 'NONE' && activeAlarm !== null && heaterDutyPct === 0;
 
   return Object.freeze({
     kind: 'SOFT_PLC_COMMISSIONING_V1',
@@ -179,6 +180,8 @@ export function runSoftPlcCommissioningCycle({
     heaterCutOffConfirmed: heaterDutyPct === 0,
     doorUnlockPermitted: state === 'COMPLETE' && pressureBar <= 1.05 && chamberTempC <= 50,
     failSafeVerified,
+    faultTripVerified,
+    safeCooldownComplete: state === 'SAFE_HOLD',
     finalTempC: Number(chamberTempC.toFixed(1)),
     finalPressureBar: Number(pressureBar.toFixed(2)),
     events: Object.freeze(events),

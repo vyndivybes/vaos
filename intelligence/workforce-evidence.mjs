@@ -116,7 +116,7 @@ export function capaRetests(employeeId,value,cases,asOf){
    const retest=records.find(e=>e.id===r.retestEventId);
    if(!retest||retest.kind!=='RETEST_PASS'||retest.capaId!==r.capaId
     ||Date.parse(retest.occurredAt)>Date.parse(r.occurredAt))throw Error('CAPA_CLOSURE_RETEST_REQUIRED');
-   if(records.some(e=>e.capaId===r.capaId&&['RETEST_FAIL','REOPENED'].includes(e.kind)
+   if(records.some(e=>e.capaId===r.capaId&&['RETEST_FAIL','REOPENED','CORRECTION'].includes(e.kind)
     &&Date.parse(e.occurredAt)>=Date.parse(retest.occurredAt)&&Date.parse(e.occurredAt)<=Date.parse(r.occurredAt)))
     throw Error('CAPA_CLOSURE_SUPERSEDED_RETEST');
   }

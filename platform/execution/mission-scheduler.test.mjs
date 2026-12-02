@@ -13,13 +13,13 @@ test('scheduler discovers bounded active missions and runs maker then independen
     maxMissions: 2,
     maxHandoffs: 3,
     createConsumer: () => ({
-      async consume(id, opts) { steps.push(['consume', id, opts.maxHandoffs]); return { submitted: 1, unsupported: 0, returned: 1 }; },
+      async consume(id, opts) { steps.push(['consume', id, opts.maxHandoffs]); return { submitted: 1, unsupported: 0, returned: 0 }; },
       async review(id, opts) { steps.push(['review', id, opts.maxHandoffs]); return { verified: 1, returned: 0 }; },
     }),
   });
   assert.equal(result.processed, 2);
   assert.equal(result.verified, 2);
-  assert.equal(result.returned, 2);
+  assert.equal(result.returned, 0);
   assert.deepEqual(steps.slice(0,4), [
     ['list', 2], ['consume', 'm-1', 3], ['review', 'm-1', 3], ['dispatch', 'm-1', 3],
   ]);
@@ -40,7 +40,7 @@ test('one mission failure does not abort other missions or suppress its error', 
   assert.equal(result.processed, 1);
   assert.equal(result.failures.length, 1);
   assert.equal(result.failures[0].missionId, 'm-1');
-  assert.equal(result.failures[0].code, 'FAIL_CLOSED');
+  assert.equal(result.failures[0].code, 'MISSION_SWEEP_RECONCILIATION_REQUIRED');
 });
 
 test('scheduler rejects unsupported mission discovery payload and unbounded requests', async () => {
@@ -68,8 +68,8 @@ test('scheduler prepares a fully verified mission for human closure without mark
   const service = {
     async listRunnableMissions() { return { missionIds: ['mission-001'] }; },
     async dispatchMission() { events.push('dispatch'); return { count: 0 }; },
-    async snapshot() { events.push('snapshot'); return { mission: { status: 'ACTIVE' }, metrics: { readyForClosure: true } }; },
-    async prepareMissionClosure(id) { events.push('prepare:' + id); return { outcome: 'PREPARED', status: 'READY_FOR_CLOSURE' }; },
+    async snapshot() { events.push('snapshot'); return { mission: { id:'mission-001',status: 'ACTIVE' }, metrics: { readyForClosure: true } }; },
+    async prepareMissionClosure(id) { events.push('prepare:' + id); return { outcome: 'PREPARED', missionId:id,status: 'READY_FOR_CLOSURE',requiresHumanApproval:true }; },
   };
   const result = await runScheduledMissionSweep({
     service,
@@ -87,7 +87,7 @@ test('scheduler does not prepare a mission with incomplete verification', async 
   const service = {
     async listRunnableMissions() { return { missionIds: ['mission-002'] }; },
     async dispatchMission() { return { count: 0 }; },
-    async snapshot() { return { mission: { status: 'ACTIVE' }, metrics: { readyForClosure: false } }; },
+    async snapshot() { return { mission: { id:'mission-002',status: 'ACTIVE' }, metrics: { readyForClosure: false } }; },
     async prepareMissionClosure() { prepared++; },
   };
   const result = await runScheduledMissionSweep({
@@ -108,11 +108,11 @@ test('manual RUN_SAFE completion is recovered by scheduled closure preparation w
     async dispatchMission() { events.push('dispatch'); return { outcome: 'NO_READY_WORK', count: 0 }; },
     async snapshot() {
       events.push('snapshot');
-      return { mission: { status: 'ACTIVE' }, metrics: { readyForClosure: true } };
+      return { mission: { id:'risk-qual',status: 'ACTIVE' }, metrics: { readyForClosure: true } };
     },
     async prepareMissionClosure(missionId) {
       events.push('prepare:' + missionId);
-      return { outcome: 'PREPARED', status: 'READY_FOR_CLOSURE' };
+      return { outcome: 'PREPARED', missionId,status: 'READY_FOR_CLOSURE',requiresHumanApproval:true };
     },
   };
   const result = await runScheduledMissionSweep({
@@ -127,4 +127,33 @@ test('manual RUN_SAFE completion is recovered by scheduled closure preparation w
   assert.equal(result.preparedForClosure, 1);
   assert.equal(result.submitted, 0);
   assert.equal(result.verified, 0);
+});
+
+test('P1B6 governed correction stops review and dispatch for that mission while independent work continues',async()=>{
+ const calls=[];
+ const result=await runScheduledMissionSweep({
+  service:{async listRunnableMissions(){return {missionIds:['m-1','m-2']};},
+   async dispatchMission(id){calls.push('dispatch:'+id);return {count:0};}},
+  createConsumer:()=>({
+   async consume(id){calls.push('consume:'+id);return {submitted:0,returned:id==='m-1'?1:0};},
+   async review(id){calls.push('review:'+id);return {verified:0};}
+  })
+ });
+ assert.deepEqual(calls,['consume:m-1','consume:m-2','review:m-2','dispatch:m-2']);
+ assert.equal(result.returned,1);assert.equal(result.failures.length,1);
+ assert.equal(result.failures[0].code,'MISSION_CORRECTION_REQUIRED');
+});
+test('P1B6 substituted closure readback or failed receipt never counts prepared closure',async()=>{
+ for(const invalid of ['wrong-mission','unconfirmed']){
+  let prepares=0;
+  const result=await runScheduledMissionSweep({
+   service:{async listRunnableMissions(){return {missionIds:['m-1']};},
+    async dispatchMission(){return {count:0};},
+    async snapshot(){return {mission:{id:invalid==='wrong-mission'?'m-2':'m-1',status:'ACTIVE'},metrics:{readyForClosure:true}};},
+    async prepareMissionClosure(){prepares++;return {outcome:'UNKNOWN'};}},
+   createConsumer:()=>({async consume(){return {submitted:0};},async review(){return {verified:0};}})
+  });
+  assert.equal(result.preparedForClosure,0);assert.equal(result.failures.length,1);
+  assert.equal(prepares,invalid==='wrong-mission'?0:1);
+ }
 });

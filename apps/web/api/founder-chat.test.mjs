@@ -4,6 +4,7 @@ import {createSessionToken,SESSION_COOKIE} from '../lib/auth.mjs';
 import {createFounderChatHandler} from './founder-chat.mjs';
 import {DEFAULT_API_HANDLERS} from '../cloudflare-worker.mjs';
 import {FOUNDER_AI_MODEL} from '../lib/founder-ai-draft.mjs';
+import {syntheticAiGovernance} from '../../../platform/testing/ai-governance-fixture.mjs';
 const messageId='e71daead-e709-4298-9f9d-04bf2cbf3236';
 const body={operation:'GENERATE_READONLY_DRAFT',agentId:'project',messageId,missionId:'MISSION-0001'};
 const original={messageId,recipientAgentId:'project',kind:'REPORT_REQUEST',status:'RECORDED_NOT_ROUTED',instruction:'Provide a status summary for MISSION-0001'};
@@ -16,7 +17,8 @@ return {method:opts.method||'POST',url:'https://vaos.example/api/founder-chat',
  headers:{cookie:email?SESSION_COOKIE+'='+createSessionToken(email):'',
  origin:opts.origin===undefined?'https://vaos.example':opts.origin,
  'content-type':opts.contentType||'application/json'},body:opts.body??body,
- env:{AI:{run:async()=>({response:'A successful draft based only on safe evidence.'})},
+ env:{...syntheticAiGovernance(),
+ AI:{run:async()=>({response:'A successful draft based only on safe evidence.'})},
  VAOS_FOUNDER_INBOX_CONTROL:opts.inbox===false?'off':'record-only-v1',
  VAOS_FOUNDER_AGENT_REPORT_CONTROL:opts.report===false?'off':'preview-only-v1',
  VAOS_FOUNDER_CHAT_CONTROL:opts.chat===false?'off':'qualified-readonly-v1'}};}
@@ -84,6 +86,8 @@ test('new draft requires evidence lookup, bounded model and durable append',asyn
  assert.equal(out.o.body.data.actionAuthorized,false);
  assert.deepEqual(f.calls.map(x=>x[0]),['inbox','get','mission','claim','model','append']);
  assert.match(f.calls.find(x=>x[0]==='append')[1].sourceHash,/^[a-f0-9]{64}$/);
+ assert.equal(f.calls.find(x=>x[0]==='append')[1].model,FOUNDER_AI_MODEL);
+ assert.equal(f.calls.find(x=>x[0]==='append')[1].provider,'cloudflare-workers-ai');
 });
 test('provider and persistence failure fail closed without model pass claims',async()=>{
  for(const opts of [{model:false},{write:false}]){
@@ -117,6 +121,7 @@ test('synthetic Gemini probe invokes only fixed test data and requires the corre
  });
  const input=req({body:{operation:'QUALIFY_GEMINI_SYNTHETIC'}});
  input.env.GEMINI_API_KEY='synthetic-key';
+ input.env.VAOS_FEATURE_FLAGS=JSON.stringify({VAOS_FOUNDER_REASONING_CONTROL:'gemini-founder-v1'});
  const accepted=response();
  await handler(input,accepted.res);
  assert.equal(accepted.o.status,200);
@@ -169,4 +174,29 @@ test('opted-in founder reasoning persists the Gemini model and replays without i
  assert.equal(replay.o.body.data.reply.provider,'google-gemini');
  assert.equal(replay.o.body.data.modelInvoked,false);
  assert.equal(calls,1);
+});
+
+test('FR03 founder-only admission diagnostic never invokes a model or accepts an arbitrary prompt',async()=>{
+ const handler=createFounderChatHandler({runGemini:async()=>assert.fail('diagnostic dispatched'),getInbox:()=>assert.fail('diagnostic accessed inbox')});
+ const missing=req({body:{operation:'CHECK_GEMINI_ADMISSION'}});
+ delete missing.env.GEMINI_API_KEY;
+ const result=response();await handler(missing,result.res);
+ assert.equal(result.o.status,200);
+ assert.equal(result.o.body.data.reason,'GEMINI_KEY_UNAVAILABLE');
+ assert.equal(result.o.body.data.inferenceDispatched,false);
+ assert.equal(result.o.body.data.actionAuthorized,false);
+ for(const [opts,status] of [[{email:null},401],[{email:'other@example.com'},401],[{email:'kaaviyam1519@gmail.com'},403],[{origin:'https://other.example'},403]]){
+  const out=response();await handler(req({...opts,body:{operation:'CHECK_GEMINI_ADMISSION'}}),out.res);assert.equal(out.o.status,status);
+ }
+ const extra=response();await handler(req({body:{operation:'CHECK_GEMINI_ADMISSION',prompt:'unexpected'}}),extra.res);assert.equal(extra.o.status,422);
+});
+
+test('FR03 rejected synthetic canary reports gateway admission instead of an invalid answer',async()=>{
+ const handler=createFounderChatHandler({runGemini:async()=>assert.fail('denied call dispatched')});
+ const input=req({body:{operation:'QUALIFY_GEMINI_SYNTHETIC'}});
+ input.env.GEMINI_API_KEY='synthetic-key';
+ input.env.VAOS_FEATURE_FLAGS=JSON.stringify({VAOS_FOUNDER_REASONING_CONTROL:'off'});
+ const out=response();await handler(input,out.res);
+ assert.equal(out.o.status,503);
+ assert.equal(out.o.body.error.code,'PROVIDER_UNAUTHORIZED');
 });

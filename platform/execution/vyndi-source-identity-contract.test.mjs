@@ -82,3 +82,45 @@ test('venture-qualified stock keys keep shared SKU/unit observations separate',a
  }
  const legacy=await make([rows[0]],'vyndi_inventory_balance:all');await assert.rejects(()=>checkVyndiSourceReceipt(stock,legacy),/VYNDI_SOURCE_RECEIPT_INVALID/);
 });
+
+test('P1A2 canonical source references separate tenant, instance, type and composite key without granting authority',async()=>{
+ const {describeVyndiEntityIdentity}=await import('./vyndi-source-receipt.mjs');
+ const scope={tenantId:'tenant-a',sourceInstanceId:'instance-a'};
+ const identify=(actionType,row,overrides={})=>describeVyndiEntityIdentity({...scope,actionType,row,...overrides});
+ const a=identify(stock,{sku:'A:B',unit:'C',quantity_balance:2});
+ assert.equal(a.entityType,'InventoryItem');
+ assert.equal(a.sourceSystem,'VYNDI_OS');
+ assert.equal(a.sourceScope,'vyndi_inventory_balance:all');
+ assert.equal(a.identityKey,identify(stock,{sku:'A:B',unit:'C',quantity_balance:99}).identityKey);
+ assert.equal(a.identityKey,JSON.stringify(['VAOS_ENTITY_REF_V1','tenant-a','VYNDI_OS','instance-a','InventoryItem','A:B','C']));
+ for(const other of [
+  identify(stock,{sku:'A',unit:'B:C'}),
+  identify(stock,{sku:'A:B',unit:'C'},{tenantId:'tenant-b'}),
+  identify(stock,{sku:'A:B',unit:'C'},{sourceInstanceId:'instance-b'}),
+  identify(po,{id:'A:B'}),
+  identify(shortage,{job_card_id:'JOB',job_card_line_id:'A:B',sku:'C'})
+ ])assert.notEqual(a.identityKey,other.identityKey);
+ assert.equal(a.tenantBindingVerified,false);
+ assert.equal(a.actionAuthorized,false);assert.equal(a.agentUsable,false);
+ assert.equal(Object.isFrozen(a),true);
+});
+test('P1A2 source reference rejects inherited keys, malformed scopes and oversized identities',async()=>{
+ const {describeVyndiEntityIdentity}=await import('./vyndi-source-receipt.mjs');
+ const good={tenantId:'tenant-a',sourceInstanceId:'instance-a',actionType:stock,row:{sku:'SKU',unit:'pcs'}};
+ for(const change of [{tenantId:''},{sourceInstanceId:' x '},{actionType:'constructor'},
+  {row:Object.create({sku:'SKU',unit:'pcs'})},{row:{sku:'x'.repeat(301),unit:'pcs'}},
+  {row:{sku:'A\u0000B',unit:'pcs'}},{row:{sku:'\ud800',unit:'pcs'}}])
+  assert.throws(()=>describeVyndiEntityIdentity({...good,...change}),e=>e.code==='VYNDI_SOURCE_RECEIPT_INVALID');
+ await invalid(stock,[{sku:'x'.repeat(301),unit:'pcs'}]);
+ await invalid(stock,[{sku:'A\u0000B',unit:'pcs'}]);
+});
+
+test('venture-qualified logical identity preserves venture separation',async()=>{
+ const {describeVyndiEntityIdentity}=await import('./vyndi-source-receipt.mjs');
+ const args={tenantId:'tenant-a',sourceInstanceId:'instance-a',actionType:stock,sourceScope:'vyndi_inventory_by_venture:observation_v2'};
+ const a=describeVyndiEntityIdentity({...args,row:{venture:'A',sku:'SKU',unit:'pcs'}});
+ const b=describeVyndiEntityIdentity({...args,row:{venture:'B',sku:'SKU',unit:'pcs'}});
+ assert.notEqual(a.identityKey,b.identityKey);
+ assert.equal(a.actionAuthorized,false);
+ assert.throws(()=>describeVyndiEntityIdentity({...args,row:{sku:'SKU',unit:'pcs'}}),/VYNDI_SOURCE_RECEIPT_INVALID/);
+});

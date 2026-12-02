@@ -10,7 +10,9 @@ import {prepareConversationContext,runFounderContextDraft} from '../lib/founder-
 import {runFounderMultiTopicDraft} from '../lib/founder-multitopic-draft.mjs';
 import {getFounderConversationStore} from '../lib/founder-conversation-provider.mjs';
 import {featureControl} from '../lib/feature-flags.mjs';
-import {GEMINI_PROVIDER,generateGeminiReasoning,isGeminiModel} from '../lib/gemini-reasoning.mjs';
+import {GEMINI_PROVIDER,isGeminiModel} from '../lib/gemini-reasoning.mjs';
+import {WORKERS_AI_PROVIDER,createFounderModelGateway,inferenceIdentity,inspectGeminiAdmission} from '../lib/ai-model-gateway.mjs';
+import {AI_GATEWAY_CODES} from '../../../platform/services/ai-model-gateway.mjs';
 const GEMINI_CONTROL='gemini-founder-v1';
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MISSION=/^[a-zA-Z0-9][a-zA-Z0-9._:-]{3,95}$/;
@@ -22,7 +24,7 @@ function valid(b){return b&&typeof b==='object'&&!Array.isArray(b)
  &&typeof b.messageId==='string'&&ID.test(b.messageId)
  &&typeof b.missionId==='string'&&MISSION.test(b.missionId);}
 function replyModelValid(reply){
- return (reply?.model===FOUNDER_AI_MODEL && (!reply.provider || reply.provider==='cloudflare-workers-ai'))
+ return ((reply?.model===FOUNDER_AI_MODEL || reply?.model==='@cf/meta/llama-3.1-8b-instruct-fp8') && (!reply.provider || reply.provider==='cloudflare-workers-ai'))
   || (reply?.provider===GEMINI_PROVIDER && isGeminiModel(reply.model));
 }
 function replyValid(reply,messageId,agentId,missionId){
@@ -36,7 +38,7 @@ export function createFounderChatHandler({getInbox=getFounderInboxStore,
  getReplies=getFounderChatStore,getMission=getEightAgentOperatingService,
  getConversation=getFounderConversationStore,runAi=runFounderAiDraft,
  runContextAi=runFounderContextDraft,runMultiAi=runFounderMultiTopicDraft,
- runGemini=generateGeminiReasoning}={}){
+ runGemini=undefined}={}){
  return async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
@@ -56,9 +58,20 @@ export function createFounderChatHandler({getInbox=getFounderInboxStore,
    return res.status(403).json(apiError('ORIGIN_DENIED','Same-origin request required'));
   if(!/^application\/json(?:\s*;|$)/i.test(req.headers?.['content-type']||''))
    return res.status(415).json(apiError('CONTENT_TYPE_DENIED','JSON required'));
+  if(req.body?.operation==='CHECK_GEMINI_ADMISSION'){
+   const fields=Object.keys(req.body);
+   const historical=fields.length===3&&fields.every(k=>['operation','receiptVersionId','receiptSourceSha'].includes(k))&&typeof req.body.receiptVersionId==='string'&&typeof req.body.receiptSourceSha==='string';
+   if(fields.length!==1&&!historical)return res.status(422).json(apiError('VALIDATION_ERROR','Admission diagnostic request invalid'));
+   const data=await inspectGeminiAdmission({env:req.env,...(historical?{receiptVersion:{id:req.body.receiptVersionId,tag:req.body.receiptSourceSha}}:{})});
+   return res.status(200).json({data});
+  }
   if(req.body?.operation==='QUALIFY_GEMINI_SYNTHETIC'&&Object.keys(req.body).length===1){
    try{
-    const result=await runGemini({apiKey:req.env?.GEMINI_API_KEY,maxOutputTokens:128,
+    // Even the fixed synthetic qualification probe shares the governed path so
+    // it cannot bypass provider authorization, zero-cost evidence or quota.
+    const probeGateway=createFounderModelGateway({env:req.env,runGemini,identity:inferenceIdentity(session)});
+    const probe=probeGateway.adapterFor(GEMINI_PROVIDER);
+    const result=await probe.run(FOUNDER_AI_MODEL,{max_tokens:128,
      prompt:'A factory mock-up has four stations. Each completes three synthetic jobs. One job fails QA. Return only JSON with the single numeric field acceptedJobs.'});
     const answer=JSON.parse(result.response);
     if(!isGeminiModel(result.model)||answer?.acceptedJobs!==11||Object.keys(answer).length!==1)
@@ -66,7 +79,9 @@ export function createFounderChatHandler({getInbox=getFounderInboxStore,
     return res.status(200).json({data:{provider:GEMINI_PROVIDER,model:result.model,
      status:'PASS',synthetic:true,actionAuthorized:false}});
    }catch(error){
-    const code=/^GEMINI_(?:KEY_UNAVAILABLE|REQUEST_UNAVAILABLE|RESPONSE_INVALID|HTTP_[1-5][0-9]{2})$/.test(error?.message)
+    const admittedCodes=new Set([...Object.values(AI_GATEWAY_CODES),'AI_FENCE_REQUIRED','AI_FENCE_BUSY','AI_FENCE_UNAVAILABLE','AI_FENCE_RELEASE_UNVERIFIED','AI_FENCE_OUTCOME_UNRESOLVED','AI_TELEMETRY_UNAVAILABLE','AI_TELEMETRY_UNVERIFIED']);
+    const code=admittedCodes.has(error?.code)?error.code:
+     /^GEMINI_(?:KEY_UNAVAILABLE|REQUEST_UNAVAILABLE|RESPONSE_INVALID|HTTP_[1-5][0-9]{2})$/.test(error?.message)
      ? error.message : 'GEMINI_PROBE_ANSWER_INVALID';
     return res.status(503).json(apiError(code,'Synthetic Gemini qualification failed'));
    }
@@ -112,10 +127,11 @@ export function createFounderChatHandler({getInbox=getFounderInboxStore,
   const useGemini=featureControl(req.env,'VAOS_FOUNDER_REASONING_CONTROL')===GEMINI_CONTROL;
   if(useGemini&&(typeof req.env?.GEMINI_API_KEY!=='string'||!req.env.GEMINI_API_KEY.trim()))
    return res.status(503).json(apiError('GEMINI_KEY_UNAVAILABLE','Gemini reasoning key unavailable'));
-  const ai=useGemini?{async run(_model,{prompt,max_tokens}){
-   const result=await runGemini({apiKey:req.env.GEMINI_API_KEY,prompt,maxOutputTokens:max_tokens});
-   return {...result,provider:GEMINI_PROVIDER};
-  }}:req.env?.AI;
+  // P0-A: one governed provider-routing path. Gemini is permitted only by the
+  // existing founder control; Workers AI remains the existing free binding.
+  // No paid provider key is read, registered or used as a fallback.
+  const modelGateway=createFounderModelGateway({env:req.env,runGemini,identity:inferenceIdentity(session)});
+  const ai=modelGateway.adapterFor(useGemini?GEMINI_PROVIDER:WORKERS_AI_PROVIDER);
   let report;
   try{
    const snapshot=await getMission(req.env).snapshot(missionId);
@@ -158,10 +174,10 @@ export function createFounderChatHandler({getInbox=getFounderInboxStore,
    const sourceHash=crypto.createHash('sha256').update(JSON.stringify(report)).digest('hex');
    const saved=await store.append({messageId,agentId,missionId,actorEmail:session.email,
     content:draft.content,sourceHash,evidenceRefs:report.evidenceRefs,
-    ...(useGemini?{provider:draft.provider,model:draft.model}:{})});
+    provider:useGemini?draft.provider:WORKERS_AI_PROVIDER,model:draft.model});
    if(!['RECORDED','REPLAY'].includes(saved?.outcome)
       ||!replyValid(saved.reply,messageId,agentId,missionId)
-      ||(saved.outcome==='RECORDED'&&useGemini&&(saved.reply.provider!==draft.provider||saved.reply.model!==draft.model)))throw Error();
+      ||(saved.outcome==='RECORDED'&&((saved.reply.provider??WORKERS_AI_PROVIDER)!==(useGemini?draft.provider:WORKERS_AI_PROVIDER)||saved.reply.model!==draft.model)))throw Error();
    return res.status(saved.outcome==='RECORDED'?201:200).json({data:{
     outcome:saved.outcome,reply:saved.reply,modelInvoked:saved.outcome==='RECORDED',actionAuthorized:false}});
   }catch{return res.status(503).json(apiError('FOUNDER_CHAT_STORAGE_UNAVAILABLE','Draft persistence not verified; do not claim delivery'));}

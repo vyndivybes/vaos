@@ -71,7 +71,8 @@ test('source-intelligence UI offers explicit camera, microphone and speech contr
  const html=await readFile(new URL('../jarvis-multimodal.html',import.meta.url),'utf8');
  const ui=await readFile(new URL('../jarvis-multimodal.mjs',import.meta.url),'utf8');
  const workspace=await readFile(new URL('../workspace.html',import.meta.url),'utf8');
- assert.ok(workspace.includes('Open JARVIS camera &amp; files'), 'founder voice panel must link to camera');
+ assert.match(workspace,/id="vaos-media-camera"/);
+ assert.match(workspace,/href="\/jarvis-multimodal.html"/);
  for(const id of ['camera-start','camera-stop','camera-capture','camera-preview','dictate-question','speak-result','stop-result-speech'])assert.ok(html.includes('id="'+id+'"'),id);
  assert.match(ui,/createCameraSession/);
  assert.match(ui,/createQuestionDictation/);
@@ -104,4 +105,21 @@ test('permission denial cannot retry microphone access',()=>{
  const d=createQuestionDictation({RecognitionClass:Recognition});
  d.start();instances[0].onerror({error:'not-allowed'});
  assert.equal(instances.length,1);assert.equal(d.active(),false);
+});
+
+test('cancelled permission request cannot prevent immediate reopening or remove the new preview',async()=>{
+ const requests=[];const streams=[];
+ const makeStream=()=>{const track={stopped:false,stop(){this.stopped=true;}};const stream={getVideoTracks:()=>[track],getTracks:()=>[track]};streams.push({track,stream});return stream;};
+ const cameraMedia={getUserMedia:()=>new Promise((resolve,reject)=>requests.push({resolve,reject}))};
+ const video={srcObject:null,async play(){},pause(){}};
+ const camera=createCameraSession({mediaDevices:cameraMedia,video,createCanvas:()=>({})});
+ const old=camera.start();camera.stop();const next=camera.start();
+ assert.equal(requests.length,2,'reopen initiates a distinct permission request');
+ const fresh=makeStream();requests[1].resolve(fresh);
+ assert.equal(await next,true);
+ requests[0].reject(new Error('stale permission denial'));
+ assert.equal(await old,false);
+ assert.equal(video.srcObject,fresh,'stale failure cannot clear fresh preview');
+ assert.equal(camera.active(),true);
+ camera.stop();assert.equal(streams[0].track.stopped,true);
 });

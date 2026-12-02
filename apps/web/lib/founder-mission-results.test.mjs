@@ -23,7 +23,7 @@ function fixture(status='COMPLETED'){
   verified_by_agent_id:status==='COMPLETED'?'orchestrator':null};
  return {mission:{id:'mission-001',status:'ACTIVE'},workPackages:[work],handoffs:[handoff]};
 }
-const saved={id,handoff_id:'hand-1',author_agent_id:'inventory',
+const saved={id,handoff_id:'hand-1',author_agent_id:'inventory',handoff_version:2,
  report,reportSha256:'a'.repeat(64)};
 test('Founder Command reads immutable signed departmental result, distinct checker and no raw source data',async()=>{
  const seen=[];
@@ -100,3 +100,24 @@ test('unknown missions, too many jobs and duplicate handoffs are rejected before
  assert.equal(reads,0);
 });
 
+
+test('P1B7 unrelated checker or substituted recovery version cannot be consolidated as verified evidence',async()=>{
+ const unrelated=fixture();unrelated.handoffs[0].verified_by_agent_id='finance';
+ const denied=await loadFounderMissionResults({snapshot:unrelated,getWorkEvidence:async()=>saved});
+ assert.equal(denied.summary.verified,0);assert.equal(denied.jobs[0].resultStatus,'VERIFICATION_CHAIN_INCOMPLETE');
+ const recover=await loadFounderMissionResults({snapshot:fixture('ACCEPTED'),getWorkEvidence:async()=>({...saved,handoff_version:1})});
+ assert.equal(recover.summary.recoverable,0);
+ assert.equal(recover.jobs[0].resultStatus,'EVIDENCE_OWNERSHIP_MISMATCH');
+});
+test('P1B7 duplicate handoff identity or foreign mission lineage is rejected before reads',async()=>{
+ let reads=0;const getter=async()=>{reads++;return saved;};
+ for(const mutate of [
+  s=>{s.workPackages.push({...s.workPackages[0],id:'wp-2'});s.handoffs.push({...s.handoffs[0],work_package_id:'wp-2'});},
+  s=>{s.handoffs[0].mission_id='other-mission';},
+  s=>{s.workPackages[0].mission_id='other-mission';}
+ ]){
+  const s=fixture();mutate(s);
+  await assert.rejects(()=>loadFounderMissionResults({snapshot:s,getWorkEvidence:getter}),/MISSION_RESULTS_/);
+ }
+ assert.equal(reads,0);
+});

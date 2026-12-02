@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSessionToken, SESSION_COOKIE } from '../lib/auth.mjs';
 import { createMissionsHandler, planFounderInstruction } from './missions.mjs';
-import { routeJob } from '../../../platform/runtime/vaos-eight-operating-model.mjs';
+import { routeJob, buildMissionPlan } from '../../../platform/runtime/vaos-eight-operating-model.mjs';
 import { DEFAULT_API_HANDLERS } from '../cloudflare-worker.mjs';
 
 function response() {
@@ -174,6 +174,11 @@ test('authenticated RUN_SAFE uses bounded consumer and independent review, witho
 
 const founder = 'shyamsundhar1982@gmail.com';
 const sourceId = '52a8a9bd-3706-4d05-8941-045bfb64c661';
+function planReceipt(input,outcome='CREATED'){
+ const plan=buildMissionPlan(input);
+ return {outcome,mission:{id:plan.id,objective:plan.objective,catalog_version:plan.catalogVersion,created_by_agent_id:plan.createdByAgentId},
+  workPackages:structuredClone(plan.workPackages)};
+}
 
 test('founder startup instruction routes recorded evidence into all fifteen departmental job families, with Orchestrator coordinating', async () => {
   const instruction = 'Prepare Vāyú Shastr company startup and launch. Coordinate all sixteen employees.';
@@ -191,7 +196,7 @@ test('founder startup instruction routes recorded evidence into all fifteen depa
     getService: () => ({
       async planMission(input) {
         planned = input; callLog.push('PLAN');
-        return { outcome: 'CREATED', mission: { id: input.missionId } };
+        return planReceipt(input);
       },
       async dispatchMission(id, options) {
         assert.equal(id, planned.missionId);
@@ -268,7 +273,7 @@ test('replayed founder mission reports persisted assignments without duplicating
         instruction: 'Review engineering configuration records' }] };
     } }),
     getService: () => ({
-      async planMission() { calls.push('PLAN'); return { outcome: 'REPLAY' }; },
+      async planMission(input) { calls.push('PLAN'); return planReceipt(input,'REPLAY'); },
       async dispatchMission() { calls.push('DISPATCH'); return { outcome: 'NO_READY_WORK', count: 0 }; },
       async snapshot(id) { return { mission: { id, status: 'ACTIVE' },
         workPackages: [{ id: 'wp-1' }, { id: 'wp-2' }, { id: 'wp-3' }],
@@ -385,11 +390,11 @@ test('a saved Production report routes one governed WIP handoff and reuses its m
       async planMission(input) {
         if (plan) {
           assert.deepEqual(input, plan);
-          return { outcome: 'REPLAY' };
+          return planReceipt(input,'REPLAY');
         }
         plan = input;
         assert.deepEqual(plan.requestedJobs, ['PRODUCTION.OBSERVE_WIP']);
-        return { outcome: 'CREATED' };
+        return planReceipt(input);
       },
       async dispatchMission() {
         if (assignments) return { outcome: 'NO_READY_WORK', count: 0 };
@@ -418,4 +423,29 @@ test('a saved Production report routes one governed WIP handoff and reuses its m
     }
   }
   assert.equal(assignments, 1);
+});
+
+test('P1B2 founder routing rejects substituted persisted plan before dispatch',async()=>{
+ for(const mutate of [
+  receipt=>{receipt.mission.id='other-mission';},
+  receipt=>{receipt.mission.objective='changed objective';},
+  receipt=>{receipt.workPackages[0].ownerAgentId='finance';},
+  receipt=>{receipt.workPackages[0].dependsOn=['unknown-dependency'];},
+  receipt=>{receipt.workPackages.push(structuredClone(receipt.workPackages[0]));},
+  receipt=>{receipt.workPackages[0].humanApprovalRequired=true;},
+ ]){
+  let dispatches=0;
+  const handler=createMissionsHandler({
+   getInboxStore:()=>({async list(){return {messages:[{messageId:sourceId,recipientAgentId:'orchestrator',kind:'INSTRUCTION',status:'RECORDED_NOT_ROUTED',instruction:'Review supplier procurement and stock availability'}]};}}),
+   getService:()=>({
+    async planMission(input){const receipt=planReceipt(input,'REPLAY');mutate(receipt);return receipt;},
+    async dispatchMission(){dispatches++;return {outcome:'NO_READY_WORK',count:0};},
+   }),
+  });
+  const x=response();await handler(req('POST',{body:{operation:'ROUTE_FOUNDER_INSTRUCTION',messageId:sourceId}}),x.res);
+  assert.equal(x.result.code,503);assert.equal(dispatches,0);
+ }
+});
+test('P1B2 founder objective is never silently truncated before persisted planning',()=>{
+ assert.throws(()=>planFounderInstruction(sourceId,'Review stock '.repeat(45)),/FOUNDER_MISSION_SOURCE_INVALID/);
 });

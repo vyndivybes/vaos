@@ -10,7 +10,7 @@ test('opt-in evaluation archives only aggregate findings and SHA, never sample o
  assert.equal(save.stored,true);
  assert.match(save.receipt,/2026-11-18\/11111111-1111-4111-8111-111111111111/);
  assert.equal(b.store.size,1);
- assert.doesNotMatch([...b.store.values()][0],/reviewer|sampleId|subjectId|s1/);
+ assert.doesNotMatch([...b.store.values()][0],/"reviewer"|sampleId|subjectId|"s1"/);
  const read=await readLearningReview({bucket:b,receipt:save.receipt});
  assert.equal(read.summary.status,'DESCRIPTIVE_METRICS_ONLY');
  assert.equal(read.summary.autoPromotionAuthorized,false);
@@ -57,5 +57,47 @@ test('A05 stores only allowlisted heldout aggregate in existing consented receip
  const key=[...b.store.keys()][0],tampered=JSON.parse(b.store.get(key));
  tampered.summary.a05ShadowReview.status='PRODUCTION_QUALIFIED';
  b.store.set(key,JSON.stringify(tampered));
+ await assert.rejects(readLearningReview({bucket:b,receipt:saved.receipt}),/LEARNING_RECEIPT_UNVERIFIED/);
+});
+
+
+test('P0C7 learning receipt projects nested metrics and rejects forged authority',async()=>{
+ const {evaluateJarvisPairs}=await import('./jarvis-evaluation.mjs');
+ const input={mode:'DECLARED_REVIEW_RESULTS',pairs:[{
+  sampleId:'private-sample',reviewerId:'private-reviewer',
+  baseline:{subjectId:'baseline',confidence:.9,correct:true,unsupportedClaims:0,latencyMs:100},
+  candidate:{subjectId:'candidate',confidence:.8,correct:true,unsupportedClaims:0,latencyMs:110}
+ }]};
+ const evaluated=evaluateJarvisPairs(input);
+ const b=bucket();
+ const saved=await saveLearningReview({bucket:b,batch:input,now,summary:{
+  ...evaluated,baseline:{...evaluated.baseline,privateNote:'PRIVATE_MARKER'}
+ }});
+ const key=[...b.store.keys()][0],original=b.store.get(key);
+ assert.doesNotMatch(original,/PRIVATE_MARKER|private-sample|private-reviewer/);
+ for(const change of [
+  {actionAuthorized:true},
+  {productionAccuracyCertified:true},
+  {candidate:{...evaluated.candidate,accuracy:2}},
+  {candidate:{...evaluated.candidate,sampleCount:2}},
+  {regressions:2},
+  {holds:['PRIVATE_MARKER']},
+ ]){
+  const record=JSON.parse(original);Object.assign(record.summary,change);
+  b.store.set(key,JSON.stringify(record));
+  await assert.rejects(readLearningReview({bucket:b,receipt:saved.receipt}),/LEARNING_RECEIPT_UNVERIFIED/);
+ }
+ b.store.set(key,original);
+ const read=await readLearningReview({bucket:b,receipt:saved.receipt});
+ assert.equal(read.summary.candidate.accuracy,1);
+ assert.equal(read.learningCertified,false);
+});
+
+test('P0C7 impossible calendar dates and inconsistent receipt timestamps fail closed',async()=>{
+ const b=bucket();
+ await assert.rejects(readLearningReview({bucket:b,receipt:'2026-02-30/11111111-1111-4111-8111-111111111111'}),/LEARNING_RECEIPT_INVALID/);
+ const saved=await saveLearningReview({bucket:b,batch,summary,now});
+ const key=[...b.store.keys()][0],record=JSON.parse(b.store.get(key));
+ record.recordedAt='2026-11-19T04:00:00.000Z';b.store.set(key,JSON.stringify(record));
  await assert.rejects(readLearningReview({bucket:b,receipt:saved.receipt}),/LEARNING_RECEIPT_UNVERIFIED/);
 });

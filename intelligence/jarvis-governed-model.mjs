@@ -7,10 +7,10 @@
  * re-emits only allowlisted advisory fields.
  *
  * Inject `ai.run` (same contract as founder-ai-draft / business-advice-ai).
- * Default model binding is the Workers AI Llama 3.1 8B instruct path;
+ * Default model binding is the Workers AI Gemma 4 path;
  * callers may override via options.model when policy permits.
  */
-export const JARVIS_GOVERNED_MODEL = '@cf/meta/llama-3.1-8b-instruct-fp8';
+export const JARVIS_GOVERNED_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 export const JARVIS_AUTHORITY_LEVELS = Object.freeze(['L0', 'L1', 'L2', 'L3']);
 export const JARVIS_ALLOWED_DOMAINS = Object.freeze([
   'commercial', 'finance', 'procurement', 'inventory',

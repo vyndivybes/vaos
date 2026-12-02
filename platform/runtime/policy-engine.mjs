@@ -225,15 +225,29 @@ export const ACTION_POLICIES = Object.freeze({
   }),
 });
 
-const VALID_RISKS = new Set(['low', 'medium', 'high', 'critical']);
+const RISK_LEVELS = Object.freeze(['low', 'medium', 'high', 'critical']);
+
+function resolveActionPolicy(actionType) {
+  return typeof actionType === 'string' && Object.hasOwn(ACTION_POLICIES, actionType)
+    ? ACTION_POLICIES[actionType] : null;
+}
+
+function resolveRisk(risk, floor) {
+  if (risk === undefined || risk === null || risk === '') return floor;
+  if (typeof risk !== 'string') return null;
+  const index = RISK_LEVELS.indexOf(risk.toLowerCase());
+  if (index < 0) return null;
+  return RISK_LEVELS[Math.max(index, RISK_LEVELS.indexOf(floor))];
+}
 
 export const VYNDI_WRITE_QUALIFICATION_PROFILE = 'COMMERCIAL_WRITE_CANARY_V1';
 
 export function evaluateWriteQualificationPolicy({ actionType, authority, risk, payload } = {}) {
-  const policy = ACTION_POLICIES[actionType];
-  const normalizedRisk = VALID_RISKS.has(String(risk || '').toLowerCase())
-    ? String(risk).toLowerCase()
-    : policy?.defaultRisk || 'high';
+  const policy = resolveActionPolicy(actionType);
+  const normalizedRisk = resolveRisk(risk, policy?.defaultRisk || 'high');
+  if (normalizedRisk === null) {
+    return { decision: POLICY_DECISION.DENY, reason: 'INVALID_RISK', policy, risk: policy?.defaultRisk || 'high' };
+  }
 
   if (
     actionType !== 'COMMERCIAL.COMMIT_ORDER'
@@ -245,7 +259,7 @@ export function evaluateWriteQualificationPolicy({ actionType, authority, risk, 
   if (!policy || policy.commissioningMode !== 'prepare_only') {
     return { decision: POLICY_DECISION.DENY, reason: 'WRITE_QUALIFICATION_POLICY_INVALID', policy: policy || null, risk: normalizedRisk };
   }
-  if (!Number.isInteger(authority) || authority < AUTHORITY.APPROVED_EXECUTION) {
+  if (!Number.isInteger(authority) || authority < AUTHORITY.APPROVED_EXECUTION || authority > AUTHORITY.AUTONOMOUS_EXECUTION) {
     return { decision: POLICY_DECISION.DENY, reason: 'INSUFFICIENT_AUTHORITY', policy, risk: normalizedRisk };
   }
   return {
@@ -257,7 +271,7 @@ export function evaluateWriteQualificationPolicy({ actionType, authority, risk, 
 }
 
 export function evaluateActionPolicy({ actionType, authority, risk } = {}) {
-  const policy = ACTION_POLICIES[actionType];
+  const policy = resolveActionPolicy(actionType);
 
   if (!policy) {
     return { decision: POLICY_DECISION.DENY, reason: 'UNKNOWN_ACTION', policy: null };
@@ -272,9 +286,10 @@ export function evaluateActionPolicy({ actionType, authority, risk } = {}) {
     return { decision: POLICY_DECISION.DENY, reason: 'INSUFFICIENT_AUTHORITY', policy };
   }
 
-  const normalizedRisk = VALID_RISKS.has(String(risk || '').toLowerCase())
-    ? String(risk).toLowerCase()
-    : policy.defaultRisk;
+  const normalizedRisk = resolveRisk(risk, policy.defaultRisk);
+  if (normalizedRisk === null) {
+    return { decision: POLICY_DECISION.DENY, reason: 'INVALID_RISK', policy, risk: policy.defaultRisk };
+  }
 
   if (policy.commissioningMode === 'prepare_only') {
     return { decision: POLICY_DECISION.PREPARE_ONLY, reason: 'WORKFORCE_BRIDGE_PREPARE_ONLY', policy, risk: normalizedRisk };

@@ -1,6 +1,7 @@
 import {parseCookies,SESSION_COOKIE,verifySessionToken} from '../lib/auth.mjs';
 import {apiError} from '../lib/api-contracts.mjs';
 import {classifyVoiceQuestion,claimVoiceAiDailyBudget} from '../lib/voice-ai-focus.mjs';
+import {createGovernedInference,inferenceIdentity,WORKERS_AI_PROVIDER} from '../lib/ai-model-gateway.mjs';
 import {isReadOnlyMissionStatusQuestion} from '../lib/voice-pilot.mjs';
 const FOUNDER='shyamsundhar1982@gmail.com';
 const TOPICS=new Set(['status','verification','blockers','evidence','closure']);
@@ -40,7 +41,9 @@ export function createVoiceAiFocusHandler({
   if(!/^application\/json(?:\s*;|$)/i.test(req.headers?.['content-type']||''))
    return res.status(415).json(apiError('CONTENT_TYPE_DENIED','JSON required'));
   if(!isValid(req.body))return res.status(422).json(apiError('VOICE_AI_QUESTION_INVALID','Read-only question or context invalid'));
-  if(typeof req.env?.AI?.run!=='function'||!req.env?.VAOS_ARTIFACTS)
+  const governed=createGovernedInference(req.env,{identity:inferenceIdentity(session)});
+  const ai=governed.available(WORKERS_AI_PROVIDER)?governed.adapterFor(WORKERS_AI_PROVIDER):null;
+  if(!ai||!req.env?.VAOS_ARTIFACTS)
    return res.status(503).json(apiError('VOICE_AI_UNAVAILABLE','Model or durable budget unavailable'));
   let quota;try{quota=await claim(req.env.VAOS_ARTIFACTS);}catch{
    return res.status(503).json(apiError('VOICE_AI_QUOTA_UNAVAILABLE','Durable inference quota unavailable'));
@@ -49,7 +52,7 @@ export function createVoiceAiFocusHandler({
   if(quota?.allowed!==true||!Number.isInteger(quota.remaining)||quota.remaining<0||quota.remaining>2)
    return res.status(503).json(apiError('VOICE_AI_QUOTA_UNVERIFIED','Inference quota unverified'));
   try{
-   const result=await classify({ai:req.env.AI,question:req.body.question,priorTopics:req.body.priorTopics});
+   const result=await classify({ai,question:req.body.question,priorTopics:req.body.priorTopics});
    if(!result?.modelInvoked||result.actionAuthorized!==false||!Array.isArray(result.topics)
        ||result.topics.length<1||result.topics.length>5
        ||result.topics.some(t=>!TOPICS.has(t))||new Set(result.topics).size!==result.topics.length)

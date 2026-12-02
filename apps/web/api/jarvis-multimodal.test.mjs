@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createJarvisMultimodalHandler} from './jarvis-multimodal.mjs';
 import {validateDocumentUpload} from '../lib/multimodal-contract.mjs';
+import {syntheticAiGovernance} from '../../../platform/testing/ai-governance-fixture.mjs';
 
 function harness({email='shyamsundhar1982@gmail.com',control='founder-preview-only-v1'}={}){
- const invocations=[],env={VAOS_MULTIMODAL_CONTROL:control,AI:{async toMarkdown(x){invocations.push({type:'document',x});return{format:'markdown',data:'# Engineering review\nThis is a test document about the importance of checking quantities, references, approvals and source identifiers. The data should not be considered certified.'}},async run(model,input){invocations.push({type:'image',model,input});return{choices:[{message:{content:'A visual engineering drawing, but some fine labels are hard to read.'}}]}}}};
+ const invocations=[],env={...syntheticAiGovernance(),VAOS_MULTIMODAL_CONTROL:control,AI:{async toMarkdown(x){invocations.push({type:'document',x});return{format:'markdown',data:'# Engineering review\nThis is a test document about the importance of checking quantities, references, approvals and source identifiers. The data should not be considered certified.'}},async run(model,input){invocations.push({type:'image',model,input});return{choices:[{message:{content:'A visual engineering drawing, but some fine labels are hard to read.'}}]}}}};
  const handler=createJarvisMultimodalHandler({getSession:()=>email?{email}:null});
  const req=(op,payload,origin='https://vaos.example')=>({method:op?'POST':'GET',url:'https://vaos.example/api/jarvis-multimodal',headers:{origin,'content-type':'application/json'},body:op?{operation:op,...payload}:undefined,env});
  async function run(op,payload,origin){

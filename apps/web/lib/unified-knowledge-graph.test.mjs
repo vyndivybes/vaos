@@ -138,3 +138,38 @@ test('spatial universe projects only visible source nodes and asserted relations
  assert.deepEqual(spatialKnowledgeGeometry(view),geometry);
  assert.deepEqual(spatialKnowledgeGeometry({nodes:[],edges:[]}),{nodes:[],edges:[]});
 });
+
+
+test('P0C3 as-of view excludes expired, future and unknown Graphiti facts and rejects malformed intervals',()=>{
+ const day='2026-11-06', boundary=day+'T23:59:59.999Z';
+ const edge=(relation,validFrom,validTo)=>({from:'a',to:'b',relation,validFrom,validTo});
+ const graph=mergeKnowledgeSources([observed('graphiti',[n('a','A'),n('b','B')],[
+  edge('OLD','2026-10-01T00:00:00Z',boundary),
+  edge('ACTIVE','2026-10-01T00:00:00Z',null),
+  edge('FUTURE','2026-12-01T00:00:00Z',null),
+  edge('UNKNOWN',null,null),
+  edge('MALFORMED','not-a-date',null),
+  edge('EMPTY',boundary,boundary),
+ ])]);
+ assert.deepEqual(graph.edges.map(e=>e.relation),['OLD','ACTIVE','FUTURE','UNKNOWN']);
+ assert.deepEqual(selectKnowledgeView(graph,{asOf:day}).edges.map(e=>e.relation),['ACTIVE']);
+ const unfiltered=selectKnowledgeView(graph);
+ assert.deepEqual(unfiltered.edges.map(e=>e.temporalState),['VALID_AT_REFERENCE','VALID_AT_REFERENCE','FUTURE','UNKNOWN']);
+ assert.equal(graph.actionAuthorized,false);
+});
+
+
+test('P0C5 merged note sources retain review provenance without elevating content authority',()=>{
+ const wiki=observed('llm-wiki',[
+  {...n('a','A','repo:a'),reviewState:'SOURCE_DECLARED_REVIEWED',contentVerified:true},
+  {...n('b','B','repo:b'),reviewState:'forged',contentVerified:true},
+  {...n('c','C','repo:c'),reviewState:'SOURCE_DECLARED_UNREVIEWED'},
+ ]);
+ const vault=observed('obsidian',[{...n('a','Vault A','vault:a')}]);
+ const graph=mergeKnowledgeSources([wiki,vault]);
+ assert.deepEqual(graph.nodes.map(n=>n.reviewState),['SOURCE_DECLARED_REVIEWED','UNSPECIFIED','SOURCE_DECLARED_UNREVIEWED','UNSPECIFIED']);
+ assert.ok(graph.nodes.every(n=>n.contentVerified===false&&n.authorityClass==='advisory'));
+ assert.equal(graph.actionAuthorized,false);
+ assert.equal(graph.nodes[0].sourceRef,'repo:a');
+ assert.equal(graph.nodes[3].sourceRef,'vault:a');
+});

@@ -415,6 +415,7 @@ async function init(){
   bi:['#command-business-bi']
  };
  function setWorkspaceTab(tab){
+  if(tab!=='all'&&!Object.hasOwn(workspaceMap,tab))return;
   for(const btn of $('command-workspace-tabs')?.querySelectorAll('button[data-tab]')??[]){
    btn.setAttribute('aria-pressed',String(btn.dataset.tab===tab));
   }
@@ -430,19 +431,29 @@ async function init(){
   const btn=e.target.closest('button[data-tab]');
   if(btn)setWorkspaceTab(btn.dataset.tab);
  });
- // Ensure existing anchor links activate their target workspace tab before scrolling.
- const anchorTabMap={
-  '#command-facilities-title':'overview',
-  '#command-workbench-title':'workbench',
-  '#ops-title':'operations',
-  '#command-bi-heading':'bi'
- };
+ // Preserve all existing specialist deep links, including JARVIS evidence links.
+ function revealWorkspaceTarget(hash){
+  if(typeof hash!=='string'||!hash.startsWith('#')||hash.length>160)return null;
+  let id;try{id=decodeURIComponent(hash.slice(1));}catch{return null;}
+  const target=document.getElementById(id);
+  if(!target)return null;
+  for(const [tab,selectors] of Object.entries(workspaceMap)){
+   if(selectors.some(selector=>target.closest(selector))){setWorkspaceTab(tab);return target;}
+  }
+  return null;
+ }
+ setWorkspaceTab('overview');
+ const initialTarget=revealWorkspaceTarget(location.hash);
+ if(initialTarget)requestAnimationFrame(()=>initialTarget.scrollIntoView({block:'start'}));
  document.addEventListener('click',e=>{
   const link=e.target.closest?.('a[href^="#"]');
-  const targetTab=link&&anchorTabMap[link.getAttribute('href')];
-  if(targetTab)setWorkspaceTab(targetTab);
+  if(link)revealWorkspaceTarget(link.getAttribute('href'));
  });
- // Quick-jump Command Palette (Ctrl+K / Cmd+K).
+ const onHashChange=()=>{const target=revealWorkspaceTarget(location.hash);if(target)target.scrollIntoView({block:'start'});};
+ window.addEventListener('hashchange',onHashChange);
+ // Capture before the existing BI scroll handler; no duplicate source request.
+ $('command-bi-jump')?.addEventListener('click',()=>setWorkspaceTab('bi'),true);
+ // Factory-local palette (Ctrl+Shift+K / Cmd+Shift+K); global search retains Ctrl+K.
  const palette=$('command-palette'),paletteInput=$('command-palette-input'),paletteList=$('command-palette-list');
  const paletteItems=[
   ...COMMAND_FACILITIES.map(f=>({label:f.name,meta:'Workcell · '+f.wing,keywords:f.id+' '+f.label+' '+f.wing,run:()=>focusWorkcell(f.id)})),
@@ -494,7 +505,7 @@ async function init(){
  $('command-quality').addEventListener('change',e=>scene?.setQuality(e.target.value));
  $('command-source-refresh').addEventListener('click',refreshSource);
  const onKey=e=>{
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPalette();return}
+  if(!e.defaultPrevented&&!e.repeat&&!e.isComposing&&(e.ctrlKey||e.metaKey)&&e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='k'&&!e.target?.closest?.('input,textarea,select,[contenteditable="true"]')){e.preventDefault();openPalette();return}
   if(e.key==='Escape'&&document.body.classList.contains('command-immersive'))toggleImmersive();
  };
  document.addEventListener('keydown',onKey);
@@ -503,7 +514,7 @@ async function init(){
  refreshClock=setInterval(()=>{if(!document.hidden)void refreshSource()},120000);
  window.addEventListener('pagehide',()=>{
   disposed=true;stopFactoryJarvis();stopOperations();stopReferenceSimulation();clearInterval(clock);if(refreshClock)clearInterval(refreshClock);
-  document.removeEventListener('keydown',onKey);scene?.dispose();businessBI?.dispose();
+  document.removeEventListener('keydown',onKey);window.removeEventListener('hashchange',onHashChange);scene?.dispose();businessBI?.dispose();
  },{once:true});
 }
 init().catch(error=>{

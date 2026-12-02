@@ -2,43 +2,37 @@ import { startSceneParallax } from './scene-parallax.mjs';
 
 startSceneParallax(document.querySelector('[data-jarvis-scene]'));
 
-// Six task domains. Routes remain available but are not presented as independent products.
+// Four primary workspaces; specialist routes remain reachable and authorization is unchanged.
 const primary = [
-  ['JARVIS', '/workspace', 'workspace'],
-  ['Operations', '/mission-status.html', 'mission-status'],
-  ['Intelligence', '/visual-intelligence.html?viz=overview', 'visual-intelligence'],
-  ['Agents', '/agent-supervision.html', 'agent-supervision'],
-  ['Knowledge', '/neural-knowledge.html', 'neural-knowledge'],
-  ['Engineering', '/factory-twin.html', 'factory-twin']
+  ['Command', '/workspace', 'workspace'],
+  ['Operations', '/agent-supervision.html', 'agent-supervision'],
+  ['Twin', '/factory-command-v5.html', 'factory-command-v5'],
+  ['Brain', '/neural-knowledge.html', 'neural-knowledge']
 ];
 const domains = [
- ['JARVIS','workspace',[
+ ['Command','workspace',[
   ['Skills & tasks','/skills.html','skills'],
   ['Camera & files','/jarvis-multimodal.html','jarvis-multimodal']
  ]],
- ['Operations','mission-status',[
+ ['Operations','agent-supervision',[
   ['Mission tracking','/mission-status.html','mission-status'],
   ['Decisions & approvals','/founder-console.html','founder-console'],
-  ['Company readiness','/prelaunch-workspace.html','prelaunch-workspace']
- ]],
- ['Intelligence','visual-intelligence',[
-  ['Analytics','/visual-intelligence.html?viz=overview','visual-intelligence'],
+  ['Company readiness','/prelaunch-workspace.html','prelaunch-workspace'],
+  ['Analytics & intelligence','/visual-intelligence.html?viz=overview','visual-intelligence'],
   ['Evidence explorer','/visual-command.html','visual-command'],
-  ['Market research','/market-intelligence.html','market-intelligence']
- ]],
- ['Agents','agent-supervision',[
-  ['Fleet & approvals',primary[3][1],primary[3][2]],
+  ['Market research','/market-intelligence.html','market-intelligence'],
+  ['Workforce overview',...primary[1].slice(1)],
   ['Agent Exchange','/agent-exchange.html','agent-exchange'],
   ['Team analytics','/workforce-analytics.html','workforce-analytics']
  ]],
- ['Knowledge','neural-knowledge',[
-  ['Knowledge graph','/neural-knowledge.html','neural-knowledge'],
-  ['Spatial evidence','/spatial-command.html','spatial-command']
- ]],
- ['Engineering','factory-twin',[
-  ['Factory Twin','/factory-twin.html','factory-twin'],
-  ['Factory control room','/factory-command-v5.html','factory-command-v5'],
+ ['Twin','factory-command-v5',[
+  ['Factory Twin',...primary[2].slice(1)],
+  ['Advanced engineering twin','/factory-twin.html','factory-twin'],
   ['CAD & engineering files','/engineering-viewer.html','engineering-viewer']
+ ]],
+ ['Brain','neural-knowledge',[
+  ['Knowledge graph',...primary[3].slice(1)],
+  ['Spatial evidence','/spatial-command.html','spatial-command']
  ]]
 ];
 const diagnostics = [
@@ -87,7 +81,7 @@ search.autocomplete = 'off';
 const status = document.createElement('p');
 status.className = 'vaos-workspace-search-status';
 status.setAttribute('role', 'status');
-const intro=document.createElement('p');intro.className='task-nav-intro';intro.textContent='Search by task, tool or system. Everyday work is in the six main areas.';
+const intro=document.createElement('p');intro.className='task-nav-intro';intro.textContent='Search by task, tool or system. Everyday work is in Command, Operations, Twin and Brain.';
 const diagnosticToggle=document.createElement('button');diagnosticToggle.type='button';diagnosticToggle.className='task-nav-diagnostics';diagnosticToggle.textContent='Show diagnostics & settings';diagnosticToggle.setAttribute('aria-pressed','false');
 let showDiagnostics=false;
 diagnosticToggle.addEventListener('click',()=>{showDiagnostics=!showDiagnostics;diagnosticToggle.setAttribute('aria-pressed',String(showDiagnostics));diagnosticToggle.textContent=showDiagnostics?'Hide diagnostics & settings':'Show diagnostics & settings';filterWorkspaces();});
@@ -199,16 +193,52 @@ function bindKnowledgeStudioV2(){
  if(page!=='neural-knowledge')return;
  const main=document.querySelector('main'),hero=main?.querySelector('.hero');
  if(!hero)return;
- const groups=[['Source graph',['.summary','.hub']],['Knowledge universe',['#knowledge-universe']],['Document search',['.knowledge-search']],['Code architecture',['#graphify-code-lens-neural']]].map(([label,selectors])=>({label,nodes:selectors.flatMap(selector=>[...main.querySelectorAll(selector)])}));
+ const groups=[
+  ['Source graph',['#brain-source-summary','#brain-source-graph']],
+  ['Knowledge universe',['#knowledge-universe']],
+  ['Documents',['#brain-repository-search']],
+  ['Private memory',['#brain-private-search','#historical-knowledge']],
+  ['Code architecture',['#graphify-code-lens-neural']]
+ ].map(([label,selectors])=>({label,nodes:selectors.flatMap(selector=>[...main.querySelectorAll(selector)])}));
  if(groups.some(group=>!group.nodes.length))return;
- const tabs=document.createElement('nav');tabs.className='command-v2-knowledge-tabs';tabs.setAttribute('aria-label','Knowledge studio views');
- const buttons=groups.map((group,i)=>{const b=document.createElement('button');b.type='button';b.textContent=group.label;b.addEventListener('click',()=>activate(i));tabs.append(b);return b;});
- function activate(index){groups.forEach((group,i)=>{group.nodes.forEach(node=>{node.hidden=i!==index;});buttons[i].setAttribute('aria-pressed',String(i===index));});window.dispatchEvent(new Event('resize'));}
+ const tabs=document.createElement('nav');tabs.className='command-v2-knowledge-tabs';tabs.setAttribute('aria-label','Brain views');
+ const buttons=groups.map((group,i)=>{
+  const b=document.createElement('button');b.type='button';b.textContent=group.label;
+  b.setAttribute('aria-controls',group.nodes.map(node=>node.id).join(' '));
+  b.addEventListener('click',()=>activate(i));tabs.append(b);return b;
+ });
+ let active=-1;
+ function activate(index){
+  if(!groups[index]||active===index)return;
+  active=index;
+  groups.forEach((group,i)=>{group.nodes.forEach(node=>{node.hidden=i!==index;});buttons[i].setAttribute('aria-pressed',String(i===index));});
+  window.dispatchEvent(new Event('vaos:brain-view-changed'));
+  window.dispatchEvent(new Event('resize'));
+ }
+ function revealLinkedView(){
+  if(!location.hash||location.hash.length>160)return null;
+  let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return null;}
+  const target=document.getElementById(id);
+  if(!target)return null;
+  const linked=groups.findIndex(group=>group.nodes.some(node=>node===target||node.contains(target)));
+  if(linked<0)return null;
+  activate(linked);
+  return target;
+ }
  hero.after(tabs);
- const linked=groups.findIndex(group=>group.nodes.some(node=>location.hash&&node.id===location.hash.slice(1)));
- activate(linked>=0?linked:0);
  document.body.dataset.knowledgeStudioV2='ready';
+ const initial=revealLinkedView();
+ if(!initial)activate(0);
+ else requestAnimationFrame(()=>initial.scrollIntoView({block:'start'}));
+ window.addEventListener('hashchange',revealLinkedView);
+ document.addEventListener('click',event=>{
+  const link=event.target.closest?.('a[href^="#"]');
+  if(!link)return;
+  const hash=link.getAttribute('href');
+  if(hash===location.hash)revealLinkedView();
+ });
 }
+
 bindCommandRoomV2();
 bindKnowledgeStudioV2();
 
@@ -255,15 +285,22 @@ function bindUniversalWorkbenchV2(){
 bindUniversalWorkbenchV2();
 
 function bindContextNavigation(){
- // Only the active domain gets a local switcher. Other domains are accessible through the rail.
+ // One compact contextual switcher; primary destinations remain in the global rail.
  const group=activeDomain;
  if(!group||page==='workspace')return;
  const context=document.createElement('div');context.className='task-domain-nav';context.setAttribute('data-context-navigation','');context.setAttribute('role','group');context.setAttribute('aria-label',group[0]+' tools');
+ const select=document.createElement('select');select.setAttribute('aria-label','Switch '+group[0]+' tool');
+ const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Switch '+group[0]+' tool…';select.append(placeholder);
+ const allowed=new Map();
  for(const route of group[2]){
-  const link=document.createElement('a');link.href=route[1];link.textContent=route[0];
-  if(route[2]===page){link.dataset.current='true';link.setAttribute('aria-current','page');}
-  context.append(link);
+  if(primary.some(item=>item[2]===route[2]))continue;
+  const option=document.createElement('option');option.value=route[2];option.textContent=route[0];
+  allowed.set(route[2],route[1]);select.append(option);
  }
+ if(!allowed.size)return;
+ select.value=allowed.has(page)?page:'';
+ select.addEventListener('change',()=>{const href=allowed.get(select.value);if(href)location.assign(href);});
+ context.append(select);
  if(page==='factory-command-v5'){
   document.querySelector('.command-nav > .vaos-primary-nav')?.after(context);
  }else{

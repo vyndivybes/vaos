@@ -431,6 +431,14 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  const plant=new THREE.Group();
  for(const object of [...scene.children])if(!object.isLight)plant.add(object);
  addTwoLineEquipmentPack(THREE,plant);
+ import('https://unpkg.com/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(({GLTFLoader})=>{
+  new GLTFLoader().load('/assets/vaos-training.glb',gltf=>{
+   if(disposed||!gltf?.scene)return;
+   gltf.scene.name='vaosTrainingGlb';
+   plant.add(gltf.scene);
+   drawRequested();
+  },undefined,()=>{});
+ }).catch(()=>{});
  scene.add(plant);
  const xr=createCommandXR({THREE,renderer,scene,plant,camera,selectable,
   renderDesktop:drawRequested,notify:onXRStatus,inspect:id=>{markZone(id);onInspect(id)},overlay:xrOverlay});

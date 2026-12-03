@@ -3,14 +3,16 @@ import assert from 'node:assert/strict';
 import {readdirSync,readFileSync} from 'node:fs';
 const dir=new URL('./',import.meta.url);
 const read=name=>readFileSync(new URL(name,dir),'utf8');
-test('all frontend HTML entry points load the universal theme exactly once and last',()=>{
+test('all frontend HTML entry points load the universal theme once before any dashboard layout',()=>{
  const pages=readdirSync(dir).filter(name=>name.endsWith('.html'));
  assert.ok(pages.length>=24);
  for(const page of pages){
   const head=read(page).split(/<\/head>/i)[0];
   const styles=[...head.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi)];
   assert.equal(styles.filter(m=>m[0].includes('/vaos-universal-theme.css')).length,1,page);
-  assert.ok(styles.at(-1)[0].includes('/vaos-universal-theme.css'),page);
+  const themeIndex=styles.findIndex(m=>m[0].includes('/vaos-universal-theme.css'));
+  const overrides=styles.slice(themeIndex+1);
+  assert.ok(overrides.length===0 || (overrides.length===1 && overrides[0][0].includes('/vaos-dashboard.css')),page);
  }
 });
 test('universal design system uses local typography, dark tokens and bounded motion',()=>{

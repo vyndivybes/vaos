@@ -83,6 +83,22 @@ body.va-premium{
 @media (prefers-reduced-motion:reduce){
  *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}
 }
+/* Global immersive glass surface layer across all VAOS workspaces */
+body.vaos-shell{
+ --shell-canvas:#050a14;
+ --shell-surface:rgba(11,20,34,.78);
+ --shell-raised:rgba(15,29,50,.74);
+ --shell-line:rgba(128,231,245,.16);
+ --shell-text:#edf6fc;
+ --shell-muted:#9eb6c7;
+ --shell-accent:#80e7f5;
+ --shell-accent-bg:rgba(128,231,245,.12);
+ background:
+  radial-gradient(ellipse at 68% -18%,rgba(128,231,245,.12) 0,transparent 52%),
+  radial-gradient(circle at 18% 82%,rgba(245,158,11,.06) 0,transparent 42%),
+  #050a14!important;
+ color:#edf6fc!important
+}
 :is(.vc-stage-heading,.av-panel-head){
  background:linear-gradient(110deg,var(--vaos-elevated),var(--vaos-surface));
  border-bottom:1px solid var(--vaos-line)

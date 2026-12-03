@@ -1,6 +1,6 @@
 /* Factory Command V5 — reference fidelity, Emil Kowalski motion discipline,
    Impeccable hierarchy, no remote fonts or paid assets, scenario-only truth. */
-:root{color-scheme:dark;--bg:#020c1d;--panel:#04182e;--raised:#092441;--line:#1765a6;--blue:#04bfff;--cyan:#1fe7fc;--mint:#21ecb3;--text:#f5fbff;--muted:#a4bfd7;--gold:#fec35e;--red:#fb676d}
+:root{color-scheme:dark;--bg:#050a14;--panel:rgba(11,20,34,.72);--raised:rgba(18,34,56,.82);--line:rgba(128,231,245,.22);--blue:#04bfff;--cyan:#80e7f5;--mint:#21ecb3;--text:#edf6fc;--muted:#9eb6c7;--gold:#f59e0b;--red:#fb676d}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,"Segoe UI",system-ui,sans-serif}
 body{background:radial-gradient(ellipse 120% 80% at 48% -30%,#14446c 0%,#04162c 55%,#020b17 100%);font-variant-numeric:tabular-nums}
 a{color:inherit;text-decoration:none}button,select{font:inherit;cursor:pointer}button:disabled{cursor:not-allowed;opacity:.58}
@@ -41,7 +41,8 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #b7f
 .command-main{grid-column:2;grid-row:2;min-width:0;min-height:0;padding:10px 13px 9px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px}
 .command-main[hidden],.command-auth[hidden]{display:none!important}
 .command-kpis{display:grid;grid-template-columns:1.18fr .9fr .9fr 1fr .97fr 1.2fr;gap:7px;min-width:0}
-.command-kpi{min-width:0;min-height:69px;display:flex;align-items:center;gap:10px;position:relative;padding:10px 12px;border-radius:12px;border:1px solid #137ac0;background:linear-gradient(150deg,#073a62,#071e3c 55%,#062038);box-shadow:inset 0 1px 0 rgba(36,220,250,.14),0 0 16px rgba(0,154,255,.07)}
+.command-kpi{min-width:0;min-height:69px;display:flex;align-items:center;gap:10px;position:relative;padding:10px 12px;border-radius:14px;border:1px solid rgba(128,231,245,.22);background:linear-gradient(150deg,rgba(15,29,50,.78),rgba(7,17,31,.86));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 8px 28px rgba(2,6,14,.42);transition:border-color 160ms cubic-bezier(.22,1,.36,1),transform 160ms cubic-bezier(.22,1,.36,1)}
+.command-kpi:hover{border-color:rgba(128,231,245,.45);transform:translateY(-1px)}
 .command-kpi:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(125deg,rgba(24,175,238,.10),transparent 58%)}
 .command-kpi .kpi-icon{color:#28d6ff;width:28px;height:28px;display:grid;place-items:center}.command-kpi .kpi-icon svg{width:27px;height:27px}
 .command-kpi .kpi-meta{min-width:0;flex:1}.command-kpi .kpi-title{font-size:.66rem;font-weight:750;color:#d8edfc;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}

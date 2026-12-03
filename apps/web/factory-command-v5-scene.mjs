@@ -3,6 +3,33 @@ import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,buildCommandFaci
 import {assessFactoryFirstFrame,describeFactoryFirstFrame} from './factory-twin-frame-health.mjs';
 import {stepFactoryCamera,clampFactoryCamera} from './factory-twin-cinematic.mjs';
 
+function addTwoLineEquipmentPack(THREE,plant){
+ const pack=new THREE.Group();pack.name='twoLineEquipmentPack';
+ const craneMat=new THREE.MeshStandardMaterial({color:0xf59e0b,metalness:0.45,roughness:0.35});
+ const steelMat=new THREE.MeshStandardMaterial({color:0x64748b,metalness:0.75,roughness:0.3});
+ const robotMat=new THREE.MeshStandardMaterial({color:0xea580c,metalness:0.35,roughness:0.32});
+ const rollerMat=new THREE.MeshStandardMaterial({color:0x94a3b8,metalness:0.8,roughness:0.25});
+ const girder=new THREE.Mesh(new THREE.BoxGeometry(8.5,0.28,0.42),craneMat);girder.position.set(-0.5,4.15,-5.2);pack.add(girder);
+ const trolley=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.35,0.65),steelMat);trolley.position.set(0.4,3.92,-5.2);pack.add(trolley);
+ const hoist=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1.3,8),steelMat);hoist.position.set(0.4,3.15,-5.2);pack.add(hoist);
+ for(const z of [-1.2,1.6]){
+  const bed=new THREE.Mesh(new THREE.BoxGeometry(11.5,0.12,0.95),steelMat);bed.position.set(-1.5,0.72,z);pack.add(bed);
+  for(let x=-6.8;x<=3.8;x+=0.65){
+   const r=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.88,8),rollerMat);
+   r.rotation.x=Math.PI/2;r.position.set(x,0.81,z);pack.add(r);
+  }
+ }
+ for(const [rx,rz] of [[6.8,-3.2],[9.4,2.8]]){
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.4,0.35,12),steelMat);base.position.set(rx,0.18,rz);pack.add(base);
+  const arm1=new THREE.Mesh(new THREE.BoxGeometry(0.22,1.15,0.22),robotMat);arm1.position.set(rx,0.88,rz);arm1.rotation.z=0.22;pack.add(arm1);
+  const arm2=new THREE.Mesh(new THREE.BoxGeometry(0.95,0.18,0.18),robotMat);arm2.position.set(rx+0.35,1.42,rz);arm2.rotation.z=-0.35;pack.add(arm2);
+ }
+ for(let i=0;i<3;i++){
+  const rig=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.35,0.75),steelMat);
+  rig.position.set(5.2+i*1.6,0.68,5.6);pack.add(rig);
+ }
+ plant.add(pack);
+}
 const INITIAL=Object.freeze({azimuth:.28,elevation:.92,distance:26.5,targetX:0,targetZ:.4});
 const setDiagnostic=(node,status,message)=>{
  if(!node)return;node.textContent=message;node.dataset.render=status;
@@ -403,6 +430,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  }
  const plant=new THREE.Group();
  for(const object of [...scene.children])if(!object.isLight)plant.add(object);
+ addTwoLineEquipmentPack(THREE,plant);
  scene.add(plant);
  const xr=createCommandXR({THREE,renderer,scene,plant,camera,selectable,
   renderDesktop:drawRequested,notify:onXRStatus,inspect:id=>{markZone(id);onInspect(id)},overlay:xrOverlay});

@@ -72,6 +72,16 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   ctx.strokeRect(1,1,s-2,s-2);
   ctx.beginPath();ctx.moveTo(0,s/2);ctx.lineTo(s,s/2);ctx.moveTo(s/2,0);ctx.lineTo(s/2,s);ctx.stroke();
  },{repeatX:7,repeatY:4});
+ // Worn Concrete Floor 001 by Poly Haven (CC0). Keep the procedural map as fallback.
+ if(concreteTex){
+  const image=new Image();
+  image.onload=()=>{
+   const canvas=concreteTex.image;
+   canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+   concreteTex.needsUpdate=true;
+  };
+  image.src=new URL('./assets/factory-concrete-polyhaven.jpg',import.meta.url).href;
+ }
  const epoxyTex=makeCanvasTexture(128,(ctx,s)=>{
   ctx.fillStyle='#869a94';ctx.fillRect(0,0,s,s);
   for(let i=0;i<220;i++){

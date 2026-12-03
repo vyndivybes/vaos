@@ -618,6 +618,20 @@
     </div>
     <svg id="command-next-floor-svg" viewBox="-26 -18 52 36" width="100%" height="180" role="img" aria-label="Interactive factory floor clearance and bottleneck heatmap"></svg>
    </section>
+   <section id="command-section-dashboard" class="command-bi-panel" aria-labelledby="command-dept-heading">
+    <div class="command-bi-head">
+     <div>
+      <span class="command-bi-eyebrow">2-LINE CARBON FRAME &amp; FORK · ISOLATED SECTION TELEMETRY</span>
+      <h2 id="command-dept-heading">10-Department &amp; Equipment Running Status</h2>
+     </div>
+     <div class="command-bi-controls">
+      <select id="command-dept-select" aria-label="Select factory department"></select>
+      <button type="button" id="command-dept-export">Export analytics JSON</button>
+     </div>
+    </div>
+    <p id="command-dept-status" class="command-bi-status" role="status" aria-live="polite">SCENARIO_ONLY · Physical OT/PLC not connected.</p>
+    <div id="command-dept-cards" class="command-bi-summary"></div>
+   </section>
   </main>
  </div>
  <dialog id="command-palette" class="command-palette" aria-label="Quick jump to workcells, frames, and modes">
@@ -629,5 +643,33 @@
  </dialog>
  <script type="module" src="/factory-command-v5.mjs"></script>
  <script type="module" src="/lib/command-palette-index.mjs"></script>
+ <script type="module">
+  import { FACTORY_TWO_LINE_SECTIONS, getIsolatedSectionDashboard, exportFactoryAnalyticsPayload } from '/lib/factory-equipment-twin.mjs';
+  const sel = document.getElementById('command-dept-select');
+  const statusEl = document.getElementById('command-dept-status');
+  const cardsEl = document.getElementById('command-dept-cards');
+  const exportBtn = document.getElementById('command-dept-export');
+  if (sel && statusEl && cardsEl) {
+    sel.innerHTML = FACTORY_TWO_LINE_SECTIONS.map((s) => `<option value="${s.id}">${s.name} (${s.status})</option>`).join('');
+    const render = () => {
+      const { section } = getIsolatedSectionDashboard(sel.value);
+      statusEl.textContent = `${section.telemetryAuthority} · ${section.status} · Line: ${section.line} · OEE ${section.metrics.oeePct}% · Cycle ${section.metrics.cycleTimeMin}m · WIP ${section.metrics.wipUnits} · ${section.metrics.energyKw} kW — ${section.details}`;
+      cardsEl.innerHTML = section.equipment.map((eq) => {
+        const extra = Object.entries(eq).filter(([k]) => !['id', 'name', 'state'].includes(k)).map(([k, v]) => `${k}: ${v}`).join(' · ');
+        return `<article class="command-kpi"><div class="kpi-meta"><div class="kpi-title">${eq.id} · ${eq.name}</div><div class="kpi-number">${eq.state}</div><div class="kpi-caption">${extra || 'Operational'}</div></div></article>`;
+      }).join('');
+    };
+    sel.addEventListener('change', render);
+    render();
+    exportBtn?.addEventListener('click', () => {
+      const payload = exportFactoryAnalyticsPayload();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'vaos-factory-operational-analytics.json';
+      a.click();
+    });
+  }
+ </script>
 </body>
 </html>

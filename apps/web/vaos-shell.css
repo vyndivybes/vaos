@@ -1,18 +1,18 @@
 :root {
-  color-scheme: dark;
-  --shell-canvas: #050a14;
-  --shell-surface: rgba(11, 20, 34, 0.84);
-  --shell-raised: rgba(15, 29, 50, 0.78);
-  --shell-line: rgba(128, 231, 245, 0.18);
-  --shell-text: #edf6fc;
-  --shell-muted: #9eb6c7;
-  --shell-accent: #80e7f5;
-  --shell-accent-bg: rgba(128, 231, 245, 0.12);
+  color-scheme: light;
+  --shell-canvas: #f7f6f1;
+  --shell-surface: #fff;
+  --shell-raised: #eeefe8;
+  --shell-line: #d9ded5;
+  --shell-text: #192a23;
+  --shell-muted: #506458;
+  --shell-accent: #205b45;
+  --shell-accent-bg: #e4eee4;
   --shell-width: 1440px;
   --shell-rail-width: 205px;
-  --shell-radius: var(--vaos-radius, 14px);
-  --shell-stage: #040914;
-  --shell-amber: #f59e0b;
+  --shell-radius: var(--vaos-radius, 12px);
+  --shell-stage: #111b17;
+  --shell-amber: #ffd693;
   --shell-font: var(--vaos-font, Manrope, "Segoe UI", system-ui, sans-serif);
 }
 
@@ -38,9 +38,9 @@ body.vaos-shell {
   --gold: var(--shell-accent);
   --cyan: var(--shell-accent);
   --vaos-elevated: var(--shell-raised);
-  --vaos-accent-hover: #a6f0fa;
+  --vaos-accent-hover: #174633;
   --p-deep: var(--shell-raised) !important;
-  color-scheme: dark !important;
+  color-scheme: light !important;
 }
 
 body.vaos-shell,

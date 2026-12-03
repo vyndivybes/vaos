@@ -11,18 +11,18 @@
 }
 :root {
  color-scheme: dark;
- --u-canvas: #050a14;
- --u-surface: rgba(11, 20, 34, 0.78);
- --u-raised: rgba(15, 29, 50, 0.74);
- --u-border: rgba(128, 231, 245, 0.18);
+ --u-canvas: #07111f;
+ --u-surface: #101e2e;
+ --u-raised: #172b3d;
+ --u-border: #31485c;
  --u-text: #edf7ff;
  --u-muted: #afc5d8;
  --u-accent: #80e7f5;
- --u-on-accent: #050a14;
+ --u-on-accent: #07111f;
  --u-focus: #b5f8ff;
  --u-font: Manrope, 'Segoe UI', system-ui, sans-serif;
- --u-radius: 14px;
- --u-control-radius: 10px;
+ --u-radius: 12px;
+ --u-control-radius: 8px;
  --u-space-1: 4px;
  --u-space-2: 8px;
  --u-space-3: 12px;
@@ -36,7 +36,7 @@
  --u-motion-fast: 140ms;
  --u-motion-standard: 220ms;
  --u-ease-out: cubic-bezier(.22,1,.36,1);
- --u-shadow: 0 16px 40px rgb(2 6 14 / .55), inset 0 1px 0 rgb(255 255 255 / .05);
+ --u-shadow: 0 8px 24px rgb(0 0 0 / .16);
 }
 @media screen {
  html {

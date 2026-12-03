@@ -1,3 +1,4 @@
+import {FACTORY_TWO_LINE_SECTIONS,getIsolatedSectionDashboard,exportFactoryAnalyticsPayload} from './lib/factory-equipment-twin.mjs';
 import {setupFactoryJarvis} from './factory-command-v5-jarvis-ui.mjs';
 import {setupFactoryOperations} from './factory-command-v5-operations.mjs';
 import {mountReferenceFactorySimulation} from './factory-command-v5-simulation.mjs';
@@ -69,6 +70,70 @@ function renderDepartments(){
   button.addEventListener('click',()=>selectDepartment(d.id));
   host.append(button);deptButtons.set(d.id,button);
  });
+}
+const equipmentZones={
+ 'receiving-iqc-store01':'receiving','kitting-cold-storage':'prepreg-storage',
+ 'cleanroom-layup':'jigs-moulds','molding-curing':'curing',
+ 'bonding-frame-dressing':'frame-dressing','cnc-paint-robot':'paint-booth',
+ 'iso-4210-qa-lab':'iso-lab','store-packing-robot':'finished','dispatch-staging':'dispatch',
+};
+const operatingFields={
+ tempC:['Temperature','°C'],outTimeRemainingHrs:['Out-time remaining','h'],
+ utilizationPct:['Utilization','%'],nestEfficiencyPct:['Nest efficiency','%'],
+ rhPct:['Relative humidity','%'],speedMpm:['Transfer speed','m/min'],
+ loadKg:['Load','kg'],maxLoadKg:['Rated load','kg'],platenTempC:['Platen temperature','°C'],
+ pressureBar:['Pressure','bar'],vacuumMbar:['Vacuum reading','mbar'],
+ spindleRpm:['Spindle speed','rpm'],coatThicknessUm:['Coating thickness','µm'],
+ vocFilterPct:['VOC filter','%'],lastResult:['Last result',''],
+ cyclesCompleted:['Cycles completed',''],targetCycles:['Target cycles',''],
+ fpyPct:['First-pass yield','%'],cartonsPerHr:['Packing rate','cartons/h'],
+ occupancyPct:['Occupancy','%'],cureTempC:['Cure temperature','°C'],
+ hepaPct:['HEPA reading','%'],stagedPallets:['Staged pallets',''],
+ fuelPct:['Fuel','%'],airflowPct:['Airflow','%'],
+};
+function setupEquipmentInspector(){
+ const select=$('command-dept-select'), status=$('command-dept-status'), cards=$('command-dept-cards');
+ const format=value=>typeof value==='number'?value.toLocaleString():String(value).replaceAll('_',' ');
+ for(const section of FACTORY_TWO_LINE_SECTIONS){
+  const option=el('option',null,section.name+' · '+section.status.replace('_SCENARIO','').toLowerCase());
+  option.value=section.id;select.append(option);
+ }
+ select.value='molding-curing';
+ function render(){
+  const {section}=getIsolatedSectionDashboard(select.value);
+  const {oeePct,cycleTimeMin,wipUnits,energyKw}=section.metrics;
+  status.replaceChildren(
+   el('strong','command-equipment-state',section.status.replace('_SCENARIO','')),
+   el('small',null,section.line.replaceAll('_',' ')),
+   el('p','command-equipment-metrics',`OEE ${oeePct}% · Cycle ${cycleTimeMin} min · WIP ${wipUnits} · ${energyKw} kW`),
+   el('p','command-equipment-detail',section.details),
+  );
+  cards.replaceChildren(...section.equipment.map(({id,name,state,...readings})=>{
+   const card=el('article','command-equipment-card');
+   const header=el('header');
+   header.append(el('strong',null,name),el('span','command-equipment-state',state));
+   const parameters=el('dl');
+   for(const [key,value] of Object.entries(readings)){
+    const [label,unit]=operatingFields[key]??[key,''];
+    parameters.append(el('dt',null,label),el('dd',null,[format(value),unit].filter(Boolean).join(' ')));
+   }
+   card.append(header,el('small',null,id),parameters);
+   return card;
+  }));
+ }
+ select.addEventListener('change',()=>{
+  render();
+  const zone=equipmentZones[select.value];
+  if(zone)selectFacility(zone);
+  else $('command-camera-reset').click();
+ });
+ $('command-dept-export').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify(exportFactoryAnalyticsPayload(),null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),link=el('a');
+  link.href=url;link.download='vaos-factory-operational-analytics.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ });
+ render();
 }
 function svgElement(name,attributes){
  const node=document.createElementNS('http://www.w3.org/2000/svg',name);
@@ -396,7 +461,7 @@ async function init(){
   const a=el('a',null,'Sign in to VAOS');a.href='/login';$('command-auth').append(a);return;
  }
  $('command-auth').hidden=true;$('command-main').hidden=false;
- renderKPIs();renderDepartments();renderFacilities();renderBottom();renderAI();setTime();
+ renderKPIs();renderDepartments();renderFacilities();setupEquipmentInspector();renderBottom();renderAI();setTime();
  const focusWorkcell=id=>{selectFacility(id);$('command-stage').scrollIntoView()};
  setupCommandWorkbench({selectFacility:focusWorkcell,getScene:()=>scene});
  const stopOperations=setupFactoryOperations($('command-operations-lab'),{focusWorkcell});

@@ -489,3 +489,38 @@ dialog.command-palette::backdrop { background:rgba(4,12,20,.72);backdrop-filter:
 #command-next-panel.is-drawer-open{position:fixed;top:84px;right:14px;bottom:14px;width:min(420px,92vw);z-index:50;backdrop-filter:blur(14px);background:rgba(7,22,38,.92);border:1px solid rgba(72,217,236,.4);box-shadow:0 24px 60px rgba(0,0,0,.65);overflow-y:auto;transition:transform 200ms cubic-bezier(.23,1,.32,1),opacity 180ms ease-out}
 #command-next-panel.is-drawer-open .command-inspector-close{display:inline-grid;place-items:center}
 @media (prefers-reduced-motion:reduce){#command-next-panel.is-drawer-open{transition:none}}
+
+/* Operations inspector alongside the interactive factory cutaway. */
+.command-content { grid-template-columns:minmax(0,1fr) clamp(310px,23vw,410px); }
+.command-right { grid-template-rows:none;grid-auto-rows:auto; }
+.command-equipment-inspector {
+ grid-row:1;padding:14px;display:grid;gap:9px;min-width:0;
+ background:linear-gradient(145deg,rgba(19,39,51,.96),rgba(9,20,32,.95));
+ border-color:#395a6c;backdrop-filter:blur(14px);
+}
+.command-equipment-inspector p { margin:0; }
+.command-equipment-source { color:#ffd18c;font-size:.75rem; }
+.command-equipment-inspector label,.command-equipment-detail { color:#b5ccd8;font-size:.75rem; }
+.command-equipment-inspector select,.command-equipment-inspector button {
+ width:100%;min-height:42px;padding:7px 9px;border:1px solid #416a7d;
+ border-radius:7px;background:#122b3b;color:#eafaff;font:inherit;font-size:.8rem;
+}
+.command-equipment-inspector :is(select,button):focus-visible { outline:2px solid #8ee9f6;outline-offset:2px; }
+#command-dept-status { display:grid;gap:4px; }
+.command-equipment-state { color:#9ee9f0;font-size:.72rem;letter-spacing:.05em; }
+.command-equipment-metrics { color:#e3f1f6;font-size:.76rem;font-variant-numeric:tabular-nums; }
+.command-equipment-list { display:grid;gap:6px;max-height:230px;overflow:auto;scrollbar-color:#476b7d #112335; }
+.command-equipment-card { padding:8px;border:1px solid #314f60;border-radius:7px;background:#102334; }
+.command-equipment-card header { display:flex;justify-content:space-between;gap:8px;font-size:.77rem; }
+.command-equipment-card small { color:#a8bdc9; }
+.command-equipment-card dl { display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin:4px 0 0;font-size:.72rem; }
+.command-equipment-card dt { color:#b9d0db; }.command-equipment-card dd { margin:0;color:#ebf6f8; }
+.command-business-zones { min-height:0; }
+.command-business-zones summary { cursor:pointer;min-height:30px; }
+.command-business-zones .command-departments { min-height:0;grid-template-rows:none; }
+@media(max-width:900px) {
+ .command-content { grid-template-columns:minmax(0,1fr); }
+ .command-right { grid-template-columns:minmax(0,1fr); }
+ .command-right > * { grid-column:1;grid-row:auto; }
+ .command-equipment-inspector { order:-1; }
+}

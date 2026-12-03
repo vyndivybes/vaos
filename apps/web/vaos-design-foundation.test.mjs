@@ -132,7 +132,7 @@ test('cinematic JARVIS landing composition is visible at laptop sizes without We
  assert.match(hero,/id="control-plane-status"/);
  assert.match(hero,/id="jarvis-hologram-toggle"[^>]*aria-pressed="false"/);
  assert.equal((html.match(/id="jarvis-hologram-stage"/g)||[]).length,1);
- assert.match(html,/href="\/factory-twin\.html"/);
+ assert.match(html,/href="\/factory-command-v5\.html"/);
  assert.match(html,/href="\/visual-command\.html"/);
  assert.match(css,/JARVIS visible command composition/);
  assert.match(css,/\.jarvis-orb-fallback/);

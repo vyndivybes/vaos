@@ -75,3 +75,4 @@ cloudflare-worker.mjs
 !lib/decision-queue-ui.mjs
 !lib/factory-twin-spatial-controls.mjs
 !lib/fpa-scenarios.mjs
+!lib/factory-equipment-twin.mjs

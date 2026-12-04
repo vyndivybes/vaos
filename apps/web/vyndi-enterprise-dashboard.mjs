@@ -88,7 +88,7 @@ export function mountEnterpriseDashboard(root){
  const refresh=el('button','Refresh data');refresh.type='submit';filter.append(refresh);
  const state=el('p','Loading VYNDI OS data…','ved-status');state.setAttribute('role','status');
  const tabs=el('div',undefined,'ved-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Business dashboard views');
- const panel=el('div',undefined,'ved-panel');let active=0,sequence=0,projectionMetric='units',alternateScenario='base';
+ const panel=el('div',undefined,'ved-panel');let active=0,sequence=0,projectionMetric='units',alternateScenario='base',selectedProjectionMonth=0;
  let data=projectBusinessOverview(null,null,from.value,to.value);
  const buttons=['Overview','Business plan','Factory','Quality'].map((name,index)=>{const b=el('button',name);b.type='button';b.addEventListener('click',()=>{active=index;render();});tabs.append(b);return b;});
  root.append(header,filter,state,tabs,panel);
@@ -106,17 +106,54 @@ export function mountEnterpriseDashboard(root){
   const mlabel=el('label','Metric');mlabel.append(metric);const slabel=el('label','Alternative');slabel.append(scenario);controls.append(mlabel,slabel);host.append(controls);
   metric.addEventListener('change',()=>{projectionMetric=metric.value;render();});scenario.addEventListener('change',()=>{alternateScenario=scenario.value;render();});
   const [,label,kind]=metrics.find(x=>x[0]===projectionMetric)??metrics[0];
-  const approved=projection.scenarios.find(x=>x.scenario===projection.approvedScenario),alt=projection.scenarios.find(x=>x.scenario===alternateScenario);
   const rows=projectionSeries(projection,projectionMetric,alternateScenario);
   const values=rows.flatMap(r=>[r.plan,r.forecast,r.actual,r.management]).filter(x=>x!==null);const min=Math.min(0,...values),max=Math.max(1,...values),span=max-min;
   const svg=(tag,attrs={})=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
-  const chart=svg('svg',{viewBox:'0 0 760 245',role:'img','aria-label':label+' approved plan and alternative scenario; exact values below',class:'ved-projection-chart'});
+  const chart=svg('svg',{viewBox:'0 0 760 245',role:'img','aria-label':label+' approved plan and alternative scenario. Use the month selector for exact values.',class:'ved-projection-chart'});
   const x=i=>75+i*670/35,y=v=>205-(v-min)*175/span;
   for(let k=0;k<=4;k++){const val=min+span*k/4;chart.append(svg('line',{x1:75,y1:y(val),x2:745,y2:y(val),stroke:'currentColor',opacity:.15}));const tick=svg('text',{x:69,y:y(val)+4,'text-anchor':'end',fill:'currentColor','font-size':10});tick.textContent=kind==='money'?(val/100000).toFixed(1)+'L':val.toFixed(0);chart.append(tick);}
   const makePath=(key,color,dash)=>{let d='',started=false;rows.forEach((r,i)=>{const v=r[key];if(v===null){started=false;return;}d+=(started?' L':' M')+x(i)+' '+y(v);started=true;});chart.append(svg('path',{d,fill:'none',stroke:color,'stroke-width':2.5,'stroke-dasharray':dash??''}));};
   makePath('plan','#62c8b9');makePath('forecast','#dfb076','6 4');
   rows.forEach((r,i)=>{if(r.actual!==null){const dot=svg('circle',{cx:x(i),cy:y(r.actual),r:4,fill:'#92b5ef'});const title=svg('title');title.textContent=r.month+' closed demand '+r.actual;dot.append(title);chart.append(dot);}if(r.management!==null){const diamond=svg('path',{d:'M'+x(i)+' '+(y(r.management)-5)+' l5 5 -5 5 -5 -5 Z',fill:'#d6a8fc',stroke:'#142333','stroke-width':1});const title=svg('title');title.textContent=r.month+' historical management record '+fmt(r.management,kind);diamond.append(title);chart.append(diamond);}if(i%6===0||i===35){const text=svg('text',{x:x(i),y:228,'text-anchor':'middle',fill:'currentColor','font-size':10});text.textContent=r.month;chart.append(text);}});
   host.append(el('h3',label+' · 36-month approved plan and scenario'),el('p','Teal: approved '+projection.approvedScenario+' plan · amber: '+alternateScenario+' scenario · blue circles: closed sales · violet diamonds: recorded management results. '+(projectionMetric==='units'?'Sales are not factory output.':'Management records are not final monthly accounts.')),chart);
+  const monthLabel=el('label','Inspect month ');
+  const month=el('select');
+  rows.forEach((row,i)=>{const option=el('option',row.month);option.value=String(i);month.append(option);});
+  month.value=String(selectedProjectionMonth);
+  monthLabel.append(month);
+  controls.append(monthLabel);
+
+  const guide=svg('line',{y1:30,y2:205,stroke:'currentColor',opacity:.55,'stroke-dasharray':'3 4'});
+  chart.append(guide);
+  const selected=el('p');
+  selected.setAttribute('role','status');
+  function showMonth(i){
+   selectedProjectionMonth=i;
+   const row=rows[i];
+   guide.setAttribute('x1',String(x(i)));
+   guide.setAttribute('x2',String(x(i)));
+   selected.textContent=[
+    row.month,
+    'Approved plan '+fmt(row.plan,kind),
+    'Alternative scenario '+fmt(row.forecast,kind),
+    'Closed sales '+(projectionMetric==='units'?fmt(row.actual,kind):'not applicable'),
+    'Management record '+fmt(row.management,kind)
+   ].join(' · ');
+  }
+  month.addEventListener('change',()=>showMonth(Number(month.value)));
+  chart.addEventListener('click',event=>{
+   const matrix=chart.getScreenCTM();
+   if(!matrix)return;
+   const point=chart.createSVGPoint();
+   point.x=event.clientX;
+   point.y=event.clientY;
+   const index=Math.round((point.matrixTransform(matrix.inverse()).x-75)*35/670);
+   if(index<0||index>=rows.length)return;
+   month.value=String(index);
+   showMonth(index);
+  });
+  showMonth(selectedProjectionMonth);
+  host.append(selected,el('small','Source: VYNDI OS · '+projection.planId+' · approved revision '+projection.revision));
   if(!compact)table(host,['Month','Approved plan','Alternative scenario','Closed sales','Management record','Difference from plan'],rows.map(r=>[r.month,fmt(r.plan,kind),fmt(r.forecast,kind),fmt(r.actual,kind),fmt(r.management,kind),fmt(planActualVariance(r.actual,r.plan),kind)]));
   host.append(el('p','Scenarios are estimates based on the plan. Differences use actual records where available.'));
  }

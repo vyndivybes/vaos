@@ -326,3 +326,19 @@ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-
 #vyndi-enterprise-dashboard .ved-projection-chart{display:block;width:100%;height:auto;min-height:150px;overflow:visible;background:var(--u-raised,#172532);border-radius:8px;margin:8px 0}
 #vyndi-enterprise-dashboard .ved-scroll{max-height:440px;overflow:auto;overscroll-behavior:contain}
 #vyndi-enterprise-dashboard table thead th{position:sticky;top:0;background:var(--u-surface,#111923);z-index:1}
+
+/* Founder visual acceptance correction: BI first, diagnostics on demand. */
+#vyndi-enterprise-dashboard{background:#101b28;color:#e9f1f8;border-color:#344a5d;padding:clamp(14px,2vw,26px)}
+#vyndi-enterprise-dashboard .ved-head h2{font-size:clamp(22px,2.5vw,32px);font-weight:700;letter-spacing:-.035em}
+#vyndi-enterprise-dashboard .ved-head small,#vyndi-enterprise-dashboard .ved-tile small,#vyndi-enterprise-dashboard .ved-status{color:#b8c8d7}
+#vyndi-enterprise-dashboard .ved-tile{background:#172636;border-color:#344a5d;min-height:92px;padding:14px}
+#vyndi-enterprise-dashboard .ved-tile strong{color:#f1f7fc;font-size:clamp(22px,2.5vw,34px);font-weight:650}
+#vyndi-enterprise-dashboard :is(button,input,select){background:#1c3040;color:#e9f1f8;border-color:#425d72}
+#vyndi-enterprise-dashboard button[aria-pressed="true"]{background:#173b41;border-color:#79cfc3;color:#b7f3e8}
+#vyndi-enterprise-dashboard a{color:#9ddbd3}
+#vyndi-enterprise-dashboard .ved-projection-chart{background:#172636;min-height:160px}
+#vyndi-enterprise-dashboard :is(th,td){color:#e1ebf4}
+#vyndi-enterprise-dashboard .ved-department-details,.ved-system-details{margin-top:12px;border:1px solid #344a5d;border-radius:8px;padding:10px 14px}
+#vyndi-enterprise-dashboard summary,.ved-system-details summary{cursor:pointer;color:#c9dbe8;font-weight:600;padding:8px 0}
+@media(max-width:700px){#vyndi-enterprise-dashboard .ved-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#vyndi-enterprise-dashboard .ved-tile{padding:9px;min-height:72px}#vyndi-enterprise-dashboard .ved-tile strong{font-size:clamp(17px,5vw,25px)}#vyndi-enterprise-dashboard .ved-filter{display:flex;flex-wrap:wrap}#vyndi-enterprise-dashboard .ved-projection-chart{min-height:0}}
+@media(max-width:360px){#vyndi-enterprise-dashboard .ved-grid{grid-template-columns:minmax(0,1fr)}}

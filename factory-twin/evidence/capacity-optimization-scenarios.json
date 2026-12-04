@@ -4,7 +4,7 @@
     "shiftHours": 8,
     "note": "original 8-hour production baseline preserved for comparison"
   },
-  "evidencePackage": "vaos-capacity-optimization-evidence.zip NOT PRESENT; contents NOT read/verified; reported claims NOT reproduced",
+  "evidencePackage": "vaos-capacity-optimization-evidence.zip PRESENT (verified in ~/Downloads; scenario-only; not certified); see corrected-des-scenarios.json; claims reproduced on corrected engine, NOT on this VAOS kernel",
   "reportedByChatGPTJARVIS": {
     "nominal300_reliabilityPercent": 99.5,
     "qualityStress300_targetAttainmentPercent": 100,
@@ -35,7 +35,7 @@
       "mouldModelNote": "existing engine uses ONE combined mouldCount; separate frameMoulds/forkMoulds pools NOT modelled inside kernel; recorded for completeness; NOT claimed",
       "majorEquipmentQuantities": "existing VAOS major equipment quantities; no added/changed OEM; nothing purchased",
       "reportedReliabilityPercentUnderAssumedDowntime": 99.5,
-      "reportedReliabilityNote": "observed SIMULATED reliability under ASSUMED downtime; NOT plant-measured MTBF/MTTR; NOT certified; not reproduced locally; evidence package not present",
+      "reportedReliabilityNote": "observed SIMULATED reliability under ASSUMED downtime; NOT plant-measured MTBF/MTTR; NOT certified; not reproduced locally; evidence package PRESENT (verified in ~/Downloads; see corrected-des-scenarios.json)",
       "cycleTimesReduced": false,
       "missingBeforeOperationalAcceptance": [
         "daily production release scheduling",
@@ -46,7 +46,7 @@
         "validated quality sampling"
       ],
       "source": "ChatGPT/JARVIS-independent-execution-of-Gemini-capacity-proposals",
-      "evidencePackage": "vaos-capacity-optimization-evidence.zip NOT PRESENT"
+      "evidencePackage": "vaos-capacity-optimization-evidence.zip PRESENT (verified in ~/Downloads; see corrected-des-scenarios.json)"
     },
     "measured": {
       "scenarioId": "NOMINAL_300",
@@ -57,7 +57,7 @@
       "frameMoulds": 5,
       "forkMoulds": 3,
       "combinedMouldCountMapped": 8,
-      "reportedClaimsVerifiedLocally": false,
+      "reportedClaimsVerifiedLocallyOnThisVaosKernel": false,
       "myMeasuredOnThisEngine": {
         "pAtLeastTarget": 0,
         "percentiles": {
@@ -99,7 +99,7 @@
       "adverseMtbfMttr": true,
       "validatedQualitySampling": false,
       "reportedTargetAttainmentPercent": 100,
-      "reportedTargetAttainmentNote": "100% OBSERVED target attainment across 200 runs in ChatGPT/JARVIS execution; NOT reproduced locally; NOT a production guarantee; evidence package not present",
+      "reportedTargetAttainmentNote": "100% OBSERVED target attainment across 200 runs in ChatGPT/JARVIS execution; NOT reproduced locally; NOT a production guarantee; evidence package PRESENT (verified in ~/Downloads; see corrected-des-scenarios.json)",
       "replicationsReported": 200,
       "cycleTimesReduced": false,
       "missingBeforeOperationalAcceptance": [
@@ -111,7 +111,7 @@
         "validated quality sampling"
       ],
       "source": "ChatGPT/JARVIS-independent-execution-of-Gemini-capacity-proposals",
-      "evidencePackage": "vaos-capacity-optimization-evidence.zip NOT PRESENT"
+      "evidencePackage": "vaos-capacity-optimization-evidence.zip PRESENT (verified in ~/Downloads; see corrected-des-scenarios.json)"
     },
     "measured": {
       "scenarioId": "QUALITY_STRESS_300",
@@ -122,7 +122,7 @@
       "frameMoulds": 5,
       "forkMoulds": 3,
       "combinedMouldCountMapped": 8,
-      "reportedClaimsVerifiedLocally": false,
+      "reportedClaimsVerifiedLocallyOnThisVaosKernel": false,
       "myMeasuredOnThisEngine": {
         "pAtLeastTarget": 0,
         "percentiles": {

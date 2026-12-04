@@ -158,7 +158,7 @@ test('evaluateCapacityOptimizationScenario: real measured evidence on this engin
   const r = m.evaluateCapacityOptimizationScenario('NOMINAL_300', { n: 24, baseSeed: 5 });
   assert.equal(r.kind, 'CAPACITY_OPTIMIZATION_SCENARIO');
   assert.equal(r.originalBaselineShiftHours, 8); assert.equal(r.scenarioShiftHours, 9);
-  assert.equal(r.reportedClaimsVerifiedLocally, false); assert.equal(r.evidencePackagePresent, false);
+  assert.equal(r.reportedClaimsVerifiedLocally, false); assert.equal(r.evidencePackagePresent, true);
   assert.equal(r.operationalAcceptanceGranted, false); assert.equal(r.accepted, false);
   assert.equal(r.measuredOnThisEngine.status, 'SCENARIO'); assert.equal(r.measuredOnThisEngine.calibratedToPlant, false);
   assert.equal(r.measuredOnThisEngine.productionWriteAuthorized, false);

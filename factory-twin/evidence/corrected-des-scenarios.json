@@ -1,0 +1,109 @@
+{
+  "package": "vaos-capacity-optimization-evidence.zip",
+  "foundAt": "C:/Users/shyam/Downloads",
+  "copies": [
+    "vaos-capacity-optimization-evidence.zip",
+    "vaos-capacity-optimization-evidence (1).zip",
+    "vaos-capacity-optimization-evidence (2).zip"
+  ],
+  "allCopiesSha256": "E175094E835F24C2476E975B56ECE03E6ADBFEAF093EDC0957E4E9055D17D307",
+  "zipBytes": 16343,
+  "correctedEngine": "vaos-capacity-optimization-evidence.zip::corrected-des.cjs (verbatim; SHA-256 A6FC5B79E3011617549B38B919FA19877FD3B41F2544280907EFC4B3A4A1E7CB)",
+  "verbatimCopy": "apps/web/factory-twin-corrected-des.cjs",
+  "correctedEngineSha256": "A6FC5B79E3011617549B38B919FA19877FD3B41F2544280907EFC4B3A4A1E7CB",
+  "packageRegression": {
+    "recordedLog": "regression.log 13/13 PASS (Node 22; recorded in package)",
+    "rerunHere": "node --test regression.cjs FAILS: Cannot find module ./submitted-fixtures.cjs (not shipped); recorded 13/13 not reproducible here; corrected-des engine itself works",
+    "missingFile": "submitted-fixtures.cjs"
+  },
+  "recordedPackageEvidence": {
+    "scenarioCjs": "p50Saleable=275 probabilityMeetingTargetPct=0 meetsProposed95PctObjective=false (baseline)",
+    "adverseJson": "9h/336/extra/wait/explicitDowntime/adverse -> p10 305 p50 310 p90 317 hits199 prob99.5",
+    "sampling350Json": "9.5h/350/extra/wait/explicitDowntime/adverse/sampling25 -> p10 311 p50 316 p90 321 hits200 prob100",
+    "d336Json": "9h/336 extra wait no adverse -> prob100",
+    "readme": "no daily release control; no finite intermediate WIP; no material handling; no physical validation; no cross-skilling; no stage cycle reductions; meanWip residual not true WIP; scenario-only; not certified; not approval for expenditure"
+  },
+  "reproducedOnThisEngineViaVaosWrapper": {
+    "NOMINAL_300": {
+      "kind": "CORRECTED_DES_SCENARIO",
+      "schemaVersion": "VAOS_CORRECTED_DES_SCENARIO_V1",
+      "scenario": "NOMINAL_300",
+      "status": "SCENARIO",
+      "calibratedToPlant": false,
+      "physicalFactoryVerified": false,
+      "productionWriteAuthorized": false,
+      "actionAuthorized": false,
+      "productionReleaseAllowed": false,
+      "accepted": false,
+      "runs": 200,
+      "p10Saleable": 305,
+      "p50Saleable": 310,
+      "p90Saleable": 317,
+      "hits": 199,
+      "probabilityMeetingTargetPct": 99.5,
+      "meetsProposed95PctObjective": true,
+      "conserved": true,
+      "source": "vaos-capacity-optimization-evidence.zip::corrected-des.cjs (verbatim; SHA-256 A6FC5B79E3011617549B38B919FA19877FD3B41F2544280907EFC4B3A4A1E7CB)",
+      "honesty": "reproduces recorded package evidence on this engine; scenario-only; not certified; not measured; no cycle-time reduction; not operational acceptance",
+      "operationalAcceptanceRequirementsNotCompleted": [
+        "daily production release scheduling",
+        "finite WIP buffer caps (package itself notes NO finite intermediate WIP; meanWip is residual not true WIP)",
+        "material-handling constraints (package notes NO material handling; kitting present but not physical handling)",
+        "operator allocation completion / no cross-skilling tested",
+        "actual utility requirements",
+        "validated quality sampling (hypothetical destructive sampling; NOT ISO-validated)",
+        "physical commissioning / calibration",
+        "package NOTE: no daily release control; no physical validation"
+      ]
+    },
+    "QUALITY_STRESS_300": {
+      "kind": "CORRECTED_DES_SCENARIO",
+      "schemaVersion": "VAOS_CORRECTED_DES_SCENARIO_V1",
+      "scenario": "QUALITY_STRESS_300",
+      "status": "SCENARIO",
+      "calibratedToPlant": false,
+      "physicalFactoryVerified": false,
+      "productionWriteAuthorized": false,
+      "actionAuthorized": false,
+      "productionReleaseAllowed": false,
+      "accepted": false,
+      "runs": 200,
+      "p10Saleable": 311,
+      "p50Saleable": 316,
+      "p90Saleable": 321,
+      "hits": 200,
+      "probabilityMeetingTargetPct": 100,
+      "meetsProposed95PctObjective": true,
+      "conserved": true,
+      "source": "vaos-capacity-optimization-evidence.zip::corrected-des.cjs (verbatim; SHA-256 A6FC5B79E3011617549B38B919FA19877FD3B41F2544280907EFC4B3A4A1E7CB)",
+      "honesty": "reproduces recorded package evidence on this engine; scenario-only; not certified; not measured; no cycle-time reduction; not operational acceptance",
+      "operationalAcceptanceRequirementsNotCompleted": [
+        "daily production release scheduling",
+        "finite WIP buffer caps (package itself notes NO finite intermediate WIP; meanWip is residual not true WIP)",
+        "material-handling constraints (package notes NO material handling; kitting present but not physical handling)",
+        "operator allocation completion / no cross-skilling tested",
+        "actual utility requirements",
+        "validated quality sampling (hypothetical destructive sampling; NOT ISO-validated)",
+        "physical commissioning / calibration",
+        "package NOTE: no daily release control; no physical validation"
+      ]
+    }
+  },
+  "originalBaselinePreserved": "original 8h production baseline preserved separately",
+  "noCycleTimeReduction": true,
+  "scenarioOnly": true,
+  "calibratedToPlant": false,
+  "operationalAcceptanceGranted": false,
+  "operationalAcceptanceStillRequires": [
+    "daily production release scheduling",
+    "finite WIP buffer caps (package itself notes NO finite intermediate WIP; meanWip is residual not true WIP)",
+    "material-handling constraints (package notes NO material handling; kitting present but not physical handling)",
+    "operator allocation completion / no cross-skilling tested",
+    "actual utility requirements",
+    "validated quality sampling (hypothetical destructive sampling; NOT ISO-validated)",
+    "physical commissioning / calibration",
+    "package NOTE: no daily release control; no physical validation"
+  ],
+  "zeroExpenditure": true,
+  "notDeployed": true
+}

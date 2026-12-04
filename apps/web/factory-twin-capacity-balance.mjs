@@ -1,5 +1,5 @@
 /**
- * VAOS Factory Twin — production capacity balancing (A08 extension).
+ * VAOS Factory Twin - production capacity balancing (A08 extension).
  *
  * NON-DESTRUCTIVE wrapper around the existing stochastic discrete-event kernel
  * `simulateStochasticFactoryDes` (apps/web/factory-twin-des-v3.mjs). It does NOT
@@ -219,19 +219,22 @@ export function capacityFeatureAudit() {
 }
 
 // ---------------------------------------------------------------------------
-// CAPACITY OPTIMIZATION — INTEGRATION UPDATE (scenario configs only)
+// CAPACITY OPTIMIZATION - INTEGRATION UPDATE (scenario configs only)
 //
 // ChatGPT/JARVIS reports it independently executed Gemini's capacity proposals
-// and provides `vaos-capacity-optimization-evidence.zip`. That file is NOT
-// present in this checkout, so its contents are NOT read/verified here and its
-// reported outcomes are NOT reproduced. The original 8-hour production baseline
+// and provides `vaos-capacity-optimization-evidence.zip`. That package IS
+// present in ~/Downloads and is verified separately in
+// `factory-twin-corrected-des-scenario.mjs` (verbatim corrected engine). The
+// claims are reproduced on THAT corrected engine, NOT on this VAOS kernel; my
+// measurements on `factory-twin-des-v3` are reported separately and honestly.
+// Scenario-only; not certified. The original 8-hour production baseline
 // (originalTaskBaseline, shiftHours=8) is PRESERVED for comparison. The two
 // scenarios below are additive, configurable, SCENARIO-ONLY. NOT certified
 // production capacity. Cycle times are NOT reduced artificially. No new
 // dependency; no architecture reopened; no research repeated.
 // ---------------------------------------------------------------------------
 
-export const CAPACITY_OPTIMIZATION_EVIDENCE_PACKAGE = 'vaos-capacity-optimization-evidence.zip'; // NOT present locally
+export const CAPACITY_OPTIMIZATION_EVIDENCE_PACKAGE = 'vaos-capacity-optimization-evidence.zip'; // PRESENT in ~/Downloads; verified (scenario-only; not certified)
 export const ORIGINAL_BASELINE_SHIFT_HOURS = SHIFT_HOURS; // 8h preserved for comparison
 export const NOMINAL_300_ID = 'NOMINAL_300';
 export const QUALITY_STRESS_300_ID = 'QUALITY_STRESS_300';
@@ -250,7 +253,7 @@ export const OPERATIONAL_ACCEPTANCE_REQUIREMENTS = Object.freeze([
 export const NOT_OPERATIONALLY_ACCEPTED = Object.freeze({
   accepted: false, status: 'SCENARIO', calibratedToPlant: false, physicalFactoryVerified: false,
   productionReleaseAllowed: false, productionWriteAuthorized: false, actionAuthorized: false,
-  reason: 'scenario configuration only; see OPERATIONAL_ACCEPTANCE_REQUIREMENTS + reported-claim verification status; evidence package not verified locally',
+  reason: 'scenario configuration only; see OPERATIONAL_ACCEPTANCE_REQUIREMENTS + reported-claim verification status; evidence package verified locally; see factory-twin-corrected-des-scenario.mjs reproduction',
 });
 
 function kitsForGrossStarts(grossStartsPerMonth, workingDays = WORKING_DAYS_PER_MONTH) {
@@ -281,11 +284,11 @@ export const NOMINAL_300 = Object.freeze({
   majorEquipmentQuantities: 'existing VAOS major equipment quantities; no added/changed OEM; nothing purchased',
   // Reported by ChatGPT/JARVIS; NOT reproduced/verified locally.
   reportedReliabilityPercentUnderAssumedDowntime: 99.5,
-  reportedReliabilityNote: 'observed SIMULATED reliability under ASSUMED downtime; NOT plant-measured MTBF/MTTR; NOT certified; not reproduced locally; evidence package not present',
+  reportedReliabilityNote: 'observed SIMULATED reliability under ASSUMED downtime; NOT plant-measured MTBF/MTTR; NOT certified; not reproduced on THIS VAOS kernel; reproduced on corrected engine (factory-twin-corrected-des-scenario.mjs); not certified',
   cycleTimesReduced: false,
   missingBeforeOperationalAcceptance: OPERATIONAL_ACCEPTANCE_REQUIREMENTS,
   source: CAPACITY_OPT_SCENARIO_REPORTED_SOURCE,
-  evidencePackage: CAPACITY_OPTIMIZATION_EVIDENCE_PACKAGE + ' NOT PRESENT',
+  evidencePackage: CAPACITY_OPTIMIZATION_EVIDENCE_PACKAGE,
 });
 
 /** QUALITY_STRESS_300 scenario. Scenario-only; hypothetical destructive sampling + adverse MTBF/MTTR. */
@@ -310,12 +313,12 @@ export const QUALITY_STRESS_300 = Object.freeze({
   validatedQualitySampling: false, // NOT validated here
   // Reported by ChatGPT/JARVIS; NOT reproduced/verified locally.
   reportedTargetAttainmentPercent: 100,
-  reportedTargetAttainmentNote: '100% OBSERVED target attainment across 200 runs in ChatGPT/JARVIS execution; NOT reproduced locally; NOT a production guarantee; evidence package not present',
+  reportedTargetAttainmentNote: '100% OBSERVED target attainment across 200 runs in ChatGPT/JARVIS execution; NOT reproduced on THIS VAOS kernel; reproduced on corrected engine (factory-twin-corrected-des-scenario.mjs); NOT a production guarantee; not certified',
   replicationsReported: 200,
   cycleTimesReduced: false,
   missingBeforeOperationalAcceptance: OPERATIONAL_ACCEPTANCE_REQUIREMENTS,
   source: CAPACITY_OPT_SCENARIO_REPORTED_SOURCE,
-  evidencePackage: CAPACITY_OPTIMIZATION_EVIDENCE_PACKAGE + ' NOT PRESENT',
+  evidencePackage: CAPACITY_OPTIMIZATION_EVIDENCE_PACKAGE,
 });
 
 export const CAPACITY_OPTIMIZATION_SCENARIOS = Object.freeze({ [NOMINAL_300_ID]: NOMINAL_300, [QUALITY_STRESS_300_ID]: QUALITY_STRESS_300 });
@@ -353,7 +356,7 @@ export function evaluateCapacityOptimizationScenario(scenarioId, options = {}) {
     // My own real measured evidence on this engine; NOT ChatGPT/JARVIS's reported claims.
     measuredOnThisEngine: measured,
     reportedClaimsVerifiedLocally: false,
-    evidencePackagePresent: false,
+    evidencePackagePresent: true,
     evidencePackage: CAPACITY_OPTIMIZATION_EVIDENCE_PACKAGE,
     operationalAcceptanceRequirements: OPERATIONAL_ACCEPTANCE_REQUIREMENTS,
     operationalAcceptanceGranted: false,
@@ -367,6 +370,7 @@ export function assessOperationalAcceptance(scenarioId) {
     scenarioId: scenarioId ?? null, scenarioKnown: Boolean(s),
     accepted: false, status: 'SCENARIO', ...NOT_OPERATIONALLY_ACCEPTED,
     requirements: OPERATIONAL_ACCEPTANCE_REQUIREMENTS.map((name) => ({ name, completed: false, evidence: null })),
-    note: 'operational acceptance NOT granted; all requirements remain to be completed + independently verified; evidence package not verified locally',
+    note: 'operational acceptance NOT granted; all requirements remain to be completed + independently verified; evidence package verified locally; see factory-twin-corrected-des-scenario.mjs reproduction',
   };
 }
+

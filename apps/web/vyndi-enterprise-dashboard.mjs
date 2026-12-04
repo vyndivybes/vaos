@@ -17,7 +17,8 @@ export function normalizeApprovedProjection(p){
  if(new Set(p.scenarios.map(s=>s.scenario)).size!==3||p.scenarios.some(s=>!['base','delayed','stress'].includes(s.scenario)||!Array.isArray(s.months)||s.months.length!==36||s.months.some((r,i)=>r?.month!==expected[i]||r.planMonth!==i+1)))return null;
  let closed=[];
  if(p.closedDemandStatus==='OBSERVED'&&Array.isArray(p.closedDemand)&&p.closedDemand.length<=36&&new Set(p.closedDemand.map(r=>r?.month)).size===p.closedDemand.length&&p.closedDemand.every(r=>expected.includes(r?.month)&&num(r?.units)!==null&&r.units>=0&&typeof r.closeId==='string'&&Number.isSafeInteger(r.revision)&&r.revision>0))closed=p.closedDemand;
- return {...p,closedDemand:closed};
+ const management=p.managementActualsStatus==='OBSERVED'&&Array.isArray(p.managementActuals)&&p.managementActuals.length<=36?p.managementActuals.filter(r=>Number.isSafeInteger(r?.planMonth)&&r.planMonth>=1&&r.planMonth<=36&&Number.isSafeInteger(r.revision)&&r.revision>0&&typeof r.verified==='boolean'):[];
+ return {...p,closedDemand:closed,managementActuals:management};
 }
 export const capacityAttainment=x=>Number.isSafeInteger(x)&&x>=0?100*x/DESIGN_CAPACITY:null;
 export function projectBusinessOverview(finance,enterprise,from,to){
@@ -42,6 +43,22 @@ const quality=[
  ['ISO 2859-1:2026','Acceptance sampling','Approved lot definition, AQL, sampling level and acceptance/rejection evidence','qa'],
  ['ISO 9001:2026','Measurement assurance','Gauge identification, calibration and measurement traceability','maintenance'],
  ['ISO 45001:2018 / ISO 14001:2026','EHS readiness','Hazards, ventilation, chemical storage, waste and environmental records','risk']
+];
+const KPI_REQUIREMENTS=[
+ ['Production','Saleable output & attainment','Released saleable units / 300 × 100 (whole operating month)','MES + serialized quality releases','production'],
+ ['Production','OEE','Availability × performance × quality; same work centre and period','Planned production time, run time, ideal cycle, good and total output','production'],
+ ['Production','Cycle time / WIP / schedule attainment','Actual operation duration; WIP state; completed scheduled quantity / planned quantity','Released routing, MES events, approved schedule','production'],
+ ['Quality','FPY / scrap / rework','First-pass accepted / inspected; scrap and rework quantities / relevant input','Inspection results, lot/serial disposition','qa'],
+ ['Quality','SPC / Cp / Cpk','Process stability, valid subgroup, USL/LSL, measured distribution','Calibrated measurement records, approved control plan','qa'],
+ ['Quality','CAPA effectiveness / COPQ','Verified corrective-action closure; attributable scrap/rework/failure cost','NCR/CAPA, QA retest, finance ledger','qa'],
+ ['Supplier','OTIF / reject PPM','On-time and in-full delivered orders / completed orders; rejects / received × 1,000,000','PO due date, receipt and acceptance evidence','procurement'],
+ ['Inventory','Stock turnover / days / expiry','Period COGS / average inventory; traceable stock aging and shelf-life','Stock ledger, lot records, approved COGS','inventory'],
+ ['Asset','MTBF / MTTR','Operating hours / failures; elapsed repair hours / repairs','Asset hours, corrective work orders and timestamps','maintenance'],
+ ['Engineering','EVM / SPI / CPI','EV / PV; EV / AC at approved WBS baseline; BAC and EAC independently defined','Approved schedule, progress evidence, actual cost','project'],
+ ['Commercial','Forecast WAPE / bias','Absolute error sum / actual demand sum; signed bias / actual demand sum','Immutable pre-period vintages and governed closes','commercial'],
+ ['Finance','P&L / balance sheet / cash flow','Posted double-entry movements; accrual/cash distinction; reconcile assets, liabilities and equity','Posted ledger, CA review, approved accounting policies','finance'],
+ ['Finance','Gross margin / unit cost / working capital','Gross profit / revenue; actual job cost / completed units; current assets minus current liabilities','Reconciled statements and job costs','finance'],
+ ['EHS','Incidents / energy / waste','Validated incident counts and consistent production-normalized energy/waste','Incident records, calibrated meters, waste manifests','risk']
 ];
 const departments=[['commercial','Commercial'],['finance','Finance'],['procurement','Procurement'],['inventory','Inventory'],['production','Production'],['qa','Quality'],['release','Release'],['maintenance','Maintenance'],['project','Projects'],['vibpe','Engineering'],['people','People'],['risk','Risk'],['orchestrator','Governance'],['knowledge','Knowledge'],['engineering-configuration','Configuration'],['security','Security']];
 export function mountEnterpriseDashboard(root){
@@ -107,7 +124,14 @@ export function mountEnterpriseDashboard(root){
     tile(grid,'Selected scenario',p.approvedScenario,'Approved model');
     tile(grid,'Cash floor',fmt(num(p.cashFloorInr),'money'),'Planning reserve');
     panel.append(grid,el('p','Source: VYNDI approved operating plan '+p.planId+' · '+p.horizonStart+' · '+p.horizonMonths+' months. No duplicate plan or inferred actuals.'));
+    if(Array.isArray(p.baselineMilestones)&&p.baselineMilestones.length<=5){
+     panel.append(el('h3','Approved baseline milestone dates · before scenario delay'));
+     table(panel,['Milestone','Plan month','Calendar month'],p.baselineMilestones.map(r=>[String(r.id),'M'+r.planMonth,String(r.month)]));
+    }
     projectionChart(panel,p);
+    panel.append(el('h3','VYNDI management actuals register'),el('p','These source-relative management snapshots are distinct from closed-period actuals and posted financial statements. Verified means the source flag is set, not a current bank balance or independently classified physical/business activity. Unknowns are not zero.'));
+    if(p.managementActuals.length)table(panel,['Plan month','Revision / observed','Source flag','Recorded units','Revenue','COGS','OPEX','Closing cash'],p.managementActuals.map(r=>['M'+r.planMonth,'R'+r.revision+' · '+String(r.updatedAt??'unknown').slice(0,10),r.verified?'Verified source flag':'Unverified',...['units','revenueInr','cogsInr','opexInr','closingCashInr'].map((k,i)=>fmt(r.verified?num(r[k]):null,i?'money':'number'))]));
+    else panel.append(el('p','No management actual observations returned.'));
    }else{
     panel.append(el('p','Current signed approved operating projection unavailable. Repository reference is not the current approved database revision.'),link('Pinned planning reference ↗',REFERENCE_PLAN_URL));
     table(panel,['Reference month','Default demand','Design capacity'],benchmarkPlan().map(r=>[r.month,r.demand,r.capacity]));
@@ -127,6 +151,8 @@ export function mountEnterpriseDashboard(root){
   }else{
    panel.append(el('p','Proposed quality-control register aligned to management-system and bicycle safety topics; exact clause conformity and edition applicability require review. Observation of departmental records is not ISO compliance, certification, or a validated sampling plan.'));
    table(panel,['Reference','Control','Evidence required','Record availability'],quality.map(([standard,control,evidence,id])=>[standard,control,evidence,data.departments.some(d=>d.employeeId===id&&d.status==='OBSERVED')?'Department observed; control not qualified':'Not verified']));
+   panel.append(el('h3','Industrial KPI measurement contract'),el('p','A source-observed department is not a measured KPI. This register defines denominators and evidence; no rate is fabricated from record counts.'));
+   table(panel,['Domain','Metric','Measurement definition','Required evidence','Qualification'],KPI_REQUIREMENTS.map(([domain,metric,definition,evidence,id])=>[domain,metric,definition,evidence,data.departments.some(d=>d.employeeId===id&&d.status==='OBSERVED')?'Source observed · measurement not certified':'Source unavailable / unverified']));
    panel.append(link('Inspect source evidence ↗','/visual-intelligence.html?viz=evidence'));
   }
  }

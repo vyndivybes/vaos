@@ -1,3 +1,4 @@
+import {CONSTRAINED_300_EVIDENCE} from './factory-twin-constrained-evidence.mjs';
 import {buildOtCommissioningReview,reviewOtPracticePacket} from './factory-command-v5-ot.mjs';
 import {FUTURE_FACTORY_SYSTEMS} from './factory-twin-future-systems.mjs';
 import {evaluateFactorySustainability} from './factory-command-v5-sustainability.mjs';
@@ -231,6 +232,12 @@ export function setupCommandWorkbench({selectFacility,getScene=()=>null}){
  // Waves 1–4 Industrial Engineering & Commissioning Workbench Controls
  const desForm=$('command-des-form'),desResult=$('command-des-result');
  if(desForm&&desResult){
+  const evidence=document.createElement('section');
+  evidence.className='ft-panel';
+  const title=document.createElement('h4');title.textContent='Constrained monthly scenario evidence';evidence.append(title);
+  for(const r of CONSTRAINED_300_EVIDENCE.results){const line=document.createElement('p');line.textContent=r.id+' · P10 '+r.p10+' / P50 '+r.p50+' / P90 '+r.p90+' bicycles/month · '+r.hits+'/'+r.runs+' months ≥300 · '+r.probabilityMeetingTargetPct+'% observed attainment';evidence.append(line)}
+  const note=document.createElement('small');note.textContent='Committed seeded simulation snapshot. Daily release, buffer, transport and inventory constraints enforced. Not a live run, plant calibration or release approval. The interactive form below remains the legacy DES.';evidence.append(note);
+  desForm.before(evidence);
   desForm.onsubmit=event=>{
    event.preventDefault();
    const v=Object.fromEntries([...new FormData(desForm)].map(([k,val])=>[k,Number(val)]));

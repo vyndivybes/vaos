@@ -342,3 +342,20 @@ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-
 #vyndi-enterprise-dashboard summary,.ved-system-details summary{cursor:pointer;color:#c9dbe8;font-weight:600;padding:8px 0}
 @media(max-width:700px){#vyndi-enterprise-dashboard .ved-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#vyndi-enterprise-dashboard .ved-tile{padding:9px;min-height:72px}#vyndi-enterprise-dashboard .ved-tile strong{font-size:clamp(17px,5vw,25px)}#vyndi-enterprise-dashboard .ved-filter{display:flex;flex-wrap:wrap}#vyndi-enterprise-dashboard .ved-projection-chart{min-height:0}}
 @media(max-width:360px){#vyndi-enterprise-dashboard .ved-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Cinematic industrial glass: stationary data, moving optical environment. */
+#vyndi-enterprise-dashboard{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(145deg,#172735 0%,#0b1623 60%,#101e2a 100%);box-shadow:inset 0 1px 0 #d1eaf026,0 16px 44px #050a1140}
+#vyndi-enterprise-dashboard:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 88% 0%,#64c8b922,transparent 48%),linear-gradient(115deg,transparent 40%,#afdbf00c 50%,transparent 64%);}
+#vyndi-enterprise-dashboard .ved-tile{background:linear-gradient(150deg,#263e4c 0%,#182b3a 45%,#132433 100%);box-shadow:inset 0 1px 0 #d1eaf021,0 5px 14px #050a112b;border-color:#51708085;transition:border-color .18s,box-shadow .18s}
+#vyndi-enterprise-dashboard .ved-tile:hover{border-color:#79cfc3;box-shadow:inset 0 1px 0 #d1eaf036,0 5px 16px #050a1160}
+#vyndi-enterprise-dashboard .ved-projection-chart{border:1px solid #47657685;background:linear-gradient(150deg,#152937,#0e1d2b);box-shadow:inset 0 1px 0 #d1eaf021}
+#vyndi-enterprise-dashboard .ved-capacity-chart,#vyndi-enterprise-dashboard .ved-calculator{padding:14px;border:1px solid #47657685;background:#142634;border-radius:10px;margin:8px 0}
+#vyndi-enterprise-dashboard .ved-calculator input{width:100px}
+#vyndi-enterprise-dashboard .ved-track{background:#253e4e}
+#vyndi-enterprise-dashboard .ved-track div{background:linear-gradient(90deg,#3b8b87,#80d1c2);box-shadow:0 0 7px #79cfc333}
+#vyndi-enterprise-dashboard .ved-scroll thead th{background:#142634}
+#vyndi-enterprise-dashboard :is(button,input,select):focus-visible{outline:2px solid #9de5db;outline-offset:3px}
+[data-jarvis-scene] .jarvis-hologram-stage{isolation:isolate;perspective:900px;box-shadow:inset 0 1px 0 #a9e8ec30,0 12px 30px #0005}
+[data-jarvis-scene] .jarvis-hologram-stage:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;border:1px solid #b1e6e53b;border-radius:inherit;background:radial-gradient(ellipse at var(--scene-light-x,50%) var(--scene-light-y,50%),#b5e8ed22,transparent 60%),linear-gradient(120deg,transparent 30%,#b4e7f011 45%,transparent 58%);transform:translate3d(calc(var(--scene-x,0px)*.45),calc(var(--scene-y,0px)*.45),0);}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){[data-jarvis-scene] .jarvis-hologram-stage:before{content:"";position:absolute;inset:4%;z-index:1;pointer-events:none;border:1px solid #96d8e32b;border-radius:10px;transform:translate3d(var(--scene-x,0px),var(--scene-y,0px),0) rotateX(var(--scene-rx,0deg)) rotateY(var(--scene-ry,0deg));box-shadow:inset 0 0 28px #b4e7f00d}}
+@media(prefers-reduced-motion:reduce){#vyndi-enterprise-dashboard .ved-tile{transition:none}[data-jarvis-scene] .jarvis-hologram-stage:after{transform:none}}

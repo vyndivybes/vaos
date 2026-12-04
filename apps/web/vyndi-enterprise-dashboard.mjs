@@ -20,6 +20,24 @@ export function normalizeApprovedProjection(p){
  const management=p.managementActualsStatus==='OBSERVED'&&Array.isArray(p.managementActuals)&&p.managementActuals.length<=36?p.managementActuals.filter(r=>Number.isSafeInteger(r?.planMonth)&&r.planMonth>=1&&r.planMonth<=36&&Number.isSafeInteger(r.revision)&&r.revision>0&&typeof r.verified==='boolean'):[];
  return {...p,closedDemand:closed,managementActuals:management};
 }
+// Source-aware analytics. Historical management observations are not period-close actuals.
+export function projectionSeries(p,metric,alternate){
+ const plan=p.scenarios.find(s=>s.scenario===p.approvedScenario);
+ const alt=p.scenarios.find(s=>s.scenario===alternate);
+ if(!plan||!alt)return [];
+ const keys=new Set(['units','revenueInr','cogsInr','opexInr','closingCashInr']);
+ return plan.months.map((r,i)=>{
+  const observed=p.managementActuals?.find(m=>m.planMonth===r.planMonth&&m.verified===true);
+  return {month:r.month,plan:num(r[metric]),forecast:num(alt.months[i]?.[metric]),actual:metric==='units'?num(p.closedDemand?.find(m=>m.month===r.month)?.units):null,management:keys.has(metric)?num(observed?.[metric]):null};
+ });
+}
+export function estimateFactoryCapacity({stations,days,minutesPerDay,cycleMinutes,utilization,yieldRate}={}){
+ if(!Number.isSafeInteger(stations)||stations<1||!Number.isSafeInteger(days)||days<1||![minutesPerDay,cycleMinutes,utilization,yieldRate].every(v=>num(v)!==null)||minutesPerDay<=0||cycleMinutes<=0||utilization<0||utilization>1||yieldRate<0||yieldRate>1)return null;
+ return Math.floor(stations*days*minutesPerDay*utilization*yieldRate/cycleMinutes);
+}
+export function calculateBusinessKpis({revenueInr,cogsInr,closingCashInr,monthlyBurnInr}={}){
+ return {grossMarginPct:num(revenueInr)!==null&&revenueInr>0&&num(cogsInr)!==null?(revenueInr-cogsInr)/revenueInr*100:null,runwayMonths:num(closingCashInr)!==null&&closingCashInr>=0&&num(monthlyBurnInr)!==null&&monthlyBurnInr>0?closingCashInr/monthlyBurnInr:null};
+}
 export const capacityAttainment=x=>Number.isSafeInteger(x)&&x>=0?100*x/DESIGN_CAPACITY:null;
 export function projectBusinessOverview(finance,enterprise,from,to){
  const f=finance?.schemaVersion==='VAOS_FINANCIAL_SCORECARD_V1'&&finance.readOnly===true&&finance.source==='VYNDI_OS_POSTED_FINANCIAL_STATEMENTS'&&['POSTED_ACTUALS','NO_POSTED_ACTIVITY'].includes(finance.status)&&finance.from===from&&finance.to===to?finance:null;
@@ -81,7 +99,7 @@ export function mountEnterpriseDashboard(root){
   const controls=el('div',undefined,'ved-filter');
   const metric=el('select');metric.setAttribute('aria-label','Select projection metric');
   for(const [key,label] of metrics){const opt=el('option',label);opt.value=key;metric.append(opt);}metric.value=projectionMetric;
-  const scenario=el('select');scenario.setAttribute('aria-label','Alternative scenarioed scenario');
+  const scenario=el('select');scenario.setAttribute('aria-label','Compare planning scenarios');
   for(const id of ['base','delayed','stress'].filter(id=>id!==projection.approvedScenario)){const opt=el('option',id+' scenario');opt.value=id;scenario.append(opt);}
   if(alternateScenario===projection.approvedScenario)alternateScenario=scenario.options[0].value;
   scenario.value=alternateScenario;
@@ -89,17 +107,17 @@ export function mountEnterpriseDashboard(root){
   metric.addEventListener('change',()=>{projectionMetric=metric.value;render();});scenario.addEventListener('change',()=>{alternateScenario=scenario.value;render();});
   const [,label,kind]=metrics.find(x=>x[0]===projectionMetric)??metrics[0];
   const approved=projection.scenarios.find(x=>x.scenario===projection.approvedScenario),alt=projection.scenarios.find(x=>x.scenario===alternateScenario);
-  const rows=approved.months.map((r,i)=>{const actual=projectionMetric==='units'?num(projection.closedDemand.find(x=>x.month===r.month)?.units):null;return {month:r.month,plan:num(r[projectionMetric]),forecast:num(alt.months[i][projectionMetric]),actual};});
-  const values=rows.flatMap(r=>[r.plan,r.forecast,r.actual]).filter(x=>x!==null);const min=Math.min(0,...values),max=Math.max(1,...values),span=max-min;
+  const rows=projectionSeries(projection,projectionMetric,alternateScenario);
+  const values=rows.flatMap(r=>[r.plan,r.forecast,r.actual,r.management]).filter(x=>x!==null);const min=Math.min(0,...values),max=Math.max(1,...values),span=max-min;
   const svg=(tag,attrs={})=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
   const chart=svg('svg',{viewBox:'0 0 760 245',role:'img','aria-label':label+' approved plan and alternative scenario; exact values below',class:'ved-projection-chart'});
   const x=i=>75+i*670/35,y=v=>205-(v-min)*175/span;
   for(let k=0;k<=4;k++){const val=min+span*k/4;chart.append(svg('line',{x1:75,y1:y(val),x2:745,y2:y(val),stroke:'currentColor',opacity:.15}));const tick=svg('text',{x:69,y:y(val)+4,'text-anchor':'end',fill:'currentColor','font-size':10});tick.textContent=kind==='money'?(val/100000).toFixed(1)+'L':val.toFixed(0);chart.append(tick);}
   const makePath=(key,color,dash)=>{let d='',started=false;rows.forEach((r,i)=>{const v=r[key];if(v===null){started=false;return;}d+=(started?' L':' M')+x(i)+' '+y(v);started=true;});chart.append(svg('path',{d,fill:'none',stroke:color,'stroke-width':2.5,'stroke-dasharray':dash??''}));};
   makePath('plan','#62c8b9');makePath('forecast','#dfb076','6 4');
-  rows.forEach((r,i)=>{if(r.actual!==null){const dot=svg('circle',{cx:x(i),cy:y(r.actual),r:4,fill:'#92b5ef'});const title=svg('title');title.textContent=r.month+' closed demand '+r.actual;dot.append(title);chart.append(dot);}if(i%6===0||i===35){const text=svg('text',{x:x(i),y:228,'text-anchor':'middle',fill:'currentColor','font-size':10});text.textContent=r.month;chart.append(text);}});
-  host.append(el('h3',label+' · 36-month approved plan and scenario'),el('p','Teal: approved '+projection.approvedScenario+' model · amber: alternative '+alternateScenario+' model · blue points: governed closed demand only. '+(projectionMetric==='units'?'Planned sales are not actual production.':'Historical monthly financial actuals are not provided by this planning packet; inspect the selected-period posted ledger in Executive.')),chart);
-  if(!compact)table(host,['Month','Approved plan','Alternative scenario','Actual sales','Difference from plan'],rows.map(r=>[r.month,fmt(r.plan,kind),fmt(r.forecast,kind),fmt(r.actual,kind),fmt(planActualVariance(r.actual,r.plan),kind)]));
+  rows.forEach((r,i)=>{if(r.actual!==null){const dot=svg('circle',{cx:x(i),cy:y(r.actual),r:4,fill:'#92b5ef'});const title=svg('title');title.textContent=r.month+' closed demand '+r.actual;dot.append(title);chart.append(dot);}if(r.management!==null){const diamond=svg('path',{d:'M'+x(i)+' '+(y(r.management)-5)+' l5 5 -5 5 -5 -5 Z',fill:'#d6a8fc',stroke:'#142333','stroke-width':1});const title=svg('title');title.textContent=r.month+' historical management record '+fmt(r.management,kind);diamond.append(title);chart.append(diamond);}if(i%6===0||i===35){const text=svg('text',{x:x(i),y:228,'text-anchor':'middle',fill:'currentColor','font-size':10});text.textContent=r.month;chart.append(text);}});
+  host.append(el('h3',label+' · 36-month approved plan and scenario'),el('p','Teal: approved '+projection.approvedScenario+' plan · amber: '+alternateScenario+' scenario · blue circles: closed sales · violet diamonds: recorded management results. '+(projectionMetric==='units'?'Sales are not factory output.':'Management records are not final monthly accounts.')),chart);
+  if(!compact)table(host,['Month','Approved plan','Alternative scenario','Closed sales','Management record','Difference from plan'],rows.map(r=>[r.month,fmt(r.plan,kind),fmt(r.forecast,kind),fmt(r.actual,kind),fmt(r.management,kind),fmt(planActualVariance(r.actual,r.plan),kind)]));
   host.append(el('p','Scenarios are estimates based on the plan. Differences use actual records where available.'));
  }
  function render(){
@@ -170,7 +188,10 @@ export function mountEnterpriseDashboard(root){
    tile(grid,'Required per working day',(300/22).toFixed(2),'22-day design assumption');
    tile(grid,'Bicycles produced and released','—','Qualified release-based actual unavailable');
    tile(grid,'Capacity attainment','—','Requires qualified monthly saleable output');
-   panel.append(grid,el('h3','Factory simulation results'),el('p','200 simulation runs per scenario. Not physical factory output.'));
+   panel.append(grid);const calc=el('details',undefined,'ved-calculator');calc.append(el('summary','Explore factory capacity'));
+   const controls=el('div',undefined,'ved-filter'),output=el('p');const fields=[['stations','Parallel stations',4,1,12,1],['days','Days/month',22,1,31,1],['cycleMinutes','Cycle time (min)',90,15,240,1],['utilization','Utilization (%)',75,0,100,1],['yieldRate','Saleable yield (%)',90,0,100,1]];
+   const inputs={};for(const [key,label,value,min,max,step] of fields){const l=el('label',label),input=el('input');input.type='number';input.min=min;input.max=max;input.step=step;input.value=value;inputs[key]=input;l.append(input);controls.append(l);}
+   const recalc=()=>{const values=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.valueAsNumber]));const n=Object.values(inputs).every(v=>v.validity.valid)?estimateFactoryCapacity({...values,minutesPerDay:480,utilization:values.utilization/100,yieldRate:values.yieldRate/100}):null;output.textContent=n===null?'Enter valid assumptions.':n+' estimated bicycles/month · '+(n/300*100).toFixed(1)+'% of design target. Planning estimate, not actual production.';};controls.addEventListener('input',recalc);output.setAttribute('aria-live','polite');calc.append(controls,output);recalc();panel.append(calc,el('h3','Factory simulation results',el('p','200 simulation runs per scenario. Not physical factory output.'));
    table(panel,['Scenario','P10','P50','P90','Runs ≥300'],CONSTRAINED_300_EVIDENCE.results.map(r=>[r.id.replace('_300_CONSTRAINED',''),r.p10,r.p50,r.p90,r.hits+'/'+r.runs]));
    panel.append(link('Inspect factory simulation and process controls ↗','/factory-command-v5.html'));
    if(data.projection){const p=data.projection,approved=p.scenarios.find(x=>x.scenario===p.approvedScenario);panel.append(el('h3','Demand-to-design capacity loading · planning only'));table(panel,['Month','Approved demand units','Demand / 300 (not utilization)','Design headroom (units)'],approved.months.map(r=>[r.month,fmt(num(r.units)),fmt(num(r.units)===null?null:100*r.units/DESIGN_CAPACITY,'pct'),fmt(num(r.units)===null?null:DESIGN_CAPACITY-r.units)]));}

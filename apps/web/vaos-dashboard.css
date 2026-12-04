@@ -290,3 +290,34 @@ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-
   body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-hologram-controls :is(button,select,a) { animation:none!important; transition:none!important; }
  }
 }
+
+/* Enterprise BI is a source-first layer inside the canonical workspace brief. */
+#vyndi-enterprise-dashboard{min-width:0;width:100%;padding:clamp(10px,1.2vw,18px);box-sizing:border-box;color:var(--u-text,#e5edf5);background:var(--u-surface,#111923);border:1px solid var(--u-border,#293b49);border-radius:12px;margin-bottom:12px}
+#vyndi-enterprise-dashboard :is(h2,h3,p){margin:0 0 8px;overflow-wrap:anywhere}
+#vyndi-enterprise-dashboard h2{font-size:clamp(18px,2vw,26px)}
+#vyndi-enterprise-dashboard h3{font-size:16px;margin-top:16px}
+#vyndi-enterprise-dashboard a{color:var(--u-accent,#62c8b9);overflow-wrap:anywhere}
+#vyndi-enterprise-dashboard .ved-head,#vyndi-enterprise-dashboard .ved-filter,#vyndi-enterprise-dashboard .ved-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#vyndi-enterprise-dashboard .ved-head{justify-content:space-between}
+#vyndi-enterprise-dashboard .ved-filter label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#vyndi-enterprise-dashboard :is(button,input){font:inherit;min-height:44px;max-width:100%;border:1px solid var(--u-border,#293b49);border-radius:8px;padding:6px 10px;color:inherit;background:var(--u-raised,#172532);box-sizing:border-box}
+#vyndi-enterprise-dashboard button[aria-pressed="true"]{border-color:var(--u-accent,#62c8b9);color:var(--u-accent,#62c8b9)}
+#vyndi-enterprise-dashboard .ved-status{font-size:12px;color:var(--u-muted,#a9bbcc);margin-top:8px}
+#vyndi-enterprise-dashboard .ved-tabs{margin:10px 0}
+#vyndi-enterprise-dashboard .ved-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#vyndi-enterprise-dashboard .ved-tile{display:flex;flex-direction:column;gap:4px;padding:10px;min-width:0;border:1px solid var(--u-border,#293b49);border-radius:8px;overflow-wrap:anywhere}
+#vyndi-enterprise-dashboard .ved-tile strong{font-size:clamp(16px,1.7vw,24px);font-variant-numeric:tabular-nums}
+#vyndi-enterprise-dashboard .ved-tile small{color:var(--u-muted,#a9bbcc);font-size:12px}
+#vyndi-enterprise-dashboard .ved-scroll{overflow-x:auto;max-width:100%;margin:8px 0}
+#vyndi-enterprise-dashboard table{width:100%;border-collapse:collapse;text-align:left}
+#vyndi-enterprise-dashboard :is(th,td){padding:8px;border-bottom:1px solid var(--u-border,#293b49);vertical-align:top;white-space:normal}
+#vyndi-enterprise-dashboard .ved-bar-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(50px,2fr) minmax(90px,1fr);align-items:center;gap:6px;margin:6px 0}
+#vyndi-enterprise-dashboard .ved-track{height:10px;background:var(--u-raised,#172532);border-radius:4px}
+#vyndi-enterprise-dashboard .ved-track div{height:100%;background:var(--u-accent,#62c8b9);border-radius:4px}
+#vyndi-enterprise-dashboard .ved-track div.ved-negative{background:#bd7770}
+#vyndi-enterprise-dashboard .ved-plan-bars{display:flex;align-items:flex-end;gap:3px;overflow-x:auto;padding:8px 0}
+#vyndi-enterprise-dashboard .ved-month{flex:1 0 21px;min-width:0;text-align:center;font-size:10px}
+#vyndi-enterprise-dashboard .ved-month-track{height:110px;display:flex;flex-direction:column;justify-content:flex-end;border-top:1px solid var(--u-accent,#62c8b9);background:var(--u-raised,#172532)}
+#vyndi-enterprise-dashboard .ved-month-track div{background:var(--u-accent,#62c8b9)}
+@media(max-width:700px){#vyndi-enterprise-dashboard .ved-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#vyndi-enterprise-dashboard .ved-filter{align-items:stretch}#vyndi-enterprise-dashboard .ved-bar-row{grid-template-columns:minmax(75px,1fr) minmax(40px,1fr);font-size:12px}#vyndi-enterprise-dashboard .ved-bar-row strong{grid-column:1/-1}}
+@media(max-width:340px){#vyndi-enterprise-dashboard .ved-grid{grid-template-columns:minmax(0,1fr)}}

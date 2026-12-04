@@ -1,0 +1,92 @@
+{
+  "blend": "vaos_cnc_trim_reconstructed.blend",
+  "glb": "vaos_cnc_trim_reconstructed.glb",
+  "png": "vaos_cnc_trim_reconstructed.png",
+  "part_count": 43,
+  "glb_bytes": 107972,
+  "png_bytes": 524749,
+  "blend_bytes": 132168,
+  "objects": 48,
+  "meta": {
+    "asset_id": "VAOS-CNC-TRIM-RECONSTRUCTED-001",
+    "asset_type": "conceptual_enclosed_cnc_trimming_centre",
+    "visual_references": [
+      "https://www.haascnc.com/machines/vertical-mills/vf-series/models/small/vf-2.html"
+    ],
+    "reference_use": "Generic enclosure and controls only. Original meshes; no OEM geometry or images included.",
+    "provenance": "RECONSTRUCTED_VISUAL_NOT_OEM_CAD",
+    "certified_engineering_cad": false,
+    "oem_source": null,
+    "dimensions_basis": "parametric modelling proportions only; NO fabricated OEM dimensions claimed",
+    "license": "generated-in-session; no third-party assets; no external textures",
+    "units": "meters",
+    "not_for": [
+      "FEA",
+      "machining",
+      "certification",
+      "production release",
+      "proprietary VYNDI CAD"
+    ],
+    "blender_version": "5.3.0",
+    "part_count": 43,
+    "machine_bounds_m": {
+      "min": [
+        -1.5499999523162842,
+        -0.8550000190734863,
+        0.0
+      ],
+      "max": [
+        1.6800000667572021,
+        0.800000011920929,
+        1.8399999141693115
+      ],
+      "extent": [
+        3.2300000190734863,
+        1.6549999713897705,
+        1.8399999141693115
+      ]
+    },
+    "export_scope": "MACHINE_HIERARCHY_ONLY",
+    "render_checks": {
+      "isometric": {
+        "coverage": 0.44657771270755,
+        "overexposedFraction": 0.0,
+        "underexposedFraction": 0.0,
+        "automaticImageGate": true,
+        "visualAcceptance": false
+      },
+      "front": {
+        "coverage": 0.4539313878814095,
+        "overexposedFraction": 0.0,
+        "underexposedFraction": 0.0,
+        "automaticImageGate": true,
+        "visualAcceptance": false
+      },
+      "rear": {
+        "coverage": 0.4521012877250191,
+        "overexposedFraction": 0.0,
+        "underexposedFraction": 0.0,
+        "automaticImageGate": true,
+        "visualAcceptance": false
+      },
+      "side": {
+        "coverage": 0.4287425548198183,
+        "overexposedFraction": 0.0,
+        "underexposedFraction": 0.0,
+        "automaticImageGate": true,
+        "visualAcceptance": false
+      }
+    },
+    "visual_acceptance": false
+  },
+  "assetRevision": 2,
+  "sha256": {
+    "glb-validation.json": "280405592b97898d82b95ab1491096452f0ba73a6ab03541bc9fed21c1322c05",
+    "vaos_cnc_trim_front.png": "0bfb4d5044e148be20414b05f5fdade3845b36f268b6cb61c08418f21a2c9c1a",
+    "vaos_cnc_trim_rear.png": "974d3438dadbacc6a88a85ac43884d001b56e3fceefe63a8851a3939c99c1517",
+    "vaos_cnc_trim_reconstructed.blend": "259cf90dfb8380f45b94ca1af601473ae8f37fd43e9530bfaafe65a751c3d2e1",
+    "vaos_cnc_trim_reconstructed.glb": "8325180021a89da5ee07e76eb9651dac176ee1f53f31978b324b5860f26c50c8",
+    "vaos_cnc_trim_reconstructed.png": "81364a01f9240721ef186baa60c03d861b3158188dece1b02325719635a47a2d",
+    "vaos_cnc_trim_side.png": "95eab34a86e7bb8ba4fb3c01a5b2bda14998f8da21bd1188cb4c725df3647623"
+  }
+}

@@ -160,7 +160,7 @@ function renderWalkStop(index){
  $('command-walk-prev').disabled=index===0;
  $('command-walk-next').disabled=index===COMMAND_MATERIAL_FLOW.length-1;
 }
-function inspectEquipment(id){
+function inspectEquipment(id, hit){
  const room = getCommandFacility(id);
  if (room && walkthroughIndex < 0) selectFacility(id);
  const extra = id === 'transfer' ? {
@@ -168,7 +168,7 @@ function inspectEquipment(id){
  } : id === 'moulding-press' ? {
   name:'Compression moulding',detail:'Example four-post press family for the conceptual moulding cell.'
  } : null;
- if (room || extra) openEquipmentReference($('command-equipment-reference'),id,room ?? extra);
+ if (room || extra) openEquipmentReference($('command-equipment-reference'),id,room ?? extra,hit);
 }
 function selectFacility(id,departmentId,{walk=false}={}){
  const facility=getCommandFacility(id);

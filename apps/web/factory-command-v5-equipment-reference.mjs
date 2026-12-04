@@ -70,7 +70,15 @@ const references = {
 references.preparation = references['prepreg-storage'];
 references['jigs-moulds'] = references['moulding-press'];
 
-export function openEquipmentReference(dialog, id, {name, detail}) {
+const referenceForAsset = {
+ COLD_ROOM:'prepreg-storage', CLEANROOM:'preparation', PLY_CUTTER:'prepreg-laser',
+ AUTOCLAVE:'curing', CNC_TRIM:'frame-dressing', PAINT_BOOTH:'paint-booth',
+ ASSEMBLY_BAY:'production', TEST_LAB:'iso-lab', FRAME_PRESS:'moulding-press',
+ FORK_PRESS:'moulding-press', CONVEYOR:'transfer'
+};
+
+export function openEquipmentReference(dialog, id, {name, detail}, hit) {
+ if (hit?.assetId) id = referenceForAsset[hit.assetId];
  const reference = Object.hasOwn(references,id) ? references[id] : null;
  const find = key => dialog.querySelector('[data-equipment-' + key + ']');
  const image = find('image');
@@ -80,7 +88,7 @@ export function openEquipmentReference(dialog, id, {name, detail}) {
  const details = find('specs');
  const origin = find('source');
  const figure = find('figure');
- find('station').textContent = name;
+ find('station').textContent = hit?.equipmentId ? name + ' / ' + hit.equipmentId : name;
  find('title').textContent = reference?.name ?? 'Equipment reference pending';
  find('type').textContent = reference?.type ?? 'Concept workcell';
  find('description').textContent = detail;

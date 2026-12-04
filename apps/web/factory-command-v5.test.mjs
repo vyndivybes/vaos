@@ -63,7 +63,10 @@ test('reference cockpit HTML exposes actual controls, accessible scene and promi
  assert.match(client,/readFactorySourceHealth\(/);
  assert.match(client,/mountCommandScene\(/);
  assert.match(client,/restartScene\(/);
- assert.match(scene,/buildCommandFacilities\(/);
+ assert.match(scene,/buildIndustrialHall\(/);
+ assert.match(scene,/mountIndustrialFactory\(/);
+ assert.match(html,/<dialog id="command-equipment-reference"/);
+ assert.match(client,/openEquipmentReference\(/);
  assert.match(scene,/assessFactoryFirstFrame\(/);
  assert.match(scene,/ft-screen-fallback/);
  assert.doesNotMatch(client,/productionWriteAuthorized:\s*true/);

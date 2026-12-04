@@ -1,7 +1,7 @@
 import {prepareIndustrialFactory,industrialDisplayZones,mountIndustrialFactory,buildIndustrialHall} from './factory-twin-industrial-runtime.mjs';
 import {createCutawayCallouts} from './factory-command-v5-cutaway.mjs';
 import {createCommandXR} from './factory-command-v5-xr.mjs';
-import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,getCommandFacility} from './factory-command-v5-facilities.mjs';
+import {COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {assessFactoryFirstFrame,describeFactoryFirstFrame} from './factory-twin-frame-health.mjs';
 import {stepFactoryCamera,clampFactoryCamera} from './factory-twin-cinematic.mjs';
 
@@ -233,7 +233,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  }
  const signal=material(0x9bfff6,{emissive:0x36e6d8,emissiveIntensity:1.6,roughness:.2,metalness:.1});
  const pulses=[0,.33,.66].map(()=>{
-  const m=add(new THREE.SphereGeometry(.11,14,10),signal,-12,.04,COMMAND_AISLES[0]);
+  const m=add(new THREE.SphereGeometry(.11,14,10),signal,flowPoints[0]?.x??0,.04,flowPoints[0]?.z??0);
   m.castShadow=false;return m;
  });
  // Translucent 3D overlay pads driven by active scenario bottleneck, QA holds, or EHS zones.
@@ -412,7 +412,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  function onUp(e){
   if(e.type==='pointerup'&&lastPointer&&!dragging){
    const hit=pointer(e);
-   if(hit?.equipment){markZone(hit.zoneId);onInspect(hit.zoneId,hit);if(focus)focus.textContent=hit.equipmentId+' · '+hit.assetId+' · Scenario only';}
+   if(hit?.equipment){onInspect(hit.zoneId,hit);if(focus)focus.textContent=hit.equipmentId+' · '+hit.assetId+' · Scenario only';}
    else if(hit?.zoneId&&!walkStop)onSelect(hit.zoneId);
   }
   lastPointer=null;dragging=false;

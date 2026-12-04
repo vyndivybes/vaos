@@ -267,3 +267,31 @@ test('task-oriented navigation keeps diagnostics out of daily navigation and rev
  assert.match(css,/Task-oriented navigation V3/);
  assert.match(css,/\.vaos-workspace-directory[^}]*max-height/);
 });
+
+test('cinematic renderer budgets pixels and surface effects for desktop, laptop and mobile',async()=>{
+ const {cinematicRenderBudget}=await import('./jarvis-hologram.mjs');
+ const phone=cinematicRenderBudget(390,844,3,'auto',16384);
+ const laptop=cinematicRenderBudget(1366,768,2,'auto',16384);
+ const desktop=cinematicRenderBudget(1920,1080,2,'ultra',16384);
+ assert.ok(phone.pixelRatio<=1.25);
+ assert.ok(laptop.pixelRatio<=1.5);
+ assert.ok(desktop.pixelRatio<=2);
+ assert.ok(desktop.shadows);
+ assert.equal(phone.shadows,false);
+ assert.ok(cinematicRenderBudget(1920,1080,3,'ultra',1024).pixelRatio<=1024/1920);
+ for(const b of [phone,laptop,desktop])assert.ok(b.pixelRatio>0);
+ const source=await read('./jarvis-hologram.mjs');
+ assert.match(source,/cinematicRenderBudget\(width,height/);
+ assert.match(source,/new THREE\.ShaderMaterial/);
+ assert.match(source,/shadowMap\.needsUpdate/);
+ assert.match(source,/disposeCommandRoom\(room\)/);
+});
+test('cinematic dashboard presents the scene alongside the single assistant on wide screens',async()=>{
+ const [html,css]=await Promise.all([read('./workspace.html'),read('./vaos-dashboard.css')]);
+ assert.match(css,/grid-template-areas:\s*"metrics metrics"\s*"scene assistant"\s*"charts assistant"\s*"twin assistant"/);
+ assert.match(css,/@media\s*\(min-width:\s*1100px\)/);
+ assert.match(css,/\.jarvis-hologram-stage:has\(canvas\)/);
+ assert.match(html,/Conceptual 3D navigation/);
+ assert.equal(html.split('id="vaos-main-voice"').length-1,1);
+ assert.equal(html.split('id="jarvis-hologram-stage"').length-1,1);
+});

@@ -58,3 +58,20 @@ Two distinct A-numberings exist; this register covers **this task's artifact pac
 - `factory-twin/evidence/capacity-balance.json`, `factory-twin/evidence/blender-glb-validation.json`, `factory-twin/evidence/oem-asset-provenance.json`, test logs
 - `factory-twin/assets/vaos_cnc_trim_reconstructed.{blend,glb,png,provenance.json}` (reconstructed, not OEM; not proprietary; checksummed)
 - `factory-twin/scripts/blender_machine_test.py` (local Blender Python; reproducible)
+
+---
+
+## CAPACITY OPTIMIZATION — INTEGRATION UPDATE (added 2026-12-04)
+
+ChatGPT/JARVIS reports independent execution of Gemini's capacity proposals and provides **`vaos-capacity-optimization-evidence.zip`**. **That package is NOT present locally** (not attached; not found on disk; searched). Its contents are NOT read/verified; its reported outcomes are NOT reproduced. **No architecture reopened; no research repeated; no cycle times reduced; no paid; existing governance/integrations preserved.**
+
+**Original 8-hour production baseline PRESERVED** (`originalTaskBaseline`, `SHIFT_HOURS=8`, `ORIGINAL_BASELINE_SHIFT_HOURS=8`; evidence `capacity-balance.json`). The two scenarios below are **additive, configurable, SCENARIO-ONLY — NOT certified production capacity** (`apps/web/factory-twin-capacity-balance.mjs`):
+
+| Scenario | shift | gross starts | moulds | major equipment | reported (NOT verified locally) | my measured on THIS engine (n=200) |
+|---|---|---|---|---|---|---|
+| **NOMINAL_300** | 9h | 336 → integer `kitsPerShift=16`→352 (336≢0 mod22; integer scheduling) | **frame 5 + fork 3**; separate frame/fork pools **NOT inside kernel** (single combined `mouldCount=8` mapped honestly) | existing; none added/changed | `99.5%` observed **simulated** reliability under **assumed** downtime; not plant-measured MTBF/MTTR | **P(≥300)=0, P50≈143; NOT reproducing 99.5%** |
+| **QUALITY_STRESS_300** | 9.5h | 350 → `kitsPerShift=16`→352 | same major equipment | `hypothetical destructive sampling`, **adverse MTBF/MTTR**, **validated quality sampling NOT done**; `100%` observed target attainment across **200 runs** reported; **not reproduced locally** | **P(≥300)=0, P50≈151; NOT reproducing 100%** |
+
+**Honesty:** scenario-only; `accepted=false`,`productionReleaseAllowed=false`,`productionWriteAuthorized=false`,`calibratedToPlant=false`,`physicalFactoryVerified=false`; `cycleTimesReduced=false`; `reportedClaimsVerifiedLocally=false`,`evidencePackagePresent=false`. **Reliability/MTBF-MTTR not mapped into kernel.** My measured evidence on THIS engine ≠ ChatGPT's reported claims. **My earlier independent sweep** (added resources: `assemblyStations:8,autoclaves:2,mouldCount:20,kitsPerShift:20,shiftHours:10`) reached empirical P(≥300)=1.0 n=200 BUT not these two scenarios' exact configs + not certified (`capacity-balance.json`).
+
+**Operational acceptance NOT granted.** `assessOperationalAcceptance()` → `accepted=false`. **Completed before operational acceptance (NOT all done here):** **daily production release scheduling, finite WIP buffers, material-handling constraints, operator allocation, actual utility requirements, validated quality sampling.** (Plus finite-WIP/BOM/maintenance-calibration/variant + separate frame/fork pools + reliability/MTBF-MTTR + cycle-time calibration + `vaos-capacity-optimization-evidence.zip`.) Evidence `factory-twin/evidence/capacity-optimization-scenarios.json`. **Realistic factory asset development continues** (reconstructed `.blend`/`.glb`, permitted ABB download; full library pending; honest).

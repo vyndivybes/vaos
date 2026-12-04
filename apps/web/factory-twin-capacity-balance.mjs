@@ -217,3 +217,156 @@ export function capacityFeatureAudit() {
     ],
   });
 }
+
+// ---------------------------------------------------------------------------
+// CAPACITY OPTIMIZATION — INTEGRATION UPDATE (scenario configs only)
+//
+// ChatGPT/JARVIS reports it independently executed Gemini's capacity proposals
+// and provides `vaos-capacity-optimization-evidence.zip`. That file is NOT
+// present in this checkout, so its contents are NOT read/verified here and its
+// reported outcomes are NOT reproduced. The original 8-hour production baseline
+// (originalTaskBaseline, shiftHours=8) is PRESERVED for comparison. The two
+// scenarios below are additive, configurable, SCENARIO-ONLY. NOT certified
+// production capacity. Cycle times are NOT reduced artificially. No new
+// dependency; no architecture reopened; no research repeated.
+// ---------------------------------------------------------------------------
+
+export const CAPACITY_OPTIMIZATION_EVIDENCE_PACKAGE = 'vaos-capacity-optimization-evidence.zip'; // NOT present locally
+export const ORIGINAL_BASELINE_SHIFT_HOURS = SHIFT_HOURS; // 8h preserved for comparison
+export const NOMINAL_300_ID = 'NOMINAL_300';
+export const QUALITY_STRESS_300_ID = 'QUALITY_STRESS_300';
+export const CAPACITY_OPT_SCENARIO_REPORTED_SOURCE = 'ChatGPT/JARVIS-independent-execution-of-Gemini-capacity-proposals';
+
+/** Features that must be completed before OPERATIONAL ACCEPTANCE. None implies acceptance. */
+export const OPERATIONAL_ACCEPTANCE_REQUIREMENTS = Object.freeze([
+  'daily production release scheduling',
+  'finite WIP buffers',
+  'material-handling constraints',
+  'operator allocation',
+  'actual utility requirements',
+  'validated quality sampling',
+]);
+/** Why operational acceptance is NOT granted here. */
+export const NOT_OPERATIONALLY_ACCEPTED = Object.freeze({
+  accepted: false, status: 'SCENARIO', calibratedToPlant: false, physicalFactoryVerified: false,
+  productionReleaseAllowed: false, productionWriteAuthorized: false, actionAuthorized: false,
+  reason: 'scenario configuration only; see OPERATIONAL_ACCEPTANCE_REQUIREMENTS + reported-claim verification status; evidence package not verified locally',
+});
+
+function kitsForGrossStarts(grossStartsPerMonth, workingDays = WORKING_DAYS_PER_MONTH) {
+  if (!isInt(grossStartsPerMonth, 0, 100000) || !isInt(workingDays, 1, 366)) return 0;
+  return Math.ceil(grossStartsPerMonth / workingDays);
+}
+
+/**
+ * NOMINAL_300 scenario. Scenario-only; not certified.
+ * Honest engine mapping + what is NOT modelled.
+ */
+export const NOMINAL_300 = Object.freeze({
+  id: NOMINAL_300_ID,
+  kind: 'SCENARIO',
+  ...NOT_OPERATIONALLY_ACCEPTED,
+  targetSaleablePerMonth: MONTHLY_TARGET_SALEABLE,
+  // Preserve original 8h baseline separately; this scenario is a distinct 9h configuration.
+  shiftHours: 9,
+  grossStartsPerMonth: 336,
+  kitsPerShift: kitsForGrossStarts(336, WORKING_DAYS_PER_MONTH), // integer scheduling -> see scheduledGrossStarts
+  scheduledGrossStarts: kitsForGrossStarts(336, WORKING_DAYS_PER_MONTH) * WORKING_DAYS_PER_MONTH, // 352 >= 336; 336 not divisible by 22
+  integerBatchScheduling: true,
+  // Independent frame + fork production lines (original task); separate pools NOT inside this DES kernel.
+  frameMoulds: 5,
+  forkMoulds: 3,
+  independentFrameForkLines: true, // intent; engine has a single combined mould pool
+  mouldModelNote: 'existing engine uses ONE combined mouldCount; separate frameMoulds/forkMoulds pools NOT modelled inside kernel; recorded for completeness; NOT claimed',
+  majorEquipmentQuantities: 'existing VAOS major equipment quantities; no added/changed OEM; nothing purchased',
+  // Reported by ChatGPT/JARVIS; NOT reproduced/verified locally.
+  reportedReliabilityPercentUnderAssumedDowntime: 99.5,
+  reportedReliabilityNote: 'observed SIMULATED reliability under ASSUMED downtime; NOT plant-measured MTBF/MTTR; NOT certified; not reproduced locally; evidence package not present',
+  cycleTimesReduced: false,
+  missingBeforeOperationalAcceptance: OPERATIONAL_ACCEPTANCE_REQUIREMENTS,
+  source: CAPACITY_OPT_SCENARIO_REPORTED_SOURCE,
+  evidencePackage: CAPACITY_OPTIMIZATION_EVIDENCE_PACKAGE + ' NOT PRESENT',
+});
+
+/** QUALITY_STRESS_300 scenario. Scenario-only; hypothetical destructive sampling + adverse MTBF/MTTR. */
+export const QUALITY_STRESS_300 = Object.freeze({
+  id: QUALITY_STRESS_300_ID,
+  kind: 'SCENARIO',
+  ...NOT_OPERATIONALLY_ACCEPTED,
+  targetSaleablePerMonth: MONTHLY_TARGET_SALEABLE,
+  shiftHours: 9.5,
+  grossStartsPerMonth: 350,
+  kitsPerShift: kitsForGrossStarts(350, WORKING_DAYS_PER_MONTH), // integer -> see scheduledGrossStarts
+  scheduledGrossStarts: kitsForGrossStarts(350, WORKING_DAYS_PER_MONTH) * WORKING_DAYS_PER_MONTH, // 352 >= 350
+  integerBatchScheduling: true,
+  frameMoulds: 5,
+  forkMoulds: 3,
+  independentFrameForkLines: true,
+  majorEquipmentQuantities: 'same major equipment as NOMINAL_300; nothing purchased',
+  mouldModelNote: 'existing engine uses ONE combined mouldCount; separate frame/fork pools NOT modelled; NOT claimed',
+  // Hypothetical stress; NOT plant-measured.
+  hypotheticalDestructiveSampling: true,
+  adverseMtbfMttr: true,
+  validatedQualitySampling: false, // NOT validated here
+  // Reported by ChatGPT/JARVIS; NOT reproduced/verified locally.
+  reportedTargetAttainmentPercent: 100,
+  reportedTargetAttainmentNote: '100% OBSERVED target attainment across 200 runs in ChatGPT/JARVIS execution; NOT reproduced locally; NOT a production guarantee; evidence package not present',
+  replicationsReported: 200,
+  cycleTimesReduced: false,
+  missingBeforeOperationalAcceptance: OPERATIONAL_ACCEPTANCE_REQUIREMENTS,
+  source: CAPACITY_OPT_SCENARIO_REPORTED_SOURCE,
+  evidencePackage: CAPACITY_OPTIMIZATION_EVIDENCE_PACKAGE + ' NOT PRESENT',
+});
+
+export const CAPACITY_OPTIMIZATION_SCENARIOS = Object.freeze({ [NOMINAL_300_ID]: NOMINAL_300, [QUALITY_STRESS_300_ID]: QUALITY_STRESS_300 });
+
+/** Best-effort, honest mapping of a scenario onto EXISTING engine knobs (no cycle-time changes). */
+export function scenarioToEngineConfig(scenario = {}) {
+  const kitsPerShift = isInt(scenario.kitsPerShift, 0, 200) ? scenario.kitsPerShift : undefined;
+  const shiftHours = isNum(scenario.shiftHours, 1, 24) ? scenario.shiftHours : undefined;
+  // Engine has a single combined mould pool; map combined frame+fork honestly; separate pools not modelled.
+  const combinedMoulds = (isInt(scenario.frameMoulds, 1, 200) ? scenario.frameMoulds : 0) + (isInt(scenario.forkMoulds, 1, 200) ? scenario.forkMoulds : 0);
+  const mouldCount = combinedMoulds > 0 ? combinedMoulds : undefined;
+  const out = {};
+  if (kitsPerShift !== undefined) out.kitsPerShift = kitsPerShift;
+  if (shiftHours !== undefined) out.shiftHours = shiftHours;
+  if (mouldCount !== undefined) out.mouldCount = mouldCount;
+  return out; // reliability/MTBF/MTTR/WIP/BOM/operator/utility/quality NOT mapped (not in kernel); cycle times untouched
+}
+
+/** Evaluate a named scenario additively; baseline preserved; NOT operational acceptance. */
+export function evaluateCapacityOptimizationScenario(scenarioId, options = {}) {
+  const scenario = CAPACITY_OPTIMIZATION_SCENARIOS[scenarioId];
+  if (!scenario) return { kind: 'CAPACITY_OPTIMIZATION_SCENARIO', ...NOT_OPERATIONALLY_ACCEPTED, status: 'HOLD', reason: 'UNKNOWN_SCENARIO', knownScenarios: Object.keys(CAPACITY_OPTIMIZATION_SCENARIOS) };
+  const base = originalTaskBaseline(); // preserves original 8h baseline as the comparison base
+  const engineConfig = scenarioToEngineConfig(scenario);
+  const measured = evaluateCapacityBalance({ ...base, ...engineConfig }, { target: scenario.targetSaleablePerMonth ?? MONTHLY_TARGET_SALEABLE, n: options.n ?? 200, baseSeed: options.baseSeed ?? 20261128, requiredProbability: options.requiredProbability ?? REQUIRED_PROBABILITY });
+  return {
+    kind: 'CAPACITY_OPTIMIZATION_SCENARIO',
+    schemaVersion: CAPACITY_BALANCE_SCHEMA,
+    ...NOT_OPERATIONALLY_ACCEPTED,
+    scenario,
+    originalBaselineShiftHours: ORIGINAL_BASELINE_SHIFT_HOURS,
+    scenarioShiftHours: scenario.shiftHours,
+    engineMapping: engineConfig,
+    engineMappingNote: 'best-effort onto EXISTING kernel knobs; separate frame/fork pools, reliability/MTBF-MTTR, finite-WIP, material-handling, operator, utility, validated-quality NOT mapped; cycle times unchanged',
+    // My own real measured evidence on this engine; NOT ChatGPT/JARVIS's reported claims.
+    measuredOnThisEngine: measured,
+    reportedClaimsVerifiedLocally: false,
+    evidencePackagePresent: false,
+    evidencePackage: CAPACITY_OPTIMIZATION_EVIDENCE_PACKAGE,
+    operationalAcceptanceRequirements: OPERATIONAL_ACCEPTANCE_REQUIREMENTS,
+    operationalAcceptanceGranted: false,
+  };
+}
+
+/** Honest readiness check for operational acceptance; never returns accepted=true here. */
+export function assessOperationalAcceptance(scenarioId) {
+  const s = CAPACITY_OPTIMIZATION_SCENARIOS[scenarioId] ?? null;
+  return {
+    scenarioId: scenarioId ?? null, scenarioKnown: Boolean(s),
+    accepted: false, status: 'SCENARIO', ...NOT_OPERATIONALLY_ACCEPTED,
+    requirements: OPERATIONAL_ACCEPTANCE_REQUIREMENTS.map((name) => ({ name, completed: false, evidence: null })),
+    note: 'operational acceptance NOT granted; all requirements remain to be completed + independently verified; evidence package not verified locally',
+  };
+}

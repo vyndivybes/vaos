@@ -22,16 +22,16 @@ export function normalizeApprovedProjection(p){
 }
 export const capacityAttainment=x=>Number.isSafeInteger(x)&&x>=0?100*x/DESIGN_CAPACITY:null;
 export function projectBusinessOverview(finance,enterprise,from,to){
- const f=finance?.schemaVersion==='VAOS_FINANCIAL_SCORECARD_V1'&&finance.readOnly===true&&finance.source==='VYNDI_OS_POSTED_FINANCIAL_STATEMENTS'&&finance.status==='POSTED_ACTUALS'&&finance.from===from&&finance.to===to?finance:null;
+ const f=finance?.schemaVersion==='VAOS_FINANCIAL_SCORECARD_V1'&&finance.readOnly===true&&finance.source==='VYNDI_OS_POSTED_FINANCIAL_STATEMENTS'&&['POSTED_ACTUALS','NO_POSTED_ACTIVITY'].includes(finance.status)&&finance.from===from&&finance.to===to?finance:null;
  const e=enterprise?.schemaVersion==='VYNDI_ENTERPRISE_BI_V1'&&enterprise.readOnly===true&&enterprise.scope==='all'&&enterprise.period?.from===from&&enterprise.period?.to===to&&Array.isArray(enterprise.departments)?enterprise:null;
  const comparison=e?.businessPlanComparison;
- return {revenue:num(f?.revenueInr),profit:num(f?.netProfitInr),grossMargin:num(f?.grossMarginPct),cash:num(f?.closingCashInr),workingCapital:num(f?.workingCapitalInr),unitCost:num(f?.unitManufacturingCostInr),cogs:num(f?.costOfGoodsSoldInr),grossProfit:num(f?.grossProfitInr),financialObservedAt:f?.observedAt??null,sourceObservedAt:e?.observedAt??null,observed:e?e.departments.filter(x=>x.status==='OBSERVED').length:null,departments:e?.departments??[],closedDemand:comparison?.status==='CLOSED_PERIOD_COMPARISON'?comparison:null,actualSaleable:null,projection:normalizeApprovedProjection(e?.approvedOperatingProjection),financialSourceStatus:f?'POSTED_LEDGER_OBSERVATION':'UNAVAILABLE'};
+ return {revenue:num(f?.revenueInr),profit:num(f?.netProfitInr),grossMargin:num(f?.grossMarginPct),cash:num(f?.closingCashInr),workingCapital:num(f?.workingCapitalInr),unitCost:num(f?.unitManufacturingCostInr),cogs:num(f?.costOfGoodsSoldInr),grossProfit:num(f?.grossProfitInr),financialObservedAt:f?.observedAt??null,sourceObservedAt:e?.observedAt??null,observed:e?e.departments.filter(x=>x.status==='OBSERVED').length:null,departments:e?.departments??[],closedDemand:comparison?.status==='CLOSED_PERIOD_COMPARISON'?comparison:null,actualSaleable:null,projection:normalizeApprovedProjection(e?.approvedOperatingProjection),financialSourceStatus:f?.status??'UNAVAILABLE'};
 }
 const rupees=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0});
 const fmt=(v,kind)=>v===null||v===undefined?'—':kind==='money'?rupees.format(v):kind==='pct'?v.toFixed(1)+'%':String(v);
 const el=(tag,label,cls)=>{const n=document.createElement(tag);if(label!==undefined)n.textContent=String(label);if(cls)n.className=cls;return n;};
 const link=(label,href)=>{const a=el('a',label);a.href=href;return a;};
-const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
+export function dashboardReportingWindow(now=new Date()){const to=now.toISOString().slice(0,10);return {from:to.slice(0,7)+'-01',to};}
 const quality=[
  ['ISA-95 / IEC 62264','Enterprise and MES integration','ERP orders, released routing, equipment state and production traceability; no OT actuation','production'],
  ['ISO 22400','Manufacturing performance','Common time/unit grain for availability, performance, quality, throughput and OEE','production'],
@@ -65,8 +65,8 @@ export function mountEnterpriseDashboard(root){
  const shell=document.getElementById('control-shell');if(!root||!shell)return;
  const header=el('div',undefined,'ved-head');const heading=el('div');heading.append(el('small','VĀYÚ SHASTR / VYNDI'),el('h2','Enterprise intelligence'),el('p','36-month plan · 300 saleable bicycles/month · ISO/TQM readiness'));header.append(heading,link('Full BI studio ↗','/workforce-analytics.html'));
  const filter=el('form',undefined,'ved-filter');
- const to=el('input'),from=el('input');from.type=to.type='date';const today=date.format(new Date());from.value=today.slice(0,7)+'-01';to.value=today;from.max=to.max=today;
- for(const [label,input] of [['From',from],['To',to]]){const l=el('label',label);l.append(input);filter.append(l);}
+ const to=el('input'),from=el('input');from.type=to.type='date';const window=dashboardReportingWindow();from.value=window.from;to.value=window.to;from.max=to.max=window.to;
+ for(const [label,input] of [['From (UTC)',from],['To (UTC)',to]]){const l=el('label',label);l.append(input);filter.append(l);}
  const refresh=el('button','Refresh business sources');refresh.type='submit';filter.append(refresh);
  const state=el('p','Awaiting authenticated source reads.','ved-status');state.setAttribute('role','status');
  const tabs=el('div',undefined,'ved-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Business dashboard views');
@@ -77,7 +77,7 @@ export function mountEnterpriseDashboard(root){
  function tile(host,label,value,note){const t=el('div',undefined,'ved-tile');t.append(el('small',label),el('strong',value),el('small',note));host.append(t);}
  function table(host,cols,rows){const wrap=el('div',undefined,'ved-scroll'),t=el('table'),h=el('thead'),hr=el('tr');for(const c of cols)hr.append(el('th',c));h.append(hr);t.append(h);const b=el('tbody');for(const row of rows){const tr=el('tr');for(const c of row)tr.append(el('td',c));b.append(tr);}t.append(b);wrap.append(t);host.append(wrap);}
  const metrics=[['units','Demand units','number'],['revenueInr','Revenue','money'],['cogsInr','Cost of goods sold','money'],['grossProfitInr','Gross profit','money'],['opexInr','Operating expense','money'],['ebitdaInr','EBITDA','money'],['netProfitInr','Net profit','money'],['closingCashInr','Closing cash','money'],['capexInr','CAPEX','money'],['fundingInr','Funding','money'],['operatingCashFlowInr','Operating cash flow','money'],['receivablesInr','Receivables','money'],['payablesInr','Payables','money'],['inventoryInr','Inventory','money']];
- function projectionChart(host,projection){
+ function projectionChart(host,projection,{compact=false}={}){
   const controls=el('div',undefined,'ved-filter');
   const metric=el('select');metric.setAttribute('aria-label','Select projection metric');
   for(const [key,label] of metrics){const opt=el('option',label);opt.value=key;metric.append(opt);}metric.value=projectionMetric;
@@ -99,24 +99,45 @@ export function mountEnterpriseDashboard(root){
   makePath('plan','#62c8b9');makePath('forecast','#dfb076','6 4');
   rows.forEach((r,i)=>{if(r.actual!==null){const dot=svg('circle',{cx:x(i),cy:y(r.actual),r:4,fill:'#92b5ef'});const title=svg('title');title.textContent=r.month+' closed demand '+r.actual;dot.append(title);chart.append(dot);}if(i%6===0||i===35){const text=svg('text',{x:x(i),y:228,'text-anchor':'middle',fill:'currentColor','font-size':10});text.textContent=r.month;chart.append(text);}});
   host.append(el('h3',label+' · 36-month approved plan and scenario'),el('p','Teal: approved '+projection.approvedScenario+' model · amber: alternative '+alternateScenario+' model · blue points: governed closed demand only. '+(projectionMetric==='units'?'Demand is not production output.':'Historical monthly financial actuals are not provided by this planning packet; inspect the selected-period posted ledger in Executive.')),chart);
-  table(host,['Month','Approved model','Alternative model','Closed demand / actual','Actual − current plan'],rows.map(r=>[r.month,fmt(r.plan,kind),fmt(r.forecast,kind),fmt(r.actual,kind),fmt(planActualVariance(r.actual,r.plan),kind)]));
+  if(!compact)table(host,['Month','Approved model','Alternative model','Closed demand / actual','Actual − current plan'],rows.map(r=>[r.month,fmt(r.plan,kind),fmt(r.forecast,kind),fmt(r.actual,kind),fmt(planActualVariance(r.actual,r.plan),kind)]));
   host.append(el('p','Model scenarios are assumption-based projections, not a calibrated forecast. Closed-demand variance uses the current revised plan; vintage backtesting is shown separately.'));
  }
  function render(){
   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===active)));panel.replaceChildren();
   const grid=el('div',undefined,'ved-grid');
   if(active===0){
-   if(data.projection){tile(grid,'Approved plan','Rev. '+data.projection.revision,'VYNDI OS · '+data.projection.approvedScenario);tile(grid,'Monthly design target','300','Saleable bicycles · design only');tile(grid,'Plan cash reserve',fmt(num(data.projection.cashFloorInr),'money'),'Approved assumption');}
-   for(const [name,value,kind] of [['Revenue',data.revenue,'money'],['Net profit',data.profit,'money'],['Closing cash',data.cash,'money'],['Gross margin',data.grossMargin,'pct'],['Unit manufacturing cost',data.unitCost,'money'],['Working capital',data.workingCapital,'money']])tile(grid,name,fmt(value,kind),value===null?'Unavailable / not reconciled':'Posted ledger · origin review');
+   const p=data.projection;
+   tile(grid,'Design capacity','300','Saleable bicycles / month · design');
+   tile(grid,'Operating horizon',p?p.horizonMonths+' months':'36 months',p?'Approved VYNDI revision '+p.revision:'Required planning horizon');
+   const latest=p?.managementActuals?.filter(r=>r.verified&&num(r.closingCashInr)!==null).sort((a,b)=>b.planMonth-a.planMonth)[0];
+   tile(grid,'Recorded management cash',fmt(num(latest?.closingCashInr),'money'),latest?'M'+latest.planMonth+' · observed '+String(latest.updatedAt).slice(0,10)+' · not current bank cash':'No verified management observation');
+   tile(grid,'Actual saleable output','—','Requires qualified serialized releases');
+   tile(grid,'Approved scenario',p?p.approvedScenario:'—',p?'Revision '+p.revision:'Awaiting approved source');
+   tile(grid,'Departmental sources',data.observed===null?'—':data.observed+'/16','Signed VYNDI records');
    panel.append(grid);
-   panel.append(el('p','VYNDI posted statements are recorded ledger observations. Startup simulation and unclassified origins require independent classification before treating amounts as business actuals.'));
-   const financial=[['Revenue',data.revenue],['COGS',data.cogs],['Gross profit',data.grossProfit],['Net profit',data.profit]].filter(([,v])=>v!==null);
-   panel.append(el('h3','Recorded posted ledger · selected period'));
-   if(financial.length){const max=Math.max(1,...financial.map(([,v])=>Math.abs(v)));for(const [label,value] of financial){const row=el('div',undefined,'ved-bar-row');const track=el('div',undefined,'ved-track'),bar=el('div');bar.style.width=(100*Math.abs(value)/max)+'%';if(value<0)bar.className='ved-negative';track.append(bar);row.append(el('span',label),track,el('strong',fmt(value,'money')));panel.append(row);}}
-   else panel.append(el('p','No qualified posted amounts. Missing values are not zero.'));
-   panel.append(el('h3','Departmental intelligence'));
-   table(panel,['Department','Evidence','Current attention flags'],departments.map(([id,name])=>{const d=data.departments.find(x=>x.employeeId===id);return [name,d?.status==='OBSERVED'?'Observed':'Unavailable',d?.status==='OBSERVED'&&Number.isSafeInteger(d.currentAttentionCount)?String(d.currentAttentionCount):'—'];}));
-   panel.append(link('Investigate departmental records and decisions ↗','/workforce-analytics.html'));
+   if(p){
+    projectionChart(panel,data.projection,{compact:true});
+    const selected=p.scenarios.find(s=>s.scenario===p.approvedScenario);
+    const cashRows=selected.months.map(r=>({month:r.month,plan:num(r.closingCashInr)}));
+    const observed=p.managementActuals.filter(r=>r.verified&&num(r.closingCashInr)!==null);
+    panel.append(el('h3','Recorded management actuals'));
+    table(panel,['Plan month','Revenue (recorded)','Units (recorded)','Cash (recorded)','Observation date'],p.managementActuals.filter(r=>r.verified).map(r=>['M'+r.planMonth,fmt(num(r.revenueInr),'money'),fmt(num(r.units)),fmt(num(r.closingCashInr),'money'),String(r.updatedAt??'').slice(0,10)]));
+    if(!observed.length)panel.append(el('p','No verified management cash observations.'));
+    panel.append(el('p','Management snapshots are historical source-flagged records, not closed-period actuals or bank reconciliation.'));
+    if(cashRows.length){const cashEnd=cashRows.at(-1);panel.append(el('p','End-of-horizon modeled cash: '+fmt(cashEnd.plan,'money')+' · assumption-based, not a bank balance.'));}
+   }else{
+    panel.append(el('h3','Approved 36-month projection'),el('p','Source not available. Retry the UTC reporting period; do not substitute the default plan for the approved plan.'));
+   }
+   panel.append(el('h3','Factory design vs simulated throughput'));
+   const simulations=el('div',undefined,'ved-grid');
+   for(const r of CONSTRAINED_300_EVIDENCE.results)tile(simulations,r.id.replace('_300_CONSTRAINED','')+' median',String(r.p50),'Simulation · '+r.hits+'/'+r.runs+' runs at ≥300');
+   panel.append(simulations,link('Factory capacity, loading and evidence ↗','/factory-command-v5.html'));
+   const financial=el('div',undefined,'ved-grid');
+   for(const [name,value,kind] of [['Revenue',data.revenue,'money'],['Net profit',data.profit,'money'],['Ledger closing cash',data.cash,'money'],['Gross margin',data.grossMargin,'pct'],['Unit manufacturing cost',data.unitCost,'money'],['Working capital',data.workingCapital,'money']])tile(financial,name,fmt(value,kind),value===null?'Unavailable / no qualified activity':'Posted ledger observation');
+   panel.append(el('h3','Posted ledger · UTC reporting period'),financial,el('p','Ledger observations and management records are separate. No posted activity is not an API failure.'));
+   const detail=el('details',undefined,'ved-department-details');detail.append(el('summary','Departmental evidence · '+(data.observed??'—')+'/16'));
+   table(detail,['Department','Evidence','Current attention flags'],departments.map(([id,name])=>{const d=data.departments.find(x=>x.employeeId===id);return [name,d?.status==='OBSERVED'?'Observed':'Unavailable',d?.status==='OBSERVED'&&Number.isSafeInteger(d.currentAttentionCount)?String(d.currentAttentionCount):'—'];}));
+   panel.append(detail,link('Investigate departmental records ↗','/workforce-analytics.html'));
   }else if(active===1){
    if(data.projection){
     const p=data.projection;
@@ -159,15 +180,16 @@ export function mountEnterpriseDashboard(root){
  async function load(){
   if(shell.hidden||!document.body.hasAttribute('data-jarvis-home'))return;
   const f=from.value,t=to.value;
-  if(!f||!t||f>t||t>today||Date.parse(t)-Date.parse(f)>366*86400000){state.textContent='Choose a valid reporting window up to 367 days.';return;}
+  if(!f||!t||f>t||t>dashboardReportingWindow().to||Date.parse(t)-Date.parse(f)>366*86400000){state.textContent='Choose a valid reporting window up to 367 days.';return;}
   const ticket=++sequence;refresh.disabled=true;data=projectBusinessOverview(null,null,f,t);render();state.textContent='Reading existing signed business sources…';
-  const get=async path=>{const r=await fetch(path,{credentials:'same-origin',cache:'no-store'});if(!r.ok)return null;return (await r.json())?.data??null;};
+  const get=async path=>{const r=await fetch(path,{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const body=await r.json();if(!body?.data)throw Error('Missing response data');return body.data;};
   const q=new URLSearchParams({from:f,to:t});
   const result=await Promise.allSettled([get('/api/finance-scorecard?'+q),get('/api/enterprise-bi?'+q+'&limit=5')]);
   if(ticket!==sequence)return;
   const [finance,enterprise]=result.map(r=>r.status==='fulfilled'?r.value:null);
   data=projectBusinessOverview(finance,enterprise,f,t);
-  state.textContent='Finance: '+(data.financialObservedAt?'posted · '+data.financialObservedAt:'unavailable')+' | Departmental sources: '+(data.observed===null?'unavailable':data.observed+'/16 observed · '+data.sourceObservedAt)+'. No unknowns inferred as zero.';
+  const reason=i=>result[i].status==='rejected'?String(result[i].reason?.message??'Request failed'):'Response unqualified';
+  state.textContent='UTC '+f+' → '+t+' · Finance: '+(data.financialObservedAt?data.financialSourceStatus+' · '+data.financialObservedAt:reason(0))+' | Departmental sources: '+(data.observed===null?reason(1):data.observed+'/16 observed')+' | Approved plan: '+(data.projection?'R'+data.projection.revision:'Unavailable')+'.';
   render();refresh.disabled=false;
  }
  filter.addEventListener('submit',event=>{event.preventDefault();void load();});

@@ -1616,6 +1616,7 @@ body.vaos-shell[data-vaos-view="engineering-viewer"] .engineering-viewport {
  border:1px solid var(--shell-line);border-radius:12px;
  background:var(--shell-canvas);touch-action:none;
 }
+body.vaos-shell[data-vaos-view="engineering-viewer"] .engineering-viewport[hidden] {display:none}
 body.vaos-shell[data-vaos-view="engineering-viewer"] .engineering-camera-controls {
  display:flex;gap:8px;flex-wrap:wrap;margin-block:12px;
 }

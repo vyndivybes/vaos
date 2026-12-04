@@ -20,7 +20,7 @@ const server=createServer(async(req,res)=>{
   let body=await readFile(path);
   if(name==='workspace.html'){
    // Suppress unrelated authenticated runtime scripts only in this local visual fixture.
-   body=body.toString('utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,tag=>/src="\/(?:vaos-shell|jarvis-hologram)\.mjs"/.test(tag)?tag:'')
+   body=body.toString('utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,tag=>/src="\/(?:vaos-shell|jarvis-hologram|vyndi-enterprise-dashboard)\.mjs"/.test(tag)?tag:'')
     .replace(/(<div[^>]+id="control-shell"[^>]*?)\s+hidden(?=[\s>])/,'$1')
     .replace(/(<[^>]+id="workspace-loading"[^>]*)(>)/,'$1 hidden$2');
   }
@@ -67,7 +67,11 @@ try{
    assert.equal(await tab.locator('.vaos-workspace-menu').evaluate(node=>node.open),true,name+' directory opens');
    assert.equal(await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible').count(),0,name+' no default tool clutter');
    await tab.locator('.task-nav-diagnostics').click();
-   assert.equal(await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible').count(),6,name+' explicit diagnostics');
+   const diagnosticLinks=await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible a').evaluateAll(links=>links.map(link=>link.getAttribute('href')));
+   assert.deepEqual(diagnosticLinks,[
+    '/workforce-exercise.html','/founder-console.html#g3-intelligence-panel','/jarvis-a03-canary.html',
+    '/jarvis-a06-a10.html','/slack-qualification.html','/jarvis-l5-sandbox.html','/tenants.html'
+   ],name+' explicit diagnostics');
    await tab.locator('.vaos-workspace-search').fill('factory twin');
    assert.equal(await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible').count(),1,name+' task search');
    assert.equal(await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible a').getAttribute('href'),'/factory-command-v5.html');
@@ -261,6 +265,27 @@ try{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/',{waitUntil:'networkidle'});
   await page.locator('#vaos-voice-question').waitFor({state:'visible'});
+  const executive=page.locator('#vyndi-enterprise-dashboard');
+  await executive.getByRole('heading',{name:'Business dashboard'}).waitFor();
+  await executive.getByRole('heading',{name:'36-month business forecast'}).waitFor();
+  const reportDates=await executive.locator('input[type=date]').evaluateAll(inputs=>inputs.map(input=>input.value));
+  assert.equal(reportDates[0],reportDates[1].slice(0,7)+'-01');
+  const planMonths=Array.from({length:36},(_,index)=>({
+   month:new Date(Date.UTC(2026,8+index,1)).toISOString().slice(0,7),planMonth:index+1,units:index
+  }));
+  await page.route('**/api/enterprise-bi?*',route=>route.fulfill({json:{data:{
+   schemaVersion:'VYNDI_ENTERPRISE_BI_V1',readOnly:true,scope:'all',departments:[],
+   period:{from:reportDates[0],to:reportDates[1]},approvedOperatingProjection:{
+    schemaVersion:'VYNDI_APPROVED_OPERATING_PROJECTION_V1',readOnly:true,status:'MODELED_APPROVED_PLAN',
+    planId:'FIXTURE-PLAN',revision:1,approvedAt:'2026-09-01T00:00:00Z',approvedScenario:'base',
+    horizonStart:'2026-09',horizonMonths:36,scenarios:['base','delayed','stress'].map(scenario=>({scenario,months:planMonths}))
+   }
+  }}}));
+  await executive.getByRole('button',{name:'Refresh data'}).click();
+  await executive.getByRole('combobox',{name:'Inspect month'}).selectOption('1');
+  assert.match(await executive.getByRole('status').allTextContents().then(parts=>parts.join(' ')),/2026-10 · Approved plan 1 · Alternative scenario 1 · Closed sales — · Management record —/);
+  assert.equal(await executive.getByText('Source: VYNDI OS · FIXTURE-PLAN · approved revision 1').count(),1);
+
   assert.equal(await page.locator('.vaos-primary-nav > a').count(),4);
   assert.equal(await page.locator('#jarvis-assistant-settings').evaluate(node=>node.open),false);
   await page.locator('#jarvis-assistant-settings > summary').click();
@@ -291,7 +316,7 @@ try{
    mainBackground:getComputedStyle(document.querySelector('.control-main')).backgroundImage,
    commandBottom:document.querySelector('#vaos-voice-question').getBoundingClientRect().bottom
   }));
-  assert.equal(actual.color,'#07111f');assert.equal(actual.orb,0);assert.equal(actual.rail,8);
+  assert.equal(actual.color,'#0b1018');assert.equal(actual.orb,0);assert.equal(actual.rail,8);
   assert.equal(actual.reduced,'none');assert.ok(actual.overflow<=4,JSON.stringify(actual));assert.deepEqual(errors,[]);
   assert.doesNotMatch(actual.mainBackground,/rgb\(234, 244, 255\)|rgb\(240, 237, 251\)/,'legacy pale glow must not dominate immersive command');
   if(width===1366||width===1920)assert.ok(actual.commandBottom<=height,'primary command field must be visible without scrolling: '+JSON.stringify(actual));
@@ -377,6 +402,10 @@ try{
   document.querySelector('#cockpit-decision-count').textContent='0';
   document.querySelector('#cockpit-source-count').textContent='0/8';
  });
+ const opening=await viewportPage.locator('#vyndi-enterprise-dashboard').boundingBox();
+ assert.ok(opening&&opening.y<810&&opening.width>350,'executive dashboard leads the opening viewport');
+ await viewportPage.screenshot({path:resolve(output,'executive-default-viewport-1440.png'),animations:'disabled'});
+ await viewportPage.locator('#vaos-voice-ask').scrollIntoViewIfNeeded();
  const hud=await viewportPage.evaluate(()=>{
   const rect=s=>{const b=document.querySelector(s).getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height,bottom:b.bottom,right:b.right};};
   const question=rect('#vaos-voice-question'),button=rect('#vaos-voice-ask');
@@ -399,7 +428,7 @@ try{
  assert.ok(hud.question.bottom<=hud.viewport[1]&&hud.clickable,JSON.stringify(hud));
  assert.ok(hud.header.width<=260&&hud.header.height>=hud.viewport[1]-4&&hud.overflow<=4,JSON.stringify(hud));
  assert.equal(hud.canvasCount,1);assert.deepEqual(viewportErrors,[]);
- await viewportPage.screenshot({path:resolve(output,'jarvis-default-viewport-1440.png'),animations:'disabled'});
+ await viewportPage.screenshot({path:resolve(output,'jarvis-command-viewport-1440.png'),animations:'disabled'});
  await viewportPage.locator('#command-v2-open-evidence').click();
  assert.equal(await viewportPage.locator('#command-v2-evidence').evaluate(node=>node.open),true);
  assert.equal(await viewportPage.locator('#command-v2-evidence #jarvis-room-details').count(),1);

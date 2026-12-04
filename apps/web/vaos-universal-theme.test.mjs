@@ -104,3 +104,37 @@ test('enterprise analytics accepts only a complete source-approved scenario proj
  assert.equal(planActualVariance(20,10),10);
  assert.equal(projectBusinessOverview(null,null,'2026-12-01','2026-12-04').projection,null);
 });
+
+test('executive dashboard uses canonical UTC reporting window during IST midnight crossover',async()=>{
+ const {dashboardReportingWindow,projectBusinessOverview}=await import('./vyndi-enterprise-dashboard.mjs');
+ assert.deepEqual(dashboardReportingWindow(new Date('2026-12-04T18:39:00Z')),{from:'2026-12-01',to:'2026-12-04'});
+ assert.deepEqual(dashboardReportingWindow(new Date('2026-12-31T20:00:00Z')),{from:'2026-12-01',to:'2026-12-31'});
+ const finance={schemaVersion:'VAOS_FINANCIAL_SCORECARD_V1',readOnly:true,source:'VYNDI_OS_POSTED_FINANCIAL_STATEMENTS',status:'NO_POSTED_ACTIVITY',from:'2026-12-01',to:'2026-12-04',closingCashInr:0,revenueInr:null,observedAt:'2026-12-04T18:39:00Z'};
+ const p=projectBusinessOverview(finance,null,finance.from,finance.to);
+ assert.equal(p.financialSourceStatus,'NO_POSTED_ACTIVITY');
+ assert.equal(p.cash,0);assert.equal(p.revenue,null);
+ assert.equal(projectBusinessOverview({...finance,status:'RECONCILIATION_HOLD'},null,finance.from,finance.to).cash,null);
+ assert.equal(projectBusinessOverview(finance,null,'2026-12-01','2026-12-05').cash,null);
+ const html=read('./workspace.html');
+ assert.match(html,/class="ved-system-details"/);
+ const mod=read('./vyndi-enterprise-dashboard.mjs');
+ assert.match(mod,/if\(active===0\)[\s\S]*?projectionChart\(panel,data\.projection,\{compact:true\}\)/);
+ assert.match(mod,/Design capacity.*300/);
+});
+
+test('plan chart keeps historical management records distinct from closed actuals',async()=>{
+ const {projectionSeries}=await import('./vyndi-enterprise-dashboard.mjs');
+ const p={approvedScenario:'stress',scenarios:[{scenario:'stress',months:[{month:'2026-09',planMonth:1,units:10,revenueInr:100,closingCashInr:200}]},{scenario:'base',months:[{month:'2026-09',planMonth:1,units:20,revenueInr:300,closingCashInr:400}]}],closedDemand:[{month:'2026-09',units:0}],managementActuals:[{planMonth:1,verified:true,units:3,revenueInr:0,closingCashInr:150}]};
+ assert.deepEqual(projectionSeries(p,'units','base')[0],{month:'2026-09',plan:10,forecast:20,actual:0,management:3});
+ assert.deepEqual(projectionSeries(p,'closingCashInr','base')[0],{month:'2026-09',plan:200,forecast:400,actual:null,management:150});
+ assert.equal(projectionSeries({...p,managementActuals:[{planMonth:1,verified:false,closingCashInr:150}]},'closingCashInr','base')[0].management,null);
+});
+test('factory planning math preserves unknowns and explicit yield assumptions',async()=>{
+ const {estimateFactoryCapacity,calculateBusinessKpis}=await import('./vyndi-enterprise-dashboard.mjs');
+ assert.equal(estimateFactoryCapacity({stations:4,days:22,minutesPerDay:480,cycleMinutes:90,utilization:.75,yieldRate:.9}),316);
+ assert.equal(estimateFactoryCapacity({stations:4,days:22,minutesPerDay:480,cycleMinutes:0,utilization:.75,yieldRate:.9}),null);
+ assert.equal(calculateBusinessKpis({revenueInr:1000,cogsInr:600,closingCashInr:3000,monthlyBurnInr:500}).grossMarginPct,40);
+ assert.equal(calculateBusinessKpis({revenueInr:0,cogsInr:0}).grossMarginPct,null);
+ assert.equal(calculateBusinessKpis({}).runwayMonths,null);
+ assert.equal(calculateBusinessKpis({closingCashInr:3000,monthlyBurnInr:500}).runwayMonths,6);
+});

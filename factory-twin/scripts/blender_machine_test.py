@@ -106,33 +106,130 @@ root["vaos_provenance"] = json.dumps(meta)
 for p in parts:
     p["vaos_reconstructed"] = True
 
-# camera + light
-bpy.ops.object.light_add(type="AREA", location=(3.0, -3.0, 4.0))
-bpy.context.active_object.data.energy = 2500
-bpy.context.active_object.data.size = 4.0
-bpy.ops.object.light_add(type="AREA", location=(-3.0, 3.0, 3.0))
-bpy.context.active_object.data.energy = 1200
-bpy.ops.object.camera_add(location=(3.2, -3.2, 2.4), rotation=(math.radians(62), 0, math.radians(45)))
-bpy.context.scene.camera = bpy.context.active_object
-bpy.context.scene.render.resolution_x = 1280
-bpy.context.scene.render.resolution_y = 960
-try:
-    bpy.context.scene.render.engine = "BLENDER_EEVEE"
-except Exception:
-    bpy.context.scene.render.engine = "BLENDER_WORKBENCH"
-bpy.context.scene.render.filepath = PNG_PATH
+# Machine-only bounds, targeted camera and lighting. No OEM scale claim.
+from mathutils import Vector
+scene = bpy.context.scene
+scene.unit_settings.system = "METRIC"
+scene.unit_settings.scale_length = 1.0
+bpy.context.view_layer.update()
+corners = [p.matrix_world @ Vector(c) for p in parts for c in p.bound_box]
+lo = Vector(tuple(min(v[i] for v in corners) for i in range(3)))
+hi = Vector(tuple(max(v[i] for v in corners) for i in range(3)))
+centre = (lo + hi) * 0.5
+extent = hi - lo
+radius = max(extent.length, 0.1)
+def aim(obj, target):
+    obj.rotation_euler = (target - obj.location).to_track_quat('-Z', 'Y').to_euler()
 
-# floor
-add_box("floor", (12, 12, 0.02), (0, 0, -0.01), mat("concrete", (0.45, 0.45, 0.45), roughness=0.9))
+scene.render.resolution_x = 1280
+scene.render.resolution_y = 960
+scene.render.resolution_percentage = 100
+scene.render.image_settings.file_format = "PNG"
+scene.render.image_settings.color_mode = "RGBA"
+scene.render.film_transparent = True
+scene.render.engine = "BLENDER_EEVEE"
+scene.view_settings.exposure = 0.0
+scene.view_settings.gamma = 1.0
+if scene.world is None:
+    scene.world = bpy.data.worlds.new("Neutral studio")
+scene.world.use_nodes = True
+background = scene.world.node_tree.nodes.get("Background")
+if background:
+    background.inputs["Color"].default_value = (0.18, 0.18, 0.18, 1)
+    background.inputs["Strength"].default_value = 0.35
 
-# save master
+for name, direction, energy, size in [
+    ("Key", (3, 4, 5), 1000, 3),
+    ("Fill", (-4, 2, 3), 700, 4),
+    ("Rim", (2, -4, 4), 900, 3),
+]:
+    bpy.ops.object.light_add(type="AREA", location=centre + Vector(direction).normalized() * radius * 1.6)
+    light = bpy.context.active_object
+    light.name = name
+    light.data.energy = energy * (radius / 3.0) ** 2
+    light.data.size = size * radius / 3.0
+    aim(light, centre)
+
+bpy.ops.object.camera_add()
+camera = bpy.context.active_object
+camera.data.type = "ORTHO"
+camera.data.clip_start = 0.01
+camera.data.clip_end = max(100, radius * 10)
+scene.camera = camera
+
+def frame_view(direction):
+    camera.location = centre + Vector(direction).normalized() * radius * 2.5
+    aim(camera, centre)
+    bpy.context.view_layer.update()
+    inv = camera.matrix_world.inverted()
+    projected = [inv @ v for v in corners]
+    x = max(abs(v.x) for v in projected)
+    y = max(abs(v.y) for v in projected)
+    aspect = scene.render.resolution_x / scene.render.resolution_y
+    camera.data.ortho_scale = max(2*x, 2*y*aspect, 0.1) * 1.20
+
+views = {
+    "isometric": (3, 4, 2.4),
+    "front": (0, 1, 0.05),
+    "rear": (0, -1, 0.05),
+    "side": (1, 0, 0.05),
+}
+frame_view(views["isometric"])
+
+# Export only the machine hierarchy; no floor, lights, cameras or unrelated scene geometry.
+bpy.ops.object.select_all(action="DESELECT")
+root.select_set(True)
+for part in parts:
+    part.select_set(True)
+bpy.context.view_layer.objects.active = root
 bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
+bpy.ops.export_scene.gltf(filepath=GLB_PATH, export_format="GLB", export_yup=True, use_selection=True)
 
-# export GLB (real binary glTF)
-bpy.ops.export_scene.gltf(filepath=GLB_PATH, export_format="GLB", export_yup=True, use_selection=False)
+# Render each diagnostic view. Alpha occupancy and tonal checks reject empty,
+# off-frame and grossly overexposed output, but never replace human visual acceptance.
+def inspect_png(path):
+    im = bpy.data.images.load(path, check_existing=False)
+    try:
+        width, height = im.size
+        pixels = list(im.pixels)
+        total = width * height
+        step = max(1, total // 30000)
+        sampled = 0
+        visible = 0
+        dark = 0
+        white = 0
+        for i in range(0, total, step):
+            sampled += 1
+            red, green, blue, alpha = pixels[i*4:i*4+4]
+            if alpha < 0.5:
+                continue
+            visible += 1
+            lum = (red + green + blue) / 3
+            dark += int(lum < 0.02)
+            white += int(lum > 0.98)
+        coverage = visible / max(1, sampled)
+        valid = 0.08 <= coverage <= 0.95 and white/max(1, visible) < 0.92 and dark/max(1, visible) < 0.92
+        return {"coverage": coverage, "overexposedFraction": white/max(1, visible),
+                "underexposedFraction": dark/max(1, visible), "automaticImageGate": valid,
+                "visualAcceptance": False}
+    finally:
+        bpy.data.images.remove(im)
 
-# render real PNG
-bpy.ops.render.render(write_still=True)
+render_checks = {}
+for view, direction in views.items():
+    frame_view(direction)
+    path = PNG_PATH if view == "isometric" else os.path.join(OUT_DIR, "vaos_cnc_trim_" + view + ".png")
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    render_checks[view] = inspect_png(path)
+    if not render_checks[view]["automaticImageGate"]:
+        raise RuntimeError("Automatic diagnostic render gate failed: " + view)
+frame_view(views["isometric"])
+meta["machine_bounds_m"] = {"min": list(lo), "max": list(hi), "extent": list(extent)}
+meta["export_scope"] = "MACHINE_HIERARCHY_ONLY"
+meta["render_checks"] = render_checks
+meta["visual_acceptance"] = False
+root["vaos_provenance"] = json.dumps(meta)
 
 # write provenance + verification stats
 stats = {

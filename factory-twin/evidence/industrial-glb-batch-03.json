@@ -1,0 +1,147 @@
+[
+  {
+    "id": "TEST_LAB",
+    "path": "factory-twin/assets/industrial/test_lab.glb",
+    "gitBlobSha": "46b619c651312388338485b228b702902a333402",
+    "sha256": "be27d5f3346430fa5656b3bc3d42287c8c5a3352b30a54c29bffc648de5b7abe",
+    "bytes": 18068,
+    "parts": 45,
+    "triangles": 3228,
+    "motionChannels": 2,
+    "boundsM": {
+      "min": [
+        -0.925,
+        0,
+        -0.61
+      ],
+      "max": [
+        1.29,
+        2.455,
+        0.639
+      ],
+      "size": [
+        2.215,
+        2.455,
+        1.249
+      ]
+    },
+    "validation": "VALIDATED_OFFLINE_GLTF_V1",
+    "provenance": "REFERENCE_RECONSTRUCTED_GEOMETRY"
+  },
+  {
+    "id": "PAINT_BOOTH",
+    "path": "factory-twin/assets/industrial/paint_booth.glb",
+    "gitBlobSha": "6c1fd5557ac222b9148958d2edf6970782718153",
+    "sha256": "c54bb0c9a653c7b5f232fb63df2a5187f2254aa8466833a2c83fb0ebc091b629",
+    "bytes": 18208,
+    "parts": 52,
+    "triangles": 1212,
+    "motionChannels": 0,
+    "boundsM": {
+      "min": [
+        -1.44,
+        0,
+        -1.1800000000000002
+      ],
+      "max": [
+        1.8399999999999999,
+        3.38,
+        1.135
+      ],
+      "size": [
+        3.28,
+        3.38,
+        2.3150000000000004
+      ]
+    },
+    "validation": "VALIDATED_OFFLINE_GLTF_V1",
+    "provenance": "REFERENCE_RECONSTRUCTED_GEOMETRY"
+  },
+  {
+    "id": "DRYING_OVEN",
+    "path": "factory-twin/assets/industrial/drying_oven.glb",
+    "gitBlobSha": "ffecccf6aceb694a596f96b9f2b34e3a92202dbf",
+    "sha256": "33c52c681531c175d9562ee9b6d5e7a13d1c4cf5a2e007afa62a059dbfb84780",
+    "bytes": 16468,
+    "parts": 40,
+    "triangles": 816,
+    "motionChannels": 4,
+    "boundsM": {
+      "min": [
+        -1.53,
+        0,
+        -0.925
+      ],
+      "max": [
+        1.64,
+        2.575,
+        1.06
+      ],
+      "size": [
+        3.17,
+        2.575,
+        1.985
+      ]
+    },
+    "validation": "VALIDATED_OFFLINE_GLTF_V1",
+    "provenance": "REFERENCE_RECONSTRUCTED_GEOMETRY"
+  },
+  {
+    "id": "ASSEMBLY_BAY",
+    "path": "factory-twin/assets/industrial/assembly_bay.glb",
+    "gitBlobSha": "2740a598e8929ca79221efadacb422a8f6fe3f63",
+    "sha256": "42ff93b91ef0a96fbe9b02b5598419d95daea512af4f8636f181873bae5e324d",
+    "bytes": 31168,
+    "parts": 63,
+    "triangles": 4800,
+    "motionChannels": 0,
+    "boundsM": {
+      "min": [
+        -1.125,
+        0,
+        -0.365
+      ],
+      "max": [
+        1.47,
+        1.875,
+        1.5899999999999999
+      ],
+      "size": [
+        2.5949999999999998,
+        1.875,
+        1.9549999999999998
+      ]
+    },
+    "validation": "VALIDATED_OFFLINE_GLTF_V1",
+    "provenance": "REFERENCE_RECONSTRUCTED_GEOMETRY"
+  },
+  {
+    "id": "CONVEYOR",
+    "path": "factory-twin/assets/industrial/conveyor.glb",
+    "gitBlobSha": "9d250076e982d2b3e6fb61b688434df230fe2218",
+    "sha256": "3fe68268bb75b7f91c5681837c6847cb94775ed1bc03e772585784f240e3698d",
+    "bytes": 14660,
+    "parts": 39,
+    "triangles": 2064,
+    "motionChannels": 0,
+    "boundsM": {
+      "min": [
+        -1.6,
+        0.0025000000000000022,
+        -0.705
+      ],
+      "max": [
+        1.6,
+        0.95,
+        0.5175
+      ],
+      "size": [
+        3.2,
+        0.9475,
+        1.2225
+      ]
+    },
+    "validation": "VALIDATED_OFFLINE_GLTF_V1",
+    "provenance": "REFERENCE_RECONSTRUCTED_GEOMETRY"
+  }
+]

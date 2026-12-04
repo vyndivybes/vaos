@@ -1,0 +1,253 @@
+{
+  "generatedBy": "apps/web/factory-twin-capacity-balance.mjs",
+  "originalBaselinePreserved": {
+    "shiftHours": 8,
+    "note": "original 8-hour production baseline preserved for comparison"
+  },
+  "evidencePackage": "vaos-capacity-optimization-evidence.zip PRESENT (verified in ~/Downloads; scenario-only; not certified); see corrected-des-scenarios.json; claims reproduced on corrected engine, NOT on this VAOS kernel",
+  "reportedByChatGPTJARVIS": {
+    "nominal300_reliabilityPercent": 99.5,
+    "qualityStress300_targetAttainmentPercent": 100,
+    "qualityStress300_replications": 200,
+    "note": "reported scenario claims; scenario-only; not certified; not reproduced on this engine"
+  },
+  "NOMINAL_300": {
+    "scenario": {
+      "id": "NOMINAL_300",
+      "kind": "SCENARIO",
+      "accepted": false,
+      "status": "SCENARIO",
+      "calibratedToPlant": false,
+      "physicalFactoryVerified": false,
+      "productionReleaseAllowed": false,
+      "productionWriteAuthorized": false,
+      "actionAuthorized": false,
+      "reason": "scenario configuration only; see OPERATIONAL_ACCEPTANCE_REQUIREMENTS + reported-claim verification status; evidence package not verified locally",
+      "targetSaleablePerMonth": 300,
+      "shiftHours": 9,
+      "grossStartsPerMonth": 336,
+      "kitsPerShift": 16,
+      "scheduledGrossStarts": 352,
+      "integerBatchScheduling": true,
+      "frameMoulds": 5,
+      "forkMoulds": 3,
+      "independentFrameForkLines": true,
+      "mouldModelNote": "existing engine uses ONE combined mouldCount; separate frameMoulds/forkMoulds pools NOT modelled inside kernel; recorded for completeness; NOT claimed",
+      "majorEquipmentQuantities": "existing VAOS major equipment quantities; no added/changed OEM; nothing purchased",
+      "reportedReliabilityPercentUnderAssumedDowntime": 99.5,
+      "reportedReliabilityNote": "observed SIMULATED reliability under ASSUMED downtime; NOT plant-measured MTBF/MTTR; NOT certified; not reproduced locally; evidence package PRESENT (verified in ~/Downloads; see corrected-des-scenarios.json)",
+      "cycleTimesReduced": false,
+      "missingBeforeOperationalAcceptance": [
+        "daily production release scheduling",
+        "finite WIP buffers",
+        "material-handling constraints",
+        "operator allocation",
+        "actual utility requirements",
+        "validated quality sampling"
+      ],
+      "source": "ChatGPT/JARVIS-independent-execution-of-Gemini-capacity-proposals",
+      "evidencePackage": "vaos-capacity-optimization-evidence.zip PRESENT (verified in ~/Downloads; see corrected-des-scenarios.json)"
+    },
+    "measured": {
+      "scenarioId": "NOMINAL_300",
+      "shiftHours": 9,
+      "kitsPerShift": 16,
+      "scheduledGrossStarts": 352,
+      "grossStartsPerMonth": 336,
+      "frameMoulds": 5,
+      "forkMoulds": 3,
+      "combinedMouldCountMapped": 8,
+      "reportedClaimsVerifiedLocallyOnThisVaosKernel": false,
+      "myMeasuredOnThisEngine": {
+        "pAtLeastTarget": 0,
+        "percentiles": {
+          "p10": 140,
+          "p50": 143,
+          "p90": 145
+        },
+        "meetsRequiredProbability": false,
+        "productionConservationVerified": true,
+        "primaryConstraint": "Mould pool (8 moulds)"
+      },
+      "operationalAcceptanceGranted": false
+    }
+  },
+  "QUALITY_STRESS_300": {
+    "scenario": {
+      "id": "QUALITY_STRESS_300",
+      "kind": "SCENARIO",
+      "accepted": false,
+      "status": "SCENARIO",
+      "calibratedToPlant": false,
+      "physicalFactoryVerified": false,
+      "productionReleaseAllowed": false,
+      "productionWriteAuthorized": false,
+      "actionAuthorized": false,
+      "reason": "scenario configuration only; see OPERATIONAL_ACCEPTANCE_REQUIREMENTS + reported-claim verification status; evidence package not verified locally",
+      "targetSaleablePerMonth": 300,
+      "shiftHours": 9.5,
+      "grossStartsPerMonth": 350,
+      "kitsPerShift": 16,
+      "scheduledGrossStarts": 352,
+      "integerBatchScheduling": true,
+      "frameMoulds": 5,
+      "forkMoulds": 3,
+      "independentFrameForkLines": true,
+      "majorEquipmentQuantities": "same major equipment as NOMINAL_300; nothing purchased",
+      "mouldModelNote": "existing engine uses ONE combined mouldCount; separate frame/fork pools NOT modelled; NOT claimed",
+      "hypotheticalDestructiveSampling": true,
+      "adverseMtbfMttr": true,
+      "validatedQualitySampling": false,
+      "reportedTargetAttainmentPercent": 100,
+      "reportedTargetAttainmentNote": "100% OBSERVED target attainment across 200 runs in ChatGPT/JARVIS execution; NOT reproduced locally; NOT a production guarantee; evidence package PRESENT (verified in ~/Downloads; see corrected-des-scenarios.json)",
+      "replicationsReported": 200,
+      "cycleTimesReduced": false,
+      "missingBeforeOperationalAcceptance": [
+        "daily production release scheduling",
+        "finite WIP buffers",
+        "material-handling constraints",
+        "operator allocation",
+        "actual utility requirements",
+        "validated quality sampling"
+      ],
+      "source": "ChatGPT/JARVIS-independent-execution-of-Gemini-capacity-proposals",
+      "evidencePackage": "vaos-capacity-optimization-evidence.zip PRESENT (verified in ~/Downloads; see corrected-des-scenarios.json)"
+    },
+    "measured": {
+      "scenarioId": "QUALITY_STRESS_300",
+      "shiftHours": 9.5,
+      "kitsPerShift": 16,
+      "scheduledGrossStarts": 352,
+      "grossStartsPerMonth": 350,
+      "frameMoulds": 5,
+      "forkMoulds": 3,
+      "combinedMouldCountMapped": 8,
+      "reportedClaimsVerifiedLocallyOnThisVaosKernel": false,
+      "myMeasuredOnThisEngine": {
+        "pAtLeastTarget": 0,
+        "percentiles": {
+          "p10": 148,
+          "p50": 151,
+          "p90": 154
+        },
+        "meetsRequiredProbability": false,
+        "productionConservationVerified": true,
+        "primaryConstraint": "Mould pool (8 moulds)"
+      },
+      "operationalAcceptanceGranted": false
+    }
+  },
+  "operationalAcceptance": {
+    "granted": false,
+    "requirements": [
+      "daily production release scheduling",
+      "finite WIP buffers",
+      "material-handling constraints",
+      "operator allocation",
+      "actual utility requirements",
+      "validated quality sampling"
+    ],
+    "checks": {
+      "nominal": {
+        "scenarioId": "NOMINAL_300",
+        "scenarioKnown": true,
+        "accepted": false,
+        "status": "SCENARIO",
+        "calibratedToPlant": false,
+        "physicalFactoryVerified": false,
+        "productionReleaseAllowed": false,
+        "productionWriteAuthorized": false,
+        "actionAuthorized": false,
+        "reason": "scenario configuration only; see OPERATIONAL_ACCEPTANCE_REQUIREMENTS + reported-claim verification status; evidence package not verified locally",
+        "requirements": [
+          {
+            "name": "daily production release scheduling",
+            "completed": false,
+            "evidence": null
+          },
+          {
+            "name": "finite WIP buffers",
+            "completed": false,
+            "evidence": null
+          },
+          {
+            "name": "material-handling constraints",
+            "completed": false,
+            "evidence": null
+          },
+          {
+            "name": "operator allocation",
+            "completed": false,
+            "evidence": null
+          },
+          {
+            "name": "actual utility requirements",
+            "completed": false,
+            "evidence": null
+          },
+          {
+            "name": "validated quality sampling",
+            "completed": false,
+            "evidence": null
+          }
+        ],
+        "note": "operational acceptance NOT granted; all requirements remain to be completed + independently verified; evidence package not verified locally"
+      },
+      "quality": {
+        "scenarioId": "QUALITY_STRESS_300",
+        "scenarioKnown": true,
+        "accepted": false,
+        "status": "SCENARIO",
+        "calibratedToPlant": false,
+        "physicalFactoryVerified": false,
+        "productionReleaseAllowed": false,
+        "productionWriteAuthorized": false,
+        "actionAuthorized": false,
+        "reason": "scenario configuration only; see OPERATIONAL_ACCEPTANCE_REQUIREMENTS + reported-claim verification status; evidence package not verified locally",
+        "requirements": [
+          {
+            "name": "daily production release scheduling",
+            "completed": false,
+            "evidence": null
+          },
+          {
+            "name": "finite WIP buffers",
+            "completed": false,
+            "evidence": null
+          },
+          {
+            "name": "material-handling constraints",
+            "completed": false,
+            "evidence": null
+          },
+          {
+            "name": "operator allocation",
+            "completed": false,
+            "evidence": null
+          },
+          {
+            "name": "actual utility requirements",
+            "completed": false,
+            "evidence": null
+          },
+          {
+            "name": "validated quality sampling",
+            "completed": false,
+            "evidence": null
+          }
+        ],
+        "note": "operational acceptance NOT granted; all requirements remain to be completed + independently verified; evidence package not verified locally"
+      }
+    }
+  },
+  "honesty": [
+    "scenario-only",
+    "not certified production capacity",
+    "no cycle times reduced",
+    "existing major equipment quantities",
+    "integer scheduling note 336/350 vs integer kitsPerShift=16 -> 352",
+    "separate frame/fork mould pools NOT inside kernel",
+    "reliability/MTBF-MTTR not in kernel",
+    "not operational acceptance"
+  ]
+}

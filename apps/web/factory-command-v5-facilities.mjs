@@ -68,9 +68,9 @@ export const COMMAND_ISO_TEST_STATIONS=Object.freeze([
 ]);
 
 export function buildCommandShell({box,material}){
- const concrete=material(0x738088,{kind:'concrete',roughness:.88,metalness:.04});
- const apron=material(0x2a333a,{kind:'apron',roughness:.92,metalness:.02});
- const cladding=material(0x8898a0,{kind:'metal',roughness:.52,metalness:.38});
+ const concrete=material(0xb8c1c5,{kind:'concrete',roughness:.88,metalness:.04});
+ const apron=material(0x17232d,{kind:'apron',roughness:.92,metalness:.02});
+ const cladding=material(0x64717a,{kind:'metal',roughness:.52,metalness:.38});
  const structure=material(0x3a4b55,{roughness:.44,metalness:.58});
  const glazing=material(0x89cde0,{kind:'glass',transparent:true,opacity:.42,depthWrite:false});
  const stripe=material(0xd6b456,{kind:'hazard',roughness:.58,metalness:.08});
@@ -131,15 +131,17 @@ export function buildCommandShell({box,material}){
 }
 
 export function buildCommandFacilities({box,cylinder,segment,wheel,material,zones,selectable}){
+ const machineEnamel=material(0xd7dfe1,{metalness:.18,roughness:.28});
+ const cuttingBelt=material(0x1f597a,{metalness:0,roughness:.78});
  const steel=material(0x95a4a8,{kind:'metal',roughness:.38,metalness:.62});
  const dark=material(0x2a363d,{roughness:.48,metalness:.46});
  const anodized=material(0xc4d0d2,{kind:'metal',roughness:.26,metalness:.76});
- const epoxy=material(0x6d827c,{kind:'epoxy',roughness:.58,metalness:.06});
- const cleanEpoxy=material(0x688c8b,{kind:'epoxy',roughness:.44,metalness:.08});
+ const epoxy=material(0xaebfc1,{kind:'epoxy',roughness:.58,metalness:.06});
+ const cleanEpoxy=material(0xc5e2e2,{kind:'epoxy',roughness:.44,metalness:.08});
  const timber=material(0x9c8262,{roughness:.84,metalness:0});
  const cardboard=material(0xb28a5e,{roughness:.9,metalness:0});
  const rubber=material(0x1f2629,{roughness:.9,metalness:.04});
- const glass=material(0x88d8f0,{kind:'glass',transparent:true,opacity:.38,depthWrite:false});
+ const glass=material(0x88d8f0,{kind:'glass',transparent:true,opacity:.24,depthWrite:false});
  const lightBar=material(0xe8fbff,{emissive:0xcdf4ff,emissiveIntensity:1.35,roughness:.2,metalness:0});
  for(const {id,x,z,w,d,color,group} of zones){
   const accent=material(color,{roughness:.36,metalness:.32});
@@ -174,7 +176,7 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
    prop(width,height,.49,dx,height/2,dz,finish);
    prop(width*.055,.24,.035,dx+width*.30,height*.58,dz+.26,dark);
   };
-  const enclosed=['prepreg-storage','prepreg-laser','frame-dressing','paint-booth','office-room','iso-lab'].includes(id);
+  const enclosed=['prepreg-storage','prepreg-laser','preparation','frame-dressing','paint-booth','office-room','iso-lab'].includes(id);
   if(enclosed){
    prop(w,.52,.10,0,.26,-d/2,steel);
    prop(w,.83,.06,0,.94,-d/2,glass);
@@ -189,7 +191,7 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
     prop(.87,1.39,.075,dx,.695,d/2,glass);
     prop(.89,.08,.10,dx,1.38,d/2,anodized);
    }
-   if(id==='prepreg-storage'||id==='prepreg-laser'){
+   if(isClean||id==='paint-booth'){
     prop(w-.35,.06,.16,0,1.36,-.6,anodized);
     prop(w-.55,.025,.10,0,1.32,-.6,lightBar);
    }
@@ -246,7 +248,23 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
    });
    continue;
   }
-  if(['production','jigs-moulds','frame-dressing'].includes(id)){
+  if(id==='frame-dressing'){
+   prop(2.35,.30,1.61,-.24,.15,-.32,dark);
+   prop(2.25,1.38,.10,-.24,.98,-1.04,machineEnamel);
+   for(const x of [-1.33,.85]){
+    prop(.13,1.38,1.48,x,.98,-.32,machineEnamel);
+   }
+   prop(2.25,.18,1.48,-.24,1.7,-.32,machineEnamel);
+   prop(1.66,.06,.98,-.24,.47,-.32,steel);
+   for(const x of [-.67,.19]){
+    prop(.85,1.06,.045,x,.99,.43,dark);
+    prop(.55,.63,.048,x,1.06,.461,glass);
+   }
+   prop(.31,.47,.26,1.09,1.09,.24,dark);
+   prop(.24,.15,.07,1.09,1.19,.38,glowAccent);
+   continue;
+  }
+  if(['production','jigs-moulds'].includes(id)){
    if(id==='production'){
     prop(2.9,.052,1.12,0,.028,0,rubber);
     bench(2.3,.46,0,-.91);
@@ -262,12 +280,6 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
     segment(point(a),point(b),.037,accent,group);
    }
    if(assembled)for(const dx of [-.65,.65])wheel(x+dx,.55,z,rubber,group);
-   if(id==='frame-dressing'){
-    robot(-1.22,.65,1);
-    prop(.55,1.36,.44,1.38,.68,-.91,dark);
-    prop(.21,.18,.92,1.38,1.25,-.39,anodized);
-    prop(.31,.13,.28,1.38,1.16,.12,steel);
-   }
    continue;
   }
   if(id==='prepreg-storage'||id==='tool-booth'){
@@ -291,6 +303,9 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
   if(id==='prepreg-laser'){
    prop(2.7,.70,1.31,0,.35,-.19,anodized);
    prop(2.56,.34,1.22,0,.87,-.19,dark);
+   prop(2.38,.035,.99,0,1.055,-.19,cuttingBelt);
+   prop(.15,.20,1.31,.27,1.22,-.19,machineEnamel);
+   prop(.25,.24,.25,.27,1.10,-.25,dark);
    prop(1.68,.042,.88,-.17,1.055,-.19,glass);
    prop(.33,.10,.14,1,1.06,.24,glowAccent);
    prop(.24,1.34,.24,.97,.69,-.93,steel);

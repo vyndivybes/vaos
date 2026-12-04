@@ -1,3 +1,4 @@
+import {openEquipmentReference,renderEquipmentPhotos} from './factory-command-v5-equipment-reference.mjs';
 import {FACTORY_TWO_LINE_SECTIONS,getIsolatedSectionDashboard,exportFactoryAnalyticsPayload} from './lib/factory-equipment-twin.mjs';
 import {setupFactoryJarvis} from './factory-command-v5-jarvis-ui.mjs';
 import {setupFactoryOperations} from './factory-command-v5-operations.mjs';
@@ -10,7 +11,6 @@ import {
  FACTORY_COMMAND_V5_AI,resolveCommandDepartment,makeCommandEvidence,makeTrendPath
 } from './factory-command-v5-model.mjs';
 import {readFactorySourceHealth} from './factory-twin-source.mjs';
-import {mountCommandScene} from './factory-command-v5-scene.mjs';
 import {setupFactoryBusinessBi} from './factory-command-v5-business-ui.mjs';
 import {
  compareFactoryScenarios,
@@ -59,13 +59,13 @@ function renderDepartments(){
   const button=el('button','command-department');button.type='button';
   button.dataset.department=d.id;
   button.setAttribute('aria-pressed','false');
-  button.setAttribute('aria-label',d.name+'; '+d.progress+' percent demonstration scenario; physical source unverified');
+  button.setAttribute('aria-label',d.name+'; physical source unverified');
   const number=el('span','command-dept-index',String(index+1));
   const body=el('div','command-dept-info');
   body.append(el('strong',null,d.name),el('small',null,d.zoneId?'SCENARIO / UNVERIFIED':'PLANNED / NO PHYSICAL ZONE'));
-  const right=el('div','command-dept-right'),value=el('strong',null,d.progress+'%');
+  const right=el('div','command-dept-right'),value=el('strong',null,d.progress==null?'PLAN':d.progress+'%');
   const progress=el('div','command-chart-track'),bar=el('i');
-  bar.style.width=d.progress+'%';progress.append(bar);right.append(value,progress);
+  bar.style.width=(d.progress??0)+'%';progress.append(bar);right.append(value);if(d.progress!=null)right.append(progress);
   button.append(number,icon(d.icon),body,right);
   button.addEventListener('click',()=>selectDepartment(d.id));
   host.append(button);deptButtons.set(d.id,button);
@@ -194,6 +194,9 @@ function showFacility(facility){
  detail.replaceChildren();
  if(facility)detail.append(el('strong',null,facility.name),el('span',null,COMMAND_EQUIPMENT[facility.id]),el('span',null,facility.detail));
  $('command-view-selected').hidden=!facility;
+ const reference = $('command-inspect-selected');
+ reference.hidden = !facility;
+ reference.onclick = facility ? () => inspectEquipment(facility.id) : null;
 }
 let walkthroughIndex=-1;
 function showEquipment(id){
@@ -224,17 +227,17 @@ function renderWalkStop(index){
  $('command-walk-prev').disabled=index===0;
  $('command-walk-next').disabled=index===COMMAND_MATERIAL_FLOW.length-1;
 }
-function inspectEquipment(id){
- if(walkthroughIndex<0){
-  selectFacility(id);
-  $('command-walk-panel').hidden=false;
-  $('command-walk-stop').textContent=getCommandFacility(id).name;
-  $('command-walk-nav').hidden=true;
-  $('command-walk-inspect').hidden=true;
- }
- showEquipment(id);
+function inspectEquipment(id, hit){
+ const room = getCommandFacility(id);
+ if (room && walkthroughIndex < 0) selectFacility(id,undefined,{assetId:hit?.assetId,equipmentId:hit?.equipmentId});
+ const extra = id === 'transfer' ? {
+  name:'Frame and fork transfer lines',detail:'Roller transport reference for the conceptual material lanes.'
+ } : id === 'moulding-press' ? {
+  name:'Compression moulding',detail:'Example four-post press family for the conceptual moulding cell.'
+ } : null;
+ if (room || extra) openEquipmentReference($('command-equipment-reference'),id,hit?.detail ? {...(room ?? extra),name:hit.label,detail:hit.detail} : room ?? extra,hit);
 }
-function selectFacility(id,departmentId,{walk=false}={}){
+function selectFacility(id,departmentId,{walk=false,assetId,equipmentId,departmentName}={}){
  const facility=getCommandFacility(id);
  if(!facility)return;
  if(!walk)closeWalkthrough();
@@ -242,13 +245,13 @@ function selectFacility(id,departmentId,{walk=false}={}){
  for(const [key,button] of deptButtons)button.setAttribute('aria-pressed',String(key===departmentId));
  showFacility(facility);
  if(id==='iso-lab')$('command-iso-equipment').open=true;
- if(scene)scene.select(id,{walk});
+ if(scene)scene.select(id,{walk,assetId,equipmentId,departmentName});
  else $('command-focus').textContent=facility.name+' · Concept layout';
 }
 function selectDepartment(id){
  const department=resolveCommandDepartment(id);
  if(!department)return;
- if(department.zoneId)selectFacility(department.zoneId,id);
+ if(department.zoneId)selectFacility(department.zoneId,id,{assetId:department.assetId,departmentName:department.name});
  else{
   closeWalkthrough();
   selected='overview';
@@ -419,6 +422,7 @@ async function restartScene(){
   scene?.dispose();scene=null;
   $('command-fallback').classList.add('ft-screen-fallback');
   $('command-render-diagnostic').textContent='Initializing new Three.js renderer · Blueprint remains available';
+  const {mountCommandScene}=await import('./factory-command-v5-babylon.mjs');
   const result=await mountCommandScene({
    host:$('command-render-host'),fallback:$('command-fallback'),
    diagnostic:$('command-render-diagnostic'),focus:$('command-focus'),
@@ -461,7 +465,7 @@ async function init(){
   const a=el('a',null,'Sign in to VAOS');a.href='/login';$('command-auth').append(a);return;
  }
  $('command-auth').hidden=true;$('command-main').hidden=false;
- renderKPIs();renderDepartments();renderFacilities();setupEquipmentInspector();renderBottom();renderAI();setTime();
+ renderKPIs();renderDepartments();renderFacilities();renderEquipmentPhotos($('command-equipment-photos'),inspectEquipment);setupEquipmentInspector();renderBottom();renderAI();setTime();
  const focusWorkcell=id=>{selectFacility(id);$('command-stage').scrollIntoView()};
  setupCommandWorkbench({selectFacility:focusWorkcell,getScene:()=>scene});
  const stopOperations=setupFactoryOperations($('command-operations-lab'),{focusWorkcell});
@@ -563,10 +567,10 @@ async function init(){
  $('command-walk-prev').addEventListener('click',()=>renderWalkStop(walkthroughIndex-1));
  $('command-walk-next').addEventListener('click',()=>renderWalkStop(walkthroughIndex+1));
  $('command-walk-inspect').addEventListener('click',()=>{
-  if($('command-walk-info').hidden)showEquipment(selected);
-  else{
-   $('command-walk-info').hidden=true;
-   $('command-walk-inspect').setAttribute('aria-expanded','false');
+  if (walkthroughIndex>=0) {
+   const id=COMMAND_MATERIAL_FLOW[walkthroughIndex];
+   showEquipment(id);
+   inspectEquipment(id);
   }
  });
  $('command-walk-close').addEventListener('click',()=>{selectFacility(selected);$('command-walk-toggle').focus()});

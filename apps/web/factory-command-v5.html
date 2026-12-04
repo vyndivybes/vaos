@@ -96,6 +96,10 @@
     </div>
    </div>
    <section id="command-kpis" class="command-kpis" aria-label="Scenario KPI ribbon"></section>
+   <section class="command-photo-panel" aria-labelledby="command-equipment-photos-title">
+    <h2 id="command-equipment-photos-title">Equipment &amp; material references</h2>
+    <div id="command-equipment-photos" class="command-photo-rail" aria-label="Manufacturer and credited equipment photographs"></div>
+   </section>
    <div class="command-content">
     <section class="command-center" data-jarvis-scene aria-label="Interactive factory and analytical charts">
      <div class="command-scene" id="command-stage" tabindex="-1" aria-label="3D factory scene with selectable hypothetical departments">
@@ -105,7 +109,7 @@
       <div class="command-scene-vignette" aria-hidden="true"></div>
       <button id="command-exit-immersive" type="button" aria-label="Exit immersive factory view">Exit immersive</button>
       <div class="command-stage-head">
-       <div class="command-stage-caption"><span class="command-led"></span> <strong>3D FACTORY SIMULATION</strong><span>UNCOMMISSIONED · DESIGN CONCEPT</span></div>
+       <div class="command-stage-caption"><span class="command-led"></span> <strong>FACTORY DIGITAL TWIN</strong><span>UNCOMMISSIONED · DESIGN CONCEPT</span></div>
        <div class="command-stage-controls">
         <button type="button" id="command-retry-render" title="Reinitialize WebGL when 3D is unavailable"><svg><use href="#icon-rotate"/></svg> Retry 3D</button>
         <button type="button" id="command-camera-reset" title="Reset camera to overview"><svg><use href="#icon-rotate"/></svg> Reset view</button>
@@ -114,6 +118,7 @@
         <label for="command-3d-mode">Mode</label>
         <select id="command-3d-mode" aria-label="3D visualization mode">
          <option value="flow">Flow</option>
+         <option value="blueprint">Blueprint</option>
          <option value="bottleneck">Bottleneck heat</option>
          <option value="quality">Quality / NCR</option>
          <option value="ehs">Clean &amp; EHS</option>
@@ -150,9 +155,21 @@
       </div>
       <div class="command-facility-selection">
        <p id="command-facility-detail" role="status"></p>
+       <button type="button" id="command-inspect-selected" hidden>Equipment reference</button>
        <a id="command-view-selected" href="#command-stage" hidden>View selection in model</a>
        <a href="#command-workbench-title">Open factory workbench</a>
       </div>
+      <details class="command-plant-requisites" id="command-plant-requisites">
+       <summary>Physical plant requirements</summary>
+       <p>Proposed equipment and services. Procurement, detailed design and commissioning remain open.</p>
+       <dl>
+        <dt>Robotics and machine controls</dt><dd>Robot controller, teach pendant, gripper or applicator, cell guarding, interlocks, verified reach and collision study, approved I/O and machine acceptance.</dd>
+        <dt>Electrical distribution</dt><dd>Load schedule, distribution boards, disconnects, protection and bonding, cabinet drawings, circuit board part numbers and revision-controlled spares.</dd>
+        <dt>Utility and extraction systems</dt><dd>Refrigeration, cleanroom HVAC, compressed air, vacuum, cooling, CNC dust extraction and paint exhaust. Size and route from the selected equipment and facility data.</dd>
+        <dt>Materials and production tooling</dt><dd>Tooling and material BOM, fixtures, gauges, consumables, lifting attachments and lot tracking.</dd>
+        <dt>Plant acceptance</dt><dd>Risk review, controls and safety validation, supplier and site acceptance tests, calibration, operator training and pilot production records.</dd>
+       </dl>
+      </details>
       <details id="command-iso-equipment">
        <summary>ISO 4210 test equipment by part</summary>
        <p>Parts 1 and 2 cover terminology and safety requirements. The planned test stations below map to Parts 3–9.</p>
@@ -632,6 +649,28 @@
 
   </main>
  </div>
+ <dialog id="command-equipment-reference" class="command-equipment-reference" aria-labelledby="command-equipment-title">
+  <form method="dialog" class="command-equipment-close"><button aria-label="Close equipment reference" autofocus>&times;</button></form>
+  <header>
+    <p data-equipment-station></p>
+    <h2 id="command-equipment-title" data-equipment-title></h2>
+    <p data-equipment-type></p>
+  </header>
+  <div class="command-equipment-grid">
+    <figure data-equipment-figure hidden>
+      <img data-equipment-image referrerpolicy="no-referrer" alt="" hidden>
+      <p role="status" data-equipment-loading hidden>Loading reference photo...</p>
+      <p data-equipment-unavailable hidden>Photo unavailable. Open the credited source to view it.</p>
+      <figcaption><a data-equipment-credit target="_blank" rel="noopener noreferrer"></a></figcaption>
+    </figure>
+    <section class="command-equipment-data" aria-label="Reference specifications">
+      <p data-equipment-description></p>
+      <dl data-equipment-specs></dl>
+      <p data-equipment-provenance></p>
+      <a data-equipment-source target="_blank" rel="noopener noreferrer" hidden>Open manufacturer specifications &nearr;</a>
+    </section>
+  </div>
+ </dialog>
  <dialog id="command-palette" class="command-palette" aria-label="Quick jump to workcells, frames, and modes">
   <div class="command-palette-head">
    <input id="command-palette-input" type="search" placeholder="Jump to room (Frame QA), frame (DEMO-F002), 3D mode, or workspace…" autocomplete="off" aria-label="Search factory commands">

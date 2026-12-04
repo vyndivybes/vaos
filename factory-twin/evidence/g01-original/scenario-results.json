@@ -1,0 +1,37 @@
+{
+  "scenario": "illustrative, cold/kitting/demould/surface/dry and operator assumptions added; no explicit breakdowns; 75% derating and 5% final scrap only; no sampling",
+  "seed": 12345,
+  "oneRun": {
+    "completed": 269,
+    "conserved": true,
+    "wip": {
+      "COLD_STORAGE": 0,
+      "PLY_CUTTING": 0,
+      "FRAME_LAYUP": 0,
+      "FORK_LAYUP": 0,
+      "FRAME_MOULDING": 0,
+      "FORK_MOULDING": 0,
+      "AUTOCLAVE": 1,
+      "MACHINING": 8,
+      "INSPECTION": 2,
+      "SURFACE_PREP": 0,
+      "PAINTING": 0,
+      "DRYING": 0,
+      "ASSEMBLY": 16,
+      "KITTING": 0,
+      "DEMOULDING": 0,
+      "DISPATCH": 0,
+      "FINISHED_SALEABLE": 269,
+      "SCRAP_BIN": 20,
+      "ACTIVE": 27
+    }
+  },
+  "monteCarlo": {
+    "runs": 200,
+    "p10Saleable": 269,
+    "p50Saleable": 275,
+    "p90Saleable": 279,
+    "probabilityMeetingTargetPct": 0,
+    "meetsProposed95PctObjective": false
+  }
+}

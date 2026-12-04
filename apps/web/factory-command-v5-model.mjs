@@ -2,18 +2,20 @@
  * VAOS Factory Command V5 — reference-inspired DEMONSTRATION model.
  * Sample numbers are copied as visual design fixtures, NEVER source-backed ERP/IoT facts.
  */
-const department=(id,name,icon,zoneId,progress,note)=>Object.freeze({
- id,name,icon,zoneId,progress,note,sourceStatus:'UNVERIFIED',demo:true
+const department=(id,name,icon,zoneId,progress,note,assetId=null)=>Object.freeze({
+ id,name,icon,zoneId,progress,note,assetId,sourceStatus:'UNVERIFIED',demo:true
 });
 export const FACTORY_COMMAND_V5_DEPARTMENTS=Object.freeze([
  department('receiving','Receiving & GRN','truck','receiving',100,'Inbound GRN / quarantine'),
  department('store01','Store 01 · Raw Materials','layers','store01',98,'Composite prepreg and spare parts'),
+ department('composites','Composites & Curing','layers','curing',null,'Prepreg, layup, moulding and autoclave'),
+ department('finishing','Surface Finishing & Paint','settings','paint-booth',null,'Trimming, surface preparation and coating'),
  department('quality','Inspection & QA','shield','quality',95,'Inspection / NCR / CAPA'),
  department('assembly','Bicycle Assembly','bike','production',92,'Workstations and WIP'),
  department('finished','Finished Goods','box','finished',97,'Serial-controlled stock'),
  department('dispatch','Packing & Dispatch','truck','dispatch',94,'Packing and shipments'),
- department('maintenance','Maintenance','tool',null,100,'Equipment not commissioned'),
- department('utilities','Utilities & Energy','zap',null,99,'Meters and electrical systems not connected')
+ department('maintenance','Maintenance','tool','tool-booth',null,'Tools and equipment service', 'STORAGE_RACK'),
+ department('utilities','Utilities & Energy','zap','tool-booth',null,'Meters and electrical systems not connected','UTILITY_SKID')
 ]);
 const metric=(id,title,value,unit,icon,accent,sub)=>Object.freeze({
  id,title,value,unit,icon,accent,sub,evidence:'DEMO'

@@ -8,15 +8,15 @@ import {
 } from './factory-command-v5-model.mjs';
 const read=path=>readFile(new URL(path,import.meta.url),'utf8');
 
-test('reference-inspired operational view has eight distinct, actionable departments',()=>{
- assert.equal(FACTORY_COMMAND_V5_DEPARTMENTS.length,8);
+test('reference-inspired operational view has ten distinct, actionable departments',()=>{
+ assert.equal(FACTORY_COMMAND_V5_DEPARTMENTS.length,10);
  assert.deepEqual(FACTORY_COMMAND_V5_DEPARTMENTS.map(x=>x.name),[
-  'Receiving & GRN','Store 01 · Raw Materials','Inspection & QA','Bicycle Assembly',
+  'Receiving & GRN','Store 01 · Raw Materials','Composites & Curing','Surface Finishing & Paint','Inspection & QA','Bicycle Assembly',
   'Finished Goods','Packing & Dispatch','Maintenance','Utilities & Energy']);
- assert.equal(new Set(FACTORY_COMMAND_V5_DEPARTMENTS.map(x=>x.id)).size,8);
+ assert.equal(new Set(FACTORY_COMMAND_V5_DEPARTMENTS.map(x=>x.id)).size,10);
  assert.ok(FACTORY_COMMAND_V5_DEPARTMENTS.every(x=>x.sourceStatus==='UNVERIFIED'&&x.demo===true));
  assert.equal(resolveCommandDepartment('quality').zoneId,'quality');
- assert.equal(resolveCommandDepartment('maintenance').zoneId,null);
+ assert.equal(resolveCommandDepartment('maintenance').zoneId,'tool-booth');
  assert.equal(resolveCommandDepartment('unknown'),null);
 });
 test('sample throughput, OEE, WIP and quality metrics are never represented as actual measurements',()=>{
@@ -47,7 +47,7 @@ test('chart paths are bounded, deterministic, free of NaN and do not expose raw 
 test('reference cockpit HTML exposes actual controls, accessible scene and prominent demo provenance',async()=>{
  const [html,css,client,scene]=await Promise.all([
   read('./factory-command-v5.html'),read('./factory-command-v5.css'),
-  read('./factory-command-v5.mjs'),read('./factory-command-v5-scene.mjs')
+  read('./factory-command-v5.mjs'),read('./factory-command-v5-babylon.mjs')
  ]);
  for(const id of ['command-main','command-stage','command-render-host','command-fallback',
   'command-departments','command-kpis','command-bottom-cards','command-ai',
@@ -63,8 +63,14 @@ test('reference cockpit HTML exposes actual controls, accessible scene and promi
  assert.match(client,/readFactorySourceHealth\(/);
  assert.match(client,/mountCommandScene\(/);
  assert.match(client,/restartScene\(/);
- assert.match(scene,/buildCommandFacilities\(/);
- assert.match(scene,/assessFactoryFirstFrame\(/);
+ assert.match(scene,/new ArcRotateCamera\(/);
+ assert.match(scene,/instantiateModelsToScene\(/);
+ assert.match(html,/<dialog id="command-equipment-reference"/);
+ assert.match(client,/openEquipmentReference\(/);
+ assert.match(html,/id="command-equipment-photos"/);
+ assert.match(client,/renderEquipmentPhotos\(/);
+ assert.match(scene,/buildFactoryLogistics\(/);
+ assert.match(scene,/scene.render\(/);
  assert.match(scene,/ft-screen-fallback/);
  assert.doesNotMatch(client,/productionWriteAuthorized:\s*true/);
 });

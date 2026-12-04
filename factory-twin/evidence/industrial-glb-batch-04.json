@@ -1,0 +1,118 @@
+[
+  {
+    "id": "STORAGE_RACK",
+    "path": "factory-twin/assets/industrial/storage_rack.glb",
+    "gitBlobSha": "954238f6760d7905ba0aa9ac8381b7a183177b0c",
+    "sha256": "c564c63c41ee6109a259d320c1ab6142bffcdfebbb6a275db053008ce271fd72",
+    "bytes": 13584,
+    "parts": 51,
+    "triangles": 612,
+    "motionChannels": 0,
+    "boundsM": {
+      "min": [
+        -1.385,
+        0,
+        -0.555
+      ],
+      "max": [
+        1.385,
+        2.5400000000000005,
+        0.625
+      ],
+      "size": [
+        2.77,
+        2.5400000000000005,
+        1.1800000000000002
+      ]
+    },
+    "validation": "VALIDATED_OFFLINE_GLTF_V1",
+    "provenance": "REFERENCE_RECONSTRUCTED_GEOMETRY"
+  },
+  {
+    "id": "PACK_DISPATCH",
+    "path": "factory-twin/assets/industrial/pack_dispatch.glb",
+    "gitBlobSha": "57d54726141d88c41c7f35fa314ccbdf0d5732ea",
+    "sha256": "3c3c3fd80f514b6153353af71d4ce749a85699f60c0593431765ac8c33a76f93",
+    "bytes": 12044,
+    "parts": 20,
+    "triangles": 660,
+    "motionChannels": 0,
+    "boundsM": {
+      "min": [
+        -1.075,
+        0,
+        -0.425
+      ],
+      "max": [
+        1.675,
+        1.2950000000000002,
+        1.56
+      ],
+      "size": [
+        2.75,
+        1.2950000000000002,
+        1.985
+      ]
+    },
+    "validation": "VALIDATED_OFFLINE_GLTF_V1",
+    "provenance": "REFERENCE_RECONSTRUCTED_GEOMETRY"
+  },
+  {
+    "id": "UTILITY_SKID",
+    "path": "factory-twin/assets/industrial/utility_skid.glb",
+    "gitBlobSha": "c28d801e96e831c765488583864a042e630efa1a",
+    "sha256": "7dbfea62823f9905cb8a16fb3ccf4e8ed1146fac2dd020c60a52144a6cbb946f",
+    "bytes": 23992,
+    "parts": 31,
+    "triangles": 2148,
+    "motionChannels": 0,
+    "boundsM": {
+      "min": [
+        -1.725,
+        0,
+        -0.825
+      ],
+      "max": [
+        1.725,
+        1.9600000000000002,
+        0.825
+      ],
+      "size": [
+        3.45,
+        1.9600000000000002,
+        1.65
+      ]
+    },
+    "validation": "VALIDATED_OFFLINE_GLTF_V1",
+    "provenance": "REFERENCE_RECONSTRUCTED_GEOMETRY"
+  },
+  {
+    "id": "PERSONNEL_SAFETY",
+    "path": "factory-twin/assets/industrial/personnel_safety.glb",
+    "gitBlobSha": "695678ac3b77681621cb6d317a2a7e99f36e7afc",
+    "sha256": "13a8c5a90179992a54f16effe539883909ff65dbb71aa84d0e0ab7fb55d91d62",
+    "bytes": 22788,
+    "parts": 21,
+    "triangles": 3348,
+    "motionChannels": 0,
+    "boundsM": {
+      "min": [
+        -0.3517215058204213,
+        0,
+        -0.15
+      ],
+      "max": [
+        0.865,
+        1.795,
+        0.245
+      ],
+      "size": [
+        1.2167215058204213,
+        1.795,
+        0.395
+      ]
+    },
+    "validation": "VALIDATED_OFFLINE_GLTF_V1",
+    "provenance": "REFERENCE_RECONSTRUCTED_GEOMETRY"
+  }
+]

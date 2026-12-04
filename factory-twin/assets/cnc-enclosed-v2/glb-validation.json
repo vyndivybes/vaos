@@ -1,0 +1,17 @@
+{
+  "kind": "VALIDATED_OFFLINE_GLTF_V1",
+  "status": "SCENARIO",
+  "physicalFactoryVerified": false,
+  "productionWriteAuthorized": false,
+  "actuationEnabled": false,
+  "surveyCertified": false,
+  "assetId": "VAOS-CNC-TRIM-RECONSTRUCTED-001",
+  "byteLength": 107972,
+  "gltfVersion": "2.0",
+  "meshCount": 43,
+  "nodeCount": 44,
+  "selfContainedVerified": true,
+  "machineMeshNodes": 43,
+  "machineOnly": true,
+  "pbrMaterials": 9
+}

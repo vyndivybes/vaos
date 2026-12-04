@@ -1,5 +1,6 @@
+import {prepareIndustrialFactory,industrialDisplayZones,mountIndustrialFactory,buildIndustrialHall} from './factory-twin-industrial-runtime.mjs';
 import {createCommandXR} from './factory-command-v5-xr.mjs';
-import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,buildCommandFacilities,buildCommandShell,getCommandFacility} from './factory-command-v5-facilities.mjs';
+import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {assessFactoryFirstFrame,describeFactoryFirstFrame} from './factory-twin-frame-health.mjs';
 import {stepFactoryCamera,clampFactoryCamera} from './factory-twin-cinematic.mjs';
 
@@ -27,7 +28,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  const safe=fallbackControls({fallback,focus});
  safe.reset();
  if(!host||!fallback||!diagnostic)return safe;
- let THREE,renderer;
+ let THREE,renderer,prepared;
+ try{prepared=prepareIndustrialFactory()}catch(error){setDiagnostic(diagnostic,'FAIL','Industrial layout validation held · Blueprint mode');return safe}
  try{
   THREE=await import('./vendor/three.module.min.js');
   renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
@@ -41,7 +43,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  const scene=new THREE.Scene();
  scene.background=new THREE.Color(0x0f1e27);
  scene.fog=new THREE.FogExp2(0x0f1e27,.011);
- const facilities=COMMAND_FACILITIES.map(z=>({...z,group:new THREE.Group()}));
+ const facilities=industrialDisplayZones(COMMAND_FACILITIES,prepared.bounds).map(z=>({...z,group:new THREE.Group()}));
+ const getSceneFacility=id=>facilities.find(f=>f.id===id);
  const camera=new THREE.PerspectiveCamera(45,1,.1,130);
  const geometrySet=new Set(),materialSet=new Set(),textureSet=new Set(),selectable=[];
  const maxAnisotropy=Math.min(8,renderer.capabilities?.getMaxAnisotropy?.()||1);
@@ -174,24 +177,11 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   geometry.rotateZ(Math.PI/2);
   return add(geometry,mat,x,y,z,g);
  };
- buildCommandShell({box,material});
- const aisle=material(0x4b5960,{kind:'concrete',roughness:.84,metalness:.04});
- const line=material(0xd8b454,{roughness:.5,metalness:.1});
- for(const z of COMMAND_AISLES){
-  box(28.8,.018,1.35,0,-.015,z,aisle);
-  for(const side of [-1,1])box(28.8,.014,.036,0,.002,z+side*.64,line);
-  for(const x of [-11,-6,-1,4,9,13])box(.42,.012,.03,x,.003,z,line);
- }
- const segment=(a,b,radius,mat,group)=>{
-  const from=new THREE.Vector3(...a),to=new THREE.Vector3(...b);
-  const direction=to.clone().sub(from);
-  const center=from.clone().lerp(to,.5);
-  const mesh=add(new THREE.CylinderGeometry(radius,radius,direction.length(),12),mat,...center.toArray(),group);
-  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
- };
- const wheel=(x,y,z,mat,group)=>add(new THREE.TorusGeometry(.34,.034,10,24),mat,x,y,z,group);
+ buildIndustrialHall({box,material});
  for(const facility of facilities)scene.add(facility.group);
- buildCommandFacilities({box,cylinder,segment,wheel,material,zones:facilities,selectable});
+ let industrial;
+ try{industrial=mountIndustrialFactory({THREE,prepared,facilities,selectable,geometrySet,materialSet})}
+ catch(error){for(const g of geometrySet)g.dispose();for(const m of materialSet)m.dispose();for(const t of textureSet)t.dispose();envRT?.dispose();renderer.dispose();renderer.domElement.remove();setDiagnostic(diagnostic,'FAIL','Industrial GLB unavailable · '+String(error?.message||error).slice(0,90)+' · Blueprint mode');return safe}
  const labels=[];
  for(const room of facilities){
   const label=document.createElement('canvas');
@@ -212,8 +202,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   const texture=new THREE.CanvasTexture(label);
   texture.colorSpace=THREE.SRGBColorSpace;
   texture.anisotropy=maxAnisotropy;
-  const sign=add(new THREE.PlaneGeometry(3.47,.44),new THREE.MeshBasicMaterial({map:texture}),
-   room.x,.018,room.z+1.22,room.group);
+  const sign=add(new THREE.PlaneGeometry(Math.min(room.w,2.7),.38),new THREE.MeshBasicMaterial({map:texture}),
+   room.x,.018,room.z+room.d/2+.23,room.group);
   sign.rotation.x=-Math.PI/2;
   sign.castShadow=false;
   labels.push(texture);
@@ -221,7 +211,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  // 13-stage material-flow route and luminous carrier pulses.
  const flowPoints=[];
  for(const id of COMMAND_MATERIAL_FLOW){
-  const r=getCommandFacility(id);
+  const r=getSceneFacility(id);
   if(r)flowPoints.push(new THREE.Vector3(r.x,.032,r.z));
  }
  const flowLengths=[0];
@@ -320,7 +310,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  let selected='overview',walkStop=null;
  function markZone(id,{walk=false}={}){
   selected=id;
-  const zone=getCommandFacility(id);
+  const zone=getSceneFacility(id);
   walkStop=walk?zone:null;
   safe.select(id);
   outline.visible=Boolean(zone);
@@ -344,10 +334,11 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
    distance*Math.sin(elevation)+1.8,targetZ+distance*Math.cos(azimuth)*Math.cos(elevation));
   camera.lookAt(targetX,.55,targetZ);
   if(walkStop){
-   const aisle=COMMAND_AISLES[walkStop.row===1?0:1];
+   const aisle=0;
    camera.position.set(walkStop.x-.28,1.56,aisle);
    camera.lookAt(walkStop.x,1.02,walkStop.z);
   }
+  if(playing&&!reducedMotion){industrial.update(dt);}
   if(playing&&!reducedMotion&&flowPoints.length>1){
    const phase=((now-start)%14000)/14000;
    pulses.forEach((pulse,index)=>{
@@ -368,7 +359,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
     if(result.status==='FAIL')throw new Error(describeFactoryFirstFrame(result));
     if(result.status==='READY'){
      ready=true;fallback.classList.remove('ft-screen-fallback');
-     setDiagnostic(diagnostic,'READY','THREE.JS 3D ACTIVE · Simulation only / no machine telemetry');
+     setDiagnostic(diagnostic,'READY','THREE.JS 3D ACTIVE · 41 scenario equipment instances · illustrative motion / no telemetry');
     }else{
      setDiagnostic(diagnostic,'PREPARING','3D initializing · '+describeFactoryFirstFrame(result));
     }
@@ -423,7 +414,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  function onUp(e){
   if(e.type==='pointerup'&&lastPointer&&!dragging){
    const hit=pointer(e);
-   if(hit?.equipment)onInspect(hit.zoneId);
+   if(hit?.equipment){markZone(hit.zoneId);onInspect(hit.zoneId,hit);if(focus)focus.textContent=hit.equipmentId+' · '+hit.assetId+' · Scenario only';}
    else if(hit?.zoneId&&!walkStop)onSelect(hit.zoneId);
   }
   lastPointer=null;dragging=false;
@@ -521,7 +512,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
    host.removeEventListener('wheel',onWheel);
    renderer.domElement.removeEventListener('webglcontextlost',onLost);
    renderer.domElement.removeEventListener('webglcontextrestored',onRestored);
-   xr.dispose();
+   xr.dispose();industrial.dispose();
    scene.traverse(o=>{
     if(o.isMesh||o.isLine){
      if(o.geometry?.dispose)geometrySet.add(o.geometry);

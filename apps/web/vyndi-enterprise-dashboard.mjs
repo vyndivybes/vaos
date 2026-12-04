@@ -1,6 +1,7 @@
 /** Founder executive dashboard: existing signed read-only APIs and pinned reference plan.
  * No duplicate authority, business write, or simulated actual. */
 import { CONSTRAINED_300_EVIDENCE } from './factory-twin-constrained-evidence.mjs';
+import { startSceneParallax } from './scene-parallax.mjs';
 export const DESIGN_CAPACITY=300;
 export const REFERENCE_PLAN_SHA='eecade11d419f41a73eb237dc07586866239e7a3';
 export const REFERENCE_PLAN_URL='https://github.com/vyndivybes/vyndios/blob/'+REFERENCE_PLAN_SHA+'/src/lib/planning/operating-plan.ts';
@@ -81,7 +82,13 @@ const KPI_REQUIREMENTS=[
 const departments=[['commercial','Commercial'],['finance','Finance'],['procurement','Procurement'],['inventory','Inventory'],['production','Production'],['qa','Quality'],['release','Release'],['maintenance','Maintenance'],['project','Projects'],['vibpe','Engineering'],['people','People'],['risk','Risk'],['orchestrator','Governance'],['knowledge','Knowledge'],['engineering-configuration','Configuration'],['security','Security']];
 export function mountEnterpriseDashboard(root){
  const shell=document.getElementById('control-shell');if(!root||!shell)return;
- const header=el('div',undefined,'ved-head');const heading=el('div');heading.append(el('small','VĀYÚ SHASTR / VYNDI'),el('h2','Business dashboard'),el('p','Your 36-month business plan · Factory target: 300 bicycles/month'));header.append(heading,link('Explore business reports ↗','/workforce-analytics.html'));
+ const header=el('div',undefined,'ved-head');
+ const heading=el('div');
+ heading.append(el('small','VYNDI OS'),el('h2','Business dashboard'),el('p','Review financial results, compare 36-month scenarios and track progress toward the factory target.'));
+ const capacity=el('div',undefined,'ved-head-capacity');
+ capacity.append(el('small','Factory design target'),el('strong',DESIGN_CAPACITY),el('span','saleable bicycles per month'));
+ heading.append(link('Explore business reports ↗','/workforce-analytics.html'));
+ header.append(heading,capacity);
  const filter=el('form',undefined,'ved-filter');
  const to=el('input'),from=el('input');from.type=to.type='date';const reportingWindow=dashboardReportingWindow();from.value=reportingWindow.from;to.value=reportingWindow.to;from.max=to.max=reportingWindow.to;
  for(const [label,input] of [['From (UTC)',from],['To (UTC)',to]]){const l=el('label',label);l.append(input);filter.append(l);}
@@ -91,7 +98,11 @@ export function mountEnterpriseDashboard(root){
  const panel=el('div',undefined,'ved-panel');let active=0,sequence=0,projectionMetric='units',alternateScenario='base',selectedProjectionMonth=0;
  let data=projectBusinessOverview(null,null,from.value,to.value);
  const buttons=['Overview','Business plan','Factory','Quality'].map((name,index)=>{const b=el('button',name);b.type='button';b.addEventListener('click',()=>{active=index;render();});tabs.append(b);return b;});
+ const glass=el('div',undefined,'ved-glass');
+ glass.setAttribute('aria-hidden','true');
+ header.prepend(glass);
  root.append(header,filter,state,tabs,panel);
+ startSceneParallax(header);
  function tile(host,label,value,note){const t=el('div',undefined,'ved-tile');t.append(el('small',label),el('strong',value),el('small',note));host.append(t);}
  function table(host,cols,rows){const wrap=el('div',undefined,'ved-scroll'),t=el('table'),h=el('thead'),hr=el('tr');for(const c of cols)hr.append(el('th',c));h.append(hr);t.append(h);const b=el('tbody');for(const row of rows){const tr=el('tr');for(const c of row)tr.append(el('td',c));b.append(tr);}t.append(b);wrap.append(t);host.append(wrap);}
  const metrics=[['units','Demand units','number'],['revenueInr','Revenue','money'],['cogsInr','Cost of goods sold','money'],['grossProfitInr','Gross profit','money'],['opexInr','Operating expense','money'],['ebitdaInr','EBITDA','money'],['netProfitInr','Net profit','money'],['closingCashInr','Closing cash','money'],['capexInr','CAPEX','money'],['fundingInr','Funding','money'],['operatingCashFlowInr','Operating cash flow','money'],['receivablesInr','Receivables','money'],['payablesInr','Payables','money'],['inventoryInr','Inventory','money']];
@@ -115,7 +126,18 @@ export function mountEnterpriseDashboard(root){
   const makePath=(key,color,dash)=>{let d='',started=false;rows.forEach((r,i)=>{const v=r[key];if(v===null){started=false;return;}d+=(started?' L':' M')+x(i)+' '+y(v);started=true;});chart.append(svg('path',{d,fill:'none',stroke:color,'stroke-width':2.5,'stroke-dasharray':dash??''}));};
   makePath('plan','#62c8b9');makePath('forecast','#dfb076','6 4');
   rows.forEach((r,i)=>{if(r.actual!==null){const dot=svg('circle',{cx:x(i),cy:y(r.actual),r:4,fill:'#92b5ef'});const title=svg('title');title.textContent=r.month+' closed demand '+r.actual;dot.append(title);chart.append(dot);}if(r.management!==null){const diamond=svg('path',{d:'M'+x(i)+' '+(y(r.management)-5)+' l5 5 -5 5 -5 -5 Z',fill:'#d6a8fc',stroke:'#142333','stroke-width':1});const title=svg('title');title.textContent=r.month+' historical management record '+fmt(r.management,kind);diamond.append(title);chart.append(diamond);}if(i%6===0||i===35){const text=svg('text',{x:x(i),y:228,'text-anchor':'middle',fill:'currentColor','font-size':10});text.textContent=r.month;chart.append(text);}});
-  host.append(el('h3',label+' · 36-month approved plan and scenario'),el('p','Teal: approved '+projection.approvedScenario+' plan · amber: '+alternateScenario+' scenario · blue circles: closed sales · violet diamonds: recorded management results. '+(projectionMetric==='units'?'Sales are not factory output.':'Management records are not final monthly accounts.')),chart);
+  const legend=el('ul',undefined,'ved-legend');
+  for(const [style,caption] of [
+   ['plan','Approved plan · '+projection.approvedScenario],
+   ['scenario','Alternative scenario · '+alternateScenario],
+   ['sales','Closed sales'],
+   ['record','Historical management records']
+  ]){
+   const item=el('li',caption);
+   item.dataset.series=style;
+   legend.append(item);
+  }
+  host.append(el('h3',label+' · 36-month plan and forecast'),legend,chart);
   const monthLabel=el('label','Inspect month ');
   const month=el('select');
   rows.forEach((row,i)=>{const option=el('option',row.month);option.value=String(i);month.append(option);});

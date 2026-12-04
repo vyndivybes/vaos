@@ -37,24 +37,24 @@ export const INDUSTRIAL_LAYOUT=Object.freeze([
     "id": "FRAME_LAYUP-1",
     "assetId": "LAYUP_STATION",
     "zoneId": "jigs-moulds",
-    "x": -13,
-    "z": -6.6,
+    "x": -13.9,
+    "z": 3.4,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "FRAME_LAYUP-2",
     "assetId": "LAYUP_STATION",
     "zoneId": "jigs-moulds",
-    "x": -8.9,
-    "z": -6.6,
+    "x": -9.7,
+    "z": 3.4,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "FORK_LAYUP-1",
     "assetId": "LAYUP_STATION",
     "zoneId": "jigs-moulds",
-    "x": -4.7,
-    "z": -6.6,
+    "x": -5.6,
+    "z": 3.4,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
@@ -101,24 +101,24 @@ export const INDUSTRIAL_LAYOUT=Object.freeze([
     "id": "FRAME_MOULDING-1",
     "assetId": "FRAME_PRESS",
     "zoneId": "jigs-moulds",
-    "x": -13.9,
-    "z": 3.4,
+    "x": -13,
+    "z": -6.6,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "FRAME_MOULDING-2",
     "assetId": "FRAME_PRESS",
     "zoneId": "jigs-moulds",
-    "x": -9.7,
-    "z": 3.4,
+    "x": -8.9,
+    "z": -6.6,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "FORK_MOULDING-1",
     "assetId": "FORK_PRESS",
     "zoneId": "jigs-moulds",
-    "x": -5.6,
-    "z": 3.4,
+    "x": -4.7,
+    "z": -6.6,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
@@ -336,3 +336,10 @@ export function validateIndustrialLayout(instances,bounds,{length=44,width=28,cl
  for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];if(a.minX<b.maxX+clearance&&a.maxX>b.minX-clearance&&a.minZ<b.maxZ+clearance&&a.maxZ>b.minZ-clearance)issues.push({id:a.id,other:b.id,reason:"CLEARANCE_OVERLAP"});}
  return {status:issues.length?"HOLD":"SCENARIO",length,width,clearance,aisleWidth:aisleHalfWidth*2,physicalFactoryVerified:false,surveyCertified:false,productionWriteAuthorized:false,issues,boxes};
 }
+
+// Graphic/clearance footprints for the five linked modules on each staged transfer line.
+export const INDUSTRIAL_TRANSFER_LINES=Object.freeze([
+ Object.freeze({id:'FRAME-ROLLER-01',assetId:'ROLLER_TRANSFER',zoneId:'production',x:10.8,z:10.1,label:'Line 1 · Carbon frames'}),
+ Object.freeze({id:'FORK-ROLLER-01',assetId:'ROLLER_TRANSFER',zoneId:'production',x:10.8,z:12.5,label:'Line 2 · Carbon forks'})
+]);
+export const INDUSTRIAL_TRANSFER_MODULES=5;

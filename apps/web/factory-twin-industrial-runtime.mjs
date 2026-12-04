@@ -1,6 +1,6 @@
 import {INDUSTRIAL_LIBRARY} from './factory-twin-industrial-library.mjs';
 import {createIndustrialGeometry,createIndustrialGlb} from './factory-twin-industrial-glb.mjs';
-import {INDUSTRIAL_HALL,INDUSTRIAL_LAYOUT,validateIndustrialLayout} from './factory-twin-industrial-layout.mjs';
+import {INDUSTRIAL_HALL,INDUSTRIAL_LAYOUT,INDUSTRIAL_TRANSFER_LINES,INDUSTRIAL_TRANSFER_MODULES,validateIndustrialLayout} from './factory-twin-industrial-layout.mjs';
 const S=INDUSTRIAL_HALL.displayMetresPerUnit;
 export function prepareIndustrialFactory(){
  const geometry=createIndustrialGeometry(),models={},bounds={};
@@ -9,8 +9,12 @@ export function prepareIndustrialFactory(){
   models[id]=model;bounds[id]=model.bounds;
  }
  const layout=validateIndustrialLayout(INDUSTRIAL_LAYOUT,bounds,INDUSTRIAL_HALL);
+ const rollers=bounds.CONVEYOR.size;
+ const transferBounds={size:[rollers[0]*INDUSTRIAL_TRANSFER_MODULES,Math.max(rollers[1],1.2),rollers[2]]};
+ const transferLayout=validateIndustrialLayout([...INDUSTRIAL_LAYOUT,...INDUSTRIAL_TRANSFER_LINES],{...bounds,ROLLER_TRANSFER:transferBounds},INDUSTRIAL_HALL);
+ if(transferLayout.status!=='SCENARIO')throw Error('Transfer-line layout held: '+JSON.stringify(transferLayout.issues));
  if(layout.status!=='SCENARIO')throw Error('Industrial layout held: '+JSON.stringify(layout.issues));
- return {models,bounds,layout};
+ return {models,bounds,layout,transferLayout};
 }
 export function industrialDisplayZones(rooms,bounds){
  return rooms.map(room=>{

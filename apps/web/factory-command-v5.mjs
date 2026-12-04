@@ -1,4 +1,4 @@
-import {openEquipmentReference} from './factory-command-v5-equipment-reference.mjs';
+import {openEquipmentReference,renderEquipmentPhotos} from './factory-command-v5-equipment-reference.mjs';
 import {setupFactoryJarvis} from './factory-command-v5-jarvis-ui.mjs';
 import {setupFactoryOperations} from './factory-command-v5-operations.mjs';
 import {mountReferenceFactorySimulation} from './factory-command-v5-simulation.mjs';
@@ -161,7 +161,7 @@ function renderWalkStop(index){
 }
 function inspectEquipment(id, hit){
  const room = getCommandFacility(id);
- if (room && walkthroughIndex < 0) selectFacility(id);
+ if (room && walkthroughIndex < 0) selectFacility(id,undefined,{assetId:hit?.assetId,equipmentId:hit?.equipmentId});
  const extra = id === 'transfer' ? {
   name:'Frame and fork transfer lines',detail:'Roller transport reference for the conceptual material lanes.'
  } : id === 'moulding-press' ? {
@@ -169,7 +169,7 @@ function inspectEquipment(id, hit){
  } : null;
  if (room || extra) openEquipmentReference($('command-equipment-reference'),id,room ?? extra,hit);
 }
-function selectFacility(id,departmentId,{walk=false,assetId,departmentName}={}){
+function selectFacility(id,departmentId,{walk=false,assetId,equipmentId,departmentName}={}){
  const facility=getCommandFacility(id);
  if(!facility)return;
  if(!walk)closeWalkthrough();
@@ -177,7 +177,7 @@ function selectFacility(id,departmentId,{walk=false,assetId,departmentName}={}){
  for(const [key,button] of deptButtons)button.setAttribute('aria-pressed',String(key===departmentId));
  showFacility(facility);
  if(id==='iso-lab')$('command-iso-equipment').open=true;
- if(scene)scene.select(id,{walk,assetId,departmentName});
+ if(scene)scene.select(id,{walk,assetId,equipmentId,departmentName});
  else $('command-focus').textContent=facility.name+' · Concept layout';
 }
 function selectDepartment(id){
@@ -397,7 +397,7 @@ async function init(){
   const a=el('a',null,'Sign in to VAOS');a.href='/login';$('command-auth').append(a);return;
  }
  $('command-auth').hidden=true;$('command-main').hidden=false;
- renderKPIs();renderDepartments();renderFacilities();renderBottom();renderAI();setTime();
+ renderKPIs();renderDepartments();renderFacilities();renderEquipmentPhotos($('command-equipment-photos'),inspectEquipment);renderBottom();renderAI();setTime();
  const focusWorkcell=id=>{selectFacility(id);$('command-stage').scrollIntoView()};
  setupCommandWorkbench({selectFacility:focusWorkcell,getScene:()=>scene});
  const stopOperations=setupFactoryOperations($('command-operations-lab'),{focusWorkcell});

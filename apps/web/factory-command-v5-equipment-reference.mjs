@@ -59,6 +59,20 @@ const references = {
   source:'https://www.instron.com/wp-content/uploads/2024/07/8872-servohydraulic-fatigue-testing-system-1.pdf',
   specs:[['Dynamic load capacity','±25 kN'],['Frame footprint','Less than 0.4 m²'],['Test system','Linear servohydraulic']]
  },
+ 'roller-table': {
+  name:'Interroll RM 8110 / RM 8111',type:'Straight non-powered roller conveyor',
+  image:'https://www.interroll.com/fileadmin/_processed_/6/5/csm_roller-conveyor-rm8110_1840x400_f00d970bbf.jpg',
+  imageCredit:'Interroll · Product photograph',
+  source:'https://www.interroll.com/products/mcp/rm-8110-rm-8111',
+  specs:[['Maximum catalogue load','100 kg/m'],['Roller diameter','50 mm'],['Drive','Non-powered']]
+ },
+ 'bridge-crane': {
+  name:'Demag EPKE',type:'Single-girder overhead travelling crane',
+  image:'https://www.demagcranes.com/sites/default/files/styles/medium/public/media/images/EPKE-B1-3-mini.png.webp?itok=saeMC2Pi',
+  imageCredit:'Demag · EPKE product reference',
+  source:'https://www.demagcranes.com/en-in/products/cranes/universal-cranes/epke-single-girder-overhead-travelling-cranes-16-tonnes',
+  specs:[['Published range','Up to 16 tonnes'],['Configuration','Single-girder overhead travelling crane']]
+ },
  transfer: {
   name:'Interroll Series 1700', type:'Conveyor roller reference',
   image:'https://www.interroll.com/fileadmin/_processed_/a/1/csm_roller-series-1700_1840x400_0a564662d0.jpg',
@@ -74,7 +88,8 @@ const referenceForAsset = {
  COLD_ROOM:'prepreg-storage', CLEANROOM:'preparation', PLY_CUTTER:'prepreg-laser',
  AUTOCLAVE:'curing', CNC_TRIM:'frame-dressing', PAINT_BOOTH:'paint-booth',
  ASSEMBLY_BAY:'production', TEST_LAB:'iso-lab', FRAME_PRESS:'moulding-press',
- FORK_PRESS:'moulding-press', CONVEYOR:'transfer'
+ FORK_PRESS:'moulding-press', CONVEYOR:'transfer',
+ ROLLER_TRANSFER:'roller-table', BRIDGE_CRANE:'bridge-crane'
 };
 
 export function openEquipmentReference(dialog, id, {name, detail}, hit) {
@@ -126,4 +141,42 @@ export function openEquipmentReference(dialog, id, {name, detail}, hit) {
  if (!dialog.open) dialog.showModal();
  // Retain focus for WebGL and accessibility callers without a native trigger.
  dialog.querySelector('button').focus();
+}
+
+const PHOTO_STATIONS = [
+ ['roller-table','production','ROLLER_TRANSFER','FRAME-ROLLER-01'],
+ ['bridge-crane','curing','BRIDGE_CRANE','CRANE-CURE-01'],
+ ['prepreg-storage','prepreg-storage','COLD_ROOM','COLD_STORAGE-1'],
+ ['curing','curing','AUTOCLAVE','AUTOCLAVE-1'],
+ ['moulding-press','jigs-moulds','FRAME_PRESS','FRAME_MOULDING-1'],
+ ['prepreg-laser','prepreg-laser','PLY_CUTTER','PLY_CUTTING-1'],
+ ['frame-dressing','frame-dressing','CNC_TRIM','MACHINING-1'],
+ ['paint-booth','paint-booth','PAINT_BOOTH','PAINTING-1'],
+ ['production','production','ASSEMBLY_BAY','ASSEMBLY-1'],
+ ['iso-lab','iso-lab','TEST_LAB','TEST-01']
+];
+
+export function renderEquipmentPhotos(host, inspect) {
+ const cards=PHOTO_STATIONS.map(([key,zoneId,assetId,equipmentId])=>{
+  const reference=references[key],button=document.createElement('button');
+  button.type='button';
+  button.dataset.assetReference=key;
+  const image=document.createElement('img');
+  image.loading='lazy';
+  image.decoding='async';
+  image.referrerPolicy='no-referrer';
+  image.src=reference.image;
+  image.alt='';
+  image.addEventListener('error',()=>{image.hidden=true;});
+  const title=document.createElement('strong');
+  title.textContent=reference.name;
+  const type=document.createElement('small');
+  type.textContent=reference.type;
+  const caption=document.createElement('span');
+  caption.append(title,type);
+  button.append(image,caption);
+  button.addEventListener('click',()=>inspect(zoneId,{assetId,equipmentId}));
+  return button;
+ });
+ host.replaceChildren(...cards);
 }

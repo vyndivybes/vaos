@@ -1,10 +1,11 @@
+import {buildFactoryLogistics} from './factory-command-v5-logistics.mjs';
 import {
   Engine, Scene, ArcRotateCamera, Vector3, Matrix, Color3, Color4, HemisphericLight,
   DirectionalLight, ShadowGenerator, GlowLayer, Mesh, CreateBox, CreateLineSystem,
   PBRMaterial, PointerEventTypes, LoadAssetContainerAsync, VertexData, TransformNode, WebXRDefaultExperience
 } from './vendor/babylon-factory-9.38.1.mjs';
 import {COMMAND_FACILITIES, COMMAND_MATERIAL_FLOW, getCommandFacility} from './factory-command-v5-facilities.mjs';
-import {INDUSTRIAL_HALL, INDUSTRIAL_LAYOUT} from './factory-twin-industrial-layout.mjs';
+import {INDUSTRIAL_HALL, INDUSTRIAL_LAYOUT, INDUSTRIAL_TRANSFER_LINES} from './factory-twin-industrial-layout.mjs';
 import {prepareIndustrialFactory, industrialDisplayZones} from './factory-twin-industrial-runtime.mjs';
 
 const VIEW = {alpha:1.02,beta:.78,radius:61};
@@ -12,11 +13,12 @@ const SCALE = INDUSTRIAL_HALL.displayMetresPerUnit;
 const TAGS = [
   ['Prepreg cleanroom','COLD_ROOM',[0,5,-4]], ['Moulding','FRAME_PRESS',[-3,5,1]],
   ['Autoclave','AUTOCLAVE',[3,6,-4]], ['Paint booth','PAINT_BOOTH',[5,4,-2]],
-  ['Fatigue testing','TEST_LAB',[5,3,0]], ['Packing','PACK_DISPATCH',[1,4,3]]
+  ['Bridge crane','BRIDGE_CRANE',[-4,2,-2]], ['Frame roller line','FRAME-ROLLER-01',[-3,2,2]],
+  ['Fork roller line','FORK-ROLLER-01',[4,1.4,1]], ['Fatigue testing','TEST_LAB',[5,3,0]], ['Packing','PACK_DISPATCH',[1,4,3]]
 ];
 const hex = value => Color3.FromHexString(value);
 
-export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect=()=>{},onInspect=()=>{},
+export async function mountCommandScene({host,fallback,diagnostic,focus,onInspect=()=>{},
   reducedMotion=false,onXRStatus=()=>{}}={}) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-label','Interactive Babylon.js factory model. Use the department directory for keyboard selection.');
@@ -130,6 +132,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
       }
     }
 
+    buildFactoryLogistics({assetContainer:containers.get('CONVEYOR'),bounds:prepared.bounds,box,material,shadow});
     await loadStudio();
     async function loadStudio(){
       const url=new URL('./assets/factory-studio/vaos_studio_panels.glb',import.meta.url).href;
@@ -151,8 +154,19 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
     }
 
     const route=COMMAND_MATERIAL_FLOW.map(id=>roomData.get(id)).filter(Boolean).map(room=>new Vector3(room.x,.036,room.z));
-    const routeMesh=CreateLineSystem('scenario flow',{lines:[route]},scene);
-    routeMesh.color=hex('#82ddf2');routeMesh.alpha=.63;routeMesh.isPickable=false;
+    const byEquipment=new Map(INDUSTRIAL_LAYOUT.map(p=>[p.id,p]));
+    const lineRoute=ids=>ids.map(id=>{
+      const p=byEquipment.get(id);
+      return new Vector3(p.x,.048,p.z);
+    });
+    const frameRoute=lineRoute(['KITTING-1','FRAME_LAYUP-3','FRAME_MOULDING-1','AUTOCLAVE-1']);
+    const forkRoute=lineRoute(['KITTING-1','FORK_LAYUP-2','FORK_MOULDING-1','AUTOCLAVE-1']);
+    const routeMesh=CreateLineSystem('Established production route',{lines:[route]},scene);
+    routeMesh.color=hex('#82ddf2');routeMesh.alpha=.43;routeMesh.isPickable=false;
+    const branches=CreateLineSystem('Frame and fork routing',{lines:[frameRoute,forkRoute],colors:[
+      frameRoute.map(()=>new Color4(.36,.96,1,.88)),forkRoute.map(()=>new Color4(1,.72,.25,.88))
+    ]},scene);
+    branches.isPickable=false;
     const footprintLines=[...roomData.values()].map(room=>{
       const x=room.w/2,z=room.d/2;
       return [[-x,-z],[x,-z],[x,z],[-x,z],[-x,-z]].map(([dx,dz])=>new Vector3(room.x+dx,.028,room.z+dz));
@@ -169,12 +183,13 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
     layer.setAttribute('aria-hidden','true');
     host.append(layer);
     const labels=TAGS.map(([text,id,offset])=>{
-      const asset=INDUSTRIAL_LAYOUT.find(p=>p.assetId===id);
+      const asset=INDUSTRIAL_LAYOUT.find(p=>p.assetId===id)??INDUSTRIAL_TRANSFER_LINES.find(p=>p.id===id)??{x:-9.2,z:-7.55};
+      const y=id==='BRIDGE_CRANE'?4.5:id.endsWith('ROLLER-01')?1.05:1.4;
       const label=document.createElement('span');
       label.className='command-cutaway-label';label.textContent=text;
       const line=document.createElement('i');
       layer.append(line,label);
-      const anchor=new Vector3(asset.x,1.4,asset.z);
+      const anchor=new Vector3(asset.x,y,asset.z);
       return {label,line,anchor,end:anchor.add(new Vector3(...offset))};
     });
     let selected='overview',cad=null,xr=null,disposed=false;
@@ -208,12 +223,13 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
       }
     }
     const overviewRadius=()=>Math.min(95,VIEW.radius*Math.max(1,1.10/(host.clientWidth/Math.max(1,host.clientHeight))));
-    function select(id,{walk=false,assetId,departmentName}={}){
+    function select(id,{walk=false,assetId,equipmentId,departmentName}={}){
       selected=id;
       const room=roomData.get(id);
       overlay.setEnabled(!!room);
       if(room){
-        const asset=assetId?INDUSTRIAL_LAYOUT.find(p=>p.assetId===assetId&&p.zoneId===id):null;
+        const asset=assetId==='BRIDGE_CRANE'?{x:-9.2,z:-7.55}:
+          INDUSTRIAL_TRANSFER_LINES.find(p=>p.id===equipmentId)??INDUSTRIAL_LAYOUT.find(p=>p.id===equipmentId)??INDUSTRIAL_LAYOUT.find(p=>p.assetId===assetId&&p.zoneId===id);
         const x=asset?.x??room.x,z=asset?.z??room.z;
         camera.setTarget(new Vector3(x,1.05,z));
         camera.alpha=VIEW.alpha;camera.beta=walk?1.28:.82;camera.radius=walk?10:18;
@@ -234,7 +250,6 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
       pointerStart=null;
       const hit=event.pickInfo?.pickedMesh?.metadata;
       if(distance<6&&hit?.equipmentId){
-        onSelect(hit.zoneId);
         onInspect(hit.zoneId,hit);
       }
     });
@@ -248,7 +263,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
     drawLabels();
     fallback.classList.remove('ft-screen-fallback');
     diagnostic.dataset.render='READY';
-    diagnostic.textContent='Babylon.js · '+INDUSTRIAL_LAYOUT.length+' scenario assets · no live telemetry';
+    diagnostic.textContent='Babylon.js · '+INDUSTRIAL_LAYOUT.length+' equipment instances · 2 roller lines · no live telemetry';
     engine.runRenderLoop(()=>{
       if(document.hidden)return;
       scene.render();
@@ -281,6 +296,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onSelect
       },
       setOverlayMode(mode,context={}) {
         routeMesh.setEnabled(mode==='flow');
+        branches.setEnabled(mode==='flow');
         blueprint.setEnabled(mode==='blueprint');
         const colors={bottleneck:'#ffb04e',quality:'#f482a7',ehs:'#73e5bb'};
         const active=mode==='bottleneck'?[context.bottleneckStage]:mode==='quality'?

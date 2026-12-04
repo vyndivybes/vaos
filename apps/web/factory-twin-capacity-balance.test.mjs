@@ -96,7 +96,7 @@ test('capacity sweep: added resources + scheduling can raise empirical P(>=300);
 
 test('feature audit is honest about missing corrected package + missing features', () => {
   const a = capacityFeatureAudit();
-  assert.ok(a.missing.some((m) => /vaos-correction-audit\.zip/i.test(m)));
+  assert.ok(a.missing.some((m) => /factory-twin-corrected-des-scenario|corrected engine integrated/i.test(m)));
   assert.ok(a.missing.some((m) => /finite WIP/i.test(m)));
   assert.ok(a.missing.some((m) => /BOM/i.test(m)));
   assert.ok(a.missing.some((m) => /maintenance calibration/i.test(m)));

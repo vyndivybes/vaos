@@ -26,7 +26,7 @@ const corrected = require('./factory-twin-corrected-des.cjs');
 export const runEventDrivenSimulation = corrected.runEventDrivenSimulation;
 export const runSeededMonteCarlo = corrected.runSeededMonteCarlo;
 export const isWithinShift = corrected.isWithinShift;
-export const CORRECTED_DES_SOURCE = 'vaos-capacity-optimization-evidence.zip::corrected-des.cjs (verbatim; SHA-256 A6FC5B79E3011617549B38B919FA19877FD3B41F2544280907EFC4B3A4A1E7CB)';
+export const CORRECTED_DES_SOURCE = 'VAOS_G01_Engineering_Handover.zip::vaos-correction-audit.zip::corrected-des.cjs AND vaos-capacity-optimization-evidence.zip::corrected-des.cjs (verbatim; identical SHA-256 A6FC5B79E3011617549B38B919FA19877FD3B41F2544280907EFC4B3A4A1E7CB); G01 NOT merge-ready; scenario-only';
 
 /** Scenario-only stage/equipment definitions (from package opt.cjs; NOT OEM-qualified; no cycle-time changes). */
 export const SCENARIO_STAGE_DEFINITIONS = Object.freeze([

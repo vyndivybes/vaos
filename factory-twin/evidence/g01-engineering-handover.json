@@ -1,0 +1,63 @@
+{
+  "package": "VAOS_G01_Engineering_Handover.zip",
+  "foundAt": "C:/Users/shyam/Downloads",
+  "sha256": "AD0C56D5B171FADAD74CF456852EB8385FB4C97DB435487582D591DD1359C0F5",
+  "bytes": 45876,
+  "contains": [
+    "vaos-correction-audit.zip",
+    "vaos-capacity-optimization-evidence.zip"
+  ],
+  "vaosCorrectionAudit": {
+    "sha256": "79A504B791107F71C22158D50C056E67DCFCD79AEA4670D473FDDB1CA6BC78C1",
+    "bytes": 29127,
+    "contents": [
+      "corrected-des.cjs",
+      "regression.cjs",
+      "submitted-fixtures.cjs",
+      "submitted-fixtures.ts",
+      "submitted-des.cjs",
+      "submitted-des.ts",
+      "reproduce.cjs",
+      "reproduction.log",
+      "scenario.cjs",
+      "scenario-results.json",
+      "green.log",
+      "red.log",
+      "README.md"
+    ],
+    "correctedEngineSha256": "A6FC5B79E3011617549B38B919FA19877FD3B41F2544280907EFC4B3A4A1E7CB",
+    "correctedEngineIdenticalToCommitted": true,
+    "regressionRerun": "node --test regression.cjs => 13/13 PASS (Node 26; green.log recorded Node22)",
+    "originalDefective": "submitted-des.cjs/ts; reproduce.cjs runs original; red.log original 9 tests FAIL; reproduction.log",
+    "scenario": "p50Saleable=275 probabilityMeetingTargetPct=0 meetsProposed95PctObjective=false conserved=true starts316 75pct-derating 5pct-scrap no-explicit-failures/PM dedicated-operators component-batching",
+    "notMergeReady": true,
+    "notQualifiedForOperationalDecisionsOrLiveControl": true,
+    "additionalScopeNotCompleted": [
+      "finite intermediate buffer capacities + transportation",
+      "calibrated failure + maintenance models",
+      "validated routing/cycle parameters",
+      "explicit stock BOM",
+      "variant matching",
+      "assembly rework model (currently quarantined)",
+      "real asset + spatial integration",
+      "server-side tenant/approval binding",
+      "XR",
+      "existing repository regression"
+    ],
+    "honesty": "isolated correction candidate; NOT drop-in verified TypeScript replacement; no proprietary geometry; no VAOS checkout used; no production; no live OT; scenario not equipment validation; no spending"
+  },
+  "vaosCapacityOptimizationEvidence": {
+    "sha256": "E175094E835F24C2476E975B56ECE03E6ADBFEAF093EDC0957E4E9055D17D307",
+    "identicalToDownloadsCopies": true,
+    "regressionRerunWithSubmittedFixturesFromG01": "node --test regression.cjs + ./submitted-fixtures.cjs => 13/13 PASS"
+  },
+  "correctedGeminiCandidateApplied": "factory-twin-corrected-des-scenario.mjs verbatim same engine",
+  "scenarioOnly": true,
+  "notDeployed": true,
+  "zeroExpenditure": true,
+  "priorCorrectionsRetracted": [
+    "vaos-correction-audit.zip NOT PRESENT (now found in handover)",
+    "submitted-fixtures.cjs not shipped (now available from G01 vaos-correction-audit.zip)",
+    "capacity-opt regression cannot re-run (now passes 13/13 with fixtures)"
+  ]
+}

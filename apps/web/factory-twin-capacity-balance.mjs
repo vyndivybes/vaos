@@ -5,8 +5,8 @@
  * `simulateStochasticFactoryDes` (apps/web/factory-twin-des-v3.mjs). It does NOT
  * reimplement or duplicate the engine, and it does NOT reuse any "Gemini G01"
  * candidate. ChatGPT/JARVIS stated a corrected candidate exists as
- * `vaos-correction-audit.zip`; that file is NOT present in this checkout, so no
- * corrected source is ported here. This module independently measures empirical
+ * `vaos-correction-audit.zip`; the corrected `corrected-des.cjs` is integrated separately
+ * in `factory-twin-corrected-des-scenario.mjs`. This module independently measures empirical
  * probability from the EXISTING VAOS kernel and existing cycle-time
  * distributions.
  *
@@ -162,7 +162,7 @@ export function evaluateCapacityBalance(rawConfig = {}, options = {}) {
       productVariantMatching: 'Road-Gravel-alternation-only', // existing; not full BOM variant matching
       integerBatchScheduling: true,           // kitsPerShift integer + cureBatchSize integer
     }),
-    correctedGeminiCandidateApplied: false,   // vaos-correction-audit.zip NOT present
+    correctedGeminiCandidateApplied: false,   // my-engine; corrected engine integrated in factory-twin-corrected-des-scenario.mjs
     caveat: 'Empirical P(>=target) from seeded hypothetical lognormal distributions of the EXISTING VAOS kernel; cycle times require stopwatch/MES calibration; NOT a production guarantee; scenario-only.',
   };
 }
@@ -207,7 +207,7 @@ export function capacityFeatureAudit() {
     ],
     addedByThisModule: ['empirical P(>=target) via seed-sweep of existing kernel', 'capacity-balancing sweep', 'non-destructive baseline mapping', 'integer kitsPerShift derivation'],
     missing: [
-      'vaos-correction-audit.zip corrected candidate NOT present -> corrections NOT ported',
+      'corrected engine integrated separately (factory-twin-corrected-des-scenario.mjs); THIS my-engine wrapper does not consume it',
       'finite WIP buffer caps between stages NOT in kernel',
       'production BOM kitting constraints NOT in kernel',
       'maintenance calibration NOT present (effective availability only; uncalibrated)',

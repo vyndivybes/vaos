@@ -402,6 +402,10 @@ try{
   document.querySelector('#cockpit-decision-count').textContent='0';
   document.querySelector('#cockpit-source-count').textContent='0/8';
  });
+ const opening=await viewportPage.locator('#vyndi-enterprise-dashboard').boundingBox();
+ assert.ok(opening&&opening.y<810&&opening.width>350,'executive dashboard leads the opening viewport');
+ await viewportPage.screenshot({path:resolve(output,'executive-default-viewport-1440.png'),animations:'disabled'});
+ await viewportPage.locator('#vaos-voice-ask').scrollIntoViewIfNeeded();
  const hud=await viewportPage.evaluate(()=>{
   const rect=s=>{const b=document.querySelector(s).getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height,bottom:b.bottom,right:b.right};};
   const question=rect('#vaos-voice-question'),button=rect('#vaos-voice-ask');
@@ -424,7 +428,7 @@ try{
  assert.ok(hud.question.bottom<=hud.viewport[1]&&hud.clickable,JSON.stringify(hud));
  assert.ok(hud.header.width<=260&&hud.header.height>=hud.viewport[1]-4&&hud.overflow<=4,JSON.stringify(hud));
  assert.equal(hud.canvasCount,1);assert.deepEqual(viewportErrors,[]);
- await viewportPage.screenshot({path:resolve(output,'jarvis-default-viewport-1440.png'),animations:'disabled'});
+ await viewportPage.screenshot({path:resolve(output,'jarvis-command-viewport-1440.png'),animations:'disabled'});
  await viewportPage.locator('#command-v2-open-evidence').click();
  assert.equal(await viewportPage.locator('#command-v2-evidence').evaluate(node=>node.open),true);
  assert.equal(await viewportPage.locator('#command-v2-evidence #jarvis-room-details').count(),1);

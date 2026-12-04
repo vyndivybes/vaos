@@ -72,3 +72,21 @@ test('command rail uses the existing navigation, keeps factory immersive mode an
  assert.doesNotMatch(intro[0],/<img\b/);
  assert.match(intro[0],/href="\/factory-command-v5\.html"/);
 });
+
+test('VYNDI enterprise dashboard uses a distinct design target, reference plan and observed actuals',async()=>{
+ const {benchmarkPlan,projectBusinessOverview,capacityAttainment}=await import('./vyndi-enterprise-dashboard.mjs');
+ const plan=benchmarkPlan();
+ assert.equal(plan.length,36);
+ assert.equal(plan[0].month,'2026-09');
+ assert.equal(plan[35].month,'2029-08');
+ assert.equal(plan[12].demand,0);
+ assert.equal(plan[13].demand,3);
+ assert.equal(plan[35].demand,22);
+ assert.equal(capacityAttainment(null),null);
+ assert.equal(capacityAttainment(300),100);
+ assert.equal(capacityAttainment(0),0);
+ assert.equal(projectBusinessOverview(null,null,'2026-12-01','2026-12-04').revenue,null);
+ const html=await read('./workspace.html');
+ assert.equal(html.split('id="vyndi-enterprise-dashboard"').length-1,1);
+ assert.match(html,/src="\/vyndi-enterprise-dashboard\.mjs"/);
+});

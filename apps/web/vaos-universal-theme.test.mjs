@@ -104,3 +104,20 @@ test('enterprise analytics accepts only a complete source-approved scenario proj
  assert.equal(planActualVariance(20,10),10);
  assert.equal(projectBusinessOverview(null,null,'2026-12-01','2026-12-04').projection,null);
 });
+
+test('executive dashboard uses canonical UTC reporting window during IST midnight crossover',async()=>{
+ const {dashboardReportingWindow,projectBusinessOverview}=await import('./vyndi-enterprise-dashboard.mjs');
+ assert.deepEqual(dashboardReportingWindow(new Date('2026-12-04T18:39:00Z')),{from:'2026-12-01',to:'2026-12-04'});
+ assert.deepEqual(dashboardReportingWindow(new Date('2026-12-31T20:00:00Z')),{from:'2026-12-01',to:'2026-12-31'});
+ const finance={schemaVersion:'VAOS_FINANCIAL_SCORECARD_V1',readOnly:true,source:'VYNDI_OS_POSTED_FINANCIAL_STATEMENTS',status:'NO_POSTED_ACTIVITY',from:'2026-12-01',to:'2026-12-04',closingCashInr:0,revenueInr:null,observedAt:'2026-12-04T18:39:00Z'};
+ const p=projectBusinessOverview(finance,null,finance.from,finance.to);
+ assert.equal(p.financialSourceStatus,'NO_POSTED_ACTIVITY');
+ assert.equal(p.cash,0);assert.equal(p.revenue,null);
+ assert.equal(projectBusinessOverview({...finance,status:'RECONCILIATION_HOLD'},null,finance.from,finance.to).cash,null);
+ assert.equal(projectBusinessOverview(finance,null,'2026-12-01','2026-12-05').cash,null);
+ const html=read('./workspace.html');
+ assert.match(html,/class="ved-system-details"/);
+ const mod=read('./vyndi-enterprise-dashboard.mjs');
+ assert.match(mod,/if\(active===0\)[\s\S]*?projectionChart\(panel,data\.projection\)/);
+ assert.match(mod,/Design capacity.*300/);
+});

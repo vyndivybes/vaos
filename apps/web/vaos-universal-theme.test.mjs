@@ -39,3 +39,20 @@ test('P0D6 shared theme provides short-screen conversation access, bounded contr
  assert.match(layout,/prefers-reduced-motion:\s*reduce/);
  assert.doesNotMatch(layout,/overflow-x:\s*hidden|transition:\s*all/);
 });
+
+test('command centre prioritizes sourced charts and the canonical assistant over static product imagery',()=>{
+ const html=read('workspace.html');
+ const dashboard=read('vaos-dashboard.css');
+ const theme=read('vaos-universal-theme.css');
+ const twin=html.match(/<a class="vaos-workspace-twin-card"[^>]*>[\s\S]*?<\/a>/);
+ assert.ok(twin);
+ assert.match(twin[0],/href="\/factory-command-v5\.html"/);
+ assert.doesNotMatch(twin[0],/<img\b|<iframe\b/);
+ for(const id of ['overview-agent-chart','cockpit-source-chart','vaos-main-voice','vaos-voice-question','vaos-voice-ask','cockpit-refresh']) {
+  assert.equal([...html.matchAll(new RegExp('id="'+id+'"','g'))].length,1,id);
+ }
+ assert.match(dashboard,/grid-template-areas:\s*"metrics metrics"\s*"charts assistant"\s*"twin assistant"/);
+ assert.match(dashboard,/@media\s*\(max-width:\s*900px\)/);
+ assert.match(theme,/--u-canvas:\s*#0b1018/i);
+ assert.match(theme,/--u-accent:\s*#62c8b9/i);
+});

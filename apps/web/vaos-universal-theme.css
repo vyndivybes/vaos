@@ -11,15 +11,15 @@
 }
 :root {
  color-scheme: dark;
- --u-canvas: #07111f;
- --u-surface: #101e2e;
- --u-raised: #172b3d;
- --u-border: #31485c;
- --u-text: #edf7ff;
- --u-muted: #afc5d8;
- --u-accent: #80e7f5;
- --u-on-accent: #07111f;
- --u-focus: #b5f8ff;
+ --u-canvas: #0b1018;
+ --u-surface: #111923;
+ --u-raised: #172532;
+ --u-border: #293b49;
+ --u-text: #e5edf5;
+ --u-muted: #a9bbcc;
+ --u-accent: #62c8b9;
+ --u-on-accent: #0b1018;
+ --u-focus: #a2f2e4;
  --u-font: Manrope, 'Segoe UI', system-ui, sans-serif;
  --u-radius: 12px;
  --u-control-radius: 8px;
@@ -404,15 +404,15 @@ body[data-knowledge-studio-v2] .command-v2-knowledge-tabs button:focus-visible{o
    No DOM, route, event, visibility, canvas rendering or authority changes.
    Existing operational status and chart-series palettes are intentionally retained. */
 :root {
- --u-canvas:#101216;
- --u-surface:#181b20;
- --u-raised:#22272e;
- --u-border:#363d46;
- --u-text:#f1f3f5;
- --u-muted:#b0b9c4;
- --u-accent:#8ce5dc;
- --u-on-accent:#101e20;
- --u-focus:#b2fff4;
+ --u-canvas:#0b1018;
+ --u-surface:#111923;
+ --u-raised:#172532;
+ --u-border:#293b49;
+ --u-text:#e5edf5;
+ --u-muted:#a9bbcc;
+ --u-accent:#62c8b9;
+ --u-on-accent:#0b1018;
+ --u-focus:#a2f2e4;
  --u-radius:10px;
  --u-control-radius:7px;
  --u-shadow:0 2px 12px rgb(0 0 0 / .14);

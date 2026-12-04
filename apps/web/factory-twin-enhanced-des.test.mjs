@@ -13,3 +13,44 @@ const scenarios=[["daily release exact and chronological",e=>{const r=e.runEvent
 ["missing skill prevents work without losing inventory",e=>{const p=fixture({dailyRelease:[3,0,0]});p.operators=p.operators.filter(x=>x.operatorId!=="ASSEMBLY");const r=e.runEventDrivenSimulation(p);assert(r.conserved&&r.completedSaleableBicycles===0,"skill bypass");}],
 ["deterministic replay",e=>{const p=fixture({dailyRelease:[1,1,1],bufferCapacity:{ASSEMBLY:2},transport:{capacity:1,durationMin:3}});assert(JSON.stringify(e.runEventDrivenSimulation(p))===JSON.stringify(e.runEventDrivenSimulation(p)),"non-deterministic replay");}]];
 for(const [name,fn] of scenarios)test(name,()=>fn(enhanced));
+
+test('failure interrupts active machinery and repair resumes the remaining operation', () => {
+  const p = fixture({explicitDowntime: true, grossStarts: 1, targetSaleable: 1});
+  for (const equipment of p.equipment) {
+    equipment.mtbfHours = 1000;
+    equipment.mttrMinutes = 5;
+    equipment.pmIntervalMinutes = 10000;
+    equipment.pmDurationMinutes = 5;
+  }
+  p.equipment[0].mtbfHours = 0.4;
+  p.stages[0].baseDurationMin = 15;
+  const result = enhanced.runEventDrivenSimulation(p);
+  const events = result.eventLog.filter(event => event.equipmentId === 'COLD_STORAGE');
+  const pause = events.find(event => event.kind === 'STAGE_PAUSE' && event.detail === 'MACHINE_FAILURE');
+  assertNode.ok(pause);
+  const repair = events.find(event => event.kind === 'REPAIR_COMPLETE' && event.timeMin > pause.timeMin);
+  assertNode.equal(repair.timeMin - pause.timeMin, 5);
+  assertNode.ok(events.some(event => event.kind === 'STAGE_RESUME' && event.jobId === pause.jobId &&
+    event.timeMin === repair.timeMin));
+  assertNode.equal(result.completedSaleableBicycles, 1);
+  assertNode.ok(result.conserved);
+});
+
+test('one cross-skilled operator never holds two active jobs', () => {
+  const p = fixture();
+  p.operators = [{operatorId: 'OP-FLEX', skills: p.stages.map(stage => stage.stage), availableAtMin: 0}];
+  const result = enhanced.runEventDrivenSimulation(p);
+  const active = new Set();
+  for (const event of result.eventLog) {
+    if (event.kind === 'STAGE_START' || event.kind === 'STAGE_RESUME') {
+      assertNode.equal(event.operatorId, 'OP-FLEX');
+      assertNode.equal(active.size, 0);
+      active.add(event.jobId);
+    } else if (event.kind === 'STAGE_PAUSE' || event.kind === 'STAGE_COMPLETE') {
+      assertNode.ok(active.delete(event.jobId));
+    }
+  }
+  assertNode.equal(active.size, 0);
+  assertNode.equal(result.completedSaleableBicycles, 3);
+  assertNode.ok(result.conserved);
+});

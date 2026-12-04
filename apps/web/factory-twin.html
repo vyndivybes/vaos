@@ -123,6 +123,22 @@
     <div class="ft-card"><p class="ft-overline">JARVIS AUTHORITY</p><p>3D inspection and interpretation only. Purchasing, production changes and external communication are not executable from this view.</p>
      <a href="/spatial-command.html">Open Spatial Command</a></div></aside>
   </section>
+<details class="ft-card ft-replay" id="ft-enhanced-replay">
+  <summary>Enhanced DES equipment replay</summary>
+  <p>Illustrative 44 &times; 28 m workspace. Select equipment to inspect its scenario trace. In the 3D view, linked markers turn green while running, amber when paused or in maintenance, and red on failure.</p>
+  <div class="ft-replay-controls">
+    <label>Scenario <select data-replay-scenario><option value="nominal">Nominal</option><option value="quality-stress">Quality stress</option></select></label>
+    <label>Scenario time <input type="range" min="0" max="1" step="any" value="0" data-replay-time disabled></label>
+    <output data-replay-clock></output>
+    <button type="button" data-replay-step disabled>Next equipment event</button>
+  </div>
+  <p role="status" data-replay-status></p>
+  <div class="ft-replay-plan" data-replay-plan aria-label="Equipment floor plan"></div>
+  <h3>Equipment inspector</h3>
+  <p data-replay-inspector></p>
+  <h3>JARVIS scenario evidence</h3>
+  <p data-replay-note></p>
+</details>
 <section class="ft-v4-command" aria-label="Factory Command Center V4 department and workspace navigation">
  <div class="ft-v4-command-heading"><div><p class="ft-overline">V4 / EIGHT FACTORY DEPARTMENTS</p><h2>Explore factory operations</h2><p>Choose a department to focus the conceptual 3D scene and inspect its proposed VYNDI OS authority. Simulation only; no certified machinery or live MES source.</p></div><span class="ft-v4-sim-tag">SIMULATION / SOURCE-AWARE</span></div>
  <div id="ft-v4-departments" class="ft-v4-department-grid" role="group" aria-label="Eight departments"></div>

@@ -108,3 +108,33 @@ ChatGPT/JARVIS reports independent execution of Gemini's capacity proposals and 
 **Additional scope NOT completed (G01 + order):** finite intermediate buffer capacities + transportation; calibrated failure + maintenance models; validated routing/cycle params; **explicit stock BOM**; **variant matching**; **assembly rework model (currently quarantined)**; real asset + spatial integration; **server-side tenant/approval binding**; XR; existing repo regression; **finite WIP; daily release scheduling; material handling; operator completion; actual utility; validated quality sampling; physical commissioning; calibration.** **`meetsProposed95PctObjective` (scenario) != operational acceptance; NOT qualified for operational decisions or live control; NOT merge ready; NOT certified; NOT deployed; no paid; no proprietary VYNDI; no live OT/PLC.**
 
 **Corrected `submitted-fixtures.cjs` now available** -> previously-noted capacity-opt regression gap resolved: with fixtures, capacity-opt `regression.cjs` -> 13/13 PASS. **`test:factory-twin` 203/203.** Evidence `factory-twin/evidence/g01-engineering-handover.json`. My corrected-engine wrapper reproduces NOMINAL_300/QUALITY_STRESS_300 + this G01 baseline on the identical verbatim engine. Original 8h preserved. ₹0. Not deployed. **A15 HOLD.**
+﻿
+
+---
+
+## EXECUTION ORDER 06 - VISUAL RECOVERY + FUNCTIONAL COMPLETION (WS1 done; WS2/WS3 honest)
+
+**Prior VISUAL QUALIFICATION: FAIL accepted + corrected.** ChatGPT/JARVIS inspection of abf41386 noted near-white CNC PNG, fixed Euler camera, untargeted lights, whole-scene export incl 12x12m floor, preliminary scheduling not enforced in DES. NOT relying on PNG signatures or mesh counts. **This model cannot read images; screenshots produced FOR ChatGPT visual inspection.**
+
+### Workstream 1 - Blender correction (local Blender Python; `factory-twin/scripts/blender_machine_test.py`; no Blender Bridge/Firecrawl/Gemini; no paid; no proprietary VYNDI)
+1. **machinery world-space bounding boxes** (exclude floor/cam/lights);
+2. **auto-position + aim camera at machinery centre via TRACK QUATERNIONS** (`to_track_quat`, not fixed Euler);
+3. **aim area lights** key/fill/rim; **controlled exposure; neutral background; PBR** appropriate;
+4. **presentation floor/cameras/lights separated**;
+5. **machinery-only GLB export** (no floor/cam/lights; **no 12x12m floor**);
+6. **GLB validated** (`VALIDATED_OFFLINE_GLTF_V1`, gltf2.0, nodeCount21, **meshCount18**, **materialCount8 used8**, PBR factors, selfContained; dims/axis/scale/hierarchy/materials; `factory-twin/scripts/glb-inspect.mjs`; VAOS `validateOfflineGltfAsset`);
+7. **front / rear / side / isometric + INTERNAL renders** `factory-twin/assets/renders/*.png`;
+8. **reject blank/overexposed/underexposed/lowContrast** (`factory-twin/scripts/png-analyze.mjs`, pure-Node zlib PNG; **programmatic necessary-not-sufficient; NOT visual qualification**).
+   - **OLD near-white PNG REJECTED**: meanLuma253.68 std15.48 whiteFrac0.9932 overexposed rejected=true.
+   - **NEW views NOT rejected**: front 174/98 .56, rear 179/97 .59, side 159/98 .40, iso 226/70 .84, internal 55/21 .011; minLuma~52.6. (iso .84<.92 not blank; NOT proof of correct framing.)
+9. **machine-specific joints + pivots + animation clips**: `spindle_joint`/`table_joint`; `SPINDLE_SPIN`,`TABLE_SLIDE`.
+Artifacts `factory-twin/assets/vaos_cnc_trim_reconstructed.{blend,glb,png}` + renders + provenance + `vaos_cnc_recovered.meta.json` + rechecksums; **reconstructed NOT OEM CAD; not certified; scenario-only.** Evidence `factory-twin/evidence/order06-visual-recovery.json`, `blender-glb-validation.json`. **Visual qualification NOT self-claimed; relies on independent ChatGPT inspection.** Original white version superseded. **machinery_size ~3.275x1.6x1.55 m; center ~(0.0875,0,0.775).**
+
+### Workstream 2 - realistic factory library (honest; NOT "complete")
+Order asks delegate independent categories + build all remaining A01-A07 + full category list + actual GLBs into 44x28m workspace + permitted-OEM-or-detailed-reconstruction. **NOT complete in this session.** Honest current state: reconstructed CNC `.blend`/`.glb` + renders + joints + clip; **existing VAOS procedural (non-cube) machinery + 17-room twin preserved**; verified permitted `ros-industrial/abb` IRB6640 + license + checksum; **NOT a complete permitted-OEM or fully reconstructed 17-category library; no full moving-parts/PBR/animation/personnel/conveyor/utility/electrical/cleanroom/safety for all categories; not all actual GLBs integrated; no proprietary VYNDI; no fabricated specs.** (No independent asset subagents spawned; no unavailable Blender Bridge/Firecrawl/Gemini relied on.) **A01-A07 remain PARTIAL; not operational.**
+
+### Workstream 3 - enforce actual DES constraints (versioned; honest)
+**Frozen corrected engine `apps/web/factory-twin-corrected-des.cjs` (A6FC5B79...) PRESERVED UNMODIFIED + not duplicated; historical evidence (G01 13/13, NOMINAL_300, QUALITY_STRESS_300, p50=275 prob0, test:factory-twin 203/203) retained as REGRESSION REFERENCES.** Added **versioned `apps/web/factory-twin-des-enhanced.mjs` `ENHANCED_DES_V1`** (native ESM; composes frozen engine; +9 tests). **Connected to ACTUAL execution (scenario-only):** daily release events -> integer `grossStarts` (`scheduleDailyRelease`); **BOM inventory consumption/kitting** (`PRODUCTION_BOM`,`checkKitting`, no phantom; not certified VYNDI); **operator calendars** -> frozen `availableAtMin`+skills + **cross-skilling**; **variant-compatible pairing**; **maintenance/breakdown** (frozen MTBF/MTTR/PM + adverse); **configurable quality sampling**; **utility linked to actual simulated states** (not quantified). **Honest NOT-inside-frozen-engine:** **finite WIP buffer caps** + **transport resource reservations** recorded scenario-only (`finiteWipConnectedToEngine=false`,`transportReservationRealized=false`); frozen internal queues unbounded; **no in-engine calibration**. **No cycle-time reduction; conservation re-checked; seeded re-runs; `reconcileEnhancedVsFrozen()`.** Combined with Order-05 additive `factory-twin-release-scheduling.mjs`. `test:factory-twin` **224/224**; lint **1154**. **NOT certified; NOT calibrated; NOT operational acceptance; NOT merge-ready; NOT deployed; INR 0.**
+
+### Regression + integration (Order 06 D preserved)
+Existing auth/governance/JARVIS/VYNDI OS bridge/AI workforce/backend untouched; corrected sim composes with existing scenario wiring; read-only; no live PLC/OT. All applicable regression executed. **No unrelated commits.**

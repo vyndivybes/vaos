@@ -1,0 +1,69 @@
+{
+  "blend": "C:\\Users\\shyam\\AppData\\Local\\Temp\\opencode\\blender-out6\\vaos_cnc_trim_reconstructed.blend",
+  "glb": "C:\\Users\\shyam\\AppData\\Local\\Temp\\opencode\\blender-out6\\vaos_cnc_trim_reconstructed.glb",
+  "renders": [
+    "C:\\Users\\shyam\\AppData\\Local\\Temp\\opencode\\blender-out6\\vaos_cnc_front.png",
+    "C:\\Users\\shyam\\AppData\\Local\\Temp\\opencode\\blender-out6\\vaos_cnc_rear.png",
+    "C:\\Users\\shyam\\AppData\\Local\\Temp\\opencode\\blender-out6\\vaos_cnc_side.png",
+    "C:\\Users\\shyam\\AppData\\Local\\Temp\\opencode\\blender-out6\\vaos_cnc_iso.png",
+    "C:\\Users\\shyam\\AppData\\Local\\Temp\\opencode\\blender-out6\\vaos_cnc_internal.png"
+  ],
+  "machinery_bbox_min": [
+    -1.5499999523162842,
+    -0.800000011920929,
+    0.0
+  ],
+  "machinery_bbox_max": [
+    1.7249999046325684,
+    0.800000011920929,
+    1.5499999523162842
+  ],
+  "machinery_center": [
+    0.08749997615814209,
+    0.0,
+    0.7749999761581421
+  ],
+  "machinery_size": [
+    3.2749998569488525,
+    1.600000023841858,
+    1.5499999523162842
+  ],
+  "machinery_radius": 2.1374999284744263,
+  "floor_excluded_from_glb": true,
+  "cameras_lights_excluded_from_glb": true,
+  "machinery_mesh_count": 21,
+  "joints": [
+    "spindle_joint",
+    "table_joint"
+  ],
+  "animation_clips": [
+    "SPINDLE_SPIN",
+    "TABLE_SLIDE"
+  ],
+  "glb_bytes": 67588,
+  "provenance": {
+    "asset_id": "VAOS-CNC-TRIM-RECONSTRUCTED-001",
+    "asset_type": "five_axis_cnc_trimming_centre",
+    "provenance": "RECONSTRUCTED_VISUAL_NOT_OEM_CAD",
+    "certified_engineering_cad": false,
+    "oem_source": null,
+    "no_fabricated_OEM_dimensions": true,
+    "license": "generated-in-session; no third-party; no external textures",
+    "units": "meters",
+    "not_for": [
+      "FEA",
+      "machining",
+      "certification",
+      "production release",
+      "proprietary VYNDI CAD"
+    ],
+    "machine_specific_joints": [
+      "spindle_spin",
+      "table_slide"
+    ],
+    "animation_clips": [
+      "SPINDLE_SPIN",
+      "TABLE_SLIDE"
+    ]
+  }
+}

@@ -25,5 +25,25 @@
     ],
     "blender_version": "5.3.0",
     "part_count": 18
-  }
+  },
+  "order06": "EXECUTION ORDER 06 visual recovery; see vaos_cnc_recovered.meta.json + factory-twin/evidence/order06-*.json",
+  "note_previous": "previous white-PNG + whole-scene-export version SUPERSEDED; previous screenshot FAILED visual qualification; corrected machinery-only export + aimed camera/lights + neutral exposure",
+  "rendered_views": [
+    "front",
+    "rear",
+    "side",
+    "iso",
+    "internal"
+  ],
+  "animation_clips": [
+    "SPINDLE_SPIN",
+    "TABLE_SLIDE"
+  ],
+  "joints": [
+    "spindle_joint",
+    "table_joint"
+  ],
+  "floor_and_cameras_lights_excluded": true,
+  "programmatic_rejection_of_blank_overexposed": true,
+  "visual_qualification": "NOT self-verified; produced for ChatGPT visual inspection; this model cannot read images"
 }

@@ -1,0 +1,70 @@
+{
+  "order": "VAOS EXECUTION ORDER 06",
+  "workstream1": {
+    "verdict_was": "VISUAL QUALIFICATION FAIL (ChatGPT independent inspection of abf41386: nearly all-white PNG; fixed Euler camera; untargeted lights; whole-scene export incl 12x12m floor; no machinery-only)",
+    "fixes_applied": [
+      "machinery world-space bbox",
+      "auto camera position + TRACK QUATERNION aiming at machinery centre",
+      "aimed area lights key/fill/rim",
+      "controlled exposure + neutral background + PBR",
+      "separate presentation floor/cam/lights",
+      "machinery-only GLB export (no floor/cam/lights; no 12x12m floor)",
+      "validate GLB dims + axis + scale + hierarchy + materials",
+      "front/rear/side/iso + internal renders",
+      "machine-specific joints + pivots (spindle_joint/table_joint) + animation clips (SPINDLE_SPIN/TABLE_SLIDE)",
+      "reject blank/overexposed/underexposed/lowContrast (programmatic; NOT visual qualification)"
+    ],
+    "blender_bbox": {
+      "size": [
+        3.2749998569488525,
+        1.600000023841858,
+        1.5499999523162842
+      ],
+      "center": [
+        0.08749997615814209,
+        0,
+        0.7749999761581421
+      ],
+      "machinery_mesh_count_blender": 21
+    },
+    "glb": {
+      "machineryOnly": true,
+      "gltfVersion": "2.0",
+      "nodeCount": 21,
+      "meshCount": 18,
+      "materialCount": 8,
+      "usedMaterialCount": 8,
+      "selfContainedVerified": true,
+      "vaosValidate": "VALIDATED_OFFLINE_GLTF_V1",
+      "byteLength": 67588,
+      "sha256": "5F584E755F206C2B001629E96BD7B8FC83C232DC10F8E412B95DDE44E028DE00",
+      "floorExcluded": true
+    },
+    "renders": [
+      "front",
+      "rear",
+      "side",
+      "iso",
+      "internal"
+    ],
+    "old_white_png_now_rejected": true,
+    "old_white_stats": {
+      "meanLuma": 253.68,
+      "stdLuma": 15.48,
+      "whiteFrac": 0.9932,
+      "overexposed": true,
+      "rejected": true
+    },
+    "new_views_not_rejected": true,
+    "note_iso": "iso whiteFrac~0.84 not >0.92; not blank; programmatic only",
+    "screenshots_for_chatgpt": "factory-twin/assets/renders/*.png + vaos_cnc_trim_reconstructed.png; NOT self-verified; this model cannot read images; visual qualification relies on independent (ChatGPT) inspection",
+    "scripts": [
+      "factory-twin/scripts/blender_machine_test.py",
+      "factory-twin/scripts/png-analyze.mjs",
+      "factory-twin/scripts/glb-inspect.mjs"
+    ],
+    "not_visual_qualification": true,
+    "not_oem_cad": true,
+    "scenario_only": true
+  }
+}

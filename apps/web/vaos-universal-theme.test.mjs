@@ -113,6 +113,11 @@ test('executive dashboard uses canonical UTC reporting window during IST midnigh
  const p=projectBusinessOverview(finance,null,finance.from,finance.to);
  assert.equal(p.financialSourceStatus,'NO_POSTED_ACTIVITY');
  assert.equal(p.cash,0);assert.equal(p.revenue,null);
+ assert.deepEqual(p.financialPeriod,{from:finance.from,to:finance.to});
+ const posted={...finance,status:'POSTED_ACTUALS',revenueInr:1000,costOfGoodsSoldInr:600,grossProfitInr:400,grossMarginPct:40,workingCapitalInr:200};
+ const actuals=projectBusinessOverview(posted,null,finance.from,finance.to);
+ assert.deepEqual([actuals.revenue,actuals.cogs,actuals.grossProfit,actuals.grossMargin,actuals.workingCapital],[1000,600,400,40,200]);
+ assert.equal(projectBusinessOverview(posted,null,finance.from,'2026-12-05').financialPeriod,null);
  assert.equal(projectBusinessOverview({...finance,status:'RECONCILIATION_HOLD'},null,finance.from,finance.to).cash,null);
  assert.equal(projectBusinessOverview(finance,null,'2026-12-01','2026-12-05').cash,null);
  const html=read('./workspace.html');

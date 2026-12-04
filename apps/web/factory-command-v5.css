@@ -1,4 +1,4 @@
-/* Factory Command V5 — reference fidelity, Emil Kowalski motion discipline,
+/* Factory Command V5 â€” reference fidelity, Emil Kowalski motion discipline,
    Impeccable hierarchy, no remote fonts or paid assets, scenario-only truth. */
 :root{color-scheme:dark;--bg:#020c1d;--panel:#04182e;--raised:#092441;--line:#1765a6;--blue:#04bfff;--cyan:#1fe7fc;--mint:#21ecb3;--text:#f5fbff;--muted:#a4bfd7;--gold:#fec35e;--red:#fb676d}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,"Segoe UI",system-ui,sans-serif}
@@ -75,7 +75,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #b7f
 .command-render-diagnostic[data-render="READY"]{color:#91f3d7;border-color:#138c7c}.command-render-diagnostic[data-render="FAIL"]{color:#ffbf98;border-color:#ae654c}
 .command-bottom-cards{display:grid;grid-template-columns:1.16fr 1fr 1fr 1fr .94fr;gap:8px;min-width:0;min-height:0}
 .command-chart-card{min-width:0;overflow:hidden;border:1px solid #1277be;background:linear-gradient(148deg,#063a61,#031a36 63%,#05213a);border-radius:11px;padding:10px 10px 8px;display:flex;flex-direction:column;gap:7px}
-.command-chart-card h3{font-size:.7rem;color:#dffaff;margin:0;display:flex;align-items:center;gap:6px}.command-chart-card h3:before{content:"✦";color:#25e0f5}.command-chart-card .chart-sub{font-size:.54rem;color:#8ab7d3}
+.command-chart-card h3{font-size:.7rem;color:#dffaff;margin:0;display:flex;align-items:center;gap:6px}.command-chart-card h3:before{content:"âœ¦";color:#25e0f5}.command-chart-card .chart-sub{font-size:.54rem;color:#8ab7d3}
 .command-chart-card svg.chart-svg{width:100%;height:82px;flex:1;overflow:visible}
 .command-wip-list,.command-inventory-list,.command-machine-list,.command-quality-list{display:grid;gap:7px}
 .command-chart-row{display:flex;gap:7px;align-items:center;font-size:.62rem;color:#d5eafa;min-width:0}
@@ -117,7 +117,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #b7f
 .command-ai-panel{border-color:#614cd1;background:linear-gradient(148deg,#132b6a,#0d154b 65%,#141052);display:flex;flex-direction:column;gap:8px}
 .command-ai-panel .command-panel-heading>svg{color:#b1a5ff}
 .command-ai-row{display:flex;align-items:center;justify-content:space-between;gap:7px;color:#d8e8ff;font-size:.65rem}
-.command-ai-row:before{content:"○";color:#efc487;font-size:.85rem}
+.command-ai-row:before{content:"â—‹";color:#efc487;font-size:.85rem}
 .command-ai-row span{flex:1}.command-ai-row strong{color:#ffc892;font-size:.54rem}
 .command-ai-footer{margin-top:auto;border-top:1px solid #484996;padding-top:7px;color:#b9bbec;font-size:.59rem}
 .command-evidence{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border:1px solid #145b91;border-radius:10px;background:#04182d;color:#9cbed4;font-size:.64rem;min-height:37px}
@@ -470,8 +470,24 @@ dialog.command-palette::backdrop { background:rgba(4,12,20,.72);backdrop-filter:
 }
 
 
-/* JARVIS 3.0 — focused factory views. Keep the real scene mounted. */
+/* JARVIS 3.0 â€” focused factory views. Keep the real scene mounted. */
 .command-main :is(.command-facilities,#command-bottom-cards,.command-workbench,#command-business-bi)[hidden]{display:none!important}
 .command-workspace-tabs button,.command-palette-btn{min-height:var(--vaos-control-min,44px)}
 .command-workspace-tabs button:focus-visible,.command-palette-btn:focus-visible{outline:2px solid #80e7f5;outline-offset:3px}
 @media(max-width:700px){.command-workspace-tabs{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.command-workspace-tabs button{white-space:normal}}
+
+.command-cutaway-callouts { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+.command-cutaway-callouts i {
+ position:absolute; top:0; left:0; height:1px; transform-origin:0 50%; background:#9be4f9aa;
+}
+.command-cutaway-callouts i::after {
+ content:''; position:absolute; right:0; top:-2px; width:5px; height:5px;
+ border-radius:50%; background:#bff4ff; box-shadow:0 0 6px #a3eaff;
+}
+.command-cutaway-label {
+ position:absolute; translate:-50% -50%; padding:6px 9px; color:#f0fcff;
+ border:1px solid #9bc6d58a; border-radius:4px; background:#142a37ed;
+ box-shadow:inset 0 0 10px #89d3f32b,0 2px 8px #03111caa;
+ font-size:.68rem; font-weight:700; letter-spacing:.045em; text-transform:uppercase;
+ line-height:1.2; max-width:158px; width:max-content;
+}

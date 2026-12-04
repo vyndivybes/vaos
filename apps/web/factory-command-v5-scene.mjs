@@ -1,10 +1,11 @@
 import {prepareIndustrialFactory,industrialDisplayZones,mountIndustrialFactory,buildIndustrialHall} from './factory-twin-industrial-runtime.mjs';
+import {createCutawayCallouts} from './factory-command-v5-cutaway.mjs';
 import {createCommandXR} from './factory-command-v5-xr.mjs';
 import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {assessFactoryFirstFrame,describeFactoryFirstFrame} from './factory-twin-frame-health.mjs';
 import {stepFactoryCamera,clampFactoryCamera} from './factory-twin-cinematic.mjs';
 
-const INITIAL=Object.freeze({azimuth:.28,elevation:.92,distance:26.5,targetX:0,targetZ:.4});
+const INITIAL=Object.freeze({azimuth:.63,elevation:.79,distance:34,targetX:.45,targetZ:1.1});
 const setDiagnostic=(node,status,message)=>{
  if(!node)return;node.textContent=message;node.dataset.render=status;
 };
@@ -41,8 +42,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  let cameraState={...INITIAL},cameraTarget={...INITIAL},last=0,start=performance.now();
  let lastPointer=null,dragging=false;
  const scene=new THREE.Scene();
- scene.background=new THREE.Color(0x0f1e27);
- scene.fog=new THREE.FogExp2(0x0f1e27,.011);
+ scene.background=new THREE.Color(0x09141e);
+ scene.fog=new THREE.FogExp2(0x09141e,.006);
  const facilities=industrialDisplayZones(COMMAND_FACILITIES,prepared.bounds).map(z=>({...z,group:new THREE.Group()}));
  const getSceneFacility=id=>facilities.find(f=>f.id===id);
  const camera=new THREE.PerspectiveCamera(45,1,.1,130);
@@ -67,7 +68,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   for(let y=0;y<s;y++)for(let x=0;x<s;x++){
    const fine=((Math.imul(x+1,73856093)^Math.imul(y+1,19349663))>>>0)%19;
    const coarse=((Math.imul((x>>3)+1,83492791)^Math.imul((y>>3)+1,2971215073))>>>0)%13;
-   const v=113+fine+coarse,offset=(y*s+x)*4;
+   const v=163+fine+coarse,offset=(y*s+x)*4;
    pixels.data[offset]=v;pixels.data[offset+1]=v+3;pixels.data[offset+2]=v+5;pixels.data[offset+3]=255;
   }
   ctx.putImageData(pixels,0,0);
@@ -76,7 +77,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   ctx.beginPath();ctx.moveTo(0,s/2);ctx.lineTo(s,s/2);ctx.moveTo(s/2,0);ctx.lineTo(s/2,s);ctx.stroke();
  },{repeatX:7,repeatY:4});
  const epoxyTex=makeCanvasTexture(128,(ctx,s)=>{
-  ctx.fillStyle='#869a94';ctx.fillRect(0,0,s,s);
+  ctx.fillStyle='#d7e1e0';ctx.fillRect(0,0,s,s);
   for(let i=0;i<220;i++){
    ctx.fillStyle=i%2?'rgba(255,255,255,0.06)':'rgba(18,34,36,0.08)';
    ctx.fillRect((i*41)%s,(i*89)%s,2,2);
@@ -172,16 +173,12 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  const finishLight=new THREE.PointLight(0xffdfb8,2.8,16,1.6);
  finishLight.position.set(8.2,4.4,-1.2);scene.add(finishLight);
  const box=(w,h,d,x,y,z,mat,g=scene)=>add(new THREE.BoxGeometry(w,h,d),mat,x,y,z,g);
- const cylinder=(diameter,length,x,y,z,mat,g)=>{
-  const geometry=new THREE.CylinderGeometry(diameter/2,diameter/2,length,32);
-  geometry.rotateZ(Math.PI/2);
-  return add(geometry,mat,x,y,z,g);
- };
  buildIndustrialHall({box,material});
  for(const facility of facilities)scene.add(facility.group);
  let industrial;
  try{industrial=mountIndustrialFactory({THREE,prepared,facilities,selectable,geometrySet,materialSet})}
  catch(error){for(const g of geometrySet)g.dispose();for(const m of materialSet)m.dispose();for(const t of textureSet)t.dispose();envRT?.dispose();renderer.dispose();renderer.domElement.remove();setDiagnostic(diagnostic,'FAIL','Industrial GLB unavailable · '+String(error?.message||error).slice(0,90)+' · Blueprint mode');return safe}
+ const callouts=createCutawayCallouts(THREE,host);
  const labels=[];
  for(const room of facilities){
   const label=document.createElement('canvas');
@@ -288,7 +285,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
    fill.intensity=.9;fill.color.setHex(0x5468ff);cleanLight.intensity=4.5;finishLight.intensity=5.5;
    renderer.toneMappingExposure=1.12;
   }else{
-   scene.background.setHex(0x0f1e27);scene.fog.color.setHex(0x0f1e27);
+   scene.background.setHex(0x09141e);scene.fog.color.setHex(0x09141e);
    ambient.intensity=1.35;key.intensity=2.25;key.color.setHex(0xfff0d8);
    fill.intensity=.68;fill.color.setHex(0x8ec2de);cleanLight.intensity=3.2;finishLight.intensity=2.8;
    renderer.toneMappingExposure=1.08;
@@ -349,6 +346,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   }
   try{
    renderer.render(scene,camera);
+   callouts.render(camera,selected==='overview');
    if(!ready){
     const gl=renderer.getContext();
     const result=assessFactoryFirstFrame({contextAvailable:!!gl,
@@ -522,6 +520,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
    });
    for(const g of geometrySet)g.dispose();
    for(const m of materialSet)m.dispose();
+   callouts.dispose();
    for(const texture of labels)texture.dispose();
    for(const texture of textureSet)texture.dispose();
    envRT?.dispose();

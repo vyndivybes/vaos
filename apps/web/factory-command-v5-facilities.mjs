@@ -68,9 +68,9 @@ export const COMMAND_ISO_TEST_STATIONS=Object.freeze([
 ]);
 
 export function buildCommandShell({box,material}){
- const concrete=material(0x738088,{kind:'concrete',roughness:.88,metalness:.04});
- const apron=material(0x2a333a,{kind:'apron',roughness:.92,metalness:.02});
- const cladding=material(0x8898a0,{kind:'metal',roughness:.52,metalness:.38});
+ const concrete=material(0xb8c1c5,{kind:'concrete',roughness:.88,metalness:.04});
+ const apron=material(0x17232d,{kind:'apron',roughness:.92,metalness:.02});
+ const cladding=material(0x64717a,{kind:'metal',roughness:.52,metalness:.38});
  const structure=material(0x3a4b55,{roughness:.44,metalness:.58});
  const glazing=material(0x89cde0,{kind:'glass',transparent:true,opacity:.42,depthWrite:false});
  const stripe=material(0xd6b456,{kind:'hazard',roughness:.58,metalness:.08});
@@ -134,12 +134,12 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
  const steel=material(0x95a4a8,{kind:'metal',roughness:.38,metalness:.62});
  const dark=material(0x2a363d,{roughness:.48,metalness:.46});
  const anodized=material(0xc4d0d2,{kind:'metal',roughness:.26,metalness:.76});
- const epoxy=material(0x6d827c,{kind:'epoxy',roughness:.58,metalness:.06});
- const cleanEpoxy=material(0x688c8b,{kind:'epoxy',roughness:.44,metalness:.08});
+ const epoxy=material(0xaebfc1,{kind:'epoxy',roughness:.58,metalness:.06});
+ const cleanEpoxy=material(0xc5e2e2,{kind:'epoxy',roughness:.44,metalness:.08});
  const timber=material(0x9c8262,{roughness:.84,metalness:0});
  const cardboard=material(0xb28a5e,{roughness:.9,metalness:0});
  const rubber=material(0x1f2629,{roughness:.9,metalness:.04});
- const glass=material(0x88d8f0,{kind:'glass',transparent:true,opacity:.38,depthWrite:false});
+ const glass=material(0x88d8f0,{kind:'glass',transparent:true,opacity:.24,depthWrite:false});
  const lightBar=material(0xe8fbff,{emissive:0xcdf4ff,emissiveIntensity:1.35,roughness:.2,metalness:0});
  for(const {id,x,z,w,d,color,group} of zones){
   const accent=material(color,{roughness:.36,metalness:.32});
@@ -164,7 +164,7 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
    prop(width,height,.49,dx,height/2,dz,finish);
    prop(width*.055,.24,.035,dx+width*.30,height*.58,dz+.26,dark);
   };
-  const enclosed=['prepreg-storage','prepreg-laser','frame-dressing','paint-booth','office-room','iso-lab'].includes(id);
+  const enclosed=['prepreg-storage','prepreg-laser','preparation','frame-dressing','paint-booth','office-room','iso-lab'].includes(id);
   if(enclosed){
    prop(w,.52,.10,0,.26,-d/2,steel);
    prop(w,.83,.06,0,.94,-d/2,glass);
@@ -179,7 +179,7 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
     prop(.87,1.39,.075,dx,.695,d/2,glass);
     prop(.89,.08,.10,dx,1.38,d/2,anodized);
    }
-   if(id==='prepreg-storage'||id==='prepreg-laser'){
+   if(isClean||id==='paint-booth'){
     prop(w-.35,.06,.16,0,1.36,-.6,anodized);
     prop(w-.55,.025,.10,0,1.32,-.6,lightBar);
    }

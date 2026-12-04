@@ -118,6 +118,23 @@ test('executive dashboard uses canonical UTC reporting window during IST midnigh
  const html=read('./workspace.html');
  assert.match(html,/class="ved-system-details"/);
  const mod=read('./vyndi-enterprise-dashboard.mjs');
- assert.match(mod,/if\(active===0\)[\s\S]*?projectionChart\(panel,data\.projection\)/);
+ assert.match(mod,/if\(active===0\)[\s\S]*?projectionChart\(panel,data\.projection,\{compact:true\}\)/);
  assert.match(mod,/Design capacity.*300/);
+});
+
+test('plan chart keeps historical management records distinct from closed actuals',async()=>{
+ const {projectionSeries}=await import('./vyndi-enterprise-dashboard.mjs');
+ const p={approvedScenario:'stress',scenarios:[{scenario:'stress',months:[{month:'2026-09',planMonth:1,units:10,revenueInr:100,closingCashInr:200}]},{scenario:'base',months:[{month:'2026-09',planMonth:1,units:20,revenueInr:300,closingCashInr:400}]}],closedDemand:[{month:'2026-09',units:0}],managementActuals:[{planMonth:1,verified:true,units:3,revenueInr:0,closingCashInr:150}]};
+ assert.deepEqual(projectionSeries(p,'units','base')[0],{month:'2026-09',plan:10,forecast:20,actual:0,management:3});
+ assert.deepEqual(projectionSeries(p,'closingCashInr','base')[0],{month:'2026-09',plan:200,forecast:400,actual:null,management:150});
+ assert.equal(projectionSeries({...p,managementActuals:[{planMonth:1,verified:false,closingCashInr:150}]},'closingCashInr','base')[0].management,null);
+});
+test('factory planning math preserves unknowns and explicit yield assumptions',async()=>{
+ const {estimateFactoryCapacity,calculateBusinessKpis}=await import('./vyndi-enterprise-dashboard.mjs');
+ assert.equal(estimateFactoryCapacity({stations:4,days:22,minutesPerDay:480,cycleMinutes:90,utilization:.75,yieldRate:.9}),316);
+ assert.equal(estimateFactoryCapacity({stations:4,days:22,minutesPerDay:480,cycleMinutes:0,utilization:.75,yieldRate:.9}),null);
+ assert.equal(calculateBusinessKpis({revenueInr:1000,cogsInr:600,closingCashInr:3000,monthlyBurnInr:500}).grossMarginPct,40);
+ assert.equal(calculateBusinessKpis({revenueInr:0,cogsInr:0}).grossMarginPct,null);
+ assert.equal(calculateBusinessKpis({}).runwayMonths,null);
+ assert.equal(calculateBusinessKpis({closingCashInr:3000,monthlyBurnInr:500}).runwayMonths,6);
 });

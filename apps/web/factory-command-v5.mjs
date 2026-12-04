@@ -1,3 +1,4 @@
+import {openEquipmentReference} from './factory-command-v5-equipment-reference.mjs';
 import {setupFactoryJarvis} from './factory-command-v5-jarvis-ui.mjs';
 import {setupFactoryOperations} from './factory-command-v5-operations.mjs';
 import {mountReferenceFactorySimulation} from './factory-command-v5-simulation.mjs';
@@ -126,6 +127,9 @@ function showFacility(facility){
  detail.replaceChildren();
  if(facility)detail.append(el('strong',null,facility.name),el('span',null,COMMAND_EQUIPMENT[facility.id]),el('span',null,facility.detail));
  $('command-view-selected').hidden=!facility;
+ const reference = $('command-inspect-selected');
+ reference.hidden = !facility;
+ reference.onclick = facility ? () => inspectEquipment(facility.id) : null;
 }
 let walkthroughIndex=-1;
 function showEquipment(id){
@@ -157,14 +161,14 @@ function renderWalkStop(index){
  $('command-walk-next').disabled=index===COMMAND_MATERIAL_FLOW.length-1;
 }
 function inspectEquipment(id){
- if(walkthroughIndex<0){
-  selectFacility(id);
-  $('command-walk-panel').hidden=false;
-  $('command-walk-stop').textContent=getCommandFacility(id).name;
-  $('command-walk-nav').hidden=true;
-  $('command-walk-inspect').hidden=true;
- }
- showEquipment(id);
+ const room = getCommandFacility(id);
+ if (room && walkthroughIndex < 0) selectFacility(id);
+ const extra = id === 'transfer' ? {
+  name:'Frame and fork transfer lines',detail:'Roller transport reference for the conceptual material lanes.'
+ } : id === 'moulding-press' ? {
+  name:'Compression moulding',detail:'Example four-post press family for the conceptual moulding cell.'
+ } : null;
+ if (room || extra) openEquipmentReference($('command-equipment-reference'),id,room ?? extra);
 }
 function selectFacility(id,departmentId,{walk=false}={}){
  const facility=getCommandFacility(id);
@@ -495,10 +499,10 @@ async function init(){
  $('command-walk-prev').addEventListener('click',()=>renderWalkStop(walkthroughIndex-1));
  $('command-walk-next').addEventListener('click',()=>renderWalkStop(walkthroughIndex+1));
  $('command-walk-inspect').addEventListener('click',()=>{
-  if($('command-walk-info').hidden)showEquipment(selected);
-  else{
-   $('command-walk-info').hidden=true;
-   $('command-walk-inspect').setAttribute('aria-expanded','false');
+  if (walkthroughIndex>=0) {
+   const id=COMMAND_MATERIAL_FLOW[walkthroughIndex];
+   showEquipment(id);
+   inspectEquipment(id);
   }
  });
  $('command-walk-close').addEventListener('click',()=>{selectFacility(selected);$('command-walk-toggle').focus()});

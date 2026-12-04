@@ -131,6 +131,8 @@ export function buildCommandShell({box,material}){
 }
 
 export function buildCommandFacilities({box,cylinder,segment,wheel,material,zones,selectable}){
+ const machineEnamel=material(0xd7dfe1,{metalness:.18,roughness:.28});
+ const cuttingBelt=material(0x1f597a,{metalness:0,roughness:.78});
  const steel=material(0x95a4a8,{kind:'metal',roughness:.38,metalness:.62});
  const dark=material(0x2a363d,{roughness:.48,metalness:.46});
  const anodized=material(0xc4d0d2,{kind:'metal',roughness:.26,metalness:.76});
@@ -225,7 +227,23 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
    });
    continue;
   }
-  if(['production','jigs-moulds','frame-dressing'].includes(id)){
+  if(id==='frame-dressing'){
+   prop(2.35,.30,1.61,-.24,.15,-.32,dark);
+   prop(2.25,1.38,.10,-.24,.98,-1.04,machineEnamel);
+   for(const x of [-1.33,.85]){
+    prop(.13,1.38,1.48,x,.98,-.32,machineEnamel);
+   }
+   prop(2.25,.18,1.48,-.24,1.7,-.32,machineEnamel);
+   prop(1.66,.06,.98,-.24,.47,-.32,steel);
+   for(const x of [-.67,.19]){
+    prop(.85,1.06,.045,x,.99,.43,dark);
+    prop(.55,.63,.048,x,1.06,.461,glass);
+   }
+   prop(.31,.47,.26,1.09,1.09,.24,dark);
+   prop(.24,.15,.07,1.09,1.19,.38,glowAccent);
+   continue;
+  }
+  if(['production','jigs-moulds'].includes(id)){
    if(id==='production'){
     prop(2.9,.052,1.12,0,.028,0,rubber);
     bench(2.3,.46,0,-.91);
@@ -241,11 +259,6 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
     segment(point(a),point(b),.037,accent,group);
    }
    if(assembled)for(const dx of [-.65,.65])wheel(x+dx,.55,z,rubber,group);
-   if(id==='frame-dressing'){
-    prop(.55,1.36,.44,1.38,.68,-.91,dark);
-    prop(.21,.18,.92,1.38,1.25,-.39,anodized);
-    prop(.31,.13,.28,1.38,1.16,.12,steel);
-   }
    continue;
   }
   if(id==='prepreg-storage'||id==='tool-booth'){
@@ -269,6 +282,9 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
   if(id==='prepreg-laser'){
    prop(2.7,.70,1.31,0,.35,-.19,anodized);
    prop(2.56,.34,1.22,0,.87,-.19,dark);
+   prop(2.38,.035,.99,0,1.055,-.19,cuttingBelt);
+   prop(.15,.20,1.31,.27,1.22,-.19,machineEnamel);
+   prop(.25,.24,.25,.27,1.10,-.25,dark);
    prop(1.68,.042,.88,-.17,1.055,-.19,glass);
    prop(.33,.10,.14,1,1.06,.24,glowAccent);
    prop(.24,1.34,.24,.97,.69,-.93,steel);

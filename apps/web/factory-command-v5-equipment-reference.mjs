@@ -1,0 +1,121 @@
+const references = {
+ 'prepreg-storage': {
+  name:'Hexcel HexPly 8552', type:'Carbon prepreg material',
+  image:'https://www.hexcel.com/wp-content/uploads/2026/01/prepregs.jpg',
+  imageCredit:'Hexcel · HexPly family photograph',
+  photoSource:'https://www.hexcel.com/products/prepregs-resins/hexply-prepregs/',
+  source:'https://www.hexcel.com/wp-content/uploads/2025/12/HexPly_8552_eu_DataSheet1.pdf',
+  specs:[['Matrix','Toughened epoxy'],['UD carbon options','AS4 / IM7'],['Nominal cured ply thickness','0.130 mm AS4 / 0.131 mm IM7 (8552 / 35% / 134)']]
+ },
+ 'prepreg-laser': {
+  name:'Eastman Eagle C135', type:'Conveyor cutting reference',
+  image:'https://img.nauticexpo.com/images_ne/photo-g/27499-12173646.jpg',
+  imageCredit:'Eastman Machine Company via NauticExpo',
+  photoSource:'https://www.nauticexpo.com/prod/eastman-machine-company/product-27499-185723.html',
+  source:'https://www.eastmancuts.com/products/conveyor-cutting-system/',
+  specs:[['System','Conveyorized automated cutter'],['Cutting application','Single- to low-ply materials']]
+ },
+ curing: {
+  name:'ASC Econoclave EC1.5MX3M', type:'Composite autoclave',
+  image:'https://www.aschome.com/media/p-autoclave.webp',
+  imageCredit:'ASC Process Systems · Econoclave family photograph',
+  source:'https://www.aschome.com/products/autoclaves/models/ec1-5mx3m',
+  specs:[['Working diameter','1,500 mm'],['Working length','3,000 mm']]
+ },
+ 'frame-dressing': {
+  name:'Haas VF-2', type:'Vertical CNC machining center',
+  image:'https://images.squarespace-cdn.com/content/v1/62473f002b3a3956587c2cc8/83c553d5-4ead-4194-8fb0-b06b34a126b7/Haas%2BVF-2.png?format=1000w',
+  imageCredit:'EVS Metal · VF-2 machine-shop photograph',
+  photoSource:'https://www.pennsylvaniamachining.com/',
+  source:'https://www.haascnc.com/machines/vertical-mills/vf-series/models/small/vf-2.html',
+  specs:[['X / Y / Z travels','762 × 406 × 508 mm'],['Spindle taper','40'],['Standard spindle speed','8,100 rpm']]
+ },
+ 'paint-booth': {
+  name:'FANUC P-40iA', type:'Industrial paint robot',
+  image:'https://www.fanucamerica.com/uploads/products/p-40ia/p-40ia.png',
+  imageCredit:'FANUC America · Product photograph',
+  source:'https://www.fanucamerica.com/products/robot/p-40ia',
+  specs:[['Reach','1,300 mm'],['Maximum payload','5 kg'],['Controlled axes','6']]
+ },
+ production: {
+  name:'Park Tool PRS-3.3-2', type:'Bicycle work stand',
+  image:'https://www.parktool.com/assets/img/product/_productDetail/PRS-3.3-2_base.jpg',
+  imageCredit:'Park Tool · Product photograph',
+  source:'https://www.parktool.com/en-int/product/single-arm-professional-work-stand-prs-3-3-2?category=Shop',
+  specs:[['Clamp model','100-3D Micro-Adjust'],['Clamping range','23–76 mm']]
+ },
+ 'moulding-press': {
+  name:'Wabash Vantage Series', type:'Four-post compression press family',
+  image:'https://wabashmpi.com/wp-content/uploads/2023/09/VantageFront.webp',
+  imageCredit:'Wabash MPI',
+  source:'https://wabashmpi.com/presses-and-equipment/compression-presses/four-post-presses/vantage-series/',
+  specs:[['Series tonnage range','15–2,500 tons'],['Series platen size range','12 × 12 to 120 × 60 in']]
+ },
+ 'iso-lab': {
+  name:'Instron 8872', type:'Servohydraulic fatigue test system',
+  image:'https://img.directindustry.fr/images_di/photo-g/18463-8921032.jpg',
+  imageCredit:'Instron via DirectIndustry · Product photograph',
+  photoSource:'https://www.directindustry.fr/prod/instron/product-18463-1662864.html',
+  source:'https://www.instron.com/wp-content/uploads/2024/07/8872-servohydraulic-fatigue-testing-system-1.pdf',
+  specs:[['Dynamic load capacity','±25 kN'],['Frame footprint','Less than 0.4 m²'],['Test system','Linear servohydraulic']]
+ },
+ transfer: {
+  name:'Interroll Series 1700', type:'Conveyor roller reference',
+  image:'https://www.interroll.com/fileadmin/_processed_/a/1/csm_roller-series-1700_1840x400_0a564662d0.jpg',
+  imageCredit:'Interroll · Series 1700 product photograph',
+  source:'https://www.interroll.com/products/rollers-and-wheels/series-1700-universal',
+  specs:[['Conveyor types','Driven and non-driven'],['Example loads','Cartons, totes, drums and tyres']]
+ }
+};
+references.preparation = references['prepreg-storage'];
+references['jigs-moulds'] = references['moulding-press'];
+
+export function openEquipmentReference(dialog, id, {name, detail}) {
+ const reference = Object.hasOwn(references,id) ? references[id] : null;
+ const find = key => dialog.querySelector('[data-equipment-' + key + ']');
+ const image = find('image');
+ const unavailable = find('unavailable');
+ const credit = find('credit');
+ const loading = find('loading');
+ const details = find('specs');
+ const origin = find('source');
+ const figure = find('figure');
+ find('station').textContent = name;
+ find('title').textContent = reference?.name ?? 'Equipment reference pending';
+ find('type').textContent = reference?.type ?? 'Concept workcell';
+ find('description').textContent = detail;
+ figure.hidden = !reference?.image;
+ image.onload = null;
+ image.onerror = null;
+ image.removeAttribute('src');
+ image.hidden = true;
+ unavailable.hidden = true;
+ loading.hidden = !reference?.image;
+ if (reference?.image) {
+  image.alt = reference.imageCredit;
+  image.onload = () => { image.hidden = false; loading.hidden = true; };
+  image.onerror = () => { unavailable.hidden = false; loading.hidden = true; };
+  credit.href = reference.photoSource ?? reference.source;
+  credit.textContent = reference.imageCredit;
+  image.src = reference.image;
+ }
+ details.replaceChildren();
+ for (const [label, value] of reference?.specs ?? []) {
+  const pair = document.createElement('div');
+  const term = document.createElement('dt');
+  const description = document.createElement('dd');
+  term.textContent = label;
+  description.textContent = value;
+  pair.append(term,description);
+  details.append(pair);
+ }
+ if (reference) origin.href = reference.source;
+ else origin.removeAttribute('href');
+ origin.hidden = !reference;
+ find('provenance').textContent = reference
+  ? 'Published reference specifications. Installed equipment and live plant readings are unverified.'
+  : 'A verified product source has yet to be linked to this station.';
+ if (!dialog.open) dialog.showModal();
+ // Retain focus for WebGL and accessibility callers without a native trigger.
+ dialog.querySelector('button').focus();
+}

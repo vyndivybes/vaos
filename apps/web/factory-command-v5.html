@@ -144,6 +144,7 @@
       </div>
       <div class="command-facility-selection">
        <p id="command-facility-detail" role="status"></p>
+       <button type="button" id="command-inspect-selected" hidden>Equipment reference</button>
        <a id="command-view-selected" href="#command-stage" hidden>View selection in model</a>
        <a href="#command-workbench-title">Open factory workbench</a>
       </div>
@@ -592,6 +593,28 @@
    </section>
   </main>
  </div>
+ <dialog id="command-equipment-reference" class="command-equipment-reference" aria-labelledby="command-equipment-title">
+  <form method="dialog" class="command-equipment-close"><button aria-label="Close equipment reference" autofocus>&times;</button></form>
+  <header>
+    <p data-equipment-station></p>
+    <h2 id="command-equipment-title" data-equipment-title></h2>
+    <p data-equipment-type></p>
+  </header>
+  <div class="command-equipment-grid">
+    <figure data-equipment-figure hidden>
+      <img data-equipment-image referrerpolicy="no-referrer" alt="" hidden>
+      <p role="status" data-equipment-loading hidden>Loading reference photo...</p>
+      <p data-equipment-unavailable hidden>Photo unavailable. Open the credited source to view it.</p>
+      <figcaption><a data-equipment-credit target="_blank" rel="noopener noreferrer"></a></figcaption>
+    </figure>
+    <section class="command-equipment-data" aria-label="Reference specifications">
+      <p data-equipment-description></p>
+      <dl data-equipment-specs></dl>
+      <p data-equipment-provenance></p>
+      <a data-equipment-source target="_blank" rel="noopener noreferrer" hidden>Open manufacturer specifications &nearr;</a>
+    </section>
+  </div>
+ </dialog>
  <dialog id="command-palette" class="command-palette" aria-label="Quick jump to workcells, frames, and modes">
   <div class="command-palette-head">
    <input id="command-palette-input" type="search" placeholder="Jump to room (Frame QA), frame (DEMO-F002), 3D mode, or workspace…" autocomplete="off" aria-label="Search factory commands">

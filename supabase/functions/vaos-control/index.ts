@@ -593,6 +593,28 @@ Deno.serve(async (req: Request) => {
       p_target_baseline: payload.targetBaseline,
       p_relation_type: payload.relationType,
     }
+  } else if (operation === 'tenantList') {
+    rpcName = 'vaos_tenant_list'
+    args = { p_server_key: serverKey }
+  } else if (operation === 'tenantUpsert') {
+    rpcName = 'vaos_tenant_upsert'
+    args = {
+      p_server_key: serverKey,
+      p_tenant_id: payload.tenantId,
+      p_slug: payload.slug,
+      p_company_name: payload.companyName,
+      p_admin_email: payload.adminEmail,
+      p_config: payload.config || {},
+      p_branding: payload.branding || {},
+    }
+  } else if (operation === 'tenantUsageRecord') {
+    rpcName = 'vaos_tenant_usage_record'
+    args = {
+      p_server_key: serverKey,
+      p_tenant_id: payload.tenantId,
+      p_category: payload.category,
+      p_units: payload.units,
+    }
   } else {
     return json({ error: { code: 'INVALID_OPERATION' } }, 422)
   }

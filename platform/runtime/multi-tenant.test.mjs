@@ -68,23 +68,36 @@ test('multi-tenant SQL migration enforces RLS, idempotency, server-key gating, a
   `);
 
   const sql = await readFile(new URL('../../supabase/migrations/20261202190000_multi_tenant_enterprise_v1.sql', import.meta.url), 'utf8');
+  const sqlList = await readFile(new URL('../../supabase/migrations/20261203004000_multi_tenant_list_rpc_v2.sql', import.meta.url), 'utf8');
   await db.exec(sql);
   await db.exec(sql); // Idempotent re-application
+  await db.exec(sqlList);
+  await db.exec(sqlList); // Idempotent re-application
 
   const privs = await db.query(`select
     has_table_privilege('anon', 'vaos_private.tenants', 'select') as anon_tenants,
     has_table_privilege('authenticated', 'vaos_private.tenant_usage_ledger', 'select') as auth_usage,
     has_function_privilege('anon', 'public.vaos_tenant_upsert(text,text,text,text,text,jsonb,jsonb)', 'execute') as anon_rpc,
-    has_function_privilege('service_role', 'public.vaos_tenant_upsert(text,text,text,text,text,jsonb,jsonb)', 'execute') as svc_rpc`);
-  assert.deepEqual(privs.rows[0], { anon_tenants: false, auth_usage: false, anon_rpc: false, svc_rpc: true });
+    has_function_privilege('anon', 'public.vaos_tenant_list(text)', 'execute') as anon_list_rpc,
+    has_function_privilege('service_role', 'public.vaos_tenant_upsert(text,text,text,text,text,jsonb,jsonb)', 'execute') as svc_rpc,
+    has_function_privilege('service_role', 'public.vaos_tenant_list(text)', 'execute') as svc_list_rpc`);
+  assert.deepEqual(privs.rows[0], { anon_tenants: false, auth_usage: false, anon_rpc: false, anon_list_rpc: false, svc_rpc: true, svc_list_rpc: true });
 
   await assert.rejects(
     db.query('select public.vaos_tenant_upsert($1,$2,$3,$4,$5)', ['bad-key', 'tenant-01', 'tenant-01', 'Test Co', 'a@b.com']),
     /VAOS_SERVER_KEY_INVALID/,
   );
+  await assert.rejects(
+    db.query('select public.vaos_tenant_list($1)', ['bad-key']),
+    /VAOS_SERVER_KEY_INVALID/,
+  );
 
   const up = await db.query('select public.vaos_tenant_upsert($1,$2,$3,$4,$5) as res', ['test-server-key', 'tenant-01', 'tenant-01', 'Test Co', 'a@b.com']);
   assert.equal(up.rows[0].res.tenantId, 'tenant-01');
+
+  const listed = await db.query('select public.vaos_tenant_list($1) as res', ['test-server-key']);
+  assert.ok(listed.rows[0].res.some((t) => t.tenantId === 'vaos-founder'));
+  assert.ok(listed.rows[0].res.some((t) => t.tenantId === 'tenant-01'));
 
   const rec = await db.query('select public.vaos_tenant_usage_record($1,$2,$3,$4) as res', ['test-server-key', 'tenant-01', 'apiRequests', 5]);
   assert.equal(rec.rows[0].res.units, 5);

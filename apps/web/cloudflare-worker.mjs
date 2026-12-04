@@ -112,6 +112,8 @@ import {runSlackFounderAgent} from '../../platform/execution/slack-founder-agent
 import {handleSlackEvent} from './api/slack-events.mjs';
 import skillRegistry from './api/skill-registry.mjs';
 import enterpriseOntology from './api/enterprise-ontology.mjs';
+import decisionQueue from './api/decision-queue.mjs';
+import tenantsApi from './api/tenants.mjs';
 
 export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/login': login,
@@ -222,6 +224,8 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/voice-ai-focus': voiceAiFocus,
   '/api/skill-registry': skillRegistry,
   '/api/enterprise-ontology': enterpriseOntology,
+  '/api/decision-queue': decisionQueue,
+  '/api/tenants': tenantsApi,
 });
 
 function loginRedirect(request) {

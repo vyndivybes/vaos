@@ -27,8 +27,8 @@ test('real autonomy watch reports 16 persisted roles and the exact 30 bridge con
  const out=buildJarvisOperationalWatch({...inputs,observedAt:stamp});
  assert.equal(out.schemaVersion,'VAOS_JARVIS_OPERATIONAL_WATCH_V1');
  assert.equal(out.employeeCount,16);assert.equal(out.agents.length,16);
- assert.equal(out.bridge.readReady,15);assert.equal(out.bridge.writePrepared,15);
- assert.equal(out.bridge.productionWriteRoutesEnabled,0);
+ assert.equal(out.bridge.readReady,15);assert.equal(out.bridge.writePrepared,14);
+ assert.equal(out.bridge.productionWriteRoutesEnabled,1);
  assert.equal(out.productionWriteAuthorized,false);
  assert.equal(out.fullyAutonomous,false);
  assert.equal(out.autonomousReadMonitoring,'ENABLED_IN_CONTRACT');

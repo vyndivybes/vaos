@@ -152,6 +152,16 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
    if(equipment){mesh.userData.zoneId=id;mesh.userData.equipment=true;selectable.push(mesh)}
    return mesh;
   };
+  const robot=(dx,dz,direction)=>{
+   const pivot=[x+dx,.52,z+dz];
+   const elbow=[x+dx+direction*.36,.99,z+dz];
+   const wrist=[x+dx+direction*.67,.79,z+dz+.22];
+   prop(.43,.16,.43,dx,.08,dz,dark);
+   prop(.25,.38,.25,dx,.35,dz,accent);
+   segment(pivot,elbow,.105,accent,group);
+   segment(elbow,wrist,.075,anodized,group);
+   prop(.12,.12,.23,wrist[0]-x,wrist[1],wrist[2]-z,dark);
+  };
   const isClean=id==='prepreg-storage'||id==='prepreg-laser'||id==='preparation';
   const floor=prop(w,.035,d,0,-.026,0,isClean?cleanEpoxy:epoxy);
   prop(w,.018,.055,0,.008,d/2-.06,glowAccent);
@@ -187,7 +197,18 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
    }
   }
   equipment=true;
+  if(id==='jigs-moulds'){
+   prop(2.25,.08,.54,0,.53,.91,dark);
+   for(const dx of [-.86,.86])prop(.10,.54,.49,dx,.27,.91,steel);
+   for(let dx=-1;dx<=1;dx+=.16)segment([x+dx,.61,z+.69],[x+dx,.61,z+1.13],.043,anodized,group);
+  }
   if(id==='curing'){
+   const crane=material(0xe5af42,{roughness:.45,metalness:.37});
+   for(const dx of [-1.62,1.62])prop(.12,2.38,.15,dx,1.19,-.82,crane);
+   prop(3.37,.16,.22,0,2.36,-.82,crane);
+   prop(.36,.22,.30,.63,2.22,-.82,dark);
+   prop(.025,.43,.025,.63,1.92,-.82,dark);
+   prop(.35,.05,.08,.63,1.70,-.82,anodized);
    prop(2.9,.3,1.45,0,.15,0,dark);
    const vessel=material(0xbac6ca,{kind:'metal',roughness:.22,metalness:.85});
    const body=cylinder(1.48,2.75,x,.92,z,vessel,group);
@@ -290,7 +311,10 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
    prop(.24,1.34,.24,.97,.69,-.93,steel);
    continue;
   }
+  if(id==='dispatch')robot(-1.12,.62,1);
+  if(id==='store01')robot(-1.12,.62,1);
   if(id==='paint-booth'){
+   robot(-.91,-.46,1);
    for(const dx of [-1.34,1.34])prop(.09,1.70,1.68,dx,.85,-.41,anodized);
    prop(2.68,1.67,.08,0,.835,-1.21,steel);
    for(const dx of [-.61,0,.61])prop(.48,.89,.06,dx,1.06,-1.15,dark);

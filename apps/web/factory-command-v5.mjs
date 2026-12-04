@@ -1,4 +1,5 @@
 import {openEquipmentReference,renderEquipmentPhotos} from './factory-command-v5-equipment-reference.mjs';
+import {FACTORY_TWO_LINE_SECTIONS,getIsolatedSectionDashboard,exportFactoryAnalyticsPayload} from './lib/factory-equipment-twin.mjs';
 import {setupFactoryJarvis} from './factory-command-v5-jarvis-ui.mjs';
 import {setupFactoryOperations} from './factory-command-v5-operations.mjs';
 import {mountReferenceFactorySimulation} from './factory-command-v5-simulation.mjs';
@@ -15,6 +16,9 @@ import {
  compareFactoryScenarios,
  buildTraceabilityPassportView,
 } from './lib/factory-twin-next.mjs';
+import {
+ createSpatialFloorController,
+} from './lib/factory-twin-spatial-controls.mjs';
 
 const $=id=>document.getElementById(id);
 const el=(name,className,value)=>{
@@ -66,6 +70,70 @@ function renderDepartments(){
   button.addEventListener('click',()=>selectDepartment(d.id));
   host.append(button);deptButtons.set(d.id,button);
  });
+}
+const equipmentZones={
+ 'receiving-iqc-store01':'receiving','kitting-cold-storage':'prepreg-storage',
+ 'cleanroom-layup':'jigs-moulds','molding-curing':'curing',
+ 'bonding-frame-dressing':'frame-dressing','cnc-paint-robot':'paint-booth',
+ 'iso-4210-qa-lab':'iso-lab','store-packing-robot':'finished','dispatch-staging':'dispatch',
+};
+const operatingFields={
+ tempC:['Temperature','°C'],outTimeRemainingHrs:['Out-time remaining','h'],
+ utilizationPct:['Utilization','%'],nestEfficiencyPct:['Nest efficiency','%'],
+ rhPct:['Relative humidity','%'],speedMpm:['Transfer speed','m/min'],
+ loadKg:['Load','kg'],maxLoadKg:['Rated load','kg'],platenTempC:['Platen temperature','°C'],
+ pressureBar:['Pressure','bar'],vacuumMbar:['Vacuum reading','mbar'],
+ spindleRpm:['Spindle speed','rpm'],coatThicknessUm:['Coating thickness','µm'],
+ vocFilterPct:['VOC filter','%'],lastResult:['Last result',''],
+ cyclesCompleted:['Cycles completed',''],targetCycles:['Target cycles',''],
+ fpyPct:['First-pass yield','%'],cartonsPerHr:['Packing rate','cartons/h'],
+ occupancyPct:['Occupancy','%'],cureTempC:['Cure temperature','°C'],
+ hepaPct:['HEPA reading','%'],stagedPallets:['Staged pallets',''],
+ fuelPct:['Fuel','%'],airflowPct:['Airflow','%'],
+};
+function setupEquipmentInspector(){
+ const select=$('command-dept-select'), status=$('command-dept-status'), cards=$('command-dept-cards');
+ const format=value=>typeof value==='number'?value.toLocaleString():String(value).replaceAll('_',' ');
+ for(const section of FACTORY_TWO_LINE_SECTIONS){
+  const option=el('option',null,section.name+' · '+section.status.replace('_SCENARIO','').toLowerCase());
+  option.value=section.id;select.append(option);
+ }
+ select.value='molding-curing';
+ function render(){
+  const {section}=getIsolatedSectionDashboard(select.value);
+  const {oeePct,cycleTimeMin,wipUnits,energyKw}=section.metrics;
+  status.replaceChildren(
+   el('strong','command-equipment-state',section.status.replace('_SCENARIO','')),
+   el('small',null,section.line.replaceAll('_',' ')),
+   el('p','command-equipment-metrics',`OEE ${oeePct}% · Cycle ${cycleTimeMin} min · WIP ${wipUnits} · ${energyKw} kW`),
+   el('p','command-equipment-detail',section.details),
+  );
+  cards.replaceChildren(...section.equipment.map(({id,name,state,...readings})=>{
+   const card=el('article','command-equipment-card');
+   const header=el('header');
+   header.append(el('strong',null,name),el('span','command-equipment-state',state));
+   const parameters=el('dl');
+   for(const [key,value] of Object.entries(readings)){
+    const [label,unit]=operatingFields[key]??[key,''];
+    parameters.append(el('dt',null,label),el('dd',null,[format(value),unit].filter(Boolean).join(' ')));
+   }
+   card.append(header,el('small',null,id),parameters);
+   return card;
+  }));
+ }
+ select.addEventListener('change',()=>{
+  render();
+  const zone=equipmentZones[select.value];
+  if(zone)selectFacility(zone);
+  else $('command-camera-reset').click();
+ });
+ $('command-dept-export').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify(exportFactoryAnalyticsPayload(),null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),link=el('a');
+  link.href=url;link.download='vaos-factory-operational-analytics.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ });
+ render();
 }
 function svgElement(name,attributes){
  const node=document.createElementNS('http://www.w3.org/2000/svg',name);
@@ -397,7 +465,7 @@ async function init(){
   const a=el('a',null,'Sign in to VAOS');a.href='/login';$('command-auth').append(a);return;
  }
  $('command-auth').hidden=true;$('command-main').hidden=false;
- renderKPIs();renderDepartments();renderFacilities();renderEquipmentPhotos($('command-equipment-photos'),inspectEquipment);renderBottom();renderAI();setTime();
+ renderKPIs();renderDepartments();renderFacilities();renderEquipmentPhotos($('command-equipment-photos'),inspectEquipment);setupEquipmentInspector();renderBottom();renderAI();setTime();
  const focusWorkcell=id=>{selectFacility(id);$('command-stage').scrollIntoView()};
  setupCommandWorkbench({selectFacility:focusWorkcell,getScene:()=>scene});
  const stopOperations=setupFactoryOperations($('command-operations-lab'),{focusWorkcell});
@@ -532,8 +600,67 @@ async function init(){
  };
  $('command-next-layer')?.addEventListener('change',e=>renderNextTwinPanel(e.target.value));
  renderNextTwinPanel('SIMULATED');
+ const spatialCtrl=createSpatialFloorController();
+ let heatmapEnabled=true;
+ const renderSpatialFloorSvg=(feedback='')=>{
+  const svg=$('command-next-floor-svg');if(!svg)return;
+  const snap=spatialCtrl.snapshot();const hm=spatialCtrl.heatmap();
+  const cellMap=new Map(hm.cells.map(c=>[c.id,c]));
+  const ns='http://www.w3.org/2000/svg';
+  const rect=document.createElementNS(ns,'rect');
+  rect.setAttribute('x','-24');rect.setAttribute('y','-16');rect.setAttribute('width','48');rect.setAttribute('height','32');
+  rect.setAttribute('fill','#071828');rect.setAttribute('stroke','#265a7d');rect.setAttribute('stroke-width','0.35');
+  const kids=[rect];
+  const sel=$('command-next-station')?.value;
+  for(const st of snap.stations){
+   const g=document.createElementNS(ns,'g');
+   const box=document.createElementNS(ns,'rect');
+   const cell=cellMap.get(st.id);
+   box.setAttribute('x',String(st.x-st.width/2));box.setAttribute('y',String(st.z-st.depth/2));
+   box.setAttribute('width',String(st.width));box.setAttribute('height',String(st.depth));
+   box.setAttribute('rx','0.5');
+   box.setAttribute('fill',heatmapEnabled&&cell?cell.color:'#165680');
+   box.setAttribute('fill-opacity',heatmapEnabled?'0.38':'0.55');
+   box.setAttribute('stroke',st.id===sel?'#80e7f5':(heatmapEnabled&&cell?cell.color:'#48b8dc'));
+   box.setAttribute('stroke-width',st.id===sel?'0.5':'0.25');
+   const lbl=document.createElementNS(ns,'text');
+   lbl.setAttribute('x',String(st.x));lbl.setAttribute('y',String(st.z+0.5));
+   lbl.setAttribute('text-anchor','middle');lbl.setAttribute('font-size','1.65');lbl.setAttribute('fill','#edf7ff');
+   lbl.textContent=`${st.id.split('-')[0]} (${cell?.utilizationPct??70}%)`;
+   g.append(box,lbl);kids.push(g);
+  }
+  svg.replaceChildren(...kids);
+  if(feedback&&$('command-next-status'))$('command-next-status').textContent=feedback;
+ };
+ const moveSel=(dx,dz)=>{
+  const id=$('command-next-station')?.value;if(!id)return;
+  const r=spatialCtrl.nudge(id,dx,dz);
+  const msg=r.status==='MOVED'?`Moved ${id} (rev ${r.snapshot.revision}) · Simulation only`:`Blocked ${id}: ${r.reason} · Previous safe floor layout retained`;
+  renderSpatialFloorSvg(msg);
+  window?.vaosNotify?.(msg,{level:r.status==='MOVED'?'info':'hold'});
+ };
+ $('command-next-x-minus')?.addEventListener('click',()=>moveSel(-2,0));
+ $('command-next-x-plus')?.addEventListener('click',()=>moveSel(2,0));
+ $('command-next-z-minus')?.addEventListener('click',()=>moveSel(0,-2));
+ $('command-next-z-plus')?.addEventListener('click',()=>moveSel(0,2));
+ $('command-next-station')?.addEventListener('change',()=>renderSpatialFloorSvg());
+ $('command-next-undo')?.addEventListener('click',()=>{spatialCtrl.undo();renderSpatialFloorSvg('Undid floor layout step · Simulation only');});
+ $('command-next-redo')?.addEventListener('click',()=>{spatialCtrl.redo();renderSpatialFloorSvg('Redid floor layout step · Simulation only');});
+ $('command-next-heatmap-toggle')?.addEventListener('click',e=>{heatmapEnabled=!heatmapEnabled;e.currentTarget.setAttribute('aria-pressed',String(heatmapEnabled));renderSpatialFloorSvg();});
+ $('command-next-export')?.addEventListener('click',()=>{const bytes=spatialCtrl.exportJson().length;window?.vaosNotify?.(`Exported layout JSON snapshot (${bytes} chars, non-authorizing).`,{level:'success'});});
+ renderSpatialFloorSvg();
+ const inspectorPanel=$('command-next-panel'),inspectorToggle=$('command-inspector-toggle'),inspectorClose=$('command-next-close');
+ const setInspectorOpen=open=>{
+  if(!inspectorPanel)return;
+  inspectorPanel.classList.toggle('is-drawer-open',open);
+  inspectorToggle?.setAttribute('aria-expanded',String(open));
+  if(open)inspectorPanel.scrollTop=0;
+ };
+ inspectorToggle?.addEventListener('click',()=>setInspectorOpen(!inspectorPanel?.classList.contains('is-drawer-open')));
+ inspectorClose?.addEventListener('click',()=>{setInspectorOpen(false);inspectorToggle?.focus()});
  const onKey=e=>{
   if(!e.defaultPrevented&&!e.repeat&&!e.isComposing&&(e.ctrlKey||e.metaKey)&&e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='k'&&!e.target?.closest?.('input,textarea,select,[contenteditable="true"]')){e.preventDefault();openPalette();return}
+  if(e.key==='Escape'&&inspectorPanel?.classList.contains('is-drawer-open')){setInspectorOpen(false);inspectorToggle?.focus();return}
   if(e.key==='Escape'&&document.body.classList.contains('command-immersive'))toggleImmersive();
  };
  document.addEventListener('keydown',onKey);

@@ -29,6 +29,8 @@ const NAMES = new Set([
   'ACTIVEPIECES_SYNTHETIC_QUALIFY',
   'STIRLING_SYNTHETIC_QUALIFY',
   'VAOS_GOOGLE_CONTROL',
+  'VAOS_SPARK_BRIDGE_CONTROL',
+  'VAOS_SPARK_DEVICE_ID',
 ]);
 
 export function featureControl(env, name) {

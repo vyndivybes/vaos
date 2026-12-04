@@ -12,6 +12,7 @@
  <link rel="stylesheet" href="/vaos-shell.css">
  <script type="module" src="/vaos-shell.mjs"></script>
   <link rel="stylesheet" href="/vaos-universal-theme.css" />
+  <link rel="stylesheet" href="/vaos-dashboard.css" />
 </head>
 <body data-vaos-view="factory-command-v5">
  <svg class="icon-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -46,6 +47,7 @@
     </div>
     <div class="command-title-actions">
      <button id="command-bi-jump" class="command-bi-nav" type="button" aria-label="Open source-backed VYNDI OS business intelligence">VYNDI OS BI</button>
+     <button id="command-twin-view-toggle" class="command-bi-nav" type="button" aria-pressed="false" title="Switch between 3D Simulation and 2-Line Architectural Cutaway">Cutaway View</button>
      <span class="command-scenario" title="Demo numbers and simulated 3D models, not live machine readings"><span></span> SCENARIO</span>
      <time id="command-time" datetime="">— IST</time>
      <button id="command-pause" class="command-icon-button" type="button" title="Pause virtual material movement" aria-label="Pause virtual flow" aria-pressed="false"><svg><use href="#icon-pause"/></svg></button>
@@ -72,12 +74,15 @@
   <div id="command-auth" class="command-auth" role="status">Authenticating VAOS factory command…</div>
   <main id="command-main" class="command-main" hidden>
    <div class="command-top-strip" aria-label="Source health and workspace navigation">
-    <div id="command-source-bar" class="command-source-bar" role="status" aria-live="polite">
-     <span id="command-pill-vyndi" class="command-pill is-scenario">VYNDI OS BI · Checking…</span>
-     <span id="command-pill-thread" class="command-pill is-scenario">Digital Thread · Scenario (browser local)</span>
-     <span id="command-pill-companion" class="command-pill is-muted">Local Companion · Not linked</span>
-     <span id="command-pill-telemetry" class="command-pill is-muted">Shop-Floor Telemetry · Unconnected</span>
-    </div>
+    <details id="command-trust-popover" class="command-trust-popover">
+     <summary class="command-trust-summary"><span class="command-led"></span> System Trust &amp; Provenance <small>(Scenario · 4 sources)</small></summary>
+     <div id="command-source-bar" class="command-source-bar" role="status" aria-live="polite">
+      <span id="command-pill-vyndi" class="command-pill is-scenario">VYNDI OS BI · Checking…</span>
+      <span id="command-pill-thread" class="command-pill is-scenario">Digital Thread · Scenario (browser local)</span>
+      <span id="command-pill-companion" class="command-pill is-muted">Local Companion · Not linked</span>
+      <span id="command-pill-telemetry" class="command-pill is-muted">Shop-Floor Telemetry · Unconnected</span>
+     </div>
+    </details>
     <div class="command-strip-actions">
      <nav id="command-workspace-tabs" class="command-workspace-tabs" aria-label="Factory workspaces">
       <button type="button" data-tab="overview" aria-pressed="true">Overview</button>
@@ -86,6 +91,7 @@
       <button type="button" data-tab="bi" aria-pressed="false">Business BI</button>
       <button type="button" data-tab="all" aria-pressed="false">All views</button>
      </nav>
+     <button type="button" id="command-inspector-toggle" class="command-palette-btn" aria-expanded="false" aria-controls="command-next-panel">Inspector</button>
      <button type="button" id="command-palette-btn" class="command-palette-btn" title="Factory quick jump (Ctrl+Shift+K or Cmd+Shift+K)">Quick jump <kbd>Ctrl+Shift+K</kbd></button>
     </div>
    </div>
@@ -177,10 +183,19 @@
       <div class="command-panel-heading"><svg><use href="#icon-factory"/></svg><div><h2>Factory Operations</h2><p>Carbon Bicycle Manufacturing</p></div><span class="command-small-demo">DEMO</span></div>
       <div class="command-mini-metrics"><div><strong>412<small>/ 480</small></strong><span>Units (24h)</span></div><div><strong>82%</strong><span>Utilization</span></div><div><strong>98.3%</strong><span>FPY</span></div><div><strong>81.7%</strong><span>OEE</span></div></div>
      </section>
-     <section class="command-panel command-department-panel">
-      <div class="command-panel-heading"><svg><use href="#icon-layers"/></svg><div><h2>10 Departments — Scenario</h2><p>Select to focus the 3D plant</p></div></div>
-      <div id="command-departments" class="command-departments"></div>
+     <section id="command-section-dashboard" class="command-panel command-equipment-inspector" aria-labelledby="command-dept-heading">
+      <div class="command-panel-heading"><svg aria-hidden="true"><use href="#icon-layers"/></svg><div><h2 id="command-dept-heading">Department &amp; equipment status</h2><p>10 departments · frame and fork lines</p></div></div>
+      <p class="command-equipment-source">Scenario only · No live OT/PLC</p>
+      <label for="command-dept-select">Department</label>
+      <select id="command-dept-select"></select>
+      <div id="command-dept-status" role="status"></div>
+      <div id="command-dept-cards" class="command-equipment-list"></div>
+      <button type="button" id="command-dept-export">Download factory analytics JSON</button>
      </section>
+     <details class="command-panel command-department-panel command-business-zones">
+      <summary>Business departments · 3D focus</summary>
+      <div id="command-departments" class="command-departments"></div>
+     </details>
      <section id="command-ai" class="command-panel command-ai-panel" aria-label="JARVIS AI capability evidence"></section>
      <section class="command-panel" aria-label="JARVIS factory questions">
       <details>
@@ -594,19 +609,44 @@
       <p class="command-bi-eyebrow">VAOS NEXT · DIGITAL TWIN INSPECTOR</p>
       <h2 id="command-next-heading">Data layer, scenario A/B comparator &amp; lot traceability</h2>
      </div>
-     <label for="command-next-layer">Data layer
-      <select id="command-next-layer" aria-label="Digital twin data layer">
-       <option value="SIMULATED" selected>SIMULATED (DES &amp; Cure)</option>
-       <option value="SYNTHETIC">SYNTHETIC (Qualification)</option>
-       <option value="HISTORICAL">HISTORICAL (Snapshot)</option>
-       <option value="FORECAST">FORECAST (Inferred)</option>
-       <option value="LIVE_OT">LIVE OT (Requires signed gateway)</option>
-      </select>
-     </label>
+     <div class="command-inspector-actions">
+      <label for="command-next-layer">Data layer
+       <select id="command-next-layer" aria-label="Digital twin data layer">
+        <option value="SIMULATED" selected>SIMULATED (DES &amp; Cure)</option>
+        <option value="SYNTHETIC">SYNTHETIC (Qualification)</option>
+        <option value="HISTORICAL">HISTORICAL (Snapshot)</option>
+        <option value="FORECAST">FORECAST (Inferred)</option>
+        <option value="LIVE_OT">LIVE OT (Requires signed gateway)</option>
+       </select>
+      </label>
+      <button type="button" id="command-next-close" class="command-inspector-close" aria-label="Close inspector">×</button>
+     </div>
     </div>
     <p id="command-next-status" role="status" aria-live="polite" class="command-bi-status">Layer: SIMULATED · Physical equipment actuation remains disabled.</p>
     <div id="command-next-summary" class="command-bi-summary"></div>
+    <div class="command-bi-toolbar" aria-label="Interactive spatial layout &amp; heatmap controls">
+     <label for="command-next-station">Station
+      <select id="command-next-station" aria-label="Select workcell station">
+       <option value="receiving">Receiving &amp; Store 01</option>
+       <option value="prepreg-layup">Prepreg Layup Cleanroom</option>
+       <option value="curing-autoclave" selected>Curing Autoclave Bay</option>
+       <option value="frame-dressing">Frame Dressing &amp; CNC</option>
+       <option value="frame-qa">ISO 4210 Frame QA</option>
+       <option value="final-assembly">Final Assembly &amp; Pack</option>
+      </select>
+     </label>
+     <button type="button" id="command-next-x-minus">-X</button>
+     <button type="button" id="command-next-x-plus">+X</button>
+     <button type="button" id="command-next-z-minus">-Z</button>
+     <button type="button" id="command-next-z-plus">+Z</button>
+     <button type="button" id="command-next-undo">Undo</button>
+     <button type="button" id="command-next-redo">Redo</button>
+     <button type="button" id="command-next-heatmap-toggle" aria-pressed="true">Bottleneck heatmap</button>
+     <button type="button" id="command-next-export">Export layout</button>
+    </div>
+    <svg id="command-next-floor-svg" viewBox="-26 -18 52 36" width="100%" height="180" role="img" aria-label="Interactive factory floor clearance and bottleneck heatmap"></svg>
    </section>
+
   </main>
  </div>
  <dialog id="command-equipment-reference" class="command-equipment-reference" aria-labelledby="command-equipment-title">
@@ -639,5 +679,26 @@
   <ul id="command-palette-list" class="command-palette-list" role="listbox"></ul>
  </dialog>
  <script type="module" src="/factory-command-v5.mjs"></script>
+ <script type="module" src="/lib/command-palette-index.mjs"></script>
+ <script type="module">
+  const viewBtn = document.getElementById('command-twin-view-toggle');
+  const sceneHost = document.querySelector('.command-scene');
+  if (viewBtn && sceneHost) {
+    let cutawayImg = null;
+    viewBtn.addEventListener('click', () => {
+      const active = viewBtn.getAttribute('aria-pressed') === 'true';
+      viewBtn.setAttribute('aria-pressed', String(!active));
+      viewBtn.textContent = active ? 'Cutaway View' : '3D Live View';
+      if (!cutawayImg) {
+        cutawayImg = document.createElement('img');
+        cutawayImg.src = '/assets/factory-2line-cutaway.jpg';
+        cutawayImg.alt = '2-Line Carbon Prepreg Bicycle Frame and Fork Factory Digital Twin';
+        cutawayImg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:4;border-radius:inherit;';
+        sceneHost.appendChild(cutawayImg);
+      }
+      cutawayImg.hidden = active;
+    });
+  }
+ </script>
 </body>
 </html>

@@ -813,3 +813,71 @@ body[data-knowledge-studio-v2] .command-v2-knowledge-tabs button:focus-visible{o
   color: #fde68a;
  }
 }
+
+/* Unified navigation: one canonical rail, compact width on demand, no hidden route links. */
+@media screen {
+ body.vaos-shell .vaos-rail-toggle { display:none; }
+ body[data-workbench-v2="standard"] .workbench-v2-tools .task-domain-nav {
+  display:flex; align-items:center; flex:0 1 280px; padding:0; margin:0; min-width:0;
+ }
+ body[data-workbench-v2="standard"] .workbench-v2-tools .task-domain-nav select { width:100%; min-width:0; }
+ body[data-vaos-view="founder-console"] .vaos-immersive-intro {
+  display:flex!important; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;
+ }
+ body[data-vaos-view="founder-console"] .vaos-founder-twin-link {
+  display:inline-flex; align-items:center; min-height:44px; padding:8px 12px; color:var(--u-accent);
+  border:1px solid var(--u-border); background:var(--u-raised); border-radius:var(--u-control-radius);
+  text-decoration:none;
+ }
+ @media (min-width: 1024px) {
+  body.vaos-shell.workspace-body[data-jarvis-home][data-command-rail="compact"] { --shell-rail-width:136px; }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-command-rail] .vaos-rail-toggle { display:block; }
+ }
+ @media (min-width: 1200px) {
+  body.vaos-shell[data-workbench-v2="standard"][data-command-rail] {
+   --shell-rail-width:205px; box-sizing:border-box; padding-inline-start:var(--shell-rail-width)!important;
+  }
+  body.vaos-shell[data-workbench-v2="standard"][data-command-rail="compact"] { --shell-rail-width:136px; }
+  body.vaos-shell[data-workbench-v2="standard"][data-command-rail] [data-vaos-header][data-vaos-ready] {
+   box-sizing:border-box; position:fixed!important; inset:0 auto 0 0!important;
+   width:var(--shell-rail-width)!important; height:100dvh!important; max-height:none!important;
+   padding:16px 10px!important; gap:12px!important; display:flex!important;
+   flex-direction:column!important; align-items:stretch!important; justify-content:flex-start!important;
+   border-right:1px solid var(--u-border)!important; border-bottom:0!important;
+   background:var(--u-canvas)!important; z-index:100;
+  }
+  body.vaos-shell[data-workbench-v2="standard"][data-command-rail] [data-vaos-header][data-vaos-ready] > * { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+  body.vaos-shell[data-workbench-v2="standard"][data-command-rail] [data-vaos-header] .vaos-primary-nav {
+   display:grid!important; flex:0 0 auto!important; align-content:start; width:100%!important; gap:6px;
+  }
+  body.vaos-shell[data-workbench-v2="standard"][data-command-rail] [data-vaos-header] .vaos-primary-nav > a,
+  body.vaos-shell[data-workbench-v2="standard"][data-command-rail] [data-vaos-header] .vaos-workspace-menu > summary {
+   white-space:normal!important; overflow-wrap:anywhere;
+  }
+  body.vaos-shell[data-workbench-v2="standard"][data-command-rail] .vaos-rail-toggle,
+  body[data-workbench-v2="factory"]:not(.command-immersive)[data-command-rail] .vaos-rail-toggle { display:block; }
+  body[data-workbench-v2="factory"]:not(.command-immersive)[data-command-rail="compact"] .command-app {
+   grid-template-columns:136px minmax(0,1fr);
+  }
+ }
+ body.vaos-shell .vaos-rail-toggle {
+  box-sizing:border-box; width:100%; min-height:44px; padding:7px 9px;
+  border:1px solid var(--u-border); border-radius:var(--u-control-radius);
+  background:var(--u-surface); color:var(--u-muted); font:inherit; font-size:12px; text-align:left;
+  white-space:normal; overflow-wrap:anywhere; cursor:pointer;
+ }
+ body.vaos-shell .vaos-rail-toggle:hover,
+ body.vaos-shell .vaos-rail-toggle[aria-pressed="true"] { color:var(--u-accent); border-color:var(--u-accent); }
+ body.vaos-shell[data-command-rail="compact"] [data-vaos-header][data-vaos-ready] :is(.header-brand,.va-app-brand,.brand,.vc-brand,.av-home,.header-system,.identity-chip) {
+  min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; flex-wrap:wrap;
+ }
+ body.vaos-shell[data-command-rail="compact"] [data-vaos-header] .vaos-primary-nav > a,
+ body.vaos-shell[data-command-rail="compact"] [data-vaos-header] .vaos-workspace-menu > summary { white-space:normal!important; overflow-wrap:anywhere; }
+ /* Keep the tool directory in the viewport; it remains the same searchable menu. */
+ body.vaos-shell[data-command-rail] .vaos-workspace-menu[open] > .vaos-workspace-directory {
+  position:fixed!important; inset:clamp(12px,9vh,80px) auto auto 50%!important;
+ }
+ @media (max-width:700px) {
+  body[data-workbench-v2="standard"] .workbench-v2-tools .task-domain-nav { flex:1 1 100%; }
+ }
+}

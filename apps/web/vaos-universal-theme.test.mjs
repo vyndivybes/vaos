@@ -56,3 +56,19 @@ test('command centre prioritizes sourced charts and the canonical assistant over
  assert.match(theme,/--u-canvas:\s*#0b1018/i);
  assert.match(theme,/--u-accent:\s*#62c8b9/i);
 });
+
+test('command rail uses the existing navigation, keeps factory immersive mode and has a mobile fallback',()=>{
+ const shell=read('vaos-shell.mjs'),css=read('vaos-universal-theme.css');
+ assert.match(shell,/function bindCommandRail\(\)/);
+ assert.match(shell,/nav\.prepend\(railToggle\)/);
+ assert.match(shell,/railToggle\.setAttribute\('aria-pressed',String\(compact\)\)/);
+ assert.match(shell,/toolbar\?\.append\(context\)/);
+ assert.match(css,/@media\s*\(min-width:\s*1200px\)/);
+ assert.match(css,/\[data-command-rail="compact"\]/);
+ assert.match(css,/\[data-workbench-v2="factory"\]:not\(\.command-immersive\)/);
+ const founder=read('founder-console.html');
+ const intro=founder.match(/<section class="va-command-intro[^>]*>[\s\S]*?<\/section>/);
+ assert.ok(intro);
+ assert.doesNotMatch(intro[0],/<img\b/);
+ assert.match(intro[0],/href="\/factory-command-v5\.html"/);
+});

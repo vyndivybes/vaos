@@ -403,7 +403,33 @@ function bindContextNavigation(){
  if(page==='factory-command-v5'){
   document.querySelector('.command-nav > .vaos-primary-nav')?.after(context);
  }else{
-  const toolbar=document.querySelector('.workbench-v2-tools');toolbar?.after(context);
+  const toolbar=document.querySelector('.workbench-v2-tools');toolbar?.append(context);
  }
 }
 bindContextNavigation();
+
+/* One native navigation rail. Compact mode changes width, not route access. */
+function bindCommandRail(){
+ if(!page||!header||(!document.body.hasAttribute('data-workbench-v2')&&page!=='workspace'))return;
+ const railToggle=document.createElement('button');
+ railToggle.type='button';
+ railToggle.className='vaos-rail-toggle';
+ railToggle.textContent='Compact navigation';
+ railToggle.setAttribute('aria-pressed','false');
+ let compact=false;
+ try{compact=sessionStorage.getItem('vaos-command-rail')==='compact';}catch{}
+ function apply(){
+  document.body.dataset.commandRail=compact?'compact':'expanded';
+  railToggle.setAttribute('aria-pressed',String(compact));
+  railToggle.textContent=compact?'Expand navigation':'Compact navigation';
+ }
+ railToggle.addEventListener('click',()=>{
+  compact=!compact;
+  apply();
+  try{sessionStorage.setItem('vaos-command-rail',compact?'compact':'expanded');}catch{}
+  window.dispatchEvent(new Event('resize'));
+ });
+ nav.prepend(railToggle);
+ apply();
+}
+bindCommandRail();

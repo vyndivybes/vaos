@@ -316,7 +316,7 @@ try{
    mainBackground:getComputedStyle(document.querySelector('.control-main')).backgroundImage,
    commandBottom:document.querySelector('#vaos-voice-question').getBoundingClientRect().bottom
   }));
-  assert.equal(actual.color,'#07111f');assert.equal(actual.orb,0);assert.equal(actual.rail,8);
+  assert.equal(actual.color,'#0b1018');assert.equal(actual.orb,0);assert.equal(actual.rail,8);
   assert.equal(actual.reduced,'none');assert.ok(actual.overflow<=4,JSON.stringify(actual));assert.deepEqual(errors,[]);
   assert.doesNotMatch(actual.mainBackground,/rgb\(234, 244, 255\)|rgb\(240, 237, 251\)/,'legacy pale glow must not dominate immersive command');
   if(width===1366||width===1920)assert.ok(actual.commandBottom<=height,'primary command field must be visible without scrolling: '+JSON.stringify(actual));

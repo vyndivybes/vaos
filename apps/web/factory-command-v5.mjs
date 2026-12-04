@@ -167,7 +167,7 @@ function inspectEquipment(id, hit){
  } : id === 'moulding-press' ? {
   name:'Compression moulding',detail:'Example four-post press family for the conceptual moulding cell.'
  } : null;
- if (room || extra) openEquipmentReference($('command-equipment-reference'),id,room ?? extra,hit);
+ if (room || extra) openEquipmentReference($('command-equipment-reference'),id,hit?.detail ? {...(room ?? extra),name:hit.label,detail:hit.detail} : room ?? extra,hit);
 }
 function selectFacility(id,departmentId,{walk=false,assetId,equipmentId,departmentName}={}){
  const facility=getCommandFacility(id);

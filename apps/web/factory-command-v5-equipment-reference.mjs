@@ -1,3 +1,5 @@
+const photoRequests = new WeakMap();
+
 const references = {
  'prepreg-storage': {
   name:'Hexcel HexPly 8552', type:'Carbon prepreg material',
@@ -30,9 +32,16 @@ const references = {
   source:'https://www.haascnc.com/machines/vertical-mills/vf-series/models/small/vf-2.html',
   specs:[['X / Y / Z travels','762 × 406 × 508 mm'],['Spindle taper','40'],['Standard spindle speed','8,100 rpm']]
  },
+ 'tending-robot': {
+  name:'ABB IRB 1600',type:'Six-axis machine-tending robot reference',
+  image:'https://api.one.robotics.abb.com/medias/515Wx515H-IRB-1600-1-main.jpg?context=bWFzdGVyfHJvYm90c3wxNDMxMHxpbWFnZS9qcGVnfGFEWmpMMmd5TVM4NE9EQTBOalUzT1RnM05qRTBMelV4TlZkNE5URTFTRjlKVWtJZ01UWXdNRjh4WDIxaGFXNHVhbkJufDQ5Y2M0ZjQ3MGE1NDhhMzMyNWZiYWQ4MzQ2NzI0ZmJmZDU5Y2UwZWViMWYxMjNlNGVjMWEwYjgzODU1Zjc3NzA',
+  imageCredit:'ABB Robotics product image',
+  source:'https://one.robotics.abb.com/en/robots/p/IRB-1600',
+  specs:[['Robot axes','6'],['Published maximum reach','Up to 1.45 m'],['Published maximum payload','Up to 10 kg, depending on variant']]
+ },
  'paint-booth': {
   name:'FANUC P-40iA', type:'Industrial paint robot',
-  image:'https://www.fanucamerica.com/uploads/products/p-40ia/p-40ia.png',
+  image:'https://www.fanucamerica.com/uploads/accessories/P-40iA.jpg',
   imageCredit:'FANUC America · Product photograph',
   source:'https://www.fanucamerica.com/products/robot/p-40ia',
   specs:[['Reach','1,300 mm'],['Maximum payload','5 kg'],['Controlled axes','6']]
@@ -86,7 +95,7 @@ references['jigs-moulds'] = references['moulding-press'];
 
 const referenceForAsset = {
  COLD_ROOM:'prepreg-storage', CLEANROOM:'preparation', PLY_CUTTER:'prepreg-laser',
- AUTOCLAVE:'curing', CNC_TRIM:'frame-dressing', PAINT_BOOTH:'paint-booth',
+ AUTOCLAVE:'curing', CNC_TRIM:'frame-dressing', PAINT_BOOTH:'paint-booth', PAINT_ROBOT:'paint-booth', ROBOT_CELL:'tending-robot',
  ASSEMBLY_BAY:'production', TEST_LAB:'iso-lab', FRAME_PRESS:'moulding-press',
  FORK_PRESS:'moulding-press', CONVEYOR:'transfer',
  ROLLER_TRANSFER:'roller-table', BRIDGE_CRANE:'bridge-crane'
@@ -103,8 +112,10 @@ export function openEquipmentReference(dialog, id, {name, detail}, hit) {
  const details = find('specs');
  const origin = find('source');
  const figure = find('figure');
+ const request = {};
+ photoRequests.set(image,request);
  find('station').textContent = hit?.equipmentId ? name + ' / ' + hit.equipmentId : name;
- find('title').textContent = reference?.name ?? 'Equipment reference pending';
+ find('title').textContent = reference?.name ?? hit?.label ?? 'Equipment reference pending';
  find('type').textContent = reference?.type ?? 'Concept workcell';
  find('description').textContent = detail;
  figure.hidden = !reference?.image;
@@ -116,11 +127,23 @@ export function openEquipmentReference(dialog, id, {name, detail}, hit) {
  loading.hidden = !reference?.image;
  if (reference?.image) {
   image.alt = reference.imageCredit;
-  image.onload = () => { image.hidden = false; loading.hidden = true; };
-  image.onerror = () => { unavailable.hidden = false; loading.hidden = true; };
+  const show = () => {
+   if (photoRequests.get(image)!==request || !image.naturalWidth) return;
+   unavailable.hidden=true;
+   image.hidden=false;
+   loading.hidden=true;
+  };
+  image.onload=show;
+  image.onerror=()=>{
+   if(photoRequests.get(image)!==request)return;
+   unavailable.hidden=false;
+   loading.hidden=true;
+  };
   credit.href = reference.photoSource ?? reference.source;
   credit.textContent = reference.imageCredit;
   image.src = reference.image;
+  if(image.complete)show();
+  else image.decode().then(show,()=>{});
  }
  details.replaceChildren();
  for (const [label, value] of reference?.specs ?? []) {
@@ -144,6 +167,8 @@ export function openEquipmentReference(dialog, id, {name, detail}, hit) {
 }
 
 const PHOTO_STATIONS = [
+ ['paint-booth','paint-booth','PAINT_ROBOT','ROBOT-PAINT-01'],
+ ['tending-robot','frame-dressing','ROBOT_CELL','ROBOT-01'],
  ['roller-table','production','ROLLER_TRANSFER','FRAME-ROLLER-01'],
  ['bridge-crane','curing','BRIDGE_CRANE','CRANE-CURE-01'],
  ['prepreg-storage','prepreg-storage','COLD_ROOM','COLD_STORAGE-1'],
@@ -151,7 +176,6 @@ const PHOTO_STATIONS = [
  ['moulding-press','jigs-moulds','FRAME_PRESS','FRAME_MOULDING-1'],
  ['prepreg-laser','prepreg-laser','PLY_CUTTER','PLY_CUTTING-1'],
  ['frame-dressing','frame-dressing','CNC_TRIM','MACHINING-1'],
- ['paint-booth','paint-booth','PAINT_BOOTH','PAINTING-1'],
  ['production','production','ASSEMBLY_BAY','ASSEMBLY-1'],
  ['iso-lab','iso-lab','TEST_LAB','TEST-01']
 ];

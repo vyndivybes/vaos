@@ -1,0 +1,147 @@
+[
+  {
+    "id": "FORK_PRESS",
+    "path": "factory-twin/assets/industrial/fork_press.glb",
+    "gitBlobSha": "b27b0a4fb6540bc544e4d8f1aeb3d8d8a413cd7a",
+    "sha256": "23905aaee7c0f645b9a9e4c60fe7e1c668a71f20182e6e3ecf39eeda133f06a9",
+    "bytes": 17204,
+    "parts": 40,
+    "triangles": 1908,
+    "motionChannels": 2,
+    "boundsM": {
+      "min": [
+        -0.6965,
+        0,
+        -0.5700000000000001
+      ],
+      "max": [
+        1.2080000000000002,
+        2.205,
+        0.5690000000000001
+      ],
+      "size": [
+        1.9045,
+        2.205,
+        1.1390000000000002
+      ]
+    },
+    "validation": "VALIDATED_OFFLINE_GLTF_V1",
+    "provenance": "REFERENCE_RECONSTRUCTED_GEOMETRY"
+  },
+  {
+    "id": "AUTOCLAVE",
+    "path": "factory-twin/assets/industrial/autoclave.glb",
+    "gitBlobSha": "6ea0a55b1e569c9d4dbf563f1714168d984476b0",
+    "sha256": "9eef2ef7df1dee028043b70454884becb864abfbb34376ea843084d7ff5308b1",
+    "bytes": 26072,
+    "parts": 35,
+    "triangles": 2988,
+    "motionChannels": 1,
+    "boundsM": {
+      "min": [
+        -1.95,
+        0,
+        -0.975
+      ],
+      "max": [
+        2.655,
+        2.0875,
+        1.4075
+      ],
+      "size": [
+        4.6049999999999995,
+        2.0875,
+        2.3825
+      ]
+    },
+    "validation": "VALIDATED_OFFLINE_GLTF_V1",
+    "provenance": "REFERENCE_RECONSTRUCTED_GEOMETRY"
+  },
+  {
+    "id": "CNC_TRIM",
+    "path": "factory-twin/assets/industrial/cnc_trim.glb",
+    "gitBlobSha": "88e008acddd1a1d447809ab96cf810bed9af1667",
+    "sha256": "01bf20d068810b2c7db23a926a51ed2c2841ca2ee7842e70a26c3371661fa7e2",
+    "bytes": 23996,
+    "parts": 59,
+    "triangles": 1716,
+    "motionChannels": 18,
+    "boundsM": {
+      "min": [
+        -1.695,
+        0,
+        -0.94
+      ],
+      "max": [
+        1.775,
+        2.6900000000000004,
+        1.0825
+      ],
+      "size": [
+        3.4699999999999998,
+        2.6900000000000004,
+        2.0225
+      ]
+    },
+    "validation": "VALIDATED_OFFLINE_GLTF_V1",
+    "provenance": "REFERENCE_RECONSTRUCTED_GEOMETRY"
+  },
+  {
+    "id": "ROBOT_CELL",
+    "path": "factory-twin/assets/industrial/robot_cell.glb",
+    "gitBlobSha": "c1b58df22e83312526fc39db90c87c8cec69612a",
+    "sha256": "6b398beb6c22ec634517255a0e42c26e8ee02a4a3f7cc49a98a36a737fb19623",
+    "bytes": 16532,
+    "parts": 45,
+    "triangles": 1296,
+    "motionChannels": 1,
+    "boundsM": {
+      "min": [
+        -1.385,
+        0,
+        -1.0925
+      ],
+      "max": [
+        1.8925,
+        1.6700000000000002,
+        1.0925
+      ],
+      "size": [
+        3.2775,
+        1.6700000000000002,
+        2.185
+      ]
+    },
+    "validation": "VALIDATED_OFFLINE_GLTF_V1",
+    "provenance": "REFERENCE_RECONSTRUCTED_GEOMETRY"
+  },
+  {
+    "id": "NDT_METROLOGY",
+    "path": "factory-twin/assets/industrial/ndt_metrology.glb",
+    "gitBlobSha": "419eded33c4455b48675ac4c7c01574df7d55650",
+    "sha256": "caec89a1c1d99426a3f47f45d7d80a64e4cc91813b134beee9087d12c5a268c6",
+    "bytes": 12804,
+    "parts": 21,
+    "triangles": 588,
+    "motionChannels": 5,
+    "boundsM": {
+      "min": [
+        -1.1,
+        0,
+        -0.55
+      ],
+      "max": [
+        1.49,
+        2.16,
+        0.6475
+      ],
+      "size": [
+        2.59,
+        2.16,
+        1.1975
+      ]
+    },
+    "validation": "VALIDATED_OFFLINE_GLTF_V1",
+    "provenance": "REFERENCE_RECONSTRUCTED_GEOMETRY"
+  }
+]

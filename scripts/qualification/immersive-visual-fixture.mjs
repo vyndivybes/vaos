@@ -20,7 +20,7 @@ const server=createServer(async(req,res)=>{
   let body=await readFile(path);
   if(name==='workspace.html'){
    // Suppress unrelated authenticated runtime scripts only in this local visual fixture.
-   body=body.toString('utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,tag=>/src="\/(?:vaos-shell|jarvis-hologram)\.mjs"/.test(tag)?tag:'')
+   body=body.toString('utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,tag=>/src="\/(?:vaos-shell|jarvis-hologram|vyndi-enterprise-dashboard)\.mjs"/.test(tag)?tag:'')
     .replace(/(<div[^>]+id="control-shell"[^>]*?)\s+hidden(?=[\s>])/,'$1')
     .replace(/(<[^>]+id="workspace-loading"[^>]*)(>)/,'$1 hidden$2');
   }
@@ -261,6 +261,27 @@ try{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/',{waitUntil:'networkidle'});
   await page.locator('#vaos-voice-question').waitFor({state:'visible'});
+  const executive=page.locator('#vyndi-enterprise-dashboard');
+  await executive.getByRole('heading',{name:'Business dashboard'}).waitFor();
+  await executive.getByRole('heading',{name:'36-month business forecast'}).waitFor();
+  const reportDates=await executive.locator('input[type=date]').evaluateAll(inputs=>inputs.map(input=>input.value));
+  assert.equal(reportDates[0],reportDates[1].slice(0,7)+'-01');
+  const planMonths=Array.from({length:36},(_,index)=>({
+   month:new Date(Date.UTC(2026,8+index,1)).toISOString().slice(0,7),planMonth:index+1,units:index
+  }));
+  await page.route('**/api/enterprise-bi?*',route=>route.fulfill({json:{data:{
+   schemaVersion:'VYNDI_ENTERPRISE_BI_V1',readOnly:true,scope:'all',departments:[],
+   period:{from:reportDates[0],to:reportDates[1]},approvedOperatingProjection:{
+    schemaVersion:'VYNDI_APPROVED_OPERATING_PROJECTION_V1',readOnly:true,status:'MODELED_APPROVED_PLAN',
+    planId:'FIXTURE-PLAN',revision:1,approvedAt:'2026-09-01T00:00:00Z',approvedScenario:'base',
+    horizonStart:'2026-09',horizonMonths:36,scenarios:['base','delayed','stress'].map(scenario=>({scenario,months:planMonths}))
+   }
+  }}}));
+  await executive.getByRole('button',{name:'Refresh data'}).click();
+  await executive.getByRole('combobox',{name:'Inspect month'}).selectOption('1');
+  assert.match(await executive.getByRole('status').allTextContents().then(parts=>parts.join(' ')),/2026-10 · Approved plan 1 · Alternative scenario 1 · Closed sales — · Management record —/);
+  assert.equal(await executive.getByText('Source: VYNDI OS · FIXTURE-PLAN · approved revision 1').count(),1);
+
   assert.equal(await page.locator('.vaos-primary-nav > a').count(),4);
   assert.equal(await page.locator('#jarvis-assistant-settings').evaluate(node=>node.open),false);
   await page.locator('#jarvis-assistant-settings > summary').click();

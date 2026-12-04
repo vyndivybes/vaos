@@ -67,7 +67,11 @@ try{
    assert.equal(await tab.locator('.vaos-workspace-menu').evaluate(node=>node.open),true,name+' directory opens');
    assert.equal(await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible').count(),0,name+' no default tool clutter');
    await tab.locator('.task-nav-diagnostics').click();
-   assert.equal(await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible').count(),6,name+' explicit diagnostics');
+   const diagnosticLinks=await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible a').evaluateAll(links=>links.map(link=>link.getAttribute('href')));
+   assert.deepEqual(diagnosticLinks,[
+    '/workforce-exercise.html','/founder-console.html#g3-intelligence-panel','/jarvis-a03-canary.html',
+    '/jarvis-a06-a10.html','/slack-qualification.html','/jarvis-l5-sandbox.html','/tenants.html'
+   ],name+' explicit diagnostics');
    await tab.locator('.vaos-workspace-search').fill('factory twin');
    assert.equal(await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible').count(),1,name+' task search');
    assert.equal(await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible a').getAttribute('href'),'/factory-command-v5.html');

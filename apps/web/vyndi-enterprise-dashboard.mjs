@@ -44,7 +44,7 @@ export function projectBusinessOverview(finance,enterprise,from,to){
  const f=finance?.schemaVersion==='VAOS_FINANCIAL_SCORECARD_V1'&&finance.readOnly===true&&finance.source==='VYNDI_OS_POSTED_FINANCIAL_STATEMENTS'&&['POSTED_ACTUALS','NO_POSTED_ACTIVITY'].includes(finance.status)&&finance.from===from&&finance.to===to?finance:null;
  const e=enterprise?.schemaVersion==='VYNDI_ENTERPRISE_BI_V1'&&enterprise.readOnly===true&&enterprise.scope==='all'&&enterprise.period?.from===from&&enterprise.period?.to===to&&Array.isArray(enterprise.departments)?enterprise:null;
  const comparison=e?.businessPlanComparison;
- return {revenue:num(f?.revenueInr),profit:num(f?.netProfitInr),grossMargin:num(f?.grossMarginPct),cash:num(f?.closingCashInr),workingCapital:num(f?.workingCapitalInr),unitCost:num(f?.unitManufacturingCostInr),cogs:num(f?.costOfGoodsSoldInr),grossProfit:num(f?.grossProfitInr),financialObservedAt:f?.observedAt??null,sourceObservedAt:e?.observedAt??null,observed:e?e.departments.filter(x=>x.status==='OBSERVED').length:null,departments:e?.departments??[],closedDemand:comparison?.status==='CLOSED_PERIOD_COMPARISON'?comparison:null,actualSaleable:null,projection:normalizeApprovedProjection(e?.approvedOperatingProjection),financialSourceStatus:f?.status??'UNAVAILABLE'};
+ return {revenue:num(f?.revenueInr),profit:num(f?.netProfitInr),grossMargin:num(f?.grossMarginPct),cash:num(f?.closingCashInr),workingCapital:num(f?.workingCapitalInr),unitCost:num(f?.unitManufacturingCostInr),financialPeriod:f?{from:f.from,to:f.to}:null,cogs:num(f?.costOfGoodsSoldInr),grossProfit:num(f?.grossProfitInr),financialObservedAt:f?.observedAt??null,sourceObservedAt:e?.observedAt??null,observed:e?e.departments.filter(x=>x.status==='OBSERVED').length:null,departments:e?.departments??[],closedDemand:comparison?.status==='CLOSED_PERIOD_COMPARISON'?comparison:null,actualSaleable:null,projection:normalizeApprovedProjection(e?.approvedOperatingProjection),financialSourceStatus:f?.status??'UNAVAILABLE'};
 }
 const rupees=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0});
 const fmt=(v,kind)=>v===null||v===undefined?'—':kind==='money'?rupees.format(v):kind==='pct'?v.toFixed(1)+'%':String(v);
@@ -215,8 +215,24 @@ export function mountEnterpriseDashboard(root){
    for(const [label,value] of compare){const row=el('div',undefined,'ved-bar-row');const track=el('div',undefined,'ved-track'),bar=el('div');bar.style.width=(100*value/ceiling)+'%';track.append(bar);row.append(el('span',label),track,el('strong',String(value)+' / mo'));capacityChart.append(row);}
    panel.append(capacityChart,el('p','Actual production is not yet verified. Simulation results are estimates.'),link('Explore the factory ↗','/factory-command-v5.html'));
    const financial=el('div',undefined,'ved-grid');
-   for(const [name,value,kind] of [['Revenue',data.revenue,'money'],['Net profit',data.profit,'money'],['Ledger closing cash',data.cash,'money'],['Gross margin',data.grossMargin,'pct'],['Unit manufacturing cost',data.unitCost,'money'],['Working capital',data.workingCapital,'money']])tile(financial,name,fmt(value,kind),value===null?'No verified result':'Accounting records');
-   panel.append(el('h3','Financial results · selected period'),financial,el('p','Accounting records and management cash records are separate. Some months may have no posted transactions.'));
+   const financeMetrics=[
+    ['Revenue',data.revenue,'money','Posted revenue'],
+    ['Cost of goods sold',data.cogs,'money','Posted cost of goods sold'],
+    ['Gross profit',data.grossProfit,'money','Revenue minus cost of goods sold'],
+    ['Gross margin',data.grossMargin,'pct','Gross profit divided by revenue'],
+    ['Net profit',data.profit,'money','Posted net profit'],
+    ['Ledger closing cash',data.cash,'money','Closing cash in the ledger'],
+    ['Unit manufacturing cost',data.unitCost,'money','Reconciled manufacturing cost per unit'],
+    ['Working capital',data.workingCapital,'money','Current assets minus current liabilities']
+   ];
+   const noActivity=data.financialSourceStatus==='NO_POSTED_ACTIVITY';
+   for(const [name,value,kind,definition] of financeMetrics){
+    tile(financial,name,fmt(value,kind),value===null?(noActivity?'No transactions posted':'No verified result'):definition);
+   }
+   const financeContext=data.financialPeriod
+    ? 'VYNDI OS posted financial statements · '+data.financialPeriod.from+' to '+data.financialPeriod.to+' UTC · amounts in INR'
+    : 'VYNDI OS posted financial statements unavailable for the selected period.';
+   panel.append(el('h3','Financial results · selected period'),el('p',financeContext),financial);
    const detail=el('details',undefined,'ved-department-details');detail.append(el('summary','Department details · '+(data.observed??'—')+'/16'));
    table(detail,['Department','Evidence','Current attention flags'],departments.map(([id,name])=>{const d=data.departments.find(x=>x.employeeId===id);return [name,d?.status==='OBSERVED'?'Observed':'Unavailable',d?.status==='OBSERVED'&&Number.isSafeInteger(d.currentAttentionCount)?String(d.currentAttentionCount):'—'];}));
    panel.append(detail,link('Explore departments ↗','/workforce-analytics.html'));

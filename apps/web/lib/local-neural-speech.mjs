@@ -1,5 +1,5 @@
 // Local pairing stays in page memory. Hosted audio uses the authenticated
-// Cloudflare voice proxy. Neither path falls back to platform TTS.
+// Gemini voice proxy. Neither path falls back to platform TTS.
 import {hostedVoice,VOICE_TTS_SAMPLE} from './hosted-speech.mjs';
 let connection=null;
 const listeners=new Set();
@@ -37,14 +37,14 @@ export const localCompanion={
 };
 export class NeuralUtterance{constructor(text){this.text=text;this.lang='en-US';}}
 const speechFailures=Object.freeze({
- VOICE_TTS_NOT_CONFIGURED:'Cloudflare voice is not configured on the server.',
- VOICE_TTS_CONSENT_REQUIRED:'Enable Cloudflare voice in Voice settings to hear replies.',
- VOICE_TTS_AUTH_UNAVAILABLE:'Cloudflare voice authorization is unavailable.',
- VOICE_TTS_PROVIDER_LIMIT:'Cloudflare’s shared AI allowance is currently unavailable.',
+ VOICE_TTS_NOT_CONFIGURED:'Gemini voice is not configured on the server.',
+ VOICE_TTS_CONSENT_REQUIRED:'Enable Gemini voice in Voice settings to hear replies.',
+ VOICE_TTS_AUTH_UNAVAILABLE:'Gemini voice authorization is unavailable.',
+ VOICE_TTS_PROVIDER_LIMIT:'Gemini’s voice allowance is currently unavailable.',
  VOICE_TTS_BUDGET_UNAVAILABLE:'The server could not access the voice quota ledger.',
  VOICE_TTS_BUSY:'Another voice request is active. Wait before trying again.',
  VOICE_TTS_DAILY_LIMIT:'The cloud voice allowance is used up for today.',
- VOICE_TTS_SYNTHESIS_UNAVAILABLE:'Cloudflare did not return usable speech.',
+ VOICE_TTS_SYNTHESIS_UNAVAILABLE:'Gemini did not return usable speech.',
  VOICE_TTS_AUDIO_TOO_LARGE:'The returned voice audio exceeded the size limit.',
  VOICE_TTS_AUDIO_INVALID:'The returned voice audio was invalid.',
  VOICE_TTS_TEXT_INVALID:'The text cannot be spoken within the current limits.',
@@ -60,7 +60,7 @@ export function mountNeuralConnection(container){
  if(hostedSpeech())mountHostedVoice(container);
  const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Local neural voice connection';details.append(summary);
  details.setAttribute('data-neural-connection','');
- const notice=document.createElement('p');notice.textContent='Pair the VAOS companion to speak with the local English neural voice without using the Cloudflare allowance.';
+ const notice=document.createElement('p');notice.textContent='Pair the VAOS companion to speak with the local English neural voice without using the Gemini allowance.';
  const endpoint=document.createElement('input');endpoint.value='http://127.0.0.1:47831';endpoint.setAttribute('aria-label','Local companion address');
  const code=document.createElement('input');code.type='password';code.autocomplete='off';code.setAttribute('aria-label','Local companion pairing code');
  const connect=document.createElement('button');connect.type='button';connect.textContent='Connect neural voice';
@@ -85,14 +85,14 @@ export function mountNeuralConnection(container){
  window.addEventListener('pagehide',()=>sampleSpeech.dispose(),{once:true});
 }
 function mountHostedVoice(container){
- const details=document.createElement('details'),summary=document.createElement('summary');details.setAttribute('data-neural-connection','');summary.textContent='JARVIS voice · Cloudflare free allowance';details.append(summary);
- const notice=document.createElement('p');notice.textContent='JARVIS uses the Orpheus voice through Cloudflare Workers AI. Cloudflare processes spoken reply text. The allowance is shared with other VAOS AI features.';
+ const details=document.createElement('details'),summary=document.createElement('summary');details.setAttribute('data-neural-connection','');summary.textContent='JARVIS voice · Gemini voice';details.append(summary);
+ const notice=document.createElement('p');notice.textContent='JARVIS uses the Puck voice through Google Gemini. Google processes the text of spoken replies.';
  const status=document.createElement('p');status.setAttribute('role','status');
  const check=document.createElement('button');check.type='button';check.textContent='Check connection';
  const play=document.createElement('button');play.type='button';play.textContent='Play a sample';play.disabled=true;
  const stop=document.createElement('button');stop.type='button';stop.textContent='Stop sample';
  const speech=createNeuralSynthesis({transport:hostedVoice});
- check.addEventListener('click',async()=>{try{const {data}=await hostedVoice.request();play.disabled=data?.ready!==true;status.textContent=data?.ready?'Cloudflare voice is configured. Play a sample to check the sound.':'Cloudflare voice is awaiting a free-tier connection.';}catch{play.disabled=true;status.textContent='Could not check the voice connection. Sign in and try again.';}});
+ check.addEventListener('click',async()=>{try{const {data}=await hostedVoice.request();play.disabled=data?.ready!==true;status.textContent=data?.ready?'Gemini voice is configured. Play a sample to check the sound.':'Gemini voice is awaiting a free-tier connection.';}catch{play.disabled=true;status.textContent='Could not check the voice connection. Sign in and try again.';}});
  play.addEventListener('click',()=>{if(!hostedVoice.authorize())return;const u=new NeuralUtterance(VOICE_TTS_SAMPLE);status.textContent='Preparing your sample…';u.onstart=()=>status.textContent='Playing JARVIS…';u.onend=()=>status.textContent='Sample finished.';u.onerror=e=>status.textContent=neuralSpeechFailureMessage(e.code);speech.speak(u);});
  stop.addEventListener('click',()=>{speech.cancel();status.textContent='Sample stopped.';});
  details.append(notice,check,play,stop,status);container.append(details);

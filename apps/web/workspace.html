@@ -10,7 +10,7 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/workspace.css" />
-  <link rel="stylesheet" href="/workspace-saas.css?v=20261013-jarvis-x-review-v1" />
+  <link rel="stylesheet" href="/workspace-saas.css?v=20261204-operations" />
   <link rel="stylesheet" href="/founder-cockpit.css?v=20261015" />
 <link rel="stylesheet" href="/premium.css?v=20261015"/><link rel="stylesheet" href="/vaos-interface.css"/><link rel="stylesheet" href="/vaos-global-theme.css" />
 <link rel="stylesheet" href="/vaos-kinetic.css" />
@@ -34,7 +34,7 @@
           <strong>VAOS</strong>
         </span>
       </div>
-      <nav class="va-product-nav" aria-label="Main navigation"><a href="/workspace" aria-current="page">Overview</a><a href="/visual-intelligence.html?viz=evidence">Analytics</a><a href="/neural-knowledge.html">Knowledge graph</a><a href="/mission-status.html">Missions</a><details class="va-tools-menu"><summary>More</summary><div><a href="/visual-command.html">Visual Command</a><a href="/founder-console.html">Founder Command</a><a href="/workforce-analytics">Team analytics</a><a href="/agent-supervision.html">Agent monitoring</a><a href="/skills.html">JARVIS skills</a><a href="/prelaunch-workspace.html">Company startup</a><a href="/engineering-viewer.html">Engineering viewer</a><a href="/jarvis-multimodal.html">Camera &amp; files</a><a href="/founder-console.html#g3-intelligence-panel">JARVIS checks</a><a href="/slack-qualification.html">Slack connection</a></div></details></nav><div class="header-system">
+      <nav class="va-product-nav" aria-label="Main navigation"><a href="/workspace" aria-current="page">Overview</a><a href="/workspace?view=portfolio">Departments</a><a href="/factory-command-v5.html">Factory</a><a href="/visual-intelligence.html?viz=evidence">Analytics &amp; evidence</a><a href="/neural-knowledge.html">Knowledge graph</a><a href="/mission-status.html">Missions</a><details class="va-tools-menu"><summary>More</summary><div><a href="/visual-command.html">Visual Command</a><a href="/founder-console.html">Founder Command</a><a href="/workforce-analytics">Team analytics</a><a href="/agent-supervision.html">Agent monitoring</a><a href="/skills.html">JARVIS skills</a><a href="/prelaunch-workspace.html">Company startup</a><a href="/engineering-viewer.html">Engineering viewer</a><a href="/jarvis-multimodal.html">Camera &amp; files</a><a href="/founder-console.html#g3-intelligence-panel">JARVIS checks</a><a href="/slack-qualification.html">Slack connection</a></div></details></nav><div class="header-system">
         <span class="system-chip"><i></i><span id="environment-label">Development</span></span>
         <span class="system-version">Group intelligence · Governed agents</span>
       </div>
@@ -86,7 +86,10 @@
           </a>
         <section class="va-voice-widget" id="vaos-main-voice" aria-label="VAOS read-only voice assistant">
           <div class="va-voice-widget__intro">
-            <h2>JARVIS assistant</h2>
+            <div class="va-jarvis-presence">
+              <span class="va-jarvis-orb" aria-hidden="true"></span>
+              <div><h2>JARVIS</h2><span id="va-jarvis-presence-state">Microphone off</span></div>
+            </div>
             <span id="jarvis-stage-indicator" class="va-voice-badge">OBSERVATION · Read-only answers</span>
           </div>
 <section class="jarvis-transcript" aria-labelledby="jarvis-transcript-title"><h3 id="jarvis-transcript-title">Conversation</h3>
@@ -766,8 +769,8 @@
 
 
   <script type="module" src="/ontology-health.mjs?v=20261105-evidence-v1"></script>
-  <script type="module" src="/workspace.mjs?v=20261012-erp-group"></script>
-  <script type="module" src="/main-voice.mjs?v=20261201-inline-media"></script>
+  <script type="module" src="/workspace.mjs?v=20261204-operations"></script>
+  <script type="module" src="/main-voice.mjs?v=20261204-jarvis-presence"></script>
 <script type="module" src="/jarvis-hologram.mjs"></script>
 <script type="module" src="/vaos-interface.mjs"></script>
   <script type="module" src="/kinetic-wall.mjs"></script>

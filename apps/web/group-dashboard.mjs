@@ -18,22 +18,19 @@ function badge(status){
  return `<span class="va-chip va-chip--${status==='OBSERVED'?'ok':'hold'}">${status==='OBSERVED'?'Signed observation':'HOLD'}</span>`;
 }
 function groupSummary(){
- const snapshot=state.snapshot;
- const verified=snapshot?.sourceCoverage?.verified??null;
- return `<div class="va-group-hero">
-   <div class="va-group-hero__copy"><p class="va-eyebrow">VĀYÚ SHASTR GROUP / PORTFOLIO INTELLIGENCE</p>
-   <h2>A clearer view of your entire business.</h2>
-   <p>Navigate six management divisions, inspect trusted ERP source health, and open the correct governed workspace to investigate.</p>
-   <div class="va-group-hero__actions">
-     <a class="va-button va-button--primary" target="_blank" rel="noopener noreferrer" href="${ERP}/command/analytics-studio">Open VYNDI Analytics ↗</a>
-     <button type="button" class="va-button va-button--outline" data-portfolio-refresh ${state.loading?'disabled':''}>${state.loading?'Checking sources…':'↻ Verify connections'}</button>
-   </div></div>
-   <div class="va-group-hero__stat" aria-label="Signed source reachability">
-      <span>Verified source reads</span><strong>${verified===null?'—':number(verified)}<small> / ${READ_DOMAINS.length}</small></strong>
-      <p>Evidence of connectivity, not financial consolidation</p>
-   </div>
- </div>`;
+ return `<header class="va-group-hero va-command-overview">
+  <div class="va-group-hero__copy"><h2>Operations overview</h2>
+   <p>Review decisions, department performance and factory operations.</p>
+   <nav class="va-group-hero__actions" aria-label="Operations overview">
+    <a class="va-button va-button--primary" href="#va-portfolio-decisions">Decisions</a>
+    <a class="va-button va-button--outline" href="#va-department-measures">Departments</a>
+    <a class="va-button va-button--outline" href="/factory-command-v5.html">Factory Twin</a>
+    <a class="va-button va-button--outline" href="#va-portfolio-evidence">Evidence</a>
+   </nav>
+  </div>
+ </header>`;
 }
+
 function tiles(){
  const x=state.snapshot;
  const count=x?.sourceCoverage?.verified??null;
@@ -76,13 +73,39 @@ function sourceGrid(){
  </div>`).join('')}</div>
  </section></div>`;
 }
+const proposedMeasures={
+ commercial:'Order intake, backlog and on-time fulfillment',
+ finance:'Cash position, aging, budget variance and runway',
+ people:'Staffing, attendance and certified skill coverage',
+ procurement:'Shortages, supplier lead time and open purchase orders',
+ inventory:'Available and reserved stock, lot age and prepreg expiry',
+ production:'WIP, completed units and queue time',
+ project:'Milestone variance, dependencies and overdue decisions',
+ engineering:'Released BOM revisions and open engineering changes',
+};
+
+function departmentMeasures(){
+ return `<section class="va-panel va-command-measures" aria-labelledby="va-department-measures">
+  <h3 id="va-department-measures">Department measures</h3>
+  <div class="va-domain-list">${READ_DOMAINS.map(domain=>{
+   const source=state.snapshot?.sources?.find(row=>row.id===domain.id);
+   return `<details class="va-dashboard-fold">
+    <summary>${text(domain.label)} (${source?.status==='OBSERVED'?'Signed read':'Read on hold'})</summary>
+    <p>${text(proposedMeasures[domain.id])}</p>
+    <p>Business values on hold pending approved measures and source records.</p>
+    <a href="${safeExternal(domain.id)}" target="_blank" rel="noopener noreferrer">Open VYNDI OS source</a>
+   </details>`;
+  }).join('')}</div>
+ </section>`;
+}
+
 function decisionStrip(){
  const missing=state.snapshot?.sources?.filter(x=>x.status==='HOLD').map(x=>x.label)||[];
- return `<section class="va-panel va-decisions"><div class="va-panel__heading"><div><p class="va-eyebrow">NEXT GOVERNED ACTIONS</p><h3>What needs attention</h3></div><span class="va-tag va-tag--warn">Management consolidation partial</span></div>
+ return `<section class="va-panel va-decisions" id="va-portfolio-decisions"><div class="va-panel__heading"><div><p class="va-eyebrow">NEXT GOVERNED ACTIONS</p><h3>What needs attention</h3></div><span class="va-tag va-tag--warn">Management consolidation partial</span></div>
  <div class="va-next-grid">
-   <div class="va-next"><span>01</span><strong>Classify existing records</strong><p>Assign source documents, people and CRM records to the correct management unit with independent evidence and approval.</p></div>
-   <div class="va-next"><span>02</span><strong>Reconcile inter-unit transactions</strong><p>Eliminate internal charges only where both sides and independent references match. Do not double-count revenue.</p></div>
-   <div class="va-next"><span>03</span><strong>Qualify group forecast</strong><p>Approve unit-level budgets, shared-cost allocation rules and comparable reporting periods.</p></div>
+   <div class="va-next"><strong>Classify existing records</strong><p>Assign source documents, people and CRM records to the correct management unit with independent evidence and approval.</p></div>
+   <div class="va-next"><strong>Reconcile inter-unit transactions</strong><p>Eliminate internal charges only where both sides and independent references match. Do not double-count revenue.</p></div>
+   <div class="va-next"><strong>Qualify group forecast</strong><p>Approve unit-level budgets, shared-cost allocation rules and comparable reporting periods.</p></div>
  </div>
  ${missing.length?`<p class="va-hold-note" role="status">Unverified source observations: ${text(missing.join(', '))}. HOLD means unknown, not zero.</p>`:''}
  </section>`;
@@ -98,7 +121,7 @@ function drawDepartment(root){
  const counts=[{label:'Signed reads',value:signed},{label:'Unverified reads',value:entries.length-signed}];
  root.innerHTML=`<div class="va-focused-dashboard">
   <header><p class="va-eyebrow">DEPARTMENT INTELLIGENCE · SIGNED OBSERVATION ONLY</p><h2>${text(labels[state.focus])}</h2>
-   <p>${text(notes[state.focus])}</p><p>These are connectivity qualifications, not business performance metrics. No unknown value is displayed as zero.</p>
+   <p>${text(notes[state.focus])}</p><p>Measures awaiting qualification: ${text(proposedMeasures[id])}.</p><p>These are connectivity qualifications, not business performance metrics. No unknown value is displayed as zero.</p>
    <p><a class="va-button va-button--primary" target="_blank" rel="noopener noreferrer" href="${safeExternal(id)}">Open ${text(labels[state.focus])} in VYNDI OS ↗</a>
     <button type="button" class="va-button va-button--outline" data-portfolio-refresh>Refresh evidence</button></p>
   </header>
@@ -132,10 +155,17 @@ function draw(root){
  if(state.focus!=='portfolio'){drawDepartment(root);return;}
  root.innerHTML=`${groupSummary()}
  ${state.error?`<div role="status" class="va-hold-note">Source observation unavailable. ${text(state.error)} All unverified measures remain on HOLD.</div>`:''}
- ${tiles()}
- <div class="va-panel va-panel--units">${divisionGrid()}</div>
- ${sourceGrid()}
  ${decisionStrip()}
+ ${departmentMeasures()}
+ <div class="va-panel va-panel--units">${divisionGrid()}</div>
+ <section id="va-portfolio-evidence" aria-label="VYNDI OS evidence">
+  <div class="va-portfolio-evidence-actions">
+   <a href="${ERP}/command/analytics-studio" target="_blank" rel="noopener noreferrer">Open VYNDI Analytics</a>
+   <button type="button" class="va-button va-button--outline" data-portfolio-refresh ${state.loading?'disabled':''}>${state.loading?'Checking sources…':'Verify connections'}</button>
+  </div>
+  ${tiles()}
+  ${sourceGrid()}
+ </section>
  <p class="va-group-footer">VAOS does not create or modify source records, salaries, purchase orders, accounting journals or human approvals from this view. Use VYNDI OS for governed operational transactions. External business apps and community data still require qualified connections.</p>`;
  root.querySelector('[data-portfolio-refresh]')?.addEventListener('click',()=>{void refreshPortfolio(root,{force:true});});
  root.querySelectorAll('[data-unit]').forEach(button=>button.addEventListener('click',()=>{

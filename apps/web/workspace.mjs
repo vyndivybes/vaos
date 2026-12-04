@@ -1,6 +1,6 @@
 import {initializeFounderCockpit} from './founder-cockpit.mjs';
 import { resolveCommand } from './command-router.mjs?v=20261008-q2-workforce';
-import {showGroupDashboard} from './group-dashboard.mjs?v=20261012-group';
+import {showGroupDashboard} from './group-dashboard.mjs?v=20261204-operations';
 import {renderModuleDashboard} from './module-dashboard.mjs';
 import {currentSpatialMemory} from './lib/spatial-view-memory.mjs';
 

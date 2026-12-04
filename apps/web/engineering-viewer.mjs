@@ -1,13 +1,43 @@
 import {parseEngineeringMesh,compareEngineeringVertices,engineeringViewport,ENGINEERING_VIEWS} from './lib/engineering-mesh.mjs';
 import {planEngineeringViewerQuestion,describeEngineeringBounds} from './lib/engineering-viewer-intents.mjs';
 import {createNeuralSynthesis,NeuralUtterance,mountNeuralConnection} from './lib/local-neural-speech.mjs';
-const $=id=>document.getElementById(id);let current=null,yaw=.35,pitch=.15,zoom=1,drag=null,loadGeneration=0;
+const $=id=>document.getElementById(id);let three=null,threeUnavailable=false,current=null,yaw=.35,pitch=.15,zoom=1,drag=null,loadGeneration=0;
 const engineeringSpeech=createNeuralSynthesis();
 mountNeuralConnection(document.querySelector('main'));
 const hash=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
 async function read(file){if(!file||file.size>18000000)throw Error('Choose an artifact no larger than 18 MB.');const bytes=await file.arrayBuffer();return {name:file.name,sha256:await hash(bytes),mesh:parseEngineeringMesh(bytes,file.name)};}
 function provenance(){if(!current)return;$('mesh-provenance').textContent=JSON.stringify({source:current.name,sha256:current.sha256,declaredRevision:$('revision').value||null,declaredUnits:$('units').value,classification:'USER_UPLOADED_PROPOSED_ARTIFACT',representation:current.mesh.kind,bounds:current.mesh.bounds,notice:current.mesh.notice,engineeringReleaseGranted:false},null,2);}
-function draw(){const canvas=$('mesh'),ctx=canvas.getContext('2d');if(!ctx)return;
+const threeCanvas=$('mesh-three');
+function fallbackToCanvas(){
+ threeUnavailable=true;
+ three?.dispose();
+ three=null;
+ threeCanvas.hidden=true;
+ $('mesh').hidden=false;
+ draw();
+}
+threeCanvas.addEventListener('webglcontextlost',event=>{event.preventDefault();fallbackToCanvas();});
+async function mountThree(generation){
+ if(threeUnavailable)return;
+ try{
+  if(!three){
+   const {createEngineeringThree}=await import('./engineering-three.mjs');
+   if(generation!==loadGeneration)return;
+   three??=createEngineeringThree(threeCanvas);
+  }
+  three.load(current.mesh);
+  threeCanvas.hidden=false;
+  $('mesh').hidden=true;
+  draw();
+ }catch{fallbackToCanvas();}
+}
+function draw(){
+ if(three){
+  const {clientWidth:width,clientHeight:height}=threeCanvas;
+  if(width&&height)three.draw({yaw,pitch,zoom,width,height});
+  return;
+ }
+ const canvas=$('mesh'),ctx=canvas.getContext('2d');if(!ctx)return;
  const width=canvas.clientWidth,height=canvas.clientHeight;if(!width||!height)return;
  const viewport=engineeringViewport(width,height,window.devicePixelRatio);
  if(canvas.width!==viewport.width)canvas.width=viewport.width;
@@ -18,9 +48,12 @@ function draw(){const canvas=$('mesh'),ctx=canvas.getContext('2d');if(!ctx)retur
  const theme=getComputedStyle(canvas);ctx.strokeStyle=theme.getPropertyValue('--shell-accent').trim()||'#205b45';ctx.fillStyle=theme.getPropertyValue('--shell-text').trim()||'#192a23';ctx.lineWidth=.8;const triangles=mesh.kind.endsWith('TRIANGLES');const stride=triangles?3:1,skip=Math.max(1,Math.ceil(mesh.vertices.length/(stride*5000)))*stride;
  for(let i=0;i<mesh.vertices.length;i+=skip){const p=project(mesh.vertices[i]);if(triangles){const q=project(mesh.vertices[i+1]),r=project(mesh.vertices[i+2]);ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.lineTo(...r);ctx.closePath();ctx.stroke();}else ctx.fillRect(p[0],p[1],2,2);}
  ctx.fillStyle=theme.getPropertyValue('--shell-text').trim()||'#192a23';ctx.font='18px Arial';ctx.fillText(triangles?'Uploaded STL · bounded triangle preview':'STEP reference points · surfaces not tessellated',20,30);}
-$('mesh-file').addEventListener('change',async e=>{const generation=++loadGeneration;try{const value=await read(e.target.files[0]);if(generation!==loadGeneration)return;current=value;yaw=.35;pitch=.15;zoom=1;provenance();draw();$('mesh-status').textContent=current.mesh.vertices.length+' source vertices. '+current.mesh.notice;}catch(e){if(generation===loadGeneration){current=null;draw();$('mesh-status').textContent=String(e.message);}}});
+$('mesh-file').addEventListener('change',async e=>{const generation=++loadGeneration;try{const value=await read(e.target.files[0]);if(generation!==loadGeneration)return;current=value;yaw=.35;pitch=.15;zoom=1;provenance();draw();$('mesh-status').textContent=current.mesh.vertices.length+' source vertices. '+current.mesh.notice;void mountThree(generation);}catch(e){if(generation===loadGeneration){current=null;three?.load(null);draw();$('mesh-provenance').textContent='';$('mesh-status').textContent=String(e.message);}}});
 for(const id of ['revision','units'])$(id).addEventListener('change',provenance);
-$('mesh').addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};e.target.setPointerCapture(e.pointerId);});$('mesh').addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag.x)/150;pitch+=(e.clientY-drag.y)/150;drag={x:e.clientX,y:e.clientY};draw();});$('mesh').addEventListener('pointerup',()=>drag=null);$('mesh').addEventListener('pointercancel',()=>drag=null);$('mesh').addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.2,Math.min(8,zoom*(e.deltaY<0?1.1:.9)));draw();},{passive:false});$('reset').addEventListener('click',()=>{yaw=.35;pitch=.15;zoom=1;draw();});
+for(const viewport of [$('mesh'),threeCanvas]){
+viewport.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};e.target.setPointerCapture(e.pointerId);});viewport.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag.x)/150;pitch+=(e.clientY-drag.y)/150;drag={x:e.clientX,y:e.clientY};draw();});viewport.addEventListener('pointerup',()=>drag=null);viewport.addEventListener('pointercancel',()=>drag=null);viewport.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.2,Math.min(8,zoom*(e.deltaY<0?1.1:.9)));draw();},{passive:false});
+}
+$('reset').addEventListener('click',()=>{yaw=.35;pitch=.15;zoom=1;draw();});
 function setEngineeringView(view){
  if(!Object.hasOwn(ENGINEERING_VIEWS,view))return;
  [yaw,pitch]=ENGINEERING_VIEWS[view];zoom=1;draw();
@@ -29,10 +62,10 @@ for(const button of document.querySelectorAll('[data-engineering-view]')){
  button.addEventListener('click',()=>setEngineeringView(button.dataset.engineeringView));
 }
 const meshResizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(draw):null;
-meshResizeObserver?.observe($('mesh'));
+meshResizeObserver?.observe($('mesh'));meshResizeObserver?.observe(threeCanvas);
 window.addEventListener('resize',draw);
-window.addEventListener('pagehide',()=>{meshResizeObserver?.disconnect();window.removeEventListener('resize',draw);});
-window.addEventListener('pageshow',event=>{if(event.persisted){meshResizeObserver?.observe($('mesh'));window.addEventListener('resize',draw);draw();}});
+window.addEventListener('pagehide',event=>{if(!event.persisted)three?.dispose();meshResizeObserver?.disconnect();window.removeEventListener('resize',draw);});
+window.addEventListener('pageshow',event=>{if(event.persisted){meshResizeObserver?.observe($('mesh'));meshResizeObserver?.observe(threeCanvas);window.addEventListener('resize',draw);draw();}});
 $('compare').addEventListener('click',async()=>{try{if(!current||!$('revision').value||!$('compare-revision').value||$('units').value==='UNSPECIFIED')throw Error('Choose both revision references and declare common units before comparison.');const first=current,other=await read($('compare-file').files[0]);if(current!==first)throw Error('First source changed.');$('comparison').textContent=JSON.stringify({first:{name:first.name,revision:$('revision').value,sha256:first.sha256},second:{name:other.name,revision:$('compare-revision').value,sha256:other.sha256},declaredCommonUnits:$('units').value,...compareEngineeringVertices(first.mesh,other.mesh)},null,2);}catch(e){$('comparison').textContent=String(e.message);}});
 
 let activeEngineeringMic=null;

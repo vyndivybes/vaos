@@ -41,5 +41,5 @@ test('Gemini transport returns unretained WAV speech and detects provider limits
 test('hosted Gemini speech refuses inference without a signed admission record',async()=>{
  const env={VAOS_VOICE_CONTROL:'founder-readonly-browser-v1',VAOS_GEMINI_FREE_TTS_API_KEY:'fixture',
   VAOS_ARTIFACTS:{get:async()=>null,put:async()=>({etag:'reserved'})}};
- await assert.rejects(createGeminiSpeech({env,text:'Fixture'}),/ZERO_COST|QUOTA|PROVIDER/);
+ await assert.rejects(createGeminiSpeech({env,text:'Fixture'}),/VOICE_TTS_ADMISSION_REQUIRED/);
 });

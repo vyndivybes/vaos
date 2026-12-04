@@ -37,6 +37,7 @@ export const localCompanion={
 };
 export class NeuralUtterance{constructor(text){this.text=text;this.lang='en-US';}}
 const speechFailures=Object.freeze({
+ VOICE_TTS_ADMISSION_REQUIRED:'Hosted Gemini voice is awaiting an approved zero-cost speech record.',
  VOICE_TTS_NOT_CONFIGURED:'Gemini voice is not configured on the server.',
  VOICE_TTS_CONSENT_REQUIRED:'Enable Gemini voice in Voice settings to hear replies.',
  VOICE_TTS_AUTH_UNAVAILABLE:'Gemini voice authorization is unavailable.',
@@ -92,7 +93,7 @@ function mountHostedVoice(container){
  const play=document.createElement('button');play.type='button';play.textContent='Play a sample';play.disabled=true;
  const stop=document.createElement('button');stop.type='button';stop.textContent='Stop sample';
  const speech=createNeuralSynthesis({transport:hostedVoice});
- check.addEventListener('click',async()=>{try{const {data}=await hostedVoice.request();play.disabled=data?.ready!==true;status.textContent=data?.ready?'Gemini voice is configured. Play a sample to check the sound.':'Gemini voice is awaiting a free-tier connection.';}catch{play.disabled=true;status.textContent='Could not check the voice connection. Sign in and try again.';}});
+ check.addEventListener('click',async()=>{try{const {data}=await hostedVoice.request();play.disabled=data?.ready!==true;status.textContent=data?.ready?'Gemini voice is configured. Play a sample to check the sound.':'Gemini voice is awaiting an approved zero-cost speech record.';}catch{play.disabled=true;status.textContent='Could not check the voice connection. Sign in and try again.';}});
  play.addEventListener('click',()=>{if(!hostedVoice.authorize())return;const u=new NeuralUtterance(VOICE_TTS_SAMPLE);status.textContent='Preparing your sample…';u.onstart=()=>status.textContent='Playing JARVIS…';u.onend=()=>status.textContent='Sample finished.';u.onerror=e=>status.textContent=neuralSpeechFailureMessage(e.code);speech.speak(u);});
  stop.addEventListener('click',()=>{speech.cancel();status.textContent='Sample stopped.';});
  details.append(notice,check,play,stop,status);container.append(details);

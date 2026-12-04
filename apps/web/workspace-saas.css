@@ -654,3 +654,41 @@
 
 /* U03B: inline source stays inside the existing conversation. */
 .workspace-body .va-voice-compose input[type=file][hidden],.workspace-body .va-inline-media[hidden],.workspace-body .va-inline-media [hidden]{display:none!important}.workspace-body .va-inline-media{margin:8px 0;border:1px solid currentColor;border-radius:12px;padding:10px;min-width:0}.workspace-body .va-inline-media-header{display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere}.workspace-body .va-inline-media-header button{min-height:44px;flex-shrink:0}.workspace-body .va-inline-media video{display:block;max-width:100%;max-height:180px;aspect-ratio:16/9;object-fit:contain;background:#080a0e;border-radius:8px;margin:8px auto 0}.workspace-body .va-inline-media pre{max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}.workspace-body .va-voice-compose #vaos-media-camera[aria-pressed=true]{outline:2px solid currentColor;outline-offset:1px}
+
+body.va-premium.workspace-body .va-group-hero.va-command-overview {
+ display:block;
+ color:#f3faff;
+ background:radial-gradient(ellipse at 85% 20%,#174358 0%,transparent 48%),linear-gradient(125deg,#101d2d,#111b28);
+ border:1px solid #426175;
+}
+.workspace-body .va-group-dashboard #va-portfolio-decisions,
+.workspace-body .va-group-dashboard #va-department-measures,
+.workspace-body .va-group-dashboard #va-portfolio-evidence {scroll-margin-top:6rem}
+.workspace-body .va-portfolio-evidence-actions {
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:14px 0
+}
+.workspace-body .va-jarvis-presence {display:flex;align-items:center;gap:15px}
+.workspace-body .va-jarvis-orb {
+ width:42px;height:42px;flex:0 0 42px;border-radius:50%;
+ border:1px solid #5fb5cc;background:radial-gradient(circle at 32% 26%,#b6f4ff,#256a84 42%,#121e35 76%);
+ box-shadow:inset 0 0 9px #63aec4,0 0 13px #4194ac66
+}
+.workspace-body #va-jarvis-presence-state {font-size:.77rem;font-weight:650}
+.workspace-body [data-voice-state="listening"] .va-jarvis-orb {box-shadow:0 0 0 4px #50bedb55,0 0 20px #39caee99}
+.workspace-body [data-voice-state="working"] .va-jarvis-orb {border-color:#e2b86d;box-shadow:0 0 0 4px #d49e4c55}
+.workspace-body [data-voice-state="speaking"] .va-jarvis-orb {box-shadow:0 0 0 4px #89b3f666,0 0 20px #6083e899}
+
+body.va-premium.workspace-body .va-command-overview .va-group-hero__copy h2 {color:#f3faff}
+body.va-premium.workspace-body .va-command-overview .va-group-hero__copy>p:not(.va-eyebrow) {color:#d5e8f4}
+
+body.va-premium.workspace-body .va-command-overview .va-button {color:#e6f6ff}
+body.va-premium.workspace-body .va-command-overview .va-button--primary {background:#286179;border-color:#6cb9ce}
+.workspace-body .va-command-measures .va-domain-list {
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));
+ align-items:start;
+ gap:10px;
+ max-height:none;
+ overflow:visible;
+}
+.workspace-body .va-command-measures .va-dashboard-fold {margin:0}

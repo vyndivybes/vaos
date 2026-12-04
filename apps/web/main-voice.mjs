@@ -287,9 +287,13 @@ function init(){
  };
  const setStatus=message=>{
   note.textContent=message;
-  if(root.dataset)root.dataset.voiceState=/\blistening|speech detected/i.test(message)?'listening'
+  const mode=/\blistening|speech detected/i.test(message)?'listening'
    :/\bspeaking|speech playback/i.test(message)?'speaking'
    :/\bretriev|\bchecking|\brequesting|\bthinking/i.test(message)?'working':'ready';
+  if(root.dataset)root.dataset.voiceState=mode;
+  const presence=$('va-jarvis-presence-state');
+  if(presence)presence.textContent={listening:'Listening',speaking:'Speaking',working:'Checking evidence',
+   ready:wake?.isEnabled()?'Voice on':'Microphone off'}[mode];
  };
  const player=createVoiceReadback({
   synthesis:neuralSynthesis,UtteranceClass:NeuralUtterance,startTimeout:125000,chunkSize:550,
@@ -704,6 +708,8 @@ function init(){
   onChange:info=>{
    if(!info.enabled){releaseConversationInput();stopInterruption();conversation.clear();}
    if(wakeToggle){wakeToggle.setAttribute('aria-pressed',String(info.enabled));wakeToggle.textContent=info.enabled?'Stop voice':'Start voice';}
+   const presence=$('va-jarvis-presence-state');
+   if(presence && !busy && !player.active())presence.textContent=info.active?'Listening':info.enabled?'Voice on':'Microphone off';
    if(wakeIndicator){
     wakeIndicator.dataset.mode=info.active?'listening':info.enabled?'paused':'off';
     const stateLabel=info.active?'Microphone listening':info.enabled?'Microphone on':'Microphone off';

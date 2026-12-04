@@ -321,3 +321,8 @@ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-
 #vyndi-enterprise-dashboard .ved-month-track div{background:var(--u-accent,#62c8b9)}
 @media(max-width:700px){#vyndi-enterprise-dashboard .ved-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#vyndi-enterprise-dashboard .ved-filter{align-items:stretch}#vyndi-enterprise-dashboard .ved-bar-row{grid-template-columns:minmax(75px,1fr) minmax(40px,1fr);font-size:12px}#vyndi-enterprise-dashboard .ved-bar-row strong{grid-column:1/-1}}
 @media(max-width:340px){#vyndi-enterprise-dashboard .ved-grid{grid-template-columns:minmax(0,1fr)}}
+
+#vyndi-enterprise-dashboard .ved-filter select{font:inherit;min-height:44px;max-width:100%;border:1px solid var(--u-border,#293b49);border-radius:8px;padding:6px 10px;color:inherit;background:var(--u-raised,#172532)}
+#vyndi-enterprise-dashboard .ved-projection-chart{display:block;width:100%;height:auto;min-height:150px;overflow:visible;background:var(--u-raised,#172532);border-radius:8px;margin:8px 0}
+#vyndi-enterprise-dashboard .ved-scroll{max-height:440px;overflow:auto;overscroll-behavior:contain}
+#vyndi-enterprise-dashboard table thead th{position:sticky;top:0;background:var(--u-surface,#111923);z-index:1}

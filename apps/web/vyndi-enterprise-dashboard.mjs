@@ -22,14 +22,14 @@ const el=(tag,label,cls)=>{const n=document.createElement(tag);if(label!==undefi
 const link=(label,href)=>{const a=el('a',label);a.href=href;return a;};
 const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
 const quality=[
- ['ISO 9001 · 8.4','Supplier controls','Approved suppliers; incoming acceptance; supplier defect and delivery history','procurement'],
- ['ISO 9001 · 8.5','Production controls','Released BOM/routing; batch and serial traceability; cure and torque records','production'],
- ['ISO 9001 · 8.6 / 8.7','Release & nonconformity','Inspection, test evidence, quarantine, disposition and authorized release','qa'],
- ['ISO 9001 · 9.1 / 10.2','TQM & CAPA','FPY, scrap, rework, Pareto, SPC and effectiveness review','qa'],
+ ['ISO 9001:2026','Supplier controls','Approved suppliers; incoming acceptance; supplier defect and delivery history','procurement'],
+ ['ISO 9001:2026','Production controls','Released BOM/routing; batch and serial traceability; cure and torque records','production'],
+ ['ISO 9001:2026','Release & nonconformity','Inspection, test evidence, quarantine, disposition and authorized release','qa'],
+ ['ISO 9001:2026','TQM & CAPA','FPY, scrap, rework, Pareto, SPC and effectiveness review','qa'],
  ['ISO 4210 series','Bicycle safety','Applicable frame/fork, brake, steering, wheel and drivetrain test records','release'],
- ['ISO 2859-1','Acceptance sampling','Approved lot definition, AQL, sampling level and acceptance/rejection evidence','qa'],
- ['ISO 9001 · 7.1.5','Measurement assurance','Gauge identification, calibration and measurement traceability','maintenance'],
- ['ISO 45001 / ISO 14001','EHS readiness','Hazards, ventilation, chemical storage, waste and environmental records','risk']
+ ['ISO 2859-1:2026','Acceptance sampling','Approved lot definition, AQL, sampling level and acceptance/rejection evidence','qa'],
+ ['ISO 9001:2026','Measurement assurance','Gauge identification, calibration and measurement traceability','maintenance'],
+ ['ISO 45001:2018 / ISO 14001:2026','EHS readiness','Hazards, ventilation, chemical storage, waste and environmental records','risk']
 ];
 const departments=[['commercial','Commercial'],['finance','Finance'],['procurement','Procurement'],['inventory','Inventory'],['production','Production'],['qa','Quality'],['release','Release'],['maintenance','Maintenance'],['project','Projects'],['vibpe','Engineering'],['people','People'],['risk','Risk'],['orchestrator','Governance'],['knowledge','Knowledge'],['engineering-configuration','Configuration'],['security','Security']];
 export function mountEnterpriseDashboard(root){
@@ -81,7 +81,7 @@ export function mountEnterpriseDashboard(root){
    table(panel,['Scenario','P10','P50','P90','Runs ≥300'],CONSTRAINED_300_EVIDENCE.results.map(r=>[r.id.replace('_300_CONSTRAINED',''),r.p10,r.p50,r.p90,r.hits+'/'+r.runs]));
    panel.append(link('Inspect factory simulation and process controls ↗','/factory-command-v5.html'));
   }else{
-   panel.append(el('p','Proposed quality-control register. Observation of departmental records is not ISO compliance, certification, or a validated sampling plan.'));
+   panel.append(el('p','Proposed quality-control register aligned to management-system and bicycle safety topics; exact clause conformity and edition applicability require review. Observation of departmental records is not ISO compliance, certification, or a validated sampling plan.'));
    table(panel,['Reference','Control','Evidence required','Record availability'],quality.map(([standard,control,evidence,id])=>[standard,control,evidence,data.departments.some(d=>d.employeeId===id&&d.status==='OBSERVED')?'Department observed; control not qualified':'Not verified']));
    panel.append(link('Inspect source evidence ↗','/visual-intelligence.html?viz=evidence'));
   }

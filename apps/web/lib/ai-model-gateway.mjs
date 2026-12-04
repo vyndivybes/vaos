@@ -29,7 +29,7 @@ import { createSupabaseControlStore } from '../../../platform/persistence/supaba
 import { createZeroCostAuthority, parseZeroCostEvidence } from '../../../platform/qualification/zero-cost-authority.mjs';
 import { loadNativeWorkersAiReceipt, loadGeminiWorkerReceipt, readAiAuthorityPins } from '../../../platform/qualification/cloudflare-native-binding.mjs';
 import { featureControl } from './feature-flags.mjs';
-import { generateGeminiReasoning } from './gemini-reasoning.mjs';
+import { generateGeminiReasoning,generateGeminiSpeech,GEMINI_SPEECH_MODEL } from './gemini-reasoning.mjs';
 import { recordAiFailureDiagnostic } from './ai-execution-diagnostics.mjs';
 
 export const WORKERS_AI_PROVIDER = AI_GATEWAY_PROVIDERS.WORKERS_AI;
@@ -179,6 +179,7 @@ function resolveExecutionFence(env) {
 export function createSentinelModelGateway({
   env,
   runGemini = generateGeminiReasoning,
+  geminiSpeech = false,
   recordTelemetry,
   quota,
   onLateResponse,
@@ -230,7 +231,24 @@ export function createSentinelModelGateway({
       authorize: () => featureControl(env, 'VAOS_MULTIMODAL_CONTROL') === 'founder-preview-only-v1',
     }));
   }
-  if (typeof env?.GEMINI_API_KEY === 'string' && env.GEMINI_API_KEY.trim()) {
+  if (geminiSpeech && typeof env?.VAOS_GEMINI_FREE_TTS_API_KEY === 'string' &&
+      env.VAOS_GEMINI_FREE_TTS_API_KEY.trim()) {
+    const apiKey = env.VAOS_GEMINI_FREE_TTS_API_KEY;
+    const speech = createGeminiProvider({
+      apiKey, runGemini, model: GEMINI_SPEECH_MODEL,
+      authorize: () => !syntheticRequested && env.VAOS_VOICE_CONTROL === 'founder-readonly-browser-v1',
+    });
+    providers.push({
+      ...speech,
+      operations: ['speech'],
+      async generate({payload,signal}) {
+        const bytes = await generateGeminiSpeech({apiKey,text:payload.text,signal});
+        return {model: GEMINI_SPEECH_MODEL,output:new Response(bytes,{
+          headers:{'Content-Type':'audio/wav'},
+        })};
+      },
+    });
+  } else if (!geminiSpeech && typeof env?.GEMINI_API_KEY === 'string' && env.GEMINI_API_KEY.trim()) {
     providers.push(createGeminiProvider({
       apiKey: env.GEMINI_API_KEY,
       runGemini,
@@ -321,10 +339,11 @@ export function createSentinelModelGateway({
     const boundContext = contextFor(context);
     return Object.freeze({
       async run(model, options = {}, callContext = {}) {
-        const operation = providerId === WORKERS_VISION_PROVIDER ? 'vision' : 'generation';
+        const operation = providerId === WORKERS_VISION_PROVIDER ? 'vision'
+          : geminiSpeech && providerId === GEMINI_PROVIDER ? 'speech' : 'generation';
         const result = await gateway.generate({
           operation,
-          model: providerId === GEMINI_PROVIDER ? undefined : model,
+          model: providerId === GEMINI_PROVIDER && operation === 'generation' ? undefined : model,
           // Gemini can exceed the generic 12-second deadline. Keep the
           // provider-specific window bounded by the gateway's 30-second cap.
           ...(providerId === GEMINI_PROVIDER ? { timeoutMs: 30_000 } : {}),

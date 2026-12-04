@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {generateGeminiSpeech} from '../lib/gemini-reasoning.mjs';
 import {createGeminiSpeech} from '../lib/gemini-spoken-reply.mjs';
 import {createVoiceSpeechHandler} from './voice-speech.mjs';
 import {invokeCloudflareHandler} from '../lib/cloudflare-adapter.mjs';
@@ -21,16 +22,11 @@ test('authenticated proxy preserves audio bytes and Gemini voice provenance, whi
  assert.ok(!text.includes('fixture-secret'));assert.equal(JSON.parse(text).data.ready,false);
 });
 
-test('Gemini generates unretained WAV speech only after reserving the daily allowance',async()=>{
+test('Gemini transport returns unretained WAV speech and detects provider limits',async()=>{
  const bytes=Buffer.alloc(48);
  bytes.write('RIFF');
  bytes.write('WAVE',8);
- let booked=false;
- const env={VAOS_GEMINI_FREE_TTS_API_KEY:'local-fixture',VAOS_ARTIFACTS:{
-  get:async()=>null,put:async()=>{booked=true;return {etag:'reserved'};}
- }};
  const fetcher=async(url,options)=>{
-  assert.ok(booked);
   assert.equal(url,'https://generativelanguage.googleapis.com/v1beta/interactions');
   const input=JSON.parse(options.body);
   assert.equal(input.store,false);
@@ -38,6 +34,12 @@ test('Gemini generates unretained WAV speech only after reserving the daily allo
   assert.equal(input.generation_config.speech_config[0].voice,'Puck');
   return Response.json({steps:[{type:'model_output',content:[{type:'audio',data:bytes.toString('base64')}]}]});
  };
- assert.deepEqual(await createGeminiSpeech({env,text:'Fixture',fetcher}),bytes);
- await assert.rejects(createGeminiSpeech({env,text:'Fixture',fetcher:async()=>new Response(null,{status:429})}),/VOICE_TTS_PROVIDER_LIMIT/);
+ assert.deepEqual(await generateGeminiSpeech({apiKey:'fixture',text:'Fixture',fetcher}),bytes);
+ await assert.rejects(generateGeminiSpeech({apiKey:'fixture',text:'Fixture',fetcher:async()=>new Response(null,{status:429})}),/VOICE_TTS_PROVIDER_LIMIT/);
+});
+
+test('hosted Gemini speech refuses inference without a signed admission record',async()=>{
+ const env={VAOS_VOICE_CONTROL:'founder-readonly-browser-v1',VAOS_GEMINI_FREE_TTS_API_KEY:'fixture',
+  VAOS_ARTIFACTS:{get:async()=>null,put:async()=>({etag:'reserved'})}};
+ await assert.rejects(createGeminiSpeech({env,text:'Fixture'}),/ZERO_COST|QUOTA|PROVIDER/);
 });

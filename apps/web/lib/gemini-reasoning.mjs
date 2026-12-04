@@ -84,3 +84,39 @@ export async function generateGeminiReasoning({
       })(),
 response: answer, model: result.modelVersion};
 }
+
+export const GEMINI_SPEECH_MODEL = 'gemini-3.8-flash-lite-tts';
+const MAX_AUDIO = 1_048_576;
+
+const unavailable = () => new Error('VOICE_TTS_UNAVAILABLE');
+
+export async function generateGeminiSpeech({apiKey,text,signal,fetcher=fetch}) {
+  signal?.throwIfAborted();
+  const timeout = AbortSignal.timeout(30_000);
+  const response = await fetcher('https://generativelanguage.googleapis.com/v1beta/interactions', {
+    method:'POST',
+    signal:signal ? AbortSignal.any([signal,timeout]) : timeout,
+    headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},
+    body:JSON.stringify({
+      model:GEMINI_SPEECH_MODEL,
+      store:false,
+      input:[{type:'user_input',content:[{type:'text',text,annotations:[
+        {type:'speech_metadata',style:'Speak clearly and calmly, with measured pacing.'}
+      ]}]}],
+      response_format:{type:'audio'},
+      generation_config:{speech_config:[{voice:'Puck'}]},
+    }),
+  });
+  if (response.status===429 || response.status===402) {
+    throw Object.assign(new Error('VOICE_TTS_PROVIDER_LIMIT'),{status:429});
+  }
+  if (!response.ok) throw unavailable();
+  const result = await response.json();
+  const audio = result.steps?.filter(step=>step.type==='model_output')
+    .flatMap(step=>step.content??[]).findLast(part=>part.type==='audio');
+  if (typeof audio?.data !== 'string' || audio.data.length > Math.ceil(MAX_AUDIO/3)*4) throw unavailable();
+  const bytes = Buffer.from(audio.data,'base64');
+  if (bytes.length < 44 || bytes.length > MAX_AUDIO || bytes.toString('ascii',0,4)!=='RIFF'
+    || bytes.toString('ascii',8,12)!=='WAVE') throw unavailable();
+  return bytes;
+}

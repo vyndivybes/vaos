@@ -94,7 +94,7 @@ const H5_RULES = [
   },
   {
     id: 'DIRECT_GEMINI_TRANSPORT',
-    pattern: /\bgenerateGeminiReasoning\b/g,
+    pattern: /\bgenerateGemini(?:Reasoning|Speech)\b/g,
     allowed: [
       'apps/web/lib/ai-model-gateway.mjs',
       'apps/web/lib/gemini-reasoning.mjs'

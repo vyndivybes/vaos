@@ -209,3 +209,84 @@ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-
 @media (max-width: 340px) {
   body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] .workspace-brief .fc-metrics { grid-template-columns: minmax(0,1fr) !important; }
 }
+
+/* Cinematic cockpit: one visual composition, real source cards and native assistant. */
+@media screen {
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout .jarvis-hologram-stage:has(canvas) {
+  display:block!important;
+  background:radial-gradient(ellipse at 48% 28%,#233e4a 0%,#101b27 50%,#080e17 95%)!important;
+  border:1px solid var(--u-border);
+  box-shadow:inset 0 0 24px rgb(0 0 0 / .24);
+  isolation:isolate;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout .jarvis-hologram-stage canvas {
+  display:block; width:100%; height:100%; max-width:100%; touch-action:pan-y;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout .jarvis-hologram-controls {
+  display:flex!important; align-items:center; flex-wrap:wrap; gap:6px; min-width:0; width:100%;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout .jarvis-room-stations {
+  display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; width:100%!important;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-stations a {
+  min-width:0; min-height:44px; white-space:normal; overflow-wrap:anywhere;
+ }
+ @media (min-width: 1100px) {
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] .jarvis-room-layout:has(> #command-view:not([hidden])) {
+   display:grid!important;
+   grid-template-columns:minmax(0,1.65fr) minmax(315px,1fr)!important;
+   grid-template-areas:
+     "metrics metrics"
+     "scene assistant"
+     "charts assistant"
+     "twin assistant";
+   grid-template-rows:auto auto auto auto;
+   align-items:start; gap:clamp(10px,1vw,16px);
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] .jarvis-room-layout > #command-view:not([hidden]),
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] #command-view:not([hidden]) .workspace-workbench[data-room-hud][data-dashboard-workbench] {
+   display:contents!important;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] .jarvis-room-layout > .workspace-hero[data-jarvis-scene] {
+   grid-area:scene!important; order:0; min-width:0; box-sizing:border-box; padding:10px!important;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] .jarvis-room-layout .workspace-hero__row {
+   display:block!important;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] .jarvis-room-layout .jarvis-room-heading {
+   display:flex!important; flex-direction:row; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:5px;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] .jarvis-room-layout .jarvis-hologram-stage {
+   height:clamp(190px,32dvh,420px)!important;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] .jarvis-room-layout .jarvis-room-stations {
+   grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] #command-view [data-dashboard-workbench] > #vaos-main-voice {
+   align-self:start; position:relative!important; max-height:none!important; min-height:0; overflow:visible!important;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] #command-view [data-dashboard-workbench] .jarvis-transcript {
+   flex:0 1 auto!important; min-height:120px!important; max-height:clamp(120px,26dvh,360px)!important;
+  }
+ }
+ @media (min-width: 1920px) {
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] .jarvis-room-layout .jarvis-hologram-stage { height:clamp(300px,38dvh,640px)!important; }
+ }
+ @media (max-width: 1099px) {
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view .workspace-workbench[data-room-hud][data-dashboard-workbench] {
+   grid-template-columns:minmax(0,1fr)!important;
+   grid-template-areas:"metrics" "assistant" "charts" "twin";
+   grid-template-rows:auto;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout .workspace-hero__row { grid-template-columns:minmax(0,1fr); }
+ }
+ @media (max-width: 600px) {
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout .jarvis-hologram-stage { height:clamp(175px,56vw,275px)!important; }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] .jarvis-transcript { min-height:120px!important; }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-hologram-controls :is(button,select,a) { min-height:44px!important; }
+ }
+ @media (prefers-reduced-motion: reduce) {
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-hologram-stage,
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-hologram-controls :is(button,select,a) { animation:none!important; transition:none!important; }
+ }
+}

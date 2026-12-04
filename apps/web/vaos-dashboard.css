@@ -359,3 +359,102 @@ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-
 [data-jarvis-scene] .jarvis-hologram-stage:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;border:1px solid #b1e6e53b;border-radius:inherit;background:radial-gradient(ellipse at var(--scene-light-x,50%) var(--scene-light-y,50%),#b5e8ed22,transparent 60%),linear-gradient(120deg,transparent 30%,#b4e7f011 45%,transparent 58%);transform:translate3d(calc(var(--scene-x,0px)*.45),calc(var(--scene-y,0px)*.45),0);}
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){[data-jarvis-scene] .jarvis-hologram-stage:before{content:"";position:absolute;inset:4%;z-index:1;pointer-events:none;border:1px solid #96d8e32b;border-radius:10px;transform:translate3d(var(--scene-x,0px),var(--scene-y,0px),0) rotateX(var(--scene-rx,0deg)) rotateY(var(--scene-ry,0deg));box-shadow:inset 0 0 28px #b4e7f00d}}
 @media(prefers-reduced-motion:reduce){#vyndi-enterprise-dashboard .ved-tile{transition:none}[data-jarvis-scene] .jarvis-hologram-stage:after{transform:none}}
+
+/* Executive dashboard glass uses the scene engine's offsets on artwork only. */
+#vyndi-enterprise-dashboard .ved-head {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(160px,23%);
+  gap:clamp(18px,4vw,60px);
+  padding:clamp(20px,4vw,54px);
+  min-height:clamp(180px,23vw,284px);
+  margin-bottom:20px;
+  border:1px solid #496a83;
+  border-radius:18px;
+  background:#0b1625;
+  box-shadow:0 18px 40px #050a145e,inset 0 1px 0 #cbeaff33;
+}
+#vyndi-enterprise-dashboard .ved-glass {
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+  perspective:650px;
+  background:radial-gradient(ellipse at 78% 15%,#315b73 0,transparent 57%),linear-gradient(120deg,#0c1827 30%,#142943 100%);
+}
+#vyndi-enterprise-dashboard .ved-glass::before,
+#vyndi-enterprise-dashboard .ved-glass::after {
+  content:"";
+  position:absolute;
+  inset:-30% -8%;
+  transform-origin:72% 50%;
+}
+#vyndi-enterprise-dashboard .ved-glass::before {
+  background:repeating-linear-gradient(90deg,#80a9be24 0 1px,transparent 1px 42px),repeating-linear-gradient(0deg,#80a9be20 0 1px,transparent 1px 42px);
+  mask-image:linear-gradient(90deg,transparent 33%,black 78%);
+  transform:translate3d(calc(var(--scene-x,0px)*-.55),calc(var(--scene-y,0px)*-.55),0) rotateX(28deg);
+}
+#vyndi-enterprise-dashboard .ved-glass::after {
+  background:linear-gradient(126deg,transparent 45%,#70c5c620 52%,#b0f3e876 53%,#659dac28 55%,#659dac08 70%,#a0bde653 71%,transparent 72%);
+  transform:translate3d(var(--scene-x,0px),var(--scene-y,0px),0) rotateX(var(--scene-rx,0deg)) rotateY(var(--scene-ry,0deg));
+}
+#vyndi-enterprise-dashboard .ved-head h2 {
+  margin:5px 0 8px;
+  font-size:clamp(30px,5vw,66px);
+  line-height:1.04;
+}
+#vyndi-enterprise-dashboard .ved-head p {
+  max-width:46ch;
+  margin:0;
+  color:#d2e2ed;
+}
+#vyndi-enterprise-dashboard .ved-head-capacity {
+  display:grid;
+  align-content:center;
+  gap:4px;
+  padding:clamp(12px,2vw,22px);
+  background:#101d2be8;
+  border:1px solid #a8dce651;
+  border-radius:12px;
+  box-shadow:inset 0 1px 0 #b4edef32,0 8px 30px #050b1470;
+}
+#vyndi-enterprise-dashboard .ved-head-capacity strong {
+  color:#a9f3e6;
+  font-size:clamp(32px,5vw,62px);
+  line-height:1;
+  font-variant-numeric:tabular-nums;
+}
+#vyndi-enterprise-dashboard .ved-legend {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 18px;
+  padding:0;
+  margin:8px 0 12px;
+  list-style:none;
+  color:#c5d9e8;
+  font-size:.85rem;
+}
+#vyndi-enterprise-dashboard .ved-legend li::before {
+  content:"";
+  display:inline-block;
+  width:14px;
+  margin-right:6px;
+  vertical-align:middle;
+  border-top:3px solid #62c8b9;
+}
+#vyndi-enterprise-dashboard .ved-legend [data-series="scenario"]::before {border-top:3px dashed #dfb076}
+#vyndi-enterprise-dashboard .ved-legend [data-series="sales"]::before,
+#vyndi-enterprise-dashboard .ved-legend [data-series="record"]::before {width:7px;height:7px;border:0}
+#vyndi-enterprise-dashboard .ved-legend [data-series="sales"]::before {background:#92b5ef;border-radius:50%}
+#vyndi-enterprise-dashboard .ved-legend [data-series="record"]::before {background:#d6a8fc;transform:rotate(45deg)}
+@media (max-width:650px) {
+  #vyndi-enterprise-dashboard .ved-head {grid-template-columns:1fr;min-height:0}
+  #vyndi-enterprise-dashboard .ved-head-capacity {justify-self:start}
+}
+@media (prefers-reduced-motion:reduce),(pointer:coarse) {
+  #vyndi-enterprise-dashboard .ved-glass::before {transform:rotateX(28deg)}
+  #vyndi-enterprise-dashboard .ved-glass::after {transform:none}
+}

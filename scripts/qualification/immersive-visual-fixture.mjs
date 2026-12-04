@@ -402,6 +402,13 @@ try{
   document.querySelector('#cockpit-decision-count').textContent='0';
   document.querySelector('#cockpit-source-count').textContent='0/8';
  });
+ const executiveTitle=viewportPage.getByRole('heading',{name:'Business dashboard'});
+ const titleBefore=await executiveTitle.boundingBox();
+ const opticalGlass=viewportPage.locator('.ved-glass');
+ const glassBefore=await opticalGlass.evaluate(node=>getComputedStyle(node,'::after').transform);
+ await viewportPage.mouse.move(1270,140);
+ await viewportPage.waitForFunction(previous=>getComputedStyle(document.querySelector('.ved-glass'),'::after').transform!==previous,glassBefore);
+ assert.deepEqual(await executiveTitle.boundingBox(),titleBefore,'dashboard text stays stationary as glass moves');
  const opening=await viewportPage.locator('#vyndi-enterprise-dashboard').boundingBox();
  assert.ok(opening&&opening.y<810&&opening.width>350,'executive dashboard leads the opening viewport');
  await viewportPage.screenshot({path:resolve(output,'executive-default-viewport-1440.png'),animations:'disabled'});

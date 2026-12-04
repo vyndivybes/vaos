@@ -65,7 +65,7 @@ export function mountEnterpriseDashboard(root){
  const shell=document.getElementById('control-shell');if(!root||!shell)return;
  const header=el('div',undefined,'ved-head');const heading=el('div');heading.append(el('small','VĀYÚ SHASTR / VYNDI'),el('h2','Enterprise intelligence'),el('p','36-month plan · 300 saleable bicycles/month · ISO/TQM readiness'));header.append(heading,link('Full BI studio ↗','/workforce-analytics.html'));
  const filter=el('form',undefined,'ved-filter');
- const to=el('input'),from=el('input');from.type=to.type='date';const window=dashboardReportingWindow();from.value=window.from;to.value=window.to;from.max=to.max=window.to;
+ const to=el('input'),from=el('input');from.type=to.type='date';const reportingWindow=dashboardReportingWindow();from.value=reportingWindow.from;to.value=reportingWindow.to;from.max=to.max=reportingWindow.to;
  for(const [label,input] of [['From (UTC)',from],['To (UTC)',to]]){const l=el('label',label);l.append(input);filter.append(l);}
  const refresh=el('button','Refresh business sources');refresh.type='submit';filter.append(refresh);
  const state=el('p','Awaiting authenticated source reads.','ved-status');state.setAttribute('role','status');
@@ -131,7 +131,12 @@ export function mountEnterpriseDashboard(root){
    panel.append(el('h3','Factory design vs simulated throughput'));
    const simulations=el('div',undefined,'ved-grid');
    for(const r of CONSTRAINED_300_EVIDENCE.results)tile(simulations,r.id.replace('_300_CONSTRAINED','')+' median',String(r.p50),'Simulation · '+r.hits+'/'+r.runs+' runs at ≥300');
-   panel.append(simulations,link('Factory capacity, loading and evidence ↗','/factory-command-v5.html'));
+   panel.append(simulations);
+   const compare=[['Design capacity',DESIGN_CAPACITY],...CONSTRAINED_300_EVIDENCE.results.map(r=>[r.id.replace('_300_CONSTRAINED','')+' median (simulation)',r.p50])];
+   const ceiling=Math.max(DESIGN_CAPACITY,...compare.map(r=>r[1]));
+   const capacityChart=el('div',undefined,'ved-capacity-chart');capacityChart.setAttribute('aria-label','Factory design versus simulation throughput in bicycles per month');
+   for(const [label,value] of compare){const row=el('div',undefined,'ved-bar-row');const track=el('div',undefined,'ved-track'),bar=el('div');bar.style.width=(100*value/ceiling)+'%';track.append(bar);row.append(el('span',label),track,el('strong',String(value)+' / mo'));capacityChart.append(row);}
+   panel.append(capacityChart,el('p','Actual physical output: unavailable. Simulation is not actual production.'),link('Factory capacity, loading and evidence ↗','/factory-command-v5.html'));
    const financial=el('div',undefined,'ved-grid');
    for(const [name,value,kind] of [['Revenue',data.revenue,'money'],['Net profit',data.profit,'money'],['Ledger closing cash',data.cash,'money'],['Gross margin',data.grossMargin,'pct'],['Unit manufacturing cost',data.unitCost,'money'],['Working capital',data.workingCapital,'money']])tile(financial,name,fmt(value,kind),value===null?'Unavailable / no qualified activity':'Posted ledger observation');
    panel.append(el('h3','Posted ledger · UTC reporting period'),financial,el('p','Ledger observations and management records are separate. No posted activity is not an API failure.'));

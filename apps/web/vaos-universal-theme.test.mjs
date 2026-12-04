@@ -72,3 +72,35 @@ test('command rail uses the existing navigation, keeps factory immersive mode an
  assert.doesNotMatch(intro[0],/<img\b/);
  assert.match(intro[0],/href="\/factory-command-v5\.html"/);
 });
+
+test('VYNDI enterprise dashboard uses a distinct design target, reference plan and observed actuals',async()=>{
+ const {benchmarkPlan,projectBusinessOverview,capacityAttainment}=await import('./vyndi-enterprise-dashboard.mjs');
+ const plan=benchmarkPlan();
+ assert.equal(plan.length,36);
+ assert.equal(plan[0].month,'2026-09');
+ assert.equal(plan[35].month,'2029-08');
+ assert.equal(plan[12].demand,0);
+ assert.equal(plan[13].demand,3);
+ assert.equal(plan[35].demand,22);
+ assert.equal(capacityAttainment(null),null);
+ assert.equal(capacityAttainment(300),100);
+ assert.equal(capacityAttainment(0),0);
+ assert.equal(projectBusinessOverview(null,null,'2026-12-01','2026-12-04').revenue,null);
+ const html=await read('./workspace.html');
+ assert.equal(html.split('id="vyndi-enterprise-dashboard"').length-1,1);
+ assert.match(html,/src="\/vyndi-enterprise-dashboard\.mjs"/);
+});
+
+test('enterprise analytics accepts only a complete source-approved scenario projection and distinguishes missing actuals',async()=>{
+ const {normalizeApprovedProjection,planActualVariance,projectBusinessOverview}=await import('./vyndi-enterprise-dashboard.mjs');
+ const months=Array.from({length:36},(_,i)=>({month:new Date(Date.UTC(2026,8+i,1)).toISOString().slice(0,7),planMonth:i+1,units:10,revenueInr:10000,closingCashInr:20000}));
+ const packet={schemaVersion:'VYNDI_APPROVED_OPERATING_PROJECTION_V1',readOnly:true,status:'MODELED_APPROVED_PLAN',revision:10,planId:'PLAN-1',approvedAt:'2026-11-22T15:14:51Z',approvedScenario:'stress',horizonStart:'2026-09',horizonMonths:36,scenarios:['base','delayed','stress'].map(scenario=>({scenario,months})),closedDemandStatus:'OBSERVED',closedDemand:[{month:'2026-09',units:0,closeId:'CLOSE-1',revision:1}]};
+ const result=normalizeApprovedProjection(packet);
+ assert.equal(result.revision,10);
+ assert.equal(result.closedDemand[0].units,0);
+ assert.equal(normalizeApprovedProjection({...packet,scenarios:[{scenario:'base',months:months.slice(0,35)}]}),null);
+ assert.equal(planActualVariance(null,10),null);
+ assert.equal(planActualVariance(0,10),-10);
+ assert.equal(planActualVariance(20,10),10);
+ assert.equal(projectBusinessOverview(null,null,'2026-12-01','2026-12-04').projection,null);
+});

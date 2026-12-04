@@ -1,0 +1,355 @@
+{
+  "schemaVersion": "VAOS_FACTORY_CAPACITY_BALANCE_V1",
+  "generatedBy": "apps/web/factory-twin-capacity-balance.mjs",
+  "engine": "apps/web/factory-twin-des-v3.mjs simulateStochasticFactoryDes (UNMODIFIED; not duplicated)",
+  "correctedGeminiCandidate": "vaos-correction-audit.zip NOT PRESENT -> not applied",
+  "target": 300,
+  "workingDaysPerMonth": 22,
+  "requiredProbability": 0.95,
+  "samplesPerConfig": 200,
+  "baseSeed": 20261128,
+  "baselineOriginalTask": {
+    "kind": "CAPACITY_BALANCE",
+    "schemaVersion": "VAOS_FACTORY_CAPACITY_BALANCE_V1",
+    "status": "SCENARIO",
+    "calibratedToPlant": false,
+    "physicalFactoryVerified": false,
+    "productionWriteAuthorized": false,
+    "actionAuthorized": false,
+    "productionReleaseAllowed": false,
+    "purchaseIssueAllowed": false,
+    "externalCommunicationAllowed": false,
+    "target": 300,
+    "workingDaysPerMonth": 22,
+    "n": 200,
+    "validN": 200,
+    "baseSeed": 20261128,
+    "requiredProbability": 0.95,
+    "pAtLeastTarget": 0,
+    "meetsRequiredProbability": false,
+    "percentiles": {
+      "p10": 146,
+      "p50": 148,
+      "p90": 151
+    },
+    "meanMonthlyGood": 148,
+    "minMonthlyGood": 139,
+    "maxMonthlyGood": 154,
+    "productionConservationVerified": true,
+    "primaryConstraint": "Mould pool (10 moulds)",
+    "bottleneckStageName": "Laser ply cutting",
+    "stages": [
+      {
+        "id": "cutting",
+        "name": "Laser ply cutting",
+        "servers": 1,
+        "meanMinutes": 20,
+        "cv": 0.12,
+        "meanUtilizationPercent": 99.99,
+        "meanCompleted": 312.34
+      },
+      {
+        "id": "layup",
+        "name": "Composite layup (mould-bound)",
+        "servers": 3,
+        "meanMinutes": 65,
+        "cv": 0.18,
+        "meanUtilizationPercent": 46.52,
+        "meanCompleted": 162.24
+      },
+      {
+        "id": "curing",
+        "name": "Autoclave batch cure",
+        "servers": 1,
+        "meanMinutes": 165,
+        "cv": 0.06,
+        "meanUtilizationPercent": 54.6,
+        "meanCompleted": 156.12
+      },
+      {
+        "id": "dressing",
+        "name": "Demould, CNC trim & dress",
+        "servers": 2,
+        "meanMinutes": 35,
+        "cv": 0.15,
+        "meanUtilizationPercent": 34.3,
+        "meanCompleted": 154.96
+      },
+      {
+        "id": "paint",
+        "name": "Surface prep & paint",
+        "servers": 2,
+        "meanMinutes": 45,
+        "cv": 0.14,
+        "meanUtilizationPercent": 50.79,
+        "meanCompleted": 152.92
+      },
+      {
+        "id": "assembly",
+        "name": "Final bicycle assembly",
+        "servers": 4,
+        "meanMinutes": 90,
+        "cv": 0.16,
+        "meanUtilizationPercent": 43.15,
+        "meanCompleted": 150.9
+      },
+      {
+        "id": "finalQA",
+        "name": "Final inspection & torque QA",
+        "servers": 1,
+        "meanMinutes": 25,
+        "cv": 0.12,
+        "meanUtilizationPercent": 49.39,
+        "meanCompleted": 156.28
+      }
+    ],
+    "featureSupport": {
+      "finiteMouldPoolBlocking": true,
+      "finiteWipBuffersBetweenStages": false,
+      "materialHandlingConstraints": "kitting-in-flow-only",
+      "productionBomKitting": false,
+      "maintenanceCalibration": false,
+      "productVariantMatching": "Road-Gravel-alternation-only",
+      "integerBatchScheduling": true
+    },
+    "correctedGeminiCandidateApplied": false,
+    "caveat": "Empirical P(>=target) from seeded hypothetical lognormal distributions of the EXISTING VAOS kernel; cycle times require stopwatch/MES calibration; NOT a production guarantee; scenario-only."
+  },
+  "capacitySweep": {
+    "anyMeetsRequiredProbability": true,
+    "best": {
+      "variationIndex": 7,
+      "variation": {
+        "assemblyStations": 8,
+        "autoclaves": 2,
+        "mouldCount": 20,
+        "kitsPerShift": 20,
+        "shiftHours": 10
+      },
+      "pAtLeastTarget": 1,
+      "percentiles": {
+        "p10": 321,
+        "p50": 333,
+        "p90": 342
+      },
+      "primaryConstraint": "Laser ply cutting",
+      "bottleneckStageName": "Laser ply cutting"
+    },
+    "ranking": [
+      {
+        "variationIndex": 7,
+        "variation": {
+          "assemblyStations": 8,
+          "autoclaves": 2,
+          "mouldCount": 20,
+          "kitsPerShift": 20,
+          "shiftHours": 10
+        },
+        "pAtLeastTarget": 1,
+        "percentiles": {
+          "p10": 321,
+          "p50": 333,
+          "p90": 342
+        },
+        "primaryConstraint": "Laser ply cutting",
+        "bottleneckStageName": "Laser ply cutting",
+        "meetsRequiredProbability": true
+      },
+      {
+        "variationIndex": 6,
+        "variation": {
+          "assemblyStations": 8,
+          "autoclaves": 2,
+          "mouldCount": 20,
+          "kitsPerShift": 20,
+          "utilizationPercent": 85
+        },
+        "pAtLeastTarget": 0.51,
+        "percentiles": {
+          "p10": 290,
+          "p50": 300,
+          "p90": 308
+        },
+        "primaryConstraint": "Laser ply cutting",
+        "bottleneckStageName": "Laser ply cutting",
+        "meetsRequiredProbability": false
+      },
+      {
+        "variationIndex": 5,
+        "variation": {
+          "assemblyStations": 12,
+          "autoclaves": 3,
+          "mouldCount": 30,
+          "kitsPerShift": 24
+        },
+        "pAtLeastTarget": 0,
+        "percentiles": {
+          "p10": 253,
+          "p50": 263,
+          "p90": 270
+        },
+        "primaryConstraint": "Laser ply cutting",
+        "bottleneckStageName": "Laser ply cutting",
+        "meetsRequiredProbability": false
+      },
+      {
+        "variationIndex": 8,
+        "variation": {
+          "assemblyStations": 8,
+          "autoclaves": 2,
+          "mouldCount": 20,
+          "kitsPerShift": 20,
+          "varianceScale": 0.5
+        },
+        "pAtLeastTarget": 0,
+        "percentiles": {
+          "p10": 254,
+          "p50": 263,
+          "p90": 270
+        },
+        "primaryConstraint": "Laser ply cutting",
+        "bottleneckStageName": "Laser ply cutting",
+        "meetsRequiredProbability": false
+      },
+      {
+        "variationIndex": 3,
+        "variation": {
+          "assemblyStations": 8,
+          "autoclaves": 2,
+          "mouldCount": 20
+        },
+        "pAtLeastTarget": 0,
+        "percentiles": {
+          "p10": 253,
+          "p50": 262,
+          "p90": 268
+        },
+        "primaryConstraint": "Laser ply cutting",
+        "bottleneckStageName": "Laser ply cutting",
+        "meetsRequiredProbability": false
+      },
+      {
+        "variationIndex": 4,
+        "variation": {
+          "assemblyStations": 8,
+          "autoclaves": 2,
+          "mouldCount": 20,
+          "kitsPerShift": 20
+        },
+        "pAtLeastTarget": 0,
+        "percentiles": {
+          "p10": 253,
+          "p50": 262,
+          "p90": 269
+        },
+        "primaryConstraint": "Laser ply cutting",
+        "bottleneckStageName": "Laser ply cutting",
+        "meetsRequiredProbability": false
+      },
+      {
+        "variationIndex": 9,
+        "variation": {
+          "assemblyStations": 16,
+          "autoclaves": 4,
+          "mouldCount": 40,
+          "kitsPerShift": 24,
+          "cureBatchSize": 8
+        },
+        "pAtLeastTarget": 0,
+        "percentiles": {
+          "p10": 253,
+          "p50": 261,
+          "p90": 268
+        },
+        "primaryConstraint": "Laser ply cutting",
+        "bottleneckStageName": "Laser ply cutting",
+        "meetsRequiredProbability": false
+      },
+      {
+        "variationIndex": 0,
+        "variation": {},
+        "pAtLeastTarget": 0,
+        "percentiles": {
+          "p10": 146,
+          "p50": 148,
+          "p90": 151
+        },
+        "primaryConstraint": "Mould pool (10 moulds)",
+        "bottleneckStageName": "Laser ply cutting",
+        "meetsRequiredProbability": false
+      },
+      {
+        "variationIndex": 1,
+        "variation": {
+          "assemblyStations": 8
+        },
+        "pAtLeastTarget": 0,
+        "percentiles": {
+          "p10": 146,
+          "p50": 148,
+          "p90": 151
+        },
+        "primaryConstraint": "Mould pool (10 moulds)",
+        "bottleneckStageName": "Laser ply cutting",
+        "meetsRequiredProbability": false
+      },
+      {
+        "variationIndex": 2,
+        "variation": {
+          "assemblyStations": 8,
+          "autoclaves": 2
+        },
+        "pAtLeastTarget": 0,
+        "percentiles": {
+          "p10": 146,
+          "p50": 148,
+          "p90": 151
+        },
+        "primaryConstraint": "Mould pool (10 moulds)",
+        "bottleneckStageName": "Laser ply cutting",
+        "meetsRequiredProbability": false
+      }
+    ]
+  },
+  "featureAudit": {
+    "completedInExistingEngine": [
+      "multi-shift stochastic DES",
+      "empirical cycle-time variance",
+      "inter-shift WIP carryover",
+      "finite mould-pool blocking + mould turnaround",
+      "batch autoclave curing with effectiveBatchSize=min(batch,moulds)",
+      "setup/changeover penalties",
+      "probabilistic QA first-pass + rework + scrap + maxReworkPasses",
+      "integer kits scheduling",
+      "Road/Gravel productMixAlternation",
+      "seeded Monte Carlo percentiles",
+      "production material-balance check",
+      "effective availability via utilizationPercent",
+      "scenario-only authority flags"
+    ],
+    "addedByThisModule": [
+      "empirical P(>=target) via seed-sweep of existing kernel",
+      "capacity-balancing sweep",
+      "non-destructive baseline mapping",
+      "integer kitsPerShift derivation"
+    ],
+    "missing": [
+      "vaos-correction-audit.zip corrected candidate NOT present -> corrections NOT ported",
+      "finite WIP buffer caps between stages NOT in kernel",
+      "production BOM kitting constraints NOT in kernel",
+      "maintenance calibration NOT present (effective availability only; uncalibrated)",
+      "full product-variant matching NOT present (Road/Gravel alternation only)",
+      "cycle-time calibration to plant NOT present (calibratedToPlant=false)",
+      "95% probability NOT achieved by baseline; see measured evidence"
+    ]
+  },
+  "honesty": [
+    "scenario-only",
+    "not calibratedToPlant",
+    "no fabricated cycle times",
+    "empirical P(>=target) on seeded hypothetical lognormals",
+    "not a production guarantee",
+    "no physicalFactoryVerified",
+    "no productionWriteAuthorized"
+  ]
+}

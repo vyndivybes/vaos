@@ -1,0 +1,45 @@
+﻿{
+    "policy":  "zero additional expenditure; permitted open-source assets only; no proprietary VYNDI CAD/FEA/mould/TANSAM-TANCAM; restricted assets kept outside public Git tracking",
+    "sourcesReviewedNotDownloaded":  [
+                                         "https://www.interroll.com/resources/cad-download",
+                                         "https://www.aschome.com/products/autoclaves/models/ec1-5mx3m",
+                                         "https://www.eastmancuts.com/products/conveyor-cutting-system/",
+                                         "https://wabashmpi.com/presses-and-equipment/compression-presses/four-post-presses/vantage-series/",
+                                         "https://wabashmpi.com/presses-and-equipment/compression-presses/four-post-presses/genesis-series/",
+                                         "https://polyhaven.com/our-api",
+                                         "https://ambientcg.com/",
+                                         "https://www.traceparts.com/",
+                                         "https://www.3dfindit.com/",
+                                         "https://github.com/KhronosGroup/glTF-Sample-Assets"
+                                     ],
+    "verifiedDownloads":  [
+                              {
+                                  "source":  "https://github.com/ros-industrial/abb",
+                                  "bytes":  17784,
+                                  "certifiedOEM":  "geometry provided by ROS-Industrial repo; NOT VAOS/VYNDI-certified engineering CAD",
+                                  "geometry":  "STL collision mesh (visual+collision meshes present; 310 STL/DAE total)",
+                                  "storage":  "downloaded to TEMP outside git; NOT committed; NOT converted to GLB; NOT certified",
+                                  "dimensionsBasis":  "OEM repo mesh; no VAOS fabricated dims",
+                                  "repoCommit":  "depth-1 clone @2026-12-04",
+                                  "asset":  "abb_irb6600_support/meshes/irb6640/collision/base_link.stl",
+                                  "model":  "ABB IRB6640",
+                                  "sha256":  "695014D2D065F846C41DA95CF17BA1E23E2505B3C6B36E393641C8DD8B7DFD4B",
+                                  "license":  "Apache-2.0 OR BSD-3-Clause (repo LICENSE.Apache-2.0, LICENSE.BSD-3-Clause, per-package LICENSE; package.xml \u003clicense\u003e)"
+                              },
+                              {
+                                  "source":  "local Blender 5.3.0 headless",
+                                  "bytes":  64784,
+                                  "blend":  "factory-twin/assets/vaos_cnc_trim_reconstructed.blend",
+                                  "geometry":  "GLB 2.0; 19 meshes; 20 nodes; self-contained; validated by VAOS validateOfflineGltfAsset",
+                                  "render":  "factory-twin/assets/vaos_cnc_trim_reconstructed.png",
+                                  "license":  "generated in-session; no third-party assets; no external textures",
+                                  "asset":  "factory-twin/assets/vaos_cnc_trim_reconstructed.glb",
+                                  "model":  "VAOS CNC trim centre (RECONSTRUCTED)",
+                                  "provenance":  "RECONSTRUCTED_VISUAL_NOT_OEM_CAD; certified_engineering_cad=false; not for FEA/machining/certification/production release; no fabricated OEM dimensions",
+                                  "sha256":  "33CF407CDC64FD71B5A79AADD995CB9183B804BCE6DF33A38068392BBAD3462E"
+                              }
+                          ],
+    "sourcesReviewedNotDownloadedNote":  "Reviewed reachability only in this session; no permitted machinery GLB verified+checksummed from these; license terms not fully verified; NOT counted as acquired. Firecrawl unavailable (no key); plain public fetch used where accessible.",
+    "generated":  "2026-12-04",
+    "honest":  "NOT a complete OEM library. No fabricated equipment specs/telemetry/test results. A01/A02 remain PARTIAL."
+}

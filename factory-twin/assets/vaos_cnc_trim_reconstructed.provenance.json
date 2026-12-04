@@ -1,0 +1,29 @@
+{
+  "blend": "C:\\Users\\shyam\\AppData\\Local\\Temp\\opencode\\blender-out\\vaos_cnc_trim_reconstructed.blend",
+  "glb": "C:\\Users\\shyam\\AppData\\Local\\Temp\\opencode\\blender-out\\vaos_cnc_trim_reconstructed.glb",
+  "png": "C:\\Users\\shyam\\AppData\\Local\\Temp\\opencode\\blender-out\\vaos_cnc_trim_reconstructed.png",
+  "part_count": 18,
+  "glb_bytes": 64784,
+  "png_bytes": 366255,
+  "blend_bytes": 117908,
+  "objects": 23,
+  "meta": {
+    "asset_id": "VAOS-CNC-TRIM-RECONSTRUCTED-001",
+    "asset_type": "five_axis_cnc_trimming_centre_subassembly",
+    "provenance": "RECONSTRUCTED_VISUAL_NOT_OEM_CAD",
+    "certified_engineering_cad": false,
+    "oem_source": null,
+    "dimensions_basis": "parametric modelling proportions only; NO fabricated OEM dimensions claimed",
+    "license": "generated-in-session; no third-party assets; no external textures",
+    "units": "meters",
+    "not_for": [
+      "FEA",
+      "machining",
+      "certification",
+      "production release",
+      "proprietary VYNDI CAD"
+    ],
+    "blender_version": "5.3.0",
+    "part_count": 18
+  }
+}

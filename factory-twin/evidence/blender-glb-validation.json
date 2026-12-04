@@ -1,0 +1,19 @@
+{
+  "asset": "factory-twin/assets/vaos_cnc_trim_reconstructed.glb",
+  "byteLength": 64784,
+  "validated": {
+    "kind": "VALIDATED_OFFLINE_GLTF_V1",
+    "status": "SCENARIO",
+    "physicalFactoryVerified": false,
+    "productionWriteAuthorized": false,
+    "actuationEnabled": false,
+    "surveyCertified": false,
+    "assetId": "VAOS-CNC-TRIM-RECONSTRUCTED-001",
+    "byteLength": 64784,
+    "gltfVersion": "2.0",
+    "meshCount": 19,
+    "nodeCount": 20,
+    "selfContainedVerified": true
+  },
+  "note": "Programmatic GLB validation via VAOS validateOfflineGltfAsset. NOT a visual inspection; model cannot read images. Reconstructed, not OEM CAD."
+}

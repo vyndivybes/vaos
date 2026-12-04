@@ -1,0 +1,716 @@
+{
+  "batch": 4,
+  "executionEnvironment": "V8 JavaScript isolate; JSON-compatible structuredClone fallback; not Node CI",
+  "results": [
+    {
+      "id": "NOMINAL_300_CONSTRAINED",
+      "runs": [
+        {
+          "index": 150,
+          "saleable": 307,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 151,
+          "saleable": 317,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 152,
+          "saleable": 307,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 153,
+          "saleable": 309,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 154,
+          "saleable": 311,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 155,
+          "saleable": 315,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 156,
+          "saleable": 306,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 157,
+          "saleable": 310,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 158,
+          "saleable": 315,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 159,
+          "saleable": 310,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 160,
+          "saleable": 310,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 161,
+          "saleable": 306,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 162,
+          "saleable": 309,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 163,
+          "saleable": 306,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 164,
+          "saleable": 306,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 165,
+          "saleable": 309,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 166,
+          "saleable": 306,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 167,
+          "saleable": 314,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 168,
+          "saleable": 297,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 169,
+          "saleable": 307,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 170,
+          "saleable": 312,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 171,
+          "saleable": 305,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 172,
+          "saleable": 307,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 173,
+          "saleable": 309,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 174,
+          "saleable": 314,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 175,
+          "saleable": 304,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 176,
+          "saleable": 311,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 177,
+          "saleable": 311,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 178,
+          "saleable": 316,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 179,
+          "saleable": 313,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 180,
+          "saleable": 308,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 181,
+          "saleable": 309,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 182,
+          "saleable": 301,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 183,
+          "saleable": 313,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 184,
+          "saleable": 308,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 185,
+          "saleable": 308,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 186,
+          "saleable": 312,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 187,
+          "saleable": 300,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 188,
+          "saleable": 315,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 189,
+          "saleable": 311,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 190,
+          "saleable": 308,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 191,
+          "saleable": 304,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 192,
+          "saleable": 309,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 193,
+          "saleable": 304,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 194,
+          "saleable": 308,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 195,
+          "saleable": 307,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 196,
+          "saleable": 312,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 197,
+          "saleable": 310,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 198,
+          "saleable": 305,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 199,
+          "saleable": 315,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        }
+      ]
+    },
+    {
+      "id": "QUALITY_STRESS_300_CONSTRAINED",
+      "runs": [
+        {
+          "index": 150,
+          "saleable": 314,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 151,
+          "saleable": 319,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 152,
+          "saleable": 313,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 153,
+          "saleable": 316,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 154,
+          "saleable": 315,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 155,
+          "saleable": 314,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 156,
+          "saleable": 313,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 157,
+          "saleable": 311,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 158,
+          "saleable": 312,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 159,
+          "saleable": 311,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 160,
+          "saleable": 315,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 161,
+          "saleable": 311,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 162,
+          "saleable": 316,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 163,
+          "saleable": 318,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 164,
+          "saleable": 316,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 165,
+          "saleable": 318,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 166,
+          "saleable": 312,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 167,
+          "saleable": 314,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 168,
+          "saleable": 312,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 169,
+          "saleable": 316,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 170,
+          "saleable": 319,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 171,
+          "saleable": 313,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 172,
+          "saleable": 312,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 173,
+          "saleable": 312,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 174,
+          "saleable": 317,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 175,
+          "saleable": 312,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 176,
+          "saleable": 312,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 177,
+          "saleable": 311,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 178,
+          "saleable": 319,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 179,
+          "saleable": 313,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 180,
+          "saleable": 312,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 181,
+          "saleable": 307,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 182,
+          "saleable": 317,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 183,
+          "saleable": 313,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 184,
+          "saleable": 320,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 185,
+          "saleable": 314,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 186,
+          "saleable": 315,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 187,
+          "saleable": 309,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 188,
+          "saleable": 320,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 189,
+          "saleable": 319,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 190,
+          "saleable": 308,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 191,
+          "saleable": 312,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 192,
+          "saleable": 315,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 193,
+          "saleable": 312,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 194,
+          "saleable": 313,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 195,
+          "saleable": 307,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 196,
+          "saleable": 318,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 197,
+          "saleable": 316,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 198,
+          "saleable": 313,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        },
+        {
+          "index": 199,
+          "saleable": 319,
+          "conserved": true,
+          "unadmitted": 0,
+          "capsVerified": true
+        }
+      ]
+    }
+  ]
+}

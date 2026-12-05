@@ -800,9 +800,9 @@ function init(){
  });
  media=mountInlineJarvisMedia(root,{
   canOpen:()=>!busy&&!micProbePending&&document.visibilityState==='visible',
-  beforeOpen:()=>{endConversation('Voice ended. Selected media stays local until confirmed.');lastExchange=null;},
+  beforeOpen:()=>{endConversation('Voice ended. Selected media stays local until confirmed.');lastExchange=null;lastAnswer='';spokenAnswer='';answer.textContent='Select Send to review the media consent prompt.';sources.replaceChildren();state();},
   onChange:state,onStatus:setStatus,
-  onResult:text=>{lastAnswer=text;spokenAnswer='';lastExchange=null;answer.textContent=text;answer.className='';sources.replaceChildren();state();}
+  onResult:result=>{lastAnswer=result.answer;spokenAnswer=result.spokenAnswer;answerLanguage='en';lastExchange=null;answer.textContent=result.answer;answer.className='';sources.replaceChildren();state();}
  });
  state();
  window.addEventListener('pagehide',()=>{media?.clear();endConversation('Session ended. Microphone off.');},{once:true});

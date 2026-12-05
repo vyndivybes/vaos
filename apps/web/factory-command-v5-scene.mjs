@@ -65,6 +65,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  let disposed=false,raf=0,playing=true,quality='balanced',contextLost=false,ready=false;
  let cameraState={...INITIAL},cameraTarget={...INITIAL},last=0,start=performance.now();
  let lastPointer=null,dragging=false;
+ let depthX=0,depthY=0,targetDepthX=0,targetDepthY=0;
+ const finePointer=window.matchMedia('(hover: hover) and (pointer: fine)');
  const scene=new THREE.Scene();
  scene.background=new THREE.Color(0x0f1e27);
  scene.fog=new THREE.FogExp2(0x0f1e27,.011);
@@ -160,7 +162,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   if(kind==='glass'&&THREE.MeshPhysicalMaterial){
    return new THREE.MeshPhysicalMaterial({
     color,roughness:.12,metalness:.06,clearcoat:1,clearcoatRoughness:.08,reflectivity:.9,
-    transparent:true,opacity:.36,depthWrite:false,...rest
+    transmission:.86,thickness:.08,ior:1.48,attenuationDistance:3,attenuationColor:new THREE.Color(0xc4e8f2),...rest
    });
   }
   const params={color,metalness:.36,roughness:.5,...rest};
@@ -336,8 +338,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
    renderer.toneMappingExposure=1.12;
   }else{
    scene.background.setHex(0x0f1e27);scene.fog.color.setHex(0x0f1e27);
-   ambient.intensity=1.35;key.intensity=2.25;key.color.setHex(0xfff0d8);
-   fill.intensity=.68;fill.color.setHex(0x8ec2de);cleanLight.intensity=3.2;finishLight.intensity=2.8;
+   ambient.intensity=.62;key.intensity=3.1;key.color.setHex(0xffe4bd);
+   fill.intensity=1.15;fill.color.setHex(0x75bde8);cleanLight.intensity=4.8;finishLight.intensity=4.2;
    renderer.toneMappingExposure=1.08;
   }
   drawRequested();
@@ -379,6 +381,9 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   const {azimuth,elevation,distance,targetX,targetZ}=cameraState;
   camera.position.set(targetX+distance*Math.sin(azimuth)*Math.cos(elevation),
    distance*Math.sin(elevation)+1.8,targetZ+distance*Math.cos(azimuth)*Math.cos(elevation));
+  const depthStep=1-Math.exp(-dt*12);
+  depthX+=(targetDepthX-depthX)*depthStep;depthY+=(targetDepthY-depthY)*depthStep;
+  if(!walkStop&&!reducedMotion&&finePointer.matches){camera.position.x+=depthX*.65;camera.position.y+=depthY*.38;}
   camera.lookAt(targetX,.55,targetZ);
   if(walkStop){
    const aisle=COMMAND_AISLES[walkStop.row===1?0:1];
@@ -418,7 +423,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
    cancelAnimationFrame(raf);raf=0;return;
   }
   const moving=Object.keys(cameraState).some(k=>Math.abs(cameraState[k]-cameraTarget[k])>.004);
-  if(moving||(!ready)||(playing&&!reducedMotion))drawRequested();
+  if(moving||Math.abs(targetDepthX-depthX)>.004||Math.abs(targetDepthY-depthY)>.004||(!ready)||(playing&&!reducedMotion))drawRequested();
  }
  function drawRequested(){if(!raf&&!disposed&&!contextLost&&!document.hidden&&!xr.active)raf=requestAnimationFrame(draw)}
  function resize(){
@@ -454,7 +459,12 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   dragging=false;host.setPointerCapture?.(e.pointerId);
  }
  function onMove(e){
-  if(!lastPointer||walkStop)return;
+  if(!lastPointer){
+   if(!walkStop&&!reducedMotion&&finePointer.matches&&e.pointerType!=='touch'){
+    const rect=host.getBoundingClientRect();targetDepthX=Math.max(-1,Math.min(1,2*(e.clientX-rect.left)/Math.max(1,rect.width)-1));targetDepthY=Math.max(-1,Math.min(1,2*(e.clientY-rect.top)/Math.max(1,rect.height)-1));drawRequested();
+   }return;
+  }
+  if(walkStop)return;
   const dx=e.clientX-lastPointer.x,dy=e.clientY-lastPointer.y;
   if(Math.abs(e.clientX-lastPointer.startX)+Math.abs(e.clientY-lastPointer.startY)>4)dragging=true;
   lastPointer.x=e.clientX;lastPointer.y=e.clientY;
@@ -493,6 +503,9 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   drawRequested();
  }
  function onVisibility(){if(!document.hidden)drawRequested()}
+ const resetDepth=()=>{targetDepthX=targetDepthY=0;drawRequested()};
+ host.addEventListener('pointerleave',resetDepth);
+ finePointer.addEventListener?.('change',resetDepth);
  host.addEventListener('pointerdown',onDown);
  host.addEventListener('pointermove',onMove);
  host.addEventListener('pointerup',onUp);
@@ -505,6 +518,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  observer?.observe(host);
  renderer.shadowMap.needsUpdate=true;
  resize();
+ setLightingMode('day');
  markZone('overview');
  let customCadMesh=null;
  function mountCadMesh(cadGeo,zoneId='curing'){
@@ -562,6 +576,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
    disposed=true;if(raf)cancelAnimationFrame(raf);
    observer?.disconnect();window.removeEventListener('resize',resize);
    document.removeEventListener('visibilitychange',onVisibility);
+   host.removeEventListener('pointerleave',resetDepth);finePointer.removeEventListener?.('change',resetDepth);
    host.removeEventListener('pointerdown',onDown);host.removeEventListener('pointermove',onMove);
    host.removeEventListener('pointerup',onUp);host.removeEventListener('pointercancel',onUp);
    host.removeEventListener('wheel',onWheel);

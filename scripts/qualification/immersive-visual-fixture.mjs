@@ -471,10 +471,15 @@ try{
   document.querySelector('#cockpit-source-count').textContent='0/8';
  });
  const executiveTitle=viewportPage.getByRole('heading',{name:'Business dashboard'});
- const titleBefore=await executiveTitle.boundingBox();
+ await viewportPage.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+ await executiveTitle.scrollIntoViewIfNeeded();
  const opticalGlass=viewportPage.locator('.ved-glass');
+ await opticalGlass.waitFor({state:'visible'});
+ await viewportPage.waitForFunction(()=>{const r=document.querySelector('.ved-glass').getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth});
+ const titleBefore=await executiveTitle.boundingBox();
  const glassBefore=await opticalGlass.evaluate(node=>getComputedStyle(node,'::after').transform);
- await viewportPage.mouse.move(1270,140);
+ const glassBounds=await opticalGlass.boundingBox();
+ for(let i=0;i<4;i++){await viewportPage.mouse.move(glassBounds.x+glassBounds.width*(i%2?.25:.75),Math.max(10,Math.min(700,glassBounds.y+glassBounds.height*.5)),{steps:5});await viewportPage.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));if(await opticalGlass.evaluate((node,previous)=>getComputedStyle(node,'::after').transform!==previous,glassBefore))break;}
  await viewportPage.waitForFunction(previous=>getComputedStyle(document.querySelector('.ved-glass'),'::after').transform!==previous,glassBefore);
  assert.deepEqual(await executiveTitle.boundingBox(),titleBefore,'dashboard text stays stationary as glass moves');
  const opening=await viewportPage.locator('#vyndi-enterprise-dashboard').boundingBox();

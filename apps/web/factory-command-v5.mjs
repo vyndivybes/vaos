@@ -491,8 +491,8 @@ async function init(){
   applyOverlay();
  });
  const workspaceMap={
-  overview:['.command-facilities','#command-bottom-cards'],
-  operations:['#command-operations-lab'],
+  overview:['.command-facilities'],
+  operations:['#command-operations-lab','#command-kpis','#command-bottom-cards'],
   workbench:['.command-workbench:not(#command-operations-lab)'],
   bi:['#command-business-bi']
  };

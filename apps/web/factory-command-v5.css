@@ -662,3 +662,10 @@ body[data-vaos-view="factory-command-v5"] :is(.command-titlebar,.command-top-str
 #command-dispatch-trial table {width:100%;margin:1rem 0;border-collapse:collapse;font-variant-numeric:tabular-nums}
 #command-dispatch-trial :is(td,th,caption) {text-align:left;padding:.4rem;border-bottom:1px solid #7597a666}
 #command-dispatch-trial caption {font-weight:650}
+
+/* Evidence-first cockpit: one compact summary, no simulated actuals in overview. */
+.command-operational-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;min-width:0}
+.command-operational-summary .command-bi-stat{min-width:0;min-height:76px;overflow-wrap:anywhere}
+.command-operational-summary .command-bi-stat a{display:inline-block;margin-top:5px;color:inherit;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:1150px){.command-operational-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:580px){.command-operational-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}

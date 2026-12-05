@@ -191,29 +191,38 @@ export function mountEnterpriseDashboard(root){
    tile(grid,'Bicycles produced and released','—','No verified production result');
    tile(grid,'Planning scenario',p?p.approvedScenario:'—',p?'Revision '+p.revision:'Plan not loaded');
    tile(grid,'Departments connected',data.observed===null?'—':data.observed+'/16','VYNDI OS records');
-   panel.append(grid);
+   grid.classList.add('ved-summary');
+   const overview=el('div',undefined,'ved-overview');
+   const forecast=el('section',undefined,'ved-overview-card ved-overview-forecast');
+   const factory=el('section',undefined,'ved-overview-card ved-overview-factory');
+   const ledger=el('section',undefined,'ved-overview-card ved-overview-ledger');
+   const evidence=el('section',undefined,'ved-overview-card ved-overview-evidence');
+   overview.append(forecast,factory,ledger,evidence);
+   panel.append(grid,overview);
    if(p){
-    projectionChart(panel,data.projection,{compact:true});
+    projectionChart(forecast,data.projection,{compact:true});
     const selected=p.scenarios.find(s=>s.scenario===p.approvedScenario);
     const cashRows=selected.months.map(r=>({month:r.month,plan:num(r.closingCashInr)}));
     const observed=p.managementActuals.filter(r=>r.verified&&num(r.closingCashInr)!==null);
-    panel.append(el('h3','Recorded business results'));
-    table(panel,['Plan month','Revenue (recorded)','Units (recorded)','Cash (recorded)','Observation date'],p.managementActuals.filter(r=>r.verified).map(r=>['M'+r.planMonth,fmt(num(r.revenueInr),'money'),fmt(num(r.units)),fmt(num(r.closingCashInr),'money'),String(r.updatedAt??'').slice(0,10)]));
-    if(!observed.length)panel.append(el('p','No verified management cash observations.'));
-    panel.append(el('p','Historical records only. These are not final monthly accounts or a current bank balance.'));
-    if(cashRows.length){const cashEnd=cashRows.at(-1);panel.append(el('p','Projected cash at month 36: '+fmt(cashEnd.plan,'money')+' · estimate, not actual cash.'));}
+    const records=el('details',undefined,'ved-department-details');
+    records.append(el('summary','Historical management records'));
+    forecast.append(records);
+    table(records,['Plan month','Revenue (recorded)','Units (recorded)','Cash (recorded)','Observation date'],p.managementActuals.filter(r=>r.verified).map(r=>['M'+r.planMonth,fmt(num(r.revenueInr),'money'),fmt(num(r.units)),fmt(num(r.closingCashInr),'money'),String(r.updatedAt??'').slice(0,10)]));
+    if(!observed.length)records.append(el('p','No verified management cash observations.'));
+    records.append(el('p','Historical records only. These are not final monthly accounts or a current bank balance.'));
+    if(cashRows.length){const cashEnd=cashRows.at(-1);forecast.append(el('p','Projected cash at month 36: '+fmt(cashEnd.plan,'money')+' · estimate, not actual cash.'));}
    }else{
-    panel.append(el('h3','36-month business forecast'),el('p','The approved plan could not be loaded. Try Refresh data.'));
+    forecast.append(el('h3','36-month business forecast'),el('p','The approved plan could not be loaded. Try Refresh data.'));
    }
-   panel.append(el('h3','Factory target and simulation results'));
+   factory.append(el('h3','Factory capacity'));
    const simulations=el('div',undefined,'ved-grid');
    for(const r of CONSTRAINED_300_EVIDENCE.results)tile(simulations,r.id.replace('_300_CONSTRAINED','')+' median',String(r.p50),'Simulation · '+r.hits+'/'+r.runs+' runs at ≥300');
-   panel.append(simulations);
+   factory.append(simulations);
    const compare=[['Design capacity',DESIGN_CAPACITY],...CONSTRAINED_300_EVIDENCE.results.map(r=>[r.id.replace('_300_CONSTRAINED','')+' median (simulation)',r.p50])];
    const ceiling=Math.max(DESIGN_CAPACITY,...compare.map(r=>r[1]));
    const capacityChart=el('div',undefined,'ved-capacity-chart');capacityChart.setAttribute('aria-label','Factory design versus simulation throughput in bicycles per month');
    for(const [label,value] of compare){const row=el('div',undefined,'ved-bar-row');const track=el('div',undefined,'ved-track'),bar=el('div');bar.style.width=(100*value/ceiling)+'%';track.append(bar);row.append(el('span',label),track,el('strong',String(value)+' / mo'));capacityChart.append(row);}
-   panel.append(capacityChart,el('p','Actual production is not yet verified. Simulation results are estimates.'),link('Explore the factory ↗','/factory-command-v5.html'));
+   factory.append(capacityChart,el('p','Actual production is not yet verified. Simulation results are estimates.'),link('Explore the factory ↗','/factory-command-v5.html'));
    const financial=el('div',undefined,'ved-grid');
    const financeMetrics=[
     ['Revenue',data.revenue,'money','Posted revenue'],
@@ -232,10 +241,19 @@ export function mountEnterpriseDashboard(root){
    const financeContext=data.financialPeriod
     ? 'VYNDI OS posted financial statements · '+data.financialPeriod.from+' to '+data.financialPeriod.to+' UTC · amounts in INR'
     : 'VYNDI OS posted financial statements unavailable for the selected period.';
-   panel.append(el('h3','Financial results · selected period'),el('p',financeContext),financial);
+   ledger.append(el('h3','Financial results · selected period'),el('p',financeContext),financial);
+   evidence.append(el('h3','Department records'));
+   if(data.observed===null){
+    evidence.append(el('p','Signed department records unavailable for this period.'));
+   }else{
+    const coverage=el('meter');
+    coverage.min=0;coverage.max=departments.length;coverage.value=data.observed;
+    coverage.setAttribute('aria-label','Departments with observed records');
+    evidence.append(el('strong',data.observed+' of '+departments.length),coverage,el('p','Departments with observed VYNDI OS records'));
+   }
    const detail=el('details',undefined,'ved-department-details');detail.append(el('summary','Department details · '+(data.observed??'—')+'/16'));
    table(detail,['Department','Evidence','Current attention flags'],departments.map(([id,name])=>{const d=data.departments.find(x=>x.employeeId===id);return [name,d?.status==='OBSERVED'?'Observed':'Unavailable',d?.status==='OBSERVED'&&Number.isSafeInteger(d.currentAttentionCount)?String(d.currentAttentionCount):'—'];}));
-   panel.append(detail,link('Explore departments ↗','/workforce-analytics.html'));
+   evidence.append(detail,link('Explore departments ↗','/workforce-analytics.html'));
   }else if(active===1){
    if(data.projection){
     const p=data.projection;

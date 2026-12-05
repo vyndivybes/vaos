@@ -76,7 +76,7 @@ jobs:
           if curl -fsS --max-time 2 http://127.0.0.1:5678/healthz >/dev/null 2>&1; then exit 1; fi
       - name: Write governed evidence
         run: node scripts/qualification/write-wave3-evidence.mjs
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: provider-wave3-n8n-evidence
           path: qualification-evidence/provider-wave-3/n8n.json
@@ -115,7 +115,7 @@ jobs:
           if curl -fsS --max-time 2 http://127.0.0.1:8080/ >/dev/null 2>&1; then exit 1; fi
       - name: Write governed evidence
         run: node scripts/qualification/write-wave3-evidence.mjs
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: provider-wave3-activepieces-evidence
           path: qualification-evidence/provider-wave-3/activepieces.json
@@ -168,7 +168,7 @@ jobs:
           if curl -fsS --max-time 2 http://127.0.0.1:8000/ >/dev/null 2>&1; then exit 1; fi
       - name: Write governed evidence
         run: node scripts/qualification/write-wave3-evidence.mjs
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: provider-wave3-paperless-evidence
           path: qualification-evidence/provider-wave-3/paperless-ngx.json
@@ -213,7 +213,7 @@ jobs:
           if curl -fsS --max-time 2 http://127.0.0.1:8081/ >/dev/null 2>&1; then exit 1; fi
       - name: Write governed evidence
         run: node scripts/qualification/write-wave3-evidence.mjs
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: provider-wave3-stirling-evidence
           path: qualification-evidence/provider-wave-3/stirling-pdf.json

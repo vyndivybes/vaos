@@ -50,7 +50,7 @@ jobs:
           WINDMILL_HOLD_CANCEL_TOKEN: ${{ secrets.WINDMILL_HOLD_CANCEL_TOKEN }}
           WINDMILL_HOLD_READ_TOKEN: ${{ secrets.WINDMILL_HOLD_READ_TOKEN }}
         run: node scripts/qualification/windmill-cancellation-live.mjs
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: success()
         with:
           name: windmill-cancellation-live-evidence

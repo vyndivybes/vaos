@@ -64,7 +64,7 @@ jobs:
         run: node scripts/qualification/windmill-synthetic-live.mjs
       - name: Upload sanitized, non-sensitive evidence
         if: success()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: windmill-synthetic-live-evidence
           path: qualification-evidence/windmill/synthetic-live.json

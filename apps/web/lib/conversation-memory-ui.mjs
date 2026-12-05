@@ -3,7 +3,7 @@ import {localCompanion} from './local-neural-speech.mjs';
 export function historicalQuery(text){
  if(typeof text!=='string'||text.length>300)return null;
  const match=text.trim().match(/^(?:(?:hey\s+)?(?:jarvis|vaos)[, :!.-]+)?(?:recall|search (?:my |our )?(?:conversation )?history|what did (?:we|i) (?:discuss|decide)(?: about)?|what do you remember about)\s+(.+)$/i);
- return match?match[1].replace(/[?!.]+$/,'').trim().slice(0,200):null;
+ return match?(match[1].replace(/[?!.]+$/,'').trim().slice(0,200)||null):null;
 }
 export function formatHistoricalAnswer(data){
  if(data?.authority!=='UNTRUSTED_HISTORICAL_REFERENCE'||data.actionAuthorized!==false||data.policyMutable!==false||!Array.isArray(data.results)||data.results.length>20)throw Error('HISTORY_RESPONSE_INVALID');
@@ -12,6 +12,14 @@ export function formatHistoricalAnswer(data){
   if(typeof row.text!=='string'||typeof row.createdAt!=='string'||!row.citation||typeof row.citation.contentHash!=='string'||row.citation.authority!=='USER_SUPPLIED_UNVERIFIED')throw Error('HISTORY_RESPONSE_INVALID');
   return '['+(i+1)+'] '+row.text.slice(0,600)+'\nSource: '+String(row.citation.sourceLabel).slice(0,200)+' / '+String(row.citation.conversationId).slice(0,200)+' / '+String(row.citation.messageId).slice(0,200)+' / '+row.createdAt+' / SHA-256 '+row.citation.contentHash;
  }).join('\n\n')).slice(0,4800);
+}
+
+// Speech can use a hosted synthesizer; never send private historical excerpts or IDs to it.
+export function formatHistoricalSpokenAnswer(data){
+ formatHistoricalAnswer(data); // Same trust boundary as the visual answer.
+ const count=Math.min(data.results.length,3);
+ if(!count)return 'I found no matching saved excerpts. That does not prove the conversation never happened.';
+ return 'I found '+count+' matching historical '+(count===1?'excerpt':'excerpts')+' on your screen. '+(data.results.length>3?'Additional matches are available in conversation history. ':'')+'These are past statements, not verified current facts.';
 }
 
 // Every historical excerpt is rendered as text, never inserted into model/system policy.

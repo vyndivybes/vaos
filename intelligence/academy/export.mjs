@@ -17,6 +17,7 @@ for(const family of Object.keys(summary.families))await store(family+'.jsonl',ro
 await store('sft-train.jsonl',splitTrainingRows(rows));
 await store('validation.jsonl',rows.filter(r=>r.split==='validation'));
 await store('synthetic-test.jsonl',rows.filter(r=>r.split==='test'));
-const manifest={...summary,files,license:'Original synthetic VAOS project data; repository license and owner terms apply',limitations:['Template-derived structured examples, not real-world ground truth','No original media or audio','Public synthetic test is not an independently sealed holdout','No training or production commissioning performed']};
+const curriculum=Object.fromEntries(summary.roles.map(role=>{const scoped=rows.filter(r=>r.role===role);return [role,{families:[...new Set(scoped.map(r=>r.family))].sort(),train:scoped.filter(r=>r.split==='train').length,validation:scoped.filter(r=>r.split==='validation').length,test:scoped.filter(r=>r.split==='test').length,independentQualification:false}];}));
+const manifest={...summary,curriculum,files,license:'Original synthetic VAOS project data; repository license and owner terms apply',limitations:['Template-derived structured examples, not real-world ground truth','No original media or audio','Public synthetic test is not an independently sealed holdout','No training or production commissioning performed']};
 await writeFile(join(out,'manifest.json'),JSON.stringify(manifest,null,2)+'\n',{flag:'wx'});
 console.log(JSON.stringify(summary));

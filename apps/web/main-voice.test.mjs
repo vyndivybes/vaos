@@ -523,3 +523,14 @@ test('integrated intelligence isolates private archive and public allowlisted re
  assert.throws(()=>formatIntegratedLookup(p,{...data,archiveComplete:true}));assert.throws(()=>formatIntegratedLookup(p,{...data,results:[{...data.results[0],source:'drive'}]}));
  const research=parseIntegratedLookup('Research public: bis-home');const r=await readIntegratedLookup(research,{fetcher:async(url,options)=>{assert.equal(url,'/api/voice-insight');assert.deepEqual(JSON.parse(options.body),{operation:'PUBLIC_RESEARCH',sourceId:'bis-home'});return {ok:true,json:async()=>({data:{provider:'firecrawl',sourceId:'bis-home',sourceUrl:'https://www.bis.gov.in/',retrievedAt:'2026-12-05T12:00:00Z',excerpt:'UNTRUSTED_TEXT',evidenceClass:'UNVERIFIED_EXTERNAL_CONTEXT',readOnly:true,actionAuthorized:false}})}}});assert.match(r.answer,/UNTRUSTED_TEXT/);assert.doesNotMatch(r.spokenAnswer,/UNTRUSTED_TEXT/);
 });
+
+
+test('explicit wake interruptions support general knowledge and social replies without admitting writes',async()=>{
+ const {isCinematicWakeQuestion}=await import('./main-voice.mjs');
+ assert.equal(isCinematicWakeQuestion(classifyDashboardQuestion('What is machine learning?')),true);
+ assert.equal(isCinematicWakeQuestion(classifyDashboardQuestion('How are you?')),true);
+ assert.equal(isCinematicWakeQuestion(classifyDashboardQuestion('General knowledge: approve supplier payment'),true,true),false);
+ assert.equal(isCinematicWakeQuestion({kind:'INSIGHT',domain:'unsupported'},true,true),false);
+ assert.equal(isCinematicWakeQuestion({kind:'INSIGHT',domain:'production'},true,false),true);
+ assert.equal(isDirectBusinessQuestion('What is machine learning?'),false);
+});

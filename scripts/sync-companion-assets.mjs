@@ -10,7 +10,7 @@ for(const filename of ['three.module.min.js','three.core.min.js'])await copyFile
 await copyFile(resolve(threeRoot,'LICENSE'),resolve(target,'THREE-LICENSE.txt'));
 // Keep exact dependency licenses alongside the companion distribution.
 const notices=resolve(root,'apps/companion/licenses');await mkdir(notices,{recursive:true});
-for(const [name,license] of [['exceljs','LICENSE'],['pdf-lib','LICENSE.md'],['playwright','LICENSE'],['tesseract.js','LICENSE.md']]){
+for(const [name,license] of [['jszip','LICENSE.markdown'],['pdf-lib','LICENSE.md'],['playwright','LICENSE'],['tesseract.js','LICENSE.md']]){
  const dir=dirname(require.resolve(name+'/package.json'));
  await copyFile(resolve(dir,license),resolve(notices,name.replaceAll('/','-')+'.txt'));
 }

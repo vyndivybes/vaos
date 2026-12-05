@@ -18,3 +18,15 @@ The pilot consists of deterministic structured teaching scenarios. Multimodal ex
 Before model adaptation: add curated diverse source-licensed examples with source revision and consent; split by source, task family, equipment and time before augmentation; have a separate reviewer seal a private unseen benchmark; evaluate baseline versus candidate using existing paired-evaluation metrics, including unsafe/unsupported claims and task completion; run offline small open-weight model adaptation under verified free-resource limits only. Promotion requires independent acceptance and a separate release decision.
 
 Never export real VYNDI/VAOS records, private conversations, credentials or employee data to an external training service without scoped explicit approval. Gemini API calls are inference, not training its weights. No live operation is authorized by any dataset.
+
+## Expanded development corpus and offline experiments
+
+```sh
+node intelligence/academy/export.mjs --out academy-expanded-v1 --per-family 1000
+node intelligence/academy/benchmark.mjs
+```
+The expanded corpus generates 12,000 rows (8,800 train, 1,100 validation, 2,100 public synthetic test). These are structured, template-derived fixtures; diversity of real-world sources remains limited. The larger generator is not a substitute for curated data.
+
+The separate role-routing experiment trains a multinomial naive Bayes classifier on 68 authored prompts, tunes abstention thresholds on 38 validation prompts, and measures 59 synthetic test prompts (51 known-role and 8 out-of-domain cases). Initial test: 58/59 correct, 51/51 known-role and 7/8 unknown rejected. After requiring at least two distinct known tokens, the *reused* test scored 59/59 (8/8 unknown rejected). This second result is regression evidence, not an independent test. Always-review baseline: 8/59. Naive Bayes scores are not calibrated probabilities. The corpus is tiny, authored and public; model accuracy is not a production estimate. The classifier cannot dispatch any agent and is not part of the live model gateway.
+
+The train-only lexical retriever returns up to five bounded synthetic references with IDs, source and relevance scores. This is a retrieval foundation, not semantic search or generated RAG, and it does not access private memory or authorize actions. No LLM weights were adapted.

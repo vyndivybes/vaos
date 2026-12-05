@@ -118,7 +118,7 @@
           </section>
           <p class="va-voice-status" id="vaos-voice-status" role="status" aria-live="polite">Getting JARVIS ready…</p>
           <div class="va-wake-controls va-compact-voice-state">
-            <button id="vaos-voice-speak" type="button" disabled>▶ Replay</button>
+            <button id="vaos-voice-speak" type="button" disabled hidden>Replay</button>
             <div class="va-wake-readiness">
               <span id="vaos-wake-indicator" class="va-wake-indicator" aria-label="Conversation microphone is off">Microphone off</span>
               <span class="va-wake-instructions">Speak naturally after starting voice. “Hey JARVIS” is optional. Say “stop listening” or select Stop voice to end.</span>
@@ -127,12 +127,13 @@
           <p id="vaos-wake-status" class="va-wake-status" role="status" aria-live="polite">Hands-free listening is off.</p>
 
           
+          <details class="fc-voice-settings" id="jarvis-assistant-settings"><summary>Settings, memory &amp; tools</summary>
           <div class="fc-prompts workspace-suggestions" aria-label="Suggested questions">
               <button type="button" data-jarvis-question="What needs my attention today?">What needs my attention?</button>
               <button type="button" data-jarvis-question="What is our project status?">Show project status</button>
               <button type="button" data-jarvis-question="Show engineering verification evidence">Engineering evidence</button>
           </div>
-          <details class="fc-voice-settings" id="jarvis-assistant-settings"><summary>Settings, memory &amp; tools</summary>
+
           <p><a href="/jarvis-multimodal.html">Advanced media: guided visual conversation, video and specialist review</a></p>
           <div class="va-voice-toolbar"><button type="button" id="vaos-voice-mic" class="va-voice-once" aria-label="Ask a question once using microphone" title="Ask once, then stop listening" disabled>Ask once</button></div>
           <div class="va-voice-toolbar">

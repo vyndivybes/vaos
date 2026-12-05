@@ -29,12 +29,12 @@ export function searchHistoryRecord(record,query){
   sourceRef:record.source+':'+record.id,
   excerpt:combined.slice(start,start+220).replace(/[\u0000-\u001f\u007f]/g,' ')};
 }
-export function createHistoricalSearchHandler({}={}){
+export function createHistoricalSearchHandler({getSession=req=>verifySessionToken(parseCookies(req.headers?.cookie||'')[SESSION_COOKIE])}={}){
  return async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
   if(req.method!=='POST')return res.status(405).json(apiError('METHOD_NOT_ALLOWED','POST required'));
-  const session=verifySessionToken(parseCookies(req.headers?.cookie||'')[SESSION_COOKIE]);
+  const session=getSession(req);
   if(!session)return res.status(401).json(apiError('UNAUTHENTICATED','Founder session required'));
   if(session.email!==FOUNDER)return res.status(403).json(apiError('FOUNDER_ONLY','Founder access required'));
   const env=req.env||{};
@@ -52,11 +52,10 @@ export function createHistoricalSearchHandler({}={}){
    return res.status(503).json(apiError('HISTORY_SEARCH_STORAGE_HOLD','Encrypted record store unavailable'));
   try{
    const prefix=PREFIX+input.source+'/';
-   const batch=await bucket.list({prefix,limit:20,...(input.cursor?{cursor:input.cursor}:{})});
-   if(!Array.isArray(batch.objects))throw Error();
+   const batch=await bucket.list({prefix,limit:15,...(input.cursor?{cursor:input.cursor}:{})});
+   if(!Array.isArray(batch.objects)||batch.objects.length>15)throw Error();
    const matches=[];
    for(const item of batch.objects){
-    if(matches.length>=15)break;
     if(!item?.key?.startsWith(prefix)||!item.key.endsWith('.json'))continue;
     const blob=await bucket.get(item.key);
     if(!blob||blob.size>40000)continue;

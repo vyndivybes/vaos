@@ -2,7 +2,7 @@ import {planJarvisTool} from './lib/jarvis-tools.mjs?v=20261105-official-navigat
 import {mountJarvisTools} from './lib/jarvis-tools-ui.mjs';
 import {resolveFounderGoogleIntent,resolveFounderCalendarReadIntent,formatFounderCalendarEvents} from './lib/founder-google-intents.mjs';
 import {formatFederatedVoiceEvidence} from './lib/federated-voice-report.mjs';
-import {resolveVoiceIntent} from './lib/voice-intelligence.mjs';
+import {resolveVoiceIntent,generalKnowledgeQuestion} from './lib/voice-intelligence.mjs';
 import {createG5ResponseTiming,formatG5ResponseTiming} from './lib/g5-response-timing.mjs';
 import {createG6Conversation,createG6BargeInListener} from './lib/g6-conversation.mjs';
 import {isAdvisoryQuestion,isPublicIndustryResearchQuestion,startupPlanningTopic,isVyndiAiComparison} from './lib/business-advice.mjs?v=20261105-public-research';
@@ -40,6 +40,7 @@ export function sanitizeVoiceTranscript(value){
 export function classifyDashboardQuestion(value){
  const q=sanitizeVoiceTranscript(value);
  if(!q)return {kind:'DENY',question:q};
+ if(generalKnowledgeQuestion(q))return {kind:'GENERAL',question:q,domain:'general'};
  if(!MODIFICATION.test(q)&&(isVyndiAiComparison(q)||startupPlanningTopic(q)))return {kind:'ADVISORY',question:q,domain:'advisory'};
  if(!MODIFICATION.test(q)&&/\b(startup|prelaunch|start (?:my |the )?company|company readiness|first records|next startup actions)\b/i.test(q))return {kind:'STARTUP',question:q};
  const route=resolveVoiceIntent(q);
@@ -62,7 +63,7 @@ export function classifyDashboardQuestion(value){
  * for a directly available inventory, sales or finance observation.
  */
 export function shouldUseAdaptiveAnswer(intent,selected){
- if(selected!==true||!intent||intent.kind==='DENY'||intent.kind==='STARTUP')return false;
+ if(selected!==true||!intent||intent.kind==='DENY'||intent.kind==='STARTUP'||intent.kind==='GENERAL')return false;
  if(intent.domain==='conversation')return false;
  // Public news/trend questions use the source-attributed RSS advisor, even with Adaptive selected.
  if(intent.kind==='ADVISORY'&&(isPublicIndustryResearchQuestion(intent.question||'')||isVyndiAiComparison(intent.question||'')||startupPlanningTopic(intent.question||'')))return false;
@@ -79,7 +80,7 @@ export function isDirectBusinessQuestion(value){
  if(historicalQuery(text))return false;
  if(!/^(?:what|how|which|where|when|who|can you|could you|show|list|tell me|give me|do we|are there|is there|summarize|report)\b/i.test(text))return false;
  const intent=classifyDashboardQuestion(text);
- return intent.kind!=='DENY';
+ return intent.kind!=='DENY'&&intent.kind!=='GENERAL';
 }
 /** Founder-visible, privacy-safe runtime classification; no model prose is trusted. */
 export function formatAdaptiveStatus(data){
@@ -109,6 +110,13 @@ export function voiceCapabilityReady(x){
  &&x.automaticSubmission===false&&x.serverAudioEnabled===false;
 }
 export function formatReadOnlyResult(kind,data){
+ if(kind==='GENERAL'){
+  if(data?.schemaVersion!=='VAOS_GENERAL_KNOWLEDGE_V1'||data.sourceSystem!=='VAOS_GENERAL_KNOWLEDGE'||data.readOnly!==true||data.actionAuthorized!==false||data.businessEffectsExecuted!==false||data.sourceVerified!==false||
+    typeof data.answer!=='string'||data.answer.length<10||data.answer.length>1200||
+    !(data.status==='GENERAL_GUIDANCE'&&((data.mode==='CURATED_CONCEPT'&&data.modelInvoked===false)||(data.mode==='MODEL_UNVERIFIED'&&data.modelInvoked===true&&['google-gemini','cloudflare-workers-ai'].includes(data.providerId)))||data.status==='HOLD'&&data.mode==='UNAVAILABLE'&&[true,false,null].includes(data.modelInvoked)))throw Error('GENERAL_KNOWLEDGE_INVALID');
+  const prefix=data.mode==='MODEL_UNVERIFIED'?'General knowledge · AI-generated, not independently verified\n\n':data.mode==='CURATED_CONCEPT'?'General knowledge · conceptual explanation\n\n':'';
+  return {status:data.status,answer:prefix+data.answer,spokenAnswer:data.mode==='MODEL_UNVERIFIED'?'I have prepared an unverified general knowledge explanation on your screen. '+data.answer.slice(0,320):data.answer.slice(0,450),sources:[],language:'en'};
+ }
  if(kind==='STARTUP'){
   if(data?.schemaVersion!=='VAOS_PRELAUNCH_WORKSPACE_V1'||data.operatingPhase!=='PRELAUNCH'||!Array.isArray(data.employees)||data.employees.length!==16||data.automaticBusinessEffectsAuthorized!==false)throw Error('PRELAUNCH_SOURCE_INVALID');
   const available=data.employees.filter(e=>e.roleFloorMet===true).length;
@@ -610,7 +618,7 @@ function init(){
   try{
    const startup=intent.kind==='STARTUP';
    const investigate=shouldUseAdaptiveAnswer(intent,adaptive?.checked);
-   const route=startup?'/api/prelaunch-workforce':investigate?'/api/adaptive-intelligence?q='+encodeURIComponent(intent.question)+'&eval=v3-readonly&mode=jarvis-x'
+   const route=intent.kind==='GENERAL'?'/api/voice-insight':startup?'/api/prelaunch-workforce':investigate?'/api/adaptive-intelligence?q='+encodeURIComponent(intent.question)+'&eval=v3-readonly&mode=jarvis-x'
     :intent.kind==='EVIDENCE'
     ?'/api/federated-knowledge?q='+encodeURIComponent(intent.question)
     :intent.domain==='engineering'
@@ -618,10 +626,10 @@ function init(){
       :intent.kind==='ADVISORY'
         ?'/api/business-advisor?q='+encodeURIComponent(intent.question)+'&lang='+encodeURIComponent(replyLanguage?.value||'en')
         :'/api/voice-insight?q='+encodeURIComponent(intent.question)+'&lang='+encodeURIComponent(replyLanguage?.value||'en');
-   const response=await fetch(route,{method:'GET',credentials:'same-origin',cache:'no-store',signal:abort.signal});
+   const response=await fetch(route,{method:intent.kind==='GENERAL'?'POST':'GET',credentials:'same-origin',cache:'no-store',signal:abort.signal,...(intent.kind==='GENERAL'?{headers:{'Content-Type':'application/json'},body:JSON.stringify({operation:'GENERAL_KNOWLEDGE',question:intent.question})}:{})});
    if(!response.ok)throw Error(response.status===401?'Session expired. Please sign in again.':response.status===422?'This request is not an allowed read-only question.':'This source is not commissioned or cannot be verified.');
    const data=(await response.json())?.data;
-   const normalized=startup?formatReadOnlyResult('STARTUP',data):investigate?formatReadOnlyResult('ADAPTIVE',data)
+   const normalized=intent.kind==='GENERAL'?formatReadOnlyResult('GENERAL',data):startup?formatReadOnlyResult('STARTUP',data):investigate?formatReadOnlyResult('ADAPTIVE',data)
     :intent.kind==='EVIDENCE'
      ?formatReadOnlyResult('EVIDENCE',formatFederatedVoiceEvidence(data,intent.question))
      :formatReadOnlyResult(intent.kind==='ADVISORY'?'ADVISORY':'INSIGHT',data);
@@ -655,7 +663,8 @@ function init(){
     a.textContent=ref.repository+' · '+ref.path+(Number.isInteger(ref.line)?' : '+ref.line:'');sources.append(a);
    }
    const diagnostic=typeof data?.diagnosticCode==='string'&&/^[A-Z][A-Z_]{4,55}$/.test(data.diagnosticCode)?' ['+data.diagnosticCode+']':'';
-   if(normalized.status==='READY')setStatus('JARVIS is ready. Ask a company question.');
+   if(intent.kind==='GENERAL')setStatus(normalized.status==='GENERAL_GUIDANCE'?(data.mode==='MODEL_UNVERIFIED'?'General knowledge · '+data.providerId+' · not independently verified.':'Conceptual knowledge · no model invoked.'):'General knowledge reasoning unavailable. No business changes.');
+   else if(normalized.status==='READY')setStatus('JARVIS is ready. Ask about your company or general knowledge.');
    else if(normalized.status==='STARTUP_ADVISORY')setStatus('Conditional startup plan. No actual performance verified or business changes performed.');
    else {
    const measured=g5Timing.record(Math.min(300000,Math.max(0,performance.now()-requestedAt)),

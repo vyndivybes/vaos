@@ -1,12 +1,16 @@
 import { SPATIAL_DATASETS, GRAPH_NODES } from '../spatial-command-model.mjs';
 
+import { COMMAND_FACILITIES } from '../factory-command-v5-facilities.mjs';
+
 const KEY = 'vaos:last-spatial-view:v1';
 const TTL = 30 * 60 * 1000;
 const PAGE = '/spatial-command.html';
 const datasets = new Map(SPATIAL_DATASETS.map(({ id, label }) => [id, label]));
 const nodes = new Map(GRAPH_NODES.map(({ id, label }) => [id, label]));
+const workcells = new Map(COMMAND_FACILITIES.map(({ id, name }) => [id, name]));
 
 function normalize(tab, selection) {
+  if (tab === 'factory' && workcells.has(selection)) return { tab, selection, label: workcells.get(selection) + ' in Factory Twin', href: '/factory-command-v5#facility=' + encodeURIComponent(selection) };
   if (tab === 'overview' && selection == null) return { tab, selection: null, label: 'Spatial Command overview', href: PAGE + '#overview' };
   if (tab === 'sheets' && datasets.has(selection)) return { tab, selection, label: datasets.get(selection) + ' sheet', href: PAGE + '#sheets=' + encodeURIComponent(selection) };
   if (tab === 'lineage' && nodes.has(selection)) return { tab, selection, label: nodes.get(selection) + ' in 3D Knowledge', href: PAGE + '#lineage=' + encodeURIComponent(selection) };
@@ -31,7 +35,7 @@ export function createSpatialViewMemory({ storage, now = Date.now } = {}) {
       const { tab, selection, at } = JSON.parse(raw) || {};
       const age = now() - at;
       const view = normalize(tab, selection);
-      if (!Number.isSafeInteger(at) || age < 0 || age >= TTL || !view) { clear(); return null; }
+      if (!Number.isSafeInteger(at) || !Number.isFinite(age) || age < 0 || age >= TTL || !view) { clear(); return null; }
       return view;
     } catch { clear(); return null; }
   }
@@ -51,6 +55,11 @@ export function spatialViewFromHash(hash) {
   catch { return null; }
 }
 
+export function factoryViewFromHash(hash) {
+  if (typeof hash !== 'string' || !/^#facility=[a-z0-9-]{1,80}$/.test(hash)) return null;
+  return normalize('factory', hash.slice(10));
+}
+
 export function isSpatialRecall(value) {
-  return typeof value === 'string' && /^(?:where (?:did i leave off|was i)|what (?:was i (?:looking at|viewing)|(?:is|was) my last (?:view|spatial view|spatial command view|sheet|graph node))|show (?:me )?(?:my |the )?last (?:view|spatial view|spatial command view|sheet|graph node))[?.! ]*$/i.test(value.trim());
+  return typeof value === 'string' && /^(?:(?:hey\s+)?(?:jarvis|vaos)[, :!.-]+)?(?:where (?:did i leave off|was i)|what (?:was i (?:looking at|viewing)|(?:is|was) my last (?:view|spatial view|spatial command view|sheet|graph node|workcell|factory view))|(?:show|restore|return to) (?:me )?(?:my |the )?last (?:view|spatial view|spatial command view|sheet|graph node|workcell|factory view))[?.! ]*$/i.test(value.trim());
 }

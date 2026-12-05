@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "VAOS Design System - Motion & Animation Tokens",
+  "version": "1.0.0",
+  "duration": {
+    "instant": { "value": "0ms", "description": "No animation" },
+    "fastest": { "value": "70ms", "description": "Micro-interactions" },
+    "fast": { "value": "140ms", "description": "Button press, hover" },
+    "normal": { "value": "220ms", "description": "Standard transitions" },
+    "slow": { "value": "300ms", "description": "Panel open/close" },
+    "slower": { "value": "500ms", "description": "Page transitions" },
+    "slowest": { "value": "700ms", "description": "Complex choreography" }
+  },
+  "easing": {
+    "linear": { "value": "linear" },
+    "easeIn": { "value": "cubic-bezier(0.4, 0, 1, 1)" },
+    "easeOut": { "value": "cubic-bezier(0, 0, 0.2, 1)" },
+    "easeInOut": { "value": "cubic-bezier(0.4, 0, 0.2, 1)" },
+    "spring": { "value": "cubic-bezier(0.22, 1, 0.36, 1)" },
+    "springGentle": { "value": "cubic-bezier(0.25, 0.8, 0.25, 1)" },
+    "bounce": { "value": "cubic-bezier(0.68, -0.55, 0.265, 1.55)" },
+    "sharp": { "value": "cubic-bezier(0.4, 0, 0.6, 1)" }
+  },
+  "motion": {
+    "micro": {
+      "duration": { "value": "140ms" },
+      "easing": { "value": "cubic-bezier(0.22, 1, 0.36, 1)" },
+      "properties": ["transform", "opacity", "background-color", "border-color", "color", "box-shadow"]
+    },
+    "standard": {
+      "duration": { "value": "220ms" },
+      "easing": { "value": "cubic-bezier(0.22, 1, 0.36, 1)" },
+      "properties": ["transform", "opacity", "background-color", "border-color", "color", "box-shadow", "filter"]
+    },
+    "emphasized": {
+      "duration": { "value": "300ms" },
+      "easing": { "value": "cubic-bezier(0.22, 1, 0.36, 1)" },
+      "properties": ["transform", "opacity", "background-color", "border-color", "color", "box-shadow", "filter", "width", "height"]
+    },
+    "page": {
+      "duration": { "value": "500ms" },
+      "easing": { "value": "cubic-bezier(0.22, 1, 0.36, 1)" },
+      "properties": ["transform", "opacity", "filter"]
+    },
+    "choreography": {
+      "stagger": { "value": "60ms" },
+      "delay": { "value": "100ms" }
+    }
+  },
+  "reducedMotion": {
+    "duration": { "value": "0ms" },
+    "easing": { "value": "linear" },
+    "disable": ["transform", "opacity", "filter", "width", "height"]
+  },
+  "components": {
+    "button": {
+      "press": { "duration": "70ms", "easing": "cubic-bezier(0.22, 1, 0.36, 1)", "transform": "scale(0.98)" },
+      "hover": { "duration": "140ms", "easing": "cubic-bezier(0.22, 1, 0.36, 1)" },
+      "focus": { "duration": "0ms", "easing": "linear" }
+    },
+    "card": {
+      "hover": { "duration": "220ms", "easing": "cubic-bezier(0.22, 1, 0.36, 1)", "transform": "translateY(-2px)", "boxShadow": "elevation.3" },
+      "press": { "duration": "70ms", "easing": "cubic-bezier(0.22, 1, 0.36, 1)", "transform": "scale(0.99)" }
+    },
+    "panel": {
+      "enter": { "duration": "300ms", "easing": "cubic-bezier(0.22, 1, 0.36, 1)", "transform": "translateY(8px)", "opacity": "0 to 1" },
+      "exit": { "duration": "220ms", "easing": "cubic-bezier(0.4, 0, 1, 1)", "transform": "translateY(-4px)", "opacity": "1 to 0" }
+    },
+    "modal": {
+      "enter": { "duration": "300ms", "easing": "cubic-bezier(0.22, 1, 0.36, 1)", "backdrop": "opacity 0 to 1", "content": "scale(0.96) to scale(1), opacity 0 to 1" },
+      "exit": { "duration": "220ms", "easing": "cubic-bezier(0.4, 0, 1, 1)", "backdrop": "opacity 1 to 0", "content": "scale(1) to scale(0.96), opacity 1 to 0" }
+    },
+    "dropdown": {
+      "enter": { "duration": "140ms", "easing": "cubic-bezier(0.22, 1, 0.36, 1)", "transform": "translateY(-4px)", "opacity": "0 to 1" },
+      "exit": { "duration": "100ms", "easing": "cubic-bezier(0.4, 0, 1, 1)", "transform": "translateY(2px)", "opacity": "1 to 0" }
+    },
+    "toast": {
+      "enter": { "duration": "300ms", "easing": "cubic-bezier(0.22, 1, 0.36, 1)", "transform": "translateX(100%) to translateX(0)" },
+      "exit": { "duration": "220ms", "easing": "cubic-bezier(0.4, 0, 1, 1)", "transform": "translateX(0) to translateX(100%)" }
+    },
+    "sidebar": {
+      "enter": { "duration": "300ms", "easing": "cubic-bezier(0.22, 1, 0.36, 1)", "transform": "translateX(-100%) to translateX(0)" },
+      "exit": { "duration": "220ms", "easing": "cubic-bezier(0.4, 0, 1, 1)", "transform": "translateX(0) to translateX(-100%)" }
+    },
+    "tabs": {
+      "indicator": { "duration": "220ms", "easing": "cubic-bezier(0.22, 1, 0.36, 1)" }
+    },
+    "accordion": {
+      "expand": { "duration": "300ms", "easing": "cubic-bezier(0.22, 1, 0.36, 1)" },
+      "collapse": { "duration": "220ms", "easing": "cubic-bezier(0.4, 0, 1, 1)" }
+    },
+    "spinner": {
+      "rotate": { "duration": "1000ms", "easing": "linear", "iterations": "infinite" }
+    },
+    "pulse": {
+      "default": { "duration": "2000ms", "easing": "cubic-bezier(0.4, 0, 0.6, 1)", "iterations": "infinite", "opacity": "0.5 to 1" }
+    },
+    "shimmer": {
+      "default": { "duration": "1500ms", "easing": "linear", "iterations": "infinite", "backgroundPosition": "-200% to 200%" }
+    },
+    "parallax": {
+      "factor": { "value": "0.15" },
+      "smoothing": { "value": "0.08" }
+    }
+  },
+  "keyframes": {
+    "fadeIn": {
+      "from": { "opacity": "0" },
+      "to": { "opacity": "1" }
+    },
+    "fadeOut": {
+      "from": { "opacity": "1" },
+      "to": { "opacity": "0" }
+    },
+    "slideInFromTop": {
+      "from": { "transform": "translateY(-100%)", "opacity": "0" },
+      "to": { "transform": "translateY(0)", "opacity": "1" }
+    },
+    "slideInFromBottom": {
+      "from": { "transform": "translateY(100%)", "opacity": "0" },
+      "to": { "transform": "translateY(0)", "opacity": "1" }
+    },
+    "slideInFromLeft": {
+      "from": { "transform": "translateX(-100%)", "opacity": "0" },
+      "to": { "transform": "translateX(0)", "opacity": "1" }
+    },
+    "slideInFromRight": {
+      "from": { "transform": "translateX(100%)", "opacity": "0" },
+      "to": { "transform": "translateX(0)", "opacity": "1" }
+    },
+    "scaleIn": {
+      "from": { "transform": "scale(0.96)", "opacity": "0" },
+      "to": { "transform": "scale(1)", "opacity": "1" }
+    },
+    "scaleOut": {
+      "from": { "transform": "scale(1)", "opacity": "1" },
+      "to": { "transform": "scale(0.96)", "opacity": "0" }
+    },
+    "spin": {
+      "from": { "transform": "rotate(0deg)" },
+      "to": { "transform": "rotate(360deg)" }
+    },
+    "pulse": {
+      "0%": { "opacity": "0.5" },
+      "50%": { "opacity": "1" },
+      "100%": { "opacity": "0.5" }
+    },
+    "shimmer": {
+      "0%": { "backgroundPosition": "-200% 0" },
+      "100%": { "backgroundPosition": "200% 0" }
+    },
+    "breathing": {
+      "0%, 100%": { "transform": "scale(1)" },
+      "50%": { "transform": "scale(1.02)" }
+    },
+    "float": {
+      "0%, 100%": { "transform": "translateY(0)" },
+      "50%": { "transform": "translateY(-8px)" }
+    },
+    "glow": {
+      "0%, 100%": { "boxShadow": "0 0 8px 0 currentColor" },
+      "50%": { "boxShadow": "0 0 24px 0 currentColor" }
+    }
+  }
+}

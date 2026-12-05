@@ -12,7 +12,9 @@ test('all frontend HTML entry points load the universal theme once before any da
   assert.equal(styles.filter(m=>m[0].includes('/vaos-universal-theme.css')).length,1,page);
   const themeIndex=styles.findIndex(m=>m[0].includes('/vaos-universal-theme.css'));
   const overrides=styles.slice(themeIndex+1);
-  assert.ok(overrides.length===0 || (overrides.length===1 && overrides[0][0].includes('/vaos-dashboard.css')),page);
+  assert.ok(overrides.length>=1 && overrides.length<=2,page);
+  assert.ok(overrides[0][0].includes('/vaos-themes.css'),page);
+  assert.ok(overrides.length===1 || overrides[1][0].includes('/vaos-dashboard.css'),page);
  }
 });
 test('universal design system uses local typography, dark tokens and bounded motion',()=>{

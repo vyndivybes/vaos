@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "VAOS Theme B — Galactic Intelligence",
+  "version": "1.0.0",
+  "name": "galactic",
+  "displayName": "Galactic Intelligence",
+  "description": "Cinematic galactic environment. Spatial star fields and volumetric-inspired lighting. Atmospheric gradients. Interactive parallax depth. Immersive login and assistant experience.",
+  "mode": "dark",
+  "extends": "semantic.json",
+  "color": {
+    "canvas": {
+      "DEFAULT": { "value": "#030612" },
+      "elevated": { "value": "#081028" },
+      "sunken": { "value": "#010308" }
+    },
+    "surface": {
+      "DEFAULT": { "value": "#081028" },
+      "hover": { "value": "#0d1a3a" },
+      "active": { "value": "#132652" },
+      "glass": { "value": "rgba(8, 16, 40, 0.85)" },
+      "glassBorder": { "value": "rgba(110, 198, 255, 0.15)" },
+      "glassBlur": { "value": "blur(32px) saturate(180%)" }
+    },
+    "border": {
+      "DEFAULT": { "value": "#1a2d5e" },
+      "subtle": { "value": "#132652" },
+      "strong": { "value": "#25407a" },
+      "focus": { "value": "#6ec6ff" },
+      "error": { "value": "#ff6b6b" }
+    },
+    "text": {
+      "primary": { "value": "#eaf3ff" },
+      "secondary": { "value": "#a5c9ef" },
+      "tertiary": { "value": "#7a9cc4" },
+      "inverse": { "value": "#030612" },
+      "accent": { "value": "#6ec6ff" },
+      "link": { "value": "#6ec6ff" },
+      "linkHover": { "value": "#a9d6ff" }
+    },
+    "accent": {
+      "DEFAULT": { "value": "#6ec6ff" },
+      "hover": { "value": "#8dd4ff" },
+      "active": { "value": "#4db8ff" },
+      "subtle": { "value": "#0d1a3a" },
+      "subtleHover": { "value": "#132652" },
+      "onAccent": { "value": "#030612" }
+    },
+    "status": {
+      "success": {
+        "DEFAULT": { "value": "#00ff88" },
+        "subtle": { "value": "#002d1a" },
+        "onSuccess": { "value": "#030612" }
+      },
+      "warning": {
+        "DEFAULT": { "value": "#ffd47a" },
+        "subtle": { "value": "#3d2f00" },
+        "onWarning": { "value": "#030612" }
+      },
+      "error": {
+        "DEFAULT": { "value": "#ff6b6b" },
+        "subtle": { "value": "#3d1a1a" },
+        "onError": { "value": "#030612" }
+      },
+      "info": {
+        "DEFAULT": { "value": "#6ec6ff" },
+        "subtle": { "value": "#0d1a3a" },
+        "onInfo": { "value": "#030612" }
+      },
+      "hold": {
+        "DEFAULT": { "value": "#ffd47a" },
+        "subtle": { "value": "#3d2f00" },
+        "onHold": { "value": "#030612" }
+      }
+    },
+    "interactive": {
+      "primary": {
+        "bg": { "value": "#6ec6ff" },
+        "bgHover": { "value": "#8dd4ff" },
+        "bgActive": { "value": "#4db8ff" },
+        "text": { "value": "#030612" },
+        "border": { "value": "#6ec6ff" }
+      },
+      "secondary": {
+        "bg": { "value": "#0d1a3a" },
+        "bgHover": { "value": "#132652" },
+        "bgActive": { "value": "#1a2d5e" },
+        "text": { "value": "#eaf3ff" },
+        "border": { "value": "#1a2d5e" }
+      },
+      "ghost": {
+        "bg": { "value": "transparent" },
+        "bgHover": { "value": "#132652" },
+        "bgActive": { "value": "#1a2d5e" },
+        "text": { "value": "#eaf3ff" },
+        "border": { "value": "transparent" }
+      },
+      "danger": {
+        "bg": { "value": "#ff6b6b" },
+        "bgHover": { "value": "#ff8787" },
+        "bgActive": { "value": "#e05555" },
+        "text": { "value": "#030612" },
+        "border": { "value": "#ff6b6b" }
+      }
+    },
+    "overlay": {
+      "backdrop": { "value": "rgba(0, 5, 15, 0.8)" },
+      "backdropLight": { "value": "rgba(0, 5, 15, 0.5)" },
+      "scrim": { "value": "rgba(0, 5, 15, 0.9)" }
+    },
+    "dataViz": {
+      "categorical": [
+        "#6ec6ff",
+        "#ffd47a",
+        "#00ff88",
+        "#c084fc",
+        "#fb7185",
+        "#2dd4bf",
+        "#fb923c",
+        "#a5b4fc"
+      ]
+    }
+  },
+  "shadow": {
+    "elevation": {
+      "0": { "value": "none" },
+      "1": { "value": "0 1px 2px 0 rgb(0 0 0 / 0.4)" },
+      "2": { "value": "0 2px 8px 0 rgb(0 0 0 / 0.35)" },
+      "3": { "value": "0 8px 24px 0 rgb(0 0 0 / 0.3)" },
+      "4": { "value": "0 16px 32px 0 rgb(0 0 0 / 0.35)" },
+      "5": { "value": "0 24px 48px 0 rgb(0 0 0 / 0.4)" }
+    },
+    "glass": {
+      "DEFAULT": { "value": "0 8px 32px 0 rgb(0 0 0 / 0.3), inset 0 1px 0 0 rgb(110 198 255 / 0.08)" },
+      "hover": { "value": "0 12px 40px 0 rgb(0 0 0 / 0.35), inset 0 1px 0 0 rgb(110 198 255 / 0.12)" }
+    },
+    "glow": {
+      "sm": { "value": "0 0 12px 0 rgb(110 198 255 / 0.3)" },
+      "md": { "value": "0 0 24px 0 rgb(110 198 255 / 0.4)" },
+      "lg": { "value": "0 0 48px 0 rgb(110 198 255 / 0.5)" }
+    }
+  },
+  "blur": {
+    "glass": { "value": "blur(32px) saturate(180%)" },
+    "glassStrong": { "value": "blur(48px) saturate(200%)" }
+  },
+  "effects": {
+    "starfield": { "value": "radial-gradient(ellipse at 20% 30%, rgba(110,198,255,0.08) 0%, transparent 50%), radial-gradient(ellipse at 80% 70%, rgba(192,132,252,0.06) 0%, transparent 50%), radial-gradient(ellipse at 50% 50%, rgba(255,212,122,0.04) 0%, transparent 60%)" },
+    "nebula": { "value": "radial-gradient(ellipse at 30% 20%, rgba(26,16,58,0.4) 0%, transparent 60%), radial-gradient(ellipse at 70% 80%, rgba(10,42,58,0.3) 0%, transparent 50%)" },
+    "grid": { "value": "repeating-linear-gradient(0deg, rgba(110,198,255,0.02) 0 1px, transparent 1px 60px), repeating-linear-gradient(90deg, rgba(110,198,255,0.02) 0 1px, transparent 1px 60px)" },
+    "volumetric": { "value": "radial-gradient(ellipse at center, rgba(110,198,255,0.03) 0%, transparent 70%)" }
+  }
+}

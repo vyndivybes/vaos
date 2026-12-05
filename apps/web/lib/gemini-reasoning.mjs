@@ -101,7 +101,7 @@ export async function generateGeminiSpeech({apiKey,text,signal,fetcher=fetch}) {
       model:GEMINI_SPEECH_MODEL,
       store:false,
       input:[{type:'user_input',content:[{type:'text',text,annotations:[
-        {type:'speech_metadata',style:'Speak clearly and calmly, with measured pacing.'}
+        {type:'speech_metadata',style:"Speak in a warm, confident, professionally enthusiastic mission-control style. Use crisp articulation, natural pauses and measured pacing; emphasize useful conclusions without exaggeration."}
       ]}]}],
       response_format:{type:'audio'},
       generation_config:{speech_config:[{voice:'Puck'}]},

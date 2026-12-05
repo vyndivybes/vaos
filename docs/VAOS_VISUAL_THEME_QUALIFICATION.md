@@ -10,7 +10,7 @@
 | Prepare | VERIFIED PASS | JSON tokens, compiler, five palettes, Executive light/dark, existing universal CSS retained. |
 | Proceed | PARTIAL | All 25 HTML entry points load generated CSS and a persistent selector; specialized page redesign remains open. |
 | Perform | PARTIAL | `npm test`, `npm run test:factory-twin`, `npm run test:bi`, `npm run test:spark:bridge`, visual-theme tests and `verify:web` passed locally after installing lockfile dependencies; browser checked theme switching on unauthenticated login only. No full authenticated screenshot/AX/performance qualification. |
-| Persist | PARTIAL | Branch checkpoint and draft review only; no release, merge, or production deployment claimed. |
+| Persist | PARTIAL | Commit `8d59fde2`, merge-of-main checkpoint `16b12c13`, and draft PR #749. All 12 reported GitHub checks passed on this head, but this is not a release or full visual qualification. |
 
 ## Design system implementation
 

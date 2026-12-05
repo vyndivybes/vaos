@@ -228,7 +228,40 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  };
  const wheel=(x,y,z,mat,group)=>add(new THREE.TorusGeometry(.34,.034,10,24),mat,x,y,z,group);
  for(const facility of facilities)scene.add(facility.group);
- buildCommandFacilities({box,cylinder,segment,wheel,material,zones:facilities,selectable});
+ const trim=facilities.find(zone=>zone.id==='frame-dressing');
+ let trimModel=null,trimMixer=null,trimClock=0,trimState=null,trimClipTime=null;
+ const trimActions=new Map();
+ if(trim){
+  try{
+   const trimAsset=await import('./factory-command-v5-trim-asset.mjs');
+   trimClipTime=trimAsset.trimClipTime;
+   const {scene:model,animations}=await trimAsset.loadTrimAsset();
+   const bounds=new THREE.Box3().setFromObject(model);
+   const size=bounds.getSize(new THREE.Vector3());
+   const centre=bounds.getCenter(new THREE.Vector3());
+   if(!bounds.isEmpty()&&size.x<=trim.w-.2&&size.z<=trim.d-.2){
+    model.name=trimAsset.TRIM_ASSET_LABEL;
+    model.position.set(trim.x-centre.x,-bounds.min.y,trim.z-centre.z);
+    model.traverse(part=>{
+     if(!part.isMesh)return;
+     part.castShadow=part.receiveShadow=true;
+     part.userData={zoneId:trim.id,equipment:true,representative:true};
+     selectable.push(part);
+    });
+    trim.group.add(model);
+    trimModel=model;
+    trimMixer=new THREE.AnimationMixer(model);
+    for(const clip of animations){
+     const action=trimMixer.clipAction(clip);
+     action.play();action.paused=true;
+     trimActions.set(clip.name,action);
+    }
+   }
+  }catch{/* The procedural dressing station remains available. */}
+ }
+ host.dataset.trimAsset=trimModel?'representative':'procedural';
+ buildCommandFacilities({box,cylinder,segment,wheel,material,zones:facilities,selectable,trimModel});
+
  const labels=[];
  for(const room of facilities){
   const label=document.createElement('canvas');
@@ -393,6 +426,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
    });
    if(outline.visible)haloMat.opacity=.62+.28*Math.sin((now-start)*.004);
   }
+  if(playing&&trimState?.running&&!reducedMotion){trimClock+=dt;applyTrimPose();}
   try{
    renderer.render(scene,camera);
    if(!ready){
@@ -544,7 +578,21 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   drawRequested();
   return {mounted:true,zoneId:target.id,vertexCount:cadGeo.vertexCount,triangleCount:cadGeo.triangleCount};
  }
+ function applyTrimPose(){
+  if(!trimMixer||reducedMotion)return;
+  for(const [name,action] of trimActions){
+   action.time=trimClipTime(trimState,name,action.getClip().duration,trimClock);
+  }
+  trimMixer.update(0);
+ }
+ function setTrimMotion(motion){
+  trimState=motion;trimClock=0;
+  host.dataset.trimPhase=motion?.phase??'Idle';
+  if(playing)applyTrimPose();
+  drawRequested();
+ }
  return {
+  setTrimMotion,
   select:markZone,
   mountCadMesh,
   startXR:mode=>xr.start(mode),
@@ -568,6 +616,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
    renderer.domElement.removeEventListener('webglcontextlost',onLost);
    renderer.domElement.removeEventListener('webglcontextrestored',onRestored);
    xr.dispose();
+   trimMixer?.stopAllAction();
+   if(trimModel)trimMixer?.uncacheRoot(trimModel);
    scene.traverse(o=>{
     if(o.isMesh||o.isLine){
      if(o.geometry?.dispose)geometrySet.add(o.geometry);

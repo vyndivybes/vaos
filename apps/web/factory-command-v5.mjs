@@ -35,6 +35,7 @@ const icon=name=>{
  return svg;
 };
 let scene=null,paused=false,selected='overview',disposed=false,sourceBusy=false;
+let trimMotion=null;
 let lastSource=null,lastSourceCheck=null,sceneStarting=false,businessBI=null;
 const overlayState={bottleneckStage:null,heldStages:['quality']};
 const deptButtons=new Map(),facilityButtons=new Map();
@@ -439,6 +440,7 @@ async function restartScene(){
    selectFacility(selected,active?.[0]);
   }
   scene.setPlaying(!paused);
+  scene.setTrimMotion?.(trimMotion);
   scene.setQuality($('command-quality').value);
   scene.setOverlayMode?.($('command-3d-mode')?.value||'flow',overlayState);
   scene.setLightingMode?.($('command-3d-light')?.value||'day');
@@ -470,7 +472,7 @@ async function init(){
  setupCommandWorkbench({selectFacility:focusWorkcell,getScene:()=>scene});
  const stopOperations=setupFactoryOperations($('command-operations-lab'),{focusWorkcell});
  const stopFactoryJarvis=setupFactoryJarvis(document);
- const stopReferenceSimulation=mountReferenceFactorySimulation($('command-reference-simulation'));
+ const stopReferenceSimulation=mountReferenceFactorySimulation($('command-reference-simulation'),{onTrimMotion:motion=>{trimMotion=motion;scene?.setTrimMotion?.(motion)}});
  $('command-xr-vr').onclick=()=>void scene?.startXR?.('immersive-vr');
  $('command-xr-ar').onclick=()=>void scene?.startXR?.('immersive-ar');
  businessBI=setupFactoryBusinessBi({onSelectFactory:selectDepartment});

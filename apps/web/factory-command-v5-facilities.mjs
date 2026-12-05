@@ -28,7 +28,7 @@ export const COMMAND_FACILITIES=Object.freeze([
  // Transfer spine between the wings.
  room('tool-booth','Tool booth','Tool booth',4,2,'support','Tool issue and service bench in the spine, opening onto jigs and moulds and bicycle assembly.'),
  // Finishing and assembly wing: outbound dock on the front of the east bay.
- room('frame-dressing','Frame dressing room','Frame dressing',5,1,'finish','Demould, trim, deburr and dress cured frames in a separate extraction room.'),
+ room('frame-dressing','Frame dressing room','Frame dressing',5,1,'finish','TRIM-01 is represented by a reconstructed CNC model. Exact OEM geometry and surveyed placement are unverified.'),
  room('frame-qa','Frame QA','Frame QA',6,1,'quality','Inspect dressed frames before paint and route test samples to the ISO 4210 lab.'),
  room('paint-booth','Paint booth','Paint booth',7,1,'finish','Enclosed paint cell with a frame stand and filtration, fed by frame QA.'),
  room('production','Bicycle Assembly','Assembly',5,2,'production','Assemble painted frames, fit components and stage bicycles for final inspection.'),
@@ -50,7 +50,7 @@ export const COMMAND_EQUIPMENT=Object.freeze({
  curing:'Autoclave and control cabinet','office-room':'Production planning desks',
  'tool-booth':'Tool cabinets','frame-qa':'Frame inspection bench','iso-lab':'ISO 4210 test fixtures',
  quality:'Final inspection bench',production:'Bicycle assembly stand','paint-booth':'Spray booth and frame stand',
- 'frame-dressing':'Dressing bench and extraction unit',dispatch:'Packing bench and loading dock',
+ 'frame-dressing':'TRIM-01 · Representative trim workcell',dispatch:'Packing bench and loading dock',
  finished:'Finished bicycle staging'
 });
 
@@ -130,7 +130,7 @@ export function buildCommandShell({box,material}){
  dock(12.3,7.22,1);
 }
 
-export function buildCommandFacilities({box,cylinder,segment,wheel,material,zones,selectable}){
+export function buildCommandFacilities({box,cylinder,segment,wheel,material,zones,selectable,trimModel=null}){
  const machineEnamel=material(0xd7dfe1,{metalness:.18,roughness:.28});
  const cuttingBelt=material(0x1f597a,{metalness:0,roughness:.78});
  const steel=material(0x95a4a8,{kind:'metal',roughness:.38,metalness:.62});
@@ -196,6 +196,7 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
     prop(w-.55,.025,.10,0,1.32,-.6,lightBar);
    }
   }
+  if(id==='frame-dressing'&&trimModel)continue;
   equipment=true;
   if(id==='jigs-moulds'){
    prop(2.25,.08,.54,0,.53,.91,dark);

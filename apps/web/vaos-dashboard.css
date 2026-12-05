@@ -606,8 +606,8 @@ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-
  /* Factory cockpit: the real scene owns the viewport. Reference content is on demand. */
  body[data-vaos-view="factory-command-v5"] .command-main:not([hidden]) {grid-template-rows:auto auto auto;align-content:start}
  body[data-vaos-view="factory-command-v5"] .command-content {grid-template-columns:minmax(0,1fr) minmax(245px,26%);gap:12px;align-items:start}
- body[data-vaos-view="factory-command-v5"] .command-center {grid-template-rows:auto;gap:12px;align-content:start}
- body[data-vaos-view="factory-command-v5"] #command-stage {
+ body[data-vaos-view="factory-command-v5"]:not(.command-immersive) .command-center {grid-template-rows:auto;grid-auto-rows:auto;gap:12px;align-content:start}
+ body[data-vaos-view="factory-command-v5"]:not(.command-immersive) #command-stage {
   height:clamp(350px,calc(100dvh - 210px),920px);min-height:0!important;
   background:#07131c;border-radius:14px;border-color:#7fc6e45c;box-shadow:0 24px 70px #0006,inset 0 1px #b6e9fd48;
  }
@@ -621,9 +621,11 @@ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-
  body[data-vaos-view="factory-command-v5"] .command-kpi:not(.red) {border:0;border-inline-end:1px solid var(--stage-line);border-radius:0;box-shadow:none;background:#0e1a24}
  @media(max-width:1050px) {
   body[data-vaos-view="factory-command-v5"] .command-content {grid-template-columns:minmax(0,1fr)}
-  body[data-vaos-view="factory-command-v5"] #command-stage {height:clamp(350px,60dvh,700px)}
+  body[data-vaos-view="factory-command-v5"]:not(.command-immersive) #command-stage {height:clamp(350px,60dvh,700px)}
  }
  @media(prefers-reduced-motion:reduce) {
   #vyndi-enterprise-dashboard .ved-tile {transition:none}
  }
 }
+
+@media screen {body[data-vaos-view="factory-command-v5"].command-immersive #command-stage {height:auto;min-height:0!important}}

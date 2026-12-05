@@ -219,7 +219,7 @@ try{
  assert.equal(await twin.locator('.command-operations').evaluate(n=>n.open),false);
  const primaryStage=await twin.locator('#command-stage').boundingBox();
  const referenceBounds=await twin.locator('.command-photo-panel').boundingBox();
- assert.ok(primaryStage&&referenceBounds&&primaryStage.height>=350&&referenceBounds.y>=primaryStage.y+primaryStage.height-2,'real 3D viewport precedes reference library');
+ assert.ok(primaryStage&&referenceBounds&&primaryStage.height>=350&&referenceBounds.y>=primaryStage.y+primaryStage.height-2,'real 3D viewport precedes reference library: '+JSON.stringify({primaryStage,referenceBounds}));
  assert.equal(await twin.locator('#command-render-host').getAttribute('data-trim-asset'),'representative');
  await twin.locator('#command-render-host[data-trim-clips="SPINDLE_SPIN,TABLE_SLIDE"]').waitFor({state:'attached'});
  await twin.locator('#command-sim-equipment').evaluate(select=>{

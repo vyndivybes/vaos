@@ -41,6 +41,8 @@ export function classifyDashboardQuestion(value){
  const q=sanitizeVoiceTranscript(value);
  if(!q)return {kind:'DENY',question:q};
  if(generalKnowledgeQuestion(q))return {kind:'GENERAL',question:q,domain:'general'};
+ // Explicit public mode cannot silently fall through to private business reads.
+ if(/^(?:general knowledge|public knowledge)\s*:/i.test(q))return {kind:'DENY',question:q};
  if(!MODIFICATION.test(q)&&(isVyndiAiComparison(q)||startupPlanningTopic(q)))return {kind:'ADVISORY',question:q,domain:'advisory'};
  if(!MODIFICATION.test(q)&&/\b(startup|prelaunch|start (?:my |the )?company|company readiness|first records|next startup actions)\b/i.test(q))return {kind:'STARTUP',question:q};
  const route=resolveVoiceIntent(q);

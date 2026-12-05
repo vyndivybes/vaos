@@ -949,3 +949,19 @@ body #vaos-main-voice .fc-voice-settings .workspace-suggestions{margin-block:8px
   body.cinematic-login[data-galactic="login"] .access-console {animation:none!important}
  }
 }
+
+/* Unified galactic access and command material, retaining functional layout. */
+@media screen and (min-width:1000px) and (min-height:660px){
+ body.cinematic-login[data-galactic="login"] .cinematic-layout{width:min(100%,1240px);grid-template-columns:minmax(0,1.25fr) minmax(340px,.85fr)!important;align-items:center;justify-items:stretch;gap:clamp(32px,7vw,100px);padding:clamp(20px,4vw,60px)}
+ body.cinematic-login[data-galactic="login"] .cinematic-scene{align-items:flex-start;text-align:left;min-width:0;gap:14px}
+ body.cinematic-login[data-galactic="login"] .galactic-title{font-size:clamp(64px,7vw,104px);line-height:.96}
+ body.cinematic-login[data-galactic="login"] .galactic-title span{display:block;margin-inline-start:0!important}
+ body.cinematic-login[data-galactic="login"] .access-console{justify-self:end;width:min(100%,460px)}
+}
+@media screen{
+ html body.vaos-shell[data-galactic="workspace"]{background:radial-gradient(ellipse at 65% -10%,#1e394433,transparent 55%),transparent!important}
+ html body.vaos-shell[data-galactic="workspace"]:not([data-galactic-renderer="webgl"]){background:radial-gradient(ellipse at 65% -10%,#1e394433,transparent 55%),var(--u-canvas)!important}
+ html body.vaos-shell[data-galactic="workspace"] :is(.founder-panel,.wa-panel,.av-panel,.mission-lookup,.mission-report,.agent-roster-card,.vc-command,.sp-panel){background:linear-gradient(145deg,#1b303be8,#0d151ef5 62%,#101e29eb)!important}
+ body.cinematic-login .access-console:focus-within{border-color:#a7d8ea99!important}
+}
+@media(prefers-reduced-motion:reduce){body[data-galactic-arrival] main{animation:none!important}}

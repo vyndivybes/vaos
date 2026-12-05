@@ -55,3 +55,10 @@ test('neural preview preserves safe provider failures and distinguishes browser 
  const u=new NeuralUtterance('Hello');u.onerror=e=>observed=e;
  player.speak(u);await new Promise(r=>setImmediate(r));assert.equal(observed.code,'NEURAL_PLAYBACK_BLOCKED');assert.match(neuralSpeechFailureMessage(observed.code),/browser blocked/i);player.dispose();
 });
+
+
+test('historical recall recognizes explicit JARVIS and VAOS wake prefixes',()=>{
+ assert.equal(historicalQuery('Hey JARVIS, what did we decide about rotor steel?'),'rotor steel');
+ assert.equal(historicalQuery('Hey VAOS, recall rotor steel'),'rotor steel');
+ assert.equal(historicalQuery('How many current orders exist?'),null);
+});

@@ -215,6 +215,11 @@ try{
  await twin.goto(base+'/factory-command-v5.html',{waitUntil:'domcontentloaded'});
  await twin.locator('#command-render-host canvas').waitFor({state:'visible',timeout:30000});
  await twin.locator('#command-render-host[data-trim-asset]').waitFor({state:'attached'});
+ assert.equal(await twin.locator('.command-photo-panel').evaluate(n=>n.open),false);
+ assert.equal(await twin.locator('.command-operations').evaluate(n=>n.open),false);
+ const primaryStage=await twin.locator('#command-stage').boundingBox();
+ const referenceBounds=await twin.locator('.command-photo-panel').boundingBox();
+ assert.ok(primaryStage&&referenceBounds&&primaryStage.height>=350&&referenceBounds.y>=primaryStage.y+primaryStage.height-2,'real 3D viewport precedes reference library: '+JSON.stringify({primaryStage,referenceBounds}));
  assert.equal(await twin.locator('#command-render-host').getAttribute('data-trim-asset'),'representative');
  await twin.locator('#command-render-host[data-trim-clips="SPINDLE_SPIN,TABLE_SLIDE"]').waitFor({state:'attached'});
  await twin.locator('#command-sim-equipment').evaluate(select=>{
@@ -342,6 +347,11 @@ try{
   await executive.getByRole('combobox',{name:'Inspect month'}).selectOption('1');
   assert.match(await executive.getByRole('status').allTextContents().then(parts=>parts.join(' ')),/2026-10 · Approved plan 1 · Alternative scenario 1 · Closed sales — · Management record —/);
   assert.equal(await executive.getByText('Source: VYNDI OS · FIXTURE-PLAN · approved revision 1').count(),1);
+  assert.equal(await executive.locator('.ved-overview-ledger').evaluate(n=>n.open),false);
+  await executive.locator('.ved-overview-ledger > summary').click();
+  assert.equal(await executive.locator('.ved-overview-ledger').evaluate(n=>n.open),true);
+  await executive.locator('.ved-overview-ledger > summary').click();
+  assert.equal(await executive.locator('.ved-overview-evidence').evaluate(n=>n.open),false);
 
   assert.equal(await page.locator('.vaos-primary-nav > a').count(),4);
   assert.equal(await page.locator('#jarvis-assistant-settings').evaluate(node=>node.open),false);
@@ -461,10 +471,15 @@ try{
   document.querySelector('#cockpit-source-count').textContent='0/8';
  });
  const executiveTitle=viewportPage.getByRole('heading',{name:'Business dashboard'});
- const titleBefore=await executiveTitle.boundingBox();
+ await viewportPage.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+ await executiveTitle.scrollIntoViewIfNeeded();
  const opticalGlass=viewportPage.locator('.ved-glass');
+ await opticalGlass.waitFor({state:'visible'});
+ await viewportPage.waitForFunction(()=>{const r=document.querySelector('.ved-glass').getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth});
+ const titleBefore=await executiveTitle.boundingBox();
  const glassBefore=await opticalGlass.evaluate(node=>getComputedStyle(node,'::after').transform);
- await viewportPage.mouse.move(1270,140);
+ const glassBounds=await opticalGlass.boundingBox();
+ for(let i=0;i<4;i++){await viewportPage.mouse.move(glassBounds.x+glassBounds.width*(i%2?.25:.75),Math.max(10,Math.min(700,glassBounds.y+glassBounds.height*.5)),{steps:5});await viewportPage.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));if(await opticalGlass.evaluate((node,previous)=>getComputedStyle(node,'::after').transform!==previous,glassBefore))break;}
  await viewportPage.waitForFunction(previous=>getComputedStyle(document.querySelector('.ved-glass'),'::after').transform!==previous,glassBefore);
  assert.deepEqual(await executiveTitle.boundingBox(),titleBefore,'dashboard text stays stationary as glass moves');
  const opening=await viewportPage.locator('#vyndi-enterprise-dashboard').boundingBox();
@@ -486,7 +501,8 @@ try{
    wake:rect('#vaos-wake-toggle')};
  });
  assert.ok(hud.scene.width>350&&hud.scene.height>180,JSON.stringify(hud));
- assert.ok(hud.scene.right<=hud.voice.x+2&&hud.brief.bottom<=hud.voice.y+2,JSON.stringify(hud));
+ assert.ok(hud.scene.right<=hud.voice.x+2&&hud.brief.right<=hud.voice.x+2,JSON.stringify(hud));
+ assert.ok(hud.question.y>=hud.voice.y&&hud.question.bottom<=hud.voice.bottom,JSON.stringify(hud));
  assert.equal(hud.metrics.length,4);
  assert.ok(hud.metrics.every(m=>m.width>=90&&m.height<=42&&m.valueBottom<=m.itemBottom),JSON.stringify(hud));
  assert.ok(hud.wake.bottom<=hud.voice.bottom+2,JSON.stringify(hud));

@@ -143,3 +143,15 @@ test('factory planning math preserves unknowns and explicit yield assumptions',a
  assert.equal(calculateBusinessKpis({}).runwayMonths,null);
  assert.equal(calculateBusinessKpis({closingCashInr:3000,monthlyBurnInr:500}).runwayMonths,6);
 });
+
+
+test('immersive composition places command entry before transcript and the actual 3D stage before reference imagery',()=>{
+ const html=read('workspace.html'),factory=read('factory-command-v5.html'),css=read('vaos-dashboard.css'),bi=read('vyndi-enterprise-dashboard.mjs');
+ assert.ok(html.indexOf('class="va-voice-compose"')<html.indexOf('class="jarvis-transcript"'));
+ assert.match(css,/grid-template-areas:\s*"metrics assistant"\s*"scene assistant"\s*"charts assistant"/);
+ assert.ok(factory.indexOf('id="command-stage"')<factory.indexOf('class="command-photo-panel"'));
+ assert.match(factory,/<details class="command-photo-panel"/);
+ assert.match(factory,/<details class="command-panel command-operations"/);
+ assert.match(bi,/const ledger=el\('details'/);
+ assert.match(bi,/const evidence=el\('details'/);
+});

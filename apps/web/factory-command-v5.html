@@ -96,10 +96,6 @@
     </div>
    </div>
    <section id="command-kpis" class="command-kpis" aria-label="Scenario KPI ribbon"></section>
-   <section class="command-photo-panel" aria-labelledby="command-equipment-photos-title">
-    <h2 id="command-equipment-photos-title">Equipment &amp; material references</h2>
-    <div id="command-equipment-photos" class="command-photo-rail" aria-label="Manufacturer and credited equipment photographs"></div>
-   </section>
    <div class="command-content">
     <section class="command-center" data-jarvis-scene aria-label="Interactive factory and analytical charts">
      <div class="command-scene" id="command-stage" tabindex="-1" aria-label="3D factory scene with selectable hypothetical departments">
@@ -148,6 +144,10 @@
        <div id="command-render-diagnostic" role="status" class="command-render-diagnostic">Preparing WebGL scene · Blueprint is available</div>
       </div>
      </div>
+   <details class="command-photo-panel" aria-labelledby="command-equipment-photos-title">
+    <summary id="command-equipment-photos-title">Equipment &amp; material references</summary>
+    <div id="command-equipment-photos" class="command-photo-rail" aria-label="Manufacturer and credited equipment photographs"></div>
+   </details>
      <section class="command-panel command-facilities" aria-labelledby="command-facilities-title">
       <div class="command-panel-heading"><svg aria-hidden="true"><use href="#icon-factory"/></svg><div><h2 id="command-facilities-title" tabindex="-1">Facility layout</h2><p>Composite wing on the left, finishing and assembly wing on the right, joined by the tool booth spine. Follow the numbered stages from receiving to dispatch.</p></div></div>
       <div class="command-plan-scroll" role="region" aria-label="Interactive floor plan" tabindex="0">
@@ -179,10 +179,10 @@
      <section id="command-bottom-cards" class="command-bottom-cards" aria-label="Five scenario analytics panels"></section>
     </section>
     <aside class="command-right" aria-label="Factory and JARVIS status">
-     <section class="command-panel command-operations">
-      <div class="command-panel-heading"><svg><use href="#icon-factory"/></svg><div><h2>Factory Operations</h2><p>Carbon Bicycle Manufacturing</p></div><span class="command-small-demo">DEMO</span></div>
+     <details class="command-panel command-operations">
+      <summary>Illustrative scenario metrics · not plant telemetry</summary>
       <div class="command-mini-metrics"><div><strong>412<small>/ 480</small></strong><span>Units (24h)</span></div><div><strong>82%</strong><span>Utilization</span></div><div><strong>98.3%</strong><span>FPY</span></div><div><strong>81.7%</strong><span>OEE</span></div></div>
-     </section>
+     </details>
      <section id="command-section-dashboard" class="command-panel command-equipment-inspector" aria-labelledby="command-dept-heading">
       <div class="command-panel-heading"><svg aria-hidden="true"><use href="#icon-layers"/></svg><div><h2 id="command-dept-heading">Department &amp; equipment status</h2><p>10 departments · frame and fork lines</p></div></div>
       <p class="command-equipment-source">Scenario only · No live OT/PLC</p>

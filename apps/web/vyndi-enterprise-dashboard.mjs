@@ -212,8 +212,8 @@ export function mountEnterpriseDashboard(root){
    const overview=el('div',undefined,'ved-overview');
    const forecast=el('section',undefined,'ved-overview-card ved-overview-forecast');
    const factory=el('section',undefined,'ved-overview-card ved-overview-factory');
-   const ledger=el('section',undefined,'ved-overview-card ved-overview-ledger');
-   const evidence=el('section',undefined,'ved-overview-card ved-overview-evidence');
+   const ledger=el('details',undefined,'ved-overview-card ved-overview-ledger');ledger.append(el('summary','Financial results · selected period'));
+   const evidence=el('details',undefined,'ved-overview-card ved-overview-evidence');evidence.append(el('summary','Department source coverage'));
    overview.append(forecast,factory,ledger,evidence);
    panel.append(grid,overview);
    if(p){
@@ -260,7 +260,7 @@ export function mountEnterpriseDashboard(root){
     : 'VYNDI OS posted financial statements unavailable for the selected period.';
    const calculated=calculateApprovedKpis({revenue:data.revenue,cogs:data.cogs});
    tile(financial,'Calculated gross profit',fmt(calculated.grossProfit,'money'),'Selected UTC period · posted revenue minus posted COGS');
-   ledger.append(el('h3','Financial results · selected period'),el('p',financeContext),financial);
+   ledger.append(el('p',financeContext),financial);
    evidence.append(el('h3','Department records'));
    if(data.observed===null){
     evidence.append(el('p','Signed department records unavailable for this period.'));

@@ -235,7 +235,7 @@ test('operational dashboard is the default and the 3D scene is not a decorative 
   assert.equal(html.split('id="'+id+'"').length-1,1,id+' is unique');
  }
  assert.ok(workbench.indexOf('workspace-brief')<workbench.indexOf('vaos-main-voice'));
- assert.ok(workbench.indexOf('jarvis-transcript')>=0 && workbench.indexOf('va-voice-compose')>workbench.indexOf('jarvis-transcript'));
+ assert.ok(workbench.indexOf('va-voice-compose')>=0 && workbench.indexOf('jarvis-transcript')>workbench.indexOf('va-voice-compose'),'command input is accessible before the transcript');
  assert.match(css,/\.jarvis-hologram-stage:not\(:has\(canvas\)\)/);
  assert.match(css,/\.jarvis-orb-fallback\{display:none!important\}/);
  assert.match(core,/toggle\.addEventListener\('click',\(\)=>\{autoStarted=true;void startRoom\(\);\}\)/);
@@ -288,7 +288,7 @@ test('cinematic renderer budgets pixels and surface effects for desktop, laptop 
 });
 test('cinematic dashboard presents the scene alongside the single assistant on wide screens',async()=>{
  const [html,css]=await Promise.all([read('./workspace.html'),read('./vaos-dashboard.css')]);
- assert.match(css,/grid-template-areas:\s*"metrics metrics"\s*"scene assistant"\s*"charts assistant"\s*"twin assistant"/);
+ assert.match(css,/grid-template-areas:\s*"metrics assistant"\s*"scene assistant"\s*"charts assistant"\s*"twin assistant"/);
  assert.match(css,/@media\s*\(min-width:\s*1100px\)/);
  assert.match(css,/\.jarvis-hologram-stage:has\(canvas\)/);
  assert.match(html,/Conceptual 3D navigation/);

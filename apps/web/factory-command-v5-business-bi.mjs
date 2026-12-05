@@ -203,3 +203,17 @@ export function makeFactoryBiProjection(packet,{now=Date.now()}={}){
    writesAuthorized:false,exhaustivePeriod:false};
  }catch{return fallback()}
 }
+
+// Use the existing signed business projection. A job card or quality-release
+// row is not a saleable bicycle, and zero source rows is not zero production.
+export function factoryOperationalRibbon(projection){
+ const valid=projection?.sourceType==='SIGNED_VYNDI_OS_BUSINESS_RECORDS'&&
+  ['OBSERVED','PARTIAL'].includes(projection.status)&&
+  Number.isSafeInteger(projection.observedFamilies)&&projection.observedFamilies>=0&&projection.observedFamilies<=16;
+ const jobs=valid&&Array.isArray(projection.domains)?projection.domains.find(d=>d.employeeId==='production'&&d.primaryTable==='epr_production_job_cards'&&d.status==='OBSERVED'):null;
+ const count=Number.isSafeInteger(jobs?.periodCount)&&jobs.periodCount>=0?jobs.periodCount:null;
+ return Object.freeze({targetPerMonth:300,horizonMonths:36,acceptedActual:null,attainmentPct:null,
+  observedFamilies:valid?projection.observedFamilies:null,jobCardRows:count,
+  sourceState:valid?projection.status:projection?.status==='STALE'?'STALE':'HOLD',
+  productionWriteAuthorized:false,physicalFactoryVerified:false});
+}

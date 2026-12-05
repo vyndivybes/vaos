@@ -475,3 +475,24 @@ test('historical voice recall requires an explicit wake and is not accepted from
  assert.equal(advanceWakeTurn(null,question,validate,{acceptDirectQuestion:isDirectBusinessQuestion}).event,'IGNORED');
  assert.equal(advanceWakeTurn(null,'Hey JARVIS, '+question,validate,{acceptDirectQuestion:isDirectBusinessQuestion}).event,'SUBMIT');
 });
+
+
+test('inline media keeps private source content and hashes on screen, not in neural readback',async()=>{
+ const {formatInlineMediaReadback}=await import('./lib/inline-jarvis-media.mjs');
+ for(const kind of ['document','image','camera']){
+  const content='PRIVATE_SOURCE_DETAIL\nSHA-256 '+ 'a'.repeat(64);
+  const result=formatInlineMediaReadback(kind,content);
+  assert.equal(result.answer,content);
+  assert.match(result.spokenAnswer,/findings and source evidence are on your screen/i);
+  assert.match(result.spokenAnswer,/unverified/i);
+  assert.doesNotMatch(result.spokenAnswer,/PRIVATE_SOURCE_DETAIL|SHA-256|a{64}/);
+  assert.ok(result.spokenAnswer.length<300);
+ }
+ assert.throws(()=>formatInlineMediaReadback('video','content'),/MEDIA_RESULT_INVALID/);
+ assert.throws(()=>formatInlineMediaReadback('document',' '),/MEDIA_RESULT_INVALID/);
+ assert.throws(()=>formatInlineMediaReadback('image','x'.repeat(24001)),/MEDIA_RESULT_INVALID/);
+ const {readFile}=await import('node:fs/promises');
+ const voice=await readFile(new URL('./main-voice.mjs',import.meta.url),'utf8');
+ assert.match(voice,/onResult:result=>\{lastAnswer=result.answer;spokenAnswer=result.spokenAnswer;answerLanguage='en'/);
+ assert.match(voice,/beforeOpen:\(\)=>\{[^\n]+lastAnswer='';spokenAnswer='';/);
+});

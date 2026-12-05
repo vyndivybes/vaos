@@ -512,3 +512,14 @@ test('general knowledge has its own route, never automatic ambient submission or
 test('explicit public knowledge mode never falls through to private enterprise reads',()=>{
  for(const q of ['General knowledge: what is our inventory?','Public knowledge: show production status','General knowledge: what is the latest sales figure?'])assert.equal(classifyDashboardQuestion(q).kind,'DENY',q);
 });
+
+
+test('integrated intelligence isolates private archive and public allowlisted research requests',async()=>{
+ const {parseIntegratedLookup,formatIntegratedLookup,readIntegratedLookup}=await import('./lib/conversation-memory-ui.mjs');
+ const p=parseIntegratedLookup('Recall Gmail: carbon frame');assert.deepEqual(p,{kind:'ARCHIVE',source:'gmail',query:'carbon frame'});
+ assert.equal(parseIntegratedLookup('Recall Drive: x').kind,'INVALID');assert.equal(parseIntegratedLookup('Research public: https://other.example').kind,'INVALID');assert.equal(isDirectBusinessQuestion('Recall Gmail: production'),false);
+ const data={source:'gmail',results:[{source:'gmail',id:'a',sourceRef:'gmail:a',label:'PRIVATE_TITLE',excerpt:'PRIVATE_EXCERPT'}],scanned:1,hasMore:true,archiveComplete:false,readOnly:true,actionAuthorized:false};
+ const result=await readIntegratedLookup(p,{fetcher:async(url,options)=>{assert.equal(url,'/api/historical-knowledge-search');assert.deepEqual(JSON.parse(options.body),{source:'gmail',query:'carbon frame'});return {ok:true,json:async()=>({data})}}});assert.match(result.answer,/PRIVATE_EXCERPT/);assert.doesNotMatch(result.spokenAnswer,/PRIVATE_TITLE|PRIVATE_EXCERPT|gmail:a/);assert.match(result.answer,/More index pages/);
+ assert.throws(()=>formatIntegratedLookup(p,{...data,archiveComplete:true}));assert.throws(()=>formatIntegratedLookup(p,{...data,results:[{...data.results[0],source:'drive'}]}));
+ const research=parseIntegratedLookup('Research public: bis-home');const r=await readIntegratedLookup(research,{fetcher:async(url,options)=>{assert.equal(url,'/api/voice-insight');assert.deepEqual(JSON.parse(options.body),{operation:'PUBLIC_RESEARCH',sourceId:'bis-home'});return {ok:true,json:async()=>({data:{provider:'firecrawl',sourceId:'bis-home',sourceUrl:'https://www.bis.gov.in/',retrievedAt:'2026-12-05T12:00:00Z',excerpt:'UNTRUSTED_TEXT',evidenceClass:'UNVERIFIED_EXTERNAL_CONTEXT',readOnly:true,actionAuthorized:false}})}}});assert.match(r.answer,/UNTRUSTED_TEXT/);assert.doesNotMatch(r.spokenAnswer,/UNTRUSTED_TEXT/);
+});

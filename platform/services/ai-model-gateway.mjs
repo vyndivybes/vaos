@@ -1236,7 +1236,24 @@ export function createAiModelGateway({
     }
   }
 
-  return Object.freeze({ generate });
+  /** Read-only eligibility check. It does not reserve quota, acquire a fence,
+   * dispatch inference or promise that a subsequent generation will succeed.
+   * generate() always independently repeats the same admission checks. */
+  async function inspectGenerationAdmission({providerId,model,tenantId,userId,principal}={}) {
+    const provider=registry.get(providerId);
+    const request=validateRequest({operation:'generation',prompt:'Admission check only',model,
+      allowedProviderIds:[providerId],tenantId,userId,principal});
+    const result=(eligible,reason,cost)=>Object.freeze({providerId,eligible,reason,
+      evidenceClass:cost?.evidenceClass??null,liveVerified:cost?.liveVerified===true,inferenceDispatched:false});
+    if(!provider||!provider.operations.includes('generation')||(model&&!provider.models.includes(model)))
+      return result(false,AI_GATEWAY_CODES.NO_AUTHORIZED_PROVIDER);
+    const cost=await zeroCostStatus(provider,authority,clock(now));
+    if(!cost.eligible)return result(false,cost.paid?AI_GATEWAY_CODES.PAID_FALLBACK_BLOCKED:AI_GATEWAY_CODES.ZERO_COST_UNVERIFIED,cost);
+    if(!await providerAuthorized(provider,request))return result(false,AI_GATEWAY_CODES.PROVIDER_UNAUTHORIZED,cost);
+    return result(true,'ELIGIBLE',cost);
+  }
+
+  return Object.freeze({ generate, inspectGenerationAdmission });
 }
 
 export function createWorkersAiProvider({

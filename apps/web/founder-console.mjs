@@ -171,19 +171,34 @@ $('prepare-report').addEventListener('click',async()=>{
   '\nUpdated: '+(x.sourceUpdatedAt||'Not recorded')+'\nNo model invoked. No action authorized.';
  }catch{out.textContent='Report preview unavailable or not commissioned. No agent response inferred.';}
 });
+function evidenceOnlyText(x,{agentId,messageId,missionId}){
+ const p=x?.preview;
+ if(x?.outcome!=='EVIDENCE_ONLY'||x.modelInvoked!==false||x.inferenceClaimed!==false||x.actionAuthorized!==false||
+    p?.status!=='READ_ONLY_PREVIEW_NOT_AGENT_REPLY'||p.source!=='VAOS_PERSISTED_MISSION_SNAPSHOT'||
+    p.agentId!==agentId||p.messageId!==messageId||p.missionId!==missionId||p.modelInvoked!==false||p.actionAuthorized!==false||
+    !Number.isSafeInteger(p.verifiedWorkPackages)||!Number.isSafeInteger(p.totalWorkPackages)||p.verifiedWorkPackages<0||p.totalWorkPackages<p.verifiedWorkPackages||
+    !Array.isArray(p.blockedWorkPackageIds)||!Array.isArray(p.evidenceRefs))return null;
+ return 'SOURCE-BASED PREVIEW — AI reasoning temporarily unavailable\nMission: '+p.missionId+
+   '\nStatus: '+p.missionStatus+'\nVerified: '+p.verifiedWorkPackages+'/'+p.totalWorkPackages+
+   '\nBlockers: '+(p.blockedWorkPackageIds.join(', ')||'None recorded in this snapshot')+
+   '\nEvidence: '+(p.evidenceRefs.join(', ')||'None recorded')+
+   '\nNo model invoked or inference claim consumed by this request. Not a persisted AI reply. No action authorized.';
+}
 $('founder-ai-draft').addEventListener('click',async()=>{
  const out=$('founder-ai-response'),messageId=$('report-request').value;
- const missionId=$('report-mission-id').value.trim();
+ const missionId=$('report-mission-id').value.trim(),agentId=agentSelect.value;
  if(!messageId||!missionId){out.textContent='First choose a persisted report request and mission ID above.';return;}
  $('founder-ai-draft').disabled=true;out.textContent='Checking Stage 4 read-only AI gate…';
  try{
   const r=await fetch('/api/founder-chat',{method:'POST',credentials:'same-origin',
    headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({operation:'GENERATE_READONLY_DRAFT',agentId:agentSelect.value,messageId,missionId})});
+   body:JSON.stringify({operation:'GENERATE_READONLY_DRAFT',agentId,messageId,missionId})});
   if(!r.ok)throw Error();
   const x=(await r.json()).data;
+  const preview=evidenceOnlyText(x,{agentId,messageId,missionId});
+  if(preview){out.textContent=preview;return;}
   if(x?.reply?.status!=='AI_DRAFT_UNVERIFIED'||x.actionAuthorized!==false)throw Error();
-  out.textContent='UNVERIFIED AI DRAFT — NOT AGENT EVIDENCE\n'+x.reply.content+
+  out.textContent='UNVERIFIED AI DRAFT — NOT AGENT EVIDENCE\nProvider: '+(x.reply.provider||'cloudflare-workers-ai')+'\n'+x.reply.content+
    '\n\nGrounded evidence references: '+(x.reply.evidenceRefs||[]).join(', ')+
    '\nNo business action authorized.';
  }catch{out.textContent='Stage 4 is disabled or could not produce a verified-persistence draft. No action occurred.';}
@@ -349,9 +364,18 @@ $('send-conversation').addEventListener('click',async()=>{
       messageId:post.messageId,missionId:post.missionId})});
   if(!generated.ok)throw Error();
   const reply=(await generated.json()).data;
+  const preview=evidenceOnlyText(reply,post);
+  if(preview){
+   if(selectedConversation()?.key!==post.key)return;
+   if(!(await loadConversation())||selectedConversation()?.key!==post.key)return;
+   const block=document.createElement('p');block.className='conversation-reply';block.textContent=preview;
+   $('conversation-history').append(block);
+   $('conversation-status').textContent='Request recorded. Source preview only; no new AI reply persisted.';
+   return;
+  }
   if(reply?.reply?.status!=='AI_DRAFT_UNVERIFIED'||reply?.actionAuthorized!==false)throw Error();
   await loadConversation();
-  $('conversation-status').textContent='Persisted read-only AI draft. No business action authorized.';
+  $('conversation-status').textContent='Persisted read-only AI draft via '+(reply.reply.provider||'cloudflare-workers-ai')+'. No business action authorized.';
  }catch{
   $('conversation-status').textContent='Reply or recording not confirmed. Refresh history before taking any further action; never blindly regenerate.';
  }finally{$('send-conversation').disabled=false;}

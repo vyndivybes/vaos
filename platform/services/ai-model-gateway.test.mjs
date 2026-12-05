@@ -1326,3 +1326,15 @@ test('FR03 admission reports the explicitly selected provider, not unrelated mis
   assert.equal(result.telemetry.attributes['vaos.ai.provider'],'free-a');
   assert.equal(calls,0);
 });
+
+
+test('generation preflight is exact-provider and read-only; generation rechecks eligibility',async()=>{
+ let calls=0,claims=0,authorized=true;
+ const model=gateway({providers:[freeProvider({authorize:()=>authorized,generate:async()=>{calls++;return {output:{response:'ok'},model:'free-model'}}})],quota:{claim:async()=>{claims++;return {allowed:false}}}});
+ const result=await model.inspectGenerationAdmission({providerId:'free-a',model:'free-model'});
+ assert.equal(result.eligible,true);assert.equal(result.liveVerified,false);assert.equal(result.inferenceDispatched,false);
+ assert.equal((await model.inspectGenerationAdmission({providerId:'free-a',model:'wrong-model'})).eligible,false);
+ assert.equal((await model.inspectGenerationAdmission({providerId:'missing'})).eligible,false);
+ assert.equal(calls,0);assert.equal(claims,0);
+ authorized=false;assert.equal((await model.generate(request())).ok,false);assert.equal(calls,0);assert.equal(claims,0);
+});

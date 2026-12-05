@@ -353,7 +353,8 @@ try{
   assert.equal(await page.locator('#vaos-wake-toggle').isVisible(),true,'primary voice control stays discoverable');
   assert.equal(await page.locator('#vaos-media-camera').isVisible(),true);
   assert.equal(await page.locator('#vaos-media-attach').isVisible(),true);
-  assert.equal(await page.locator('#vaos-voice-speak').isVisible(),true);
+  assert.equal(await page.locator('#vaos-voice-speak').isVisible(),!(await page.locator('#vaos-voice-speak').isDisabled()),'Replay is contextual');
+  assert.equal(await page.locator('.workspace-suggestions').isVisible(),false,'optional prompts remain collapsed');
   if(width===390){
    const controls=await page.locator('.va-wake-controls').boundingBox();
    const indicator=await page.locator('#vaos-wake-indicator').boundingBox();

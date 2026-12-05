@@ -881,3 +881,7 @@ body[data-knowledge-studio-v2] .command-v2-knowledge-tabs button:focus-visible{o
   body[data-workbench-v2="standard"] .workbench-v2-tools .task-domain-nav { flex:1 1 100%; }
  }
 }
+
+/* Keep contextual conversation actions out of the visual flow when unavailable. */
+body #vaos-main-voice [hidden]{display:none!important}
+body #vaos-main-voice .fc-voice-settings .workspace-suggestions{margin-block:8px}

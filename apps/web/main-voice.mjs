@@ -840,7 +840,7 @@ function init(){
   canOpen:()=>!busy&&!micProbePending&&document.visibilityState==='visible',
   beforeOpen:()=>{lastMediaReference=null;endConversation('Voice ended. Selected media stays local until confirmed.');lastExchange=null;lastAnswer='';spokenAnswer='';answer.textContent='Select Send to review the media consent prompt.';sources.replaceChildren();state();},
   onChange:()=>{if(!media?.active())lastMediaReference=null;state();},onStatus:setStatus,
-  onResult:result=>{lastMediaReference=result.reference??null;lastAnswer=result.answer;spokenAnswer=result.spokenAnswer;answerLanguage='en';lastExchange=null;answer.textContent=result.answer;answer.className='';sources.replaceChildren();state();}
+  onResult:result=>{lastAnswer=result.answer;spokenAnswer=result.spokenAnswer;answerLanguage='en';lastMediaReference=result.reference??null;lastExchange=null;answer.textContent=result.answer;answer.className='';sources.replaceChildren();state();}
  });
  state();
  window.addEventListener('pagehide',()=>{media?.clear();endConversation('Session ended. Microphone off.');},{once:true});

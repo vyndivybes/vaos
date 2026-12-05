@@ -1,20 +1,17 @@
 import { validateOfflineGltfAsset } from './factory-twin-metric-cad.mjs';
-import { GLTFLoader } from './vendor/GLTFLoader.js';
 
 export const TRIM_ASSET_URL = new URL('./assets/vaos-cnc-trim-representative.glb', import.meta.url);
 export const TRIM_ASSET_LABEL = 'TRIM-01 · Representative CNC trim centre';
 
-export async function parseTrimAsset(bytes) {
+export function validateTrimAsset(bytes) {
   if (!validateOfflineGltfAsset(bytes).selfContainedVerified) throw new Error('Invalid TRIM-01 geometry');
-  const asset = await new GLTFLoader().parseAsync(bytes, '');
-  if (!asset.scene.children.length) throw new Error('Empty TRIM-01 scene');
-  return asset;
+  return bytes;
 }
 
 export async function loadTrimAsset() {
-  const response = await fetch(TRIM_ASSET_URL, { signal: AbortSignal.timeout(2500) });
+  const response = await fetch(TRIM_ASSET_URL, { signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new Error('TRIM-01 geometry unavailable');
-  return parseTrimAsset(await response.arrayBuffer());
+  return validateTrimAsset(new Uint8Array(await response.arrayBuffer()));
 }
 
 export function trimClipTime(motion, clip, duration, frameElapsed = 0) {

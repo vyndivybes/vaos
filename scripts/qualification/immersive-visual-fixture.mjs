@@ -167,6 +167,7 @@ try{
  await twin.locator('#command-render-host canvas').waitFor({state:'visible',timeout:30000});
  await twin.locator('#command-render-host[data-trim-asset]').waitFor({state:'attached'});
  assert.equal(await twin.locator('#command-render-host').getAttribute('data-trim-asset'),'representative');
+ await twin.locator('#command-render-host[data-trim-clips="SPINDLE_SPIN,TABLE_SLIDE"]').waitFor({state:'attached'});
  await twin.locator('#command-sim-equipment').evaluate(select=>{
   select.value='TRIM-01';select.dispatchEvent(new Event('change',{bubbles:true}));
  });

@@ -304,15 +304,15 @@ export function buildRoleCorpus(){
 export function fitRoleRouter(rows){
  if(!Array.isArray(rows)||!rows.length||rows.some(r=>r.split!=='train'||!Object.hasOwn(ROLE_PROMPTS,r.role)||r.synthetic!==true))throw Error('TRAIN_ONLY_REQUIRED');
  const vocab=new Set(),classes={};
- for(const r of rows){const c=classes[r.role]??={docs:0,total:0,words:{}};c.docs++;for(const w of tokens(r.prompt)){vocab.add(w);c.words[w]=(c.words[w]||0)+1;c.total++;}}
+ for(const r of rows){const c=classes[r.role]??={docs:0,total:0,words:Object.create(null)};c.docs++;for(const w of tokens(r.prompt)){vocab.add(w);c.words[w]=(c.words[w]||0)+1;c.total++;}}
  const roles=Object.keys(classes).sort();if(roles.length!==Object.keys(ROLE_PROMPTS).length)throw Error('ROLE_COVERAGE_REQUIRED');
  return {schemaVersion:1,classes,vocabulary:[...vocab].sort(),trainingExamples:rows.length,syntheticOnly:true,productionDispatchAuthorized:false};
 }
 export function scoreRole(model,prompt,{threshold=0,margin=0}={}){
  if(typeof prompt!=='string'||prompt.length>500||prohibited.test(prompt))return {role:'REVIEW_REQUIRED',score:0,margin:0,dispatchAuthorized:false};
  const words=tokens(prompt),vocab=new Set(model.vocabulary),known=words.filter(w=>vocab.has(w));
- if(!known.length)return {role:'REVIEW_REQUIRED',score:0,margin:0,dispatchAuthorized:false};
- const scores=Object.entries(model.classes).map(([role,c])=>({role,log:Math.log(c.docs/model.trainingExamples)+known.reduce((s,w)=>s+Math.log(((c.words[w]||0)+1)/(c.total+vocab.size)),0)})).sort((a,b)=>b.log-a.log||a.role.localeCompare(b.role));
+ if(new Set(known).size<2)return {role:'REVIEW_REQUIRED',score:0,margin:0,dispatchAuthorized:false};
+ const scores=Object.entries(model.classes).map(([role,c])=>({role,log:Math.log(c.docs/model.trainingExamples)+known.reduce((s,w)=>s+Math.log(((Object.hasOwn(c.words,w)?c.words[w]:0)+1)/(c.total+vocab.size)),0)})).sort((a,b)=>b.log-a.log||a.role.localeCompare(b.role));
  const z=scores.reduce((s,r)=>s+Math.exp(r.log-scores[0].log),0),confidence=1/z,gap=confidence-Math.exp(scores[1].log-scores[0].log)/z;
  return {role:confidence>=threshold&&gap>=margin?scores[0].role:'REVIEW_REQUIRED',score:confidence,margin:gap,knownTokens:known.length,dispatchAuthorized:false};
 }

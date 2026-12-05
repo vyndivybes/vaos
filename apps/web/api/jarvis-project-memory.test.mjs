@@ -57,3 +57,20 @@ test('browser exposes only explicit save and delete controls and includes loaded
  assert.ok(ui.includes('confirm('));
  assert.doesNotMatch(ui,/projectNotes\.list\(\)[^\n]*fetch\('/);
 });
+
+test('encrypted reference notebook requires explicit consent, founder scope and conditional version writes',async()=>{
+ const {validateReferenceRequest,encryptReferenceNotes,decryptReferenceNotes}=await import('./jarvis-project-memory.mjs');
+ const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ let object=null,writes=0;
+ const r2={get:async k=>{assert.equal(k,'jarvis/founder/encrypted-reference-memory/v1.json');return object&&{etag:object.etag,json:async()=>object.payload}},put:async(k,value,options)=>{assert.equal(k,'jarvis/founder/encrypted-reference-memory/v1.json');if(object?options.onlyIf.etagMatches!==object.etag:options.onlyIf.etagDoesNotMatch!=='*')return null;assert.doesNotMatch(value,/Reviewed fork clearance|aaaaaaaaaaaa/);object={etag:'e'+ ++writes,payload:JSON.parse(value)};return {etag:object.etag};}};
+ const handler=createJarvisProjectMemoryHandler({getSession:()=>({email:'shyamsundhar1982@gmail.com'}),now:()=>new Date('2026-12-05T12:00:00.000Z')});
+ const call=async(body,origin='https://vaos.test',vault=key)=>{let code,data;await handler({method:'POST',url:'https://vaos.test/api/jarvis-project-memory',headers:{origin,'content-type':'application/json'},body,env:{VAOS_ARTIFACTS:r2,VAOS_GOOGLE_VAULT_KEY:vault}},{setHeader(){},status(n){code=n;return this},json(x){data=x;return this}});return {code,data};};
+ const row={operation:'REFERENCE_SAVE',version:null,project:'VYNDI',note:'Reviewed fork clearance',kind:'document',sourceHash:'a'.repeat(64),confirm:true};
+ assert.equal(validateReferenceRequest(row),true);assert.equal(validateReferenceRequest({...row,rawMedia:'bytes'}),false);
+ assert.equal((await call({...row,confirm:false})).code,422);assert.equal((await call(row,'https://evil.test')).code,403);assert.equal((await call(row,'https://vaos.test',null)).code,503);assert.equal(writes,0);
+ const saved=await call(row);assert.equal(saved.code,200);assert.equal(saved.data.data.rawMediaStored,false);
+ assert.equal((await call(row)).code,409);assert.equal(writes,1);
+ const recalled=await call({operation:'REFERENCE_LIST',query:'fork'});assert.equal(recalled.data.data.notes[0].sourceHash,row.sourceHash);assert.equal(recalled.data.data.notes[0].note,row.note);assert.equal(recalled.data.data.readOnly,true);
+ const wrong=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);await assert.rejects(decryptReferenceNotes(object.payload,wrong));
+ const removed=await call({operation:'REFERENCE_CLEAR',version:saved.data.data.version,confirm:true});assert.equal(removed.code,200);assert.deepEqual((await call({operation:'REFERENCE_LIST',query:''})).data.data.notes,[]);
+});

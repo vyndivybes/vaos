@@ -1,3 +1,4 @@
+import { mountGalacticScene } from './galactic-scene.mjs';
 import { resolveRoute } from './router.mjs';
 import { startSceneParallax } from './scene-parallax.mjs';
 
@@ -7,6 +8,7 @@ if (route.redirect && window.location.pathname !== route.redirect) {
 }
 
 startSceneParallax(document.querySelector('#cinematic-scene'));
+try { mountGalacticScene(document.body); } catch { /* Decorative renderer must never block sign-in. */ }
 
 const form = document.querySelector('#login-form');
 const emailInput = document.querySelector('#email');
@@ -89,6 +91,7 @@ form?.addEventListener('submit', async (event) => {
     status.textContent = 'Opening your workspace…';
     submitLabel.textContent = 'Opening workspace…';
     signedIn = true;
+    try { sessionStorage.setItem('vaos-galactic-arrival','1'); } catch {}
     window.location.replace('/workspace.html');
   } catch {
     status.dataset.state = 'error';

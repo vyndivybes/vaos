@@ -131,3 +131,5 @@ test('P0D6 pointer lighting releases pending frames outside visible scene and re
  doc.hidden=false;events.get('doc:visibilitychange')();move();assert.equal(frames.size,1);
  events.get('pagehide')();assert.equal(frames.size,0);
 });
+
+ test('galactic gateway preserves native login and uses local decorative renderer',()=>{const html=load('./login.html');assert.match(html,/galactic-gateway\.css/);assert.match(html,/data-galactic="login"/);assert.match(html,/action="\/api\/login"/);assert.match(load('./app.mjs'),/mountGalacticScene/);assert.match(load('./vaos-shell.mjs'),/vaos-galactic-arrival/);assert.match(load('./galactic-scene.mjs'),/prefers-reduced-motion/);assert.match(load('./galactic-gateway.css'),/pointer-events:none/);});

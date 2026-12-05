@@ -1,6 +1,6 @@
 import {
  VYNDI_BI_DOMAINS,FACTORY_BI_BINDINGS,
- makeFactoryBiProjection,readFactoryEnterpriseBi
+ makeFactoryBiProjection,readFactoryEnterpriseBi,factoryOperationalRibbon
 } from './factory-command-v5-business-bi.mjs';
 
 /** The view uses only already-projected aggregate/status fields, never raw PII. */
@@ -136,6 +136,17 @@ export function setupFactoryBusinessBi({onSelectFactory=()=>{}}={}){
    '/16 primary sources observed · '+checked+holdReason+
    '. Factory and AI execution remain UNVERIFIED.';
   status.dataset.status=statusVariant(projection.status);
+  const operational=$('command-operational-summary');
+  if(operational){
+   const metrics=factoryOperationalRibbon(projection);
+   const plan=statCard('Design capacity',metrics.targetPerMonth+' / month','Saleable bicycles · design target, not achieved output');
+   const released=statCard('Actual bicycles released','Unknown','No qualified physical release-based unit count');
+   const coverage=statCard('Business source coverage',metrics.observedFamilies===null?'Unknown':metrics.observedFamilies+' / 16',metrics.sourceState+' · signed business sources only');
+   const jobs=statCard('Production job cards',counts(metrics.jobCardRows),'Selected BI window · records, not bicycles');
+   const horizon=statCard('Startup plan',metrics.horizonMonths+' months','Plan versus actual and financial evidence');
+   const link=el('a',null,'Open plan vs actual');link.href='/workspace#vyndi-enterprise-dashboard';horizon.append(link);
+   operational.replaceChildren(plan,released,coverage,jobs,horizon);
+  }
   summary.replaceChildren();
   const direct=projection.factoryDepartments.filter(x=>x.status==='BUSINESS_OBSERVED').length;
   summary.append(

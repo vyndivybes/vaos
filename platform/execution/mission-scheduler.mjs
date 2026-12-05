@@ -154,17 +154,28 @@ function dailyPlanInput(date){
    requestedJobs:[...recovery,...STARTUP_DEPARTMENT_JOBS.filter(job=>!recovery.includes(job))]};
 }
 
+// Three observed incident missions remain eligible after the rolling window moves.
+// One older slot per hourly tick keeps the extra read bounded; no archive scan.
+const KNOWN_DAILY_QA_INCIDENTS=Object.freeze(['2026-12-03','2026-12-04','2026-12-05']);
+export function dailyQaRecoveryDates(scheduledTime){
+ if(!Number.isFinite(scheduledTime)||!Number.isFinite(new Date(scheduledTime+330*60000).getTime()))return [];
+ const days=Array.from({length:3},(_,i)=>new Date(scheduledTime+330*60000-(2-i)*86400000).toISOString().slice(0,10));
+ const older=KNOWN_DAILY_QA_INCIDENTS.filter(date=>date<days[0]);
+ // Deterministic hourly rotation; each named older incident gets an opportunity.
+ if(older.length)days.unshift(older[((Math.floor(scheduledTime/3600000)%older.length)+older.length)%older.length]);
+ return days;
+}
+
 /** One bounded correction per hourly tick using the existing version-checked
  * RESUBMIT transition. Only attributable daily QA audit returns are eligible.
  * Original evidence and independent review remain. */
 export async function runDailyQaRecovery({control,service,scheduledTime}={}){
  const safe={readOnly:true,productionWriteAuthorized:false,aiModelInvocations:0};
  if(control!=='daily-readonly-v1')return {...safe,status:'DISABLED'};
- if(!Number.isFinite(scheduledTime)||typeof service?.snapshot!=='function'||typeof service?.transitionHandoff!=='function')return {...safe,status:'HOLD'};
+ if(!dailyQaRecoveryDates(scheduledTime).length||typeof service?.snapshot!=='function'||typeof service?.transitionHandoff!=='function')return {...safe,status:'HOLD'};
  let unavailable=0;
- // Oldest first: today's mission and the two preceding India civil days only.
- for(let offset=2;offset>=0;offset--){
-  const date=new Date(scheduledTime+330*60000-offset*86400000).toISOString().slice(0,10);
+ // Inspect at most four exact missions, retaining the three recorded incidents.
+ for(const date of dailyQaRecoveryDates(scheduledTime)){
   const input=dailyPlanInput(date),missionId=input.missionId;
   let snap;try{snap=await service.snapshot(missionId);}catch{unavailable++;continue;}
   if(snap?.mission?.id!==missionId){unavailable++;continue;}

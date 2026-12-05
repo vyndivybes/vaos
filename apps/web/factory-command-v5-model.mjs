@@ -64,3 +64,29 @@ export function makeTrendPath(values,width=120,height=50){
  return vals.map((v,i)=>(i?'L':'M')+(i*w/(vals.length-1)).toFixed(2)+' '+
   ((1-(v-lo)/span)*h).toFixed(2)).join(' ');
 }
+
+/** A bounded raster policy, not a claim of GPU throughput. No device fingerprints.
+ * Auto uses three consecutive low/high samples to avoid oscillation. */
+export function createFactoryQualityController(){
+ let mode='auto',tier=1,low=0,high=0;
+ function reset(){low=0;high=0;}
+ function select(value){
+  if(!['auto','balanced','eco','detail'].includes(value))return false;
+  mode=value;tier=value==='eco'?0:value==='detail'?2:1;reset();return true;
+ }
+ function sample(fps){
+  if(mode!=='auto'||typeof fps!=='number'||!Number.isFinite(fps)||fps<=0){reset();return false;}
+  if(fps<27){low++;high=0;}else if(fps>52){high++;low=0;}else{reset();}
+  if(low>=3){const next=Math.max(0,tier-1),changed=next!==tier;tier=next;reset();return changed;}
+  if(high>=3){const next=Math.min(2,tier+1),changed=next!==tier;tier=next;reset();return changed;}
+  return false;
+ }
+ function settings({width,height,dpr=1}={}){
+  const w=Number.isFinite(width)&&width>0?width:1,h=Number.isFinite(height)&&height>0?height:1;
+  const device=Number.isFinite(dpr)&&dpr>0?Math.min(2,dpr):1;
+  const requested=[.69,1,Math.min(1.5,device)][tier];
+  const ratio=Math.min(requested,Math.sqrt(2500000/(w*h)));
+  return Object.freeze({mode,tier:['eco','balanced','detail'][tier],scaling:1/Math.max(Number.EPSILON,ratio),effects:tier!==0});
+ }
+ return Object.freeze({select,sample,settings,reset});
+}

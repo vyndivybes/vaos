@@ -426,7 +426,7 @@ async function restartScene(){
  try{
   scene?.dispose();scene=null;
   $('command-fallback').classList.add('ft-screen-fallback');
-  $('command-render-diagnostic').textContent='Initializing new Three.js renderer · Blueprint remains available';
+  $('command-render-diagnostic').textContent='Initializing Babylon.js renderer · Blueprint remains available';
   const {mountCommandScene}=await import('./factory-command-v5-babylon.mjs');
   const result=await mountCommandScene({
    host:$('command-render-host'),fallback:$('command-fallback'),

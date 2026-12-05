@@ -215,6 +215,11 @@ try{
  await twin.goto(base+'/factory-command-v5.html',{waitUntil:'domcontentloaded'});
  await twin.locator('#command-render-host canvas').waitFor({state:'visible',timeout:30000});
  await twin.locator('#command-render-host[data-trim-asset]').waitFor({state:'attached'});
+ assert.equal(await twin.locator('.command-photo-panel').evaluate(n=>n.open),false);
+ assert.equal(await twin.locator('.command-operations').evaluate(n=>n.open),false);
+ const primaryStage=await twin.locator('#command-stage').boundingBox();
+ const referenceBounds=await twin.locator('.command-photo-panel').boundingBox();
+ assert.ok(primaryStage&&referenceBounds&&primaryStage.height>=350&&referenceBounds.y>=primaryStage.y+primaryStage.height-2,'real 3D viewport precedes reference library');
  assert.equal(await twin.locator('#command-render-host').getAttribute('data-trim-asset'),'representative');
  await twin.locator('#command-render-host[data-trim-clips="SPINDLE_SPIN,TABLE_SLIDE"]').waitFor({state:'attached'});
  await twin.locator('#command-sim-equipment').evaluate(select=>{
@@ -342,6 +347,11 @@ try{
   await executive.getByRole('combobox',{name:'Inspect month'}).selectOption('1');
   assert.match(await executive.getByRole('status').allTextContents().then(parts=>parts.join(' ')),/2026-10 · Approved plan 1 · Alternative scenario 1 · Closed sales — · Management record —/);
   assert.equal(await executive.getByText('Source: VYNDI OS · FIXTURE-PLAN · approved revision 1').count(),1);
+  assert.equal(await executive.locator('.ved-overview-ledger').evaluate(n=>n.open),false);
+  await executive.locator('.ved-overview-ledger > summary').click();
+  assert.equal(await executive.locator('.ved-overview-ledger').evaluate(n=>n.open),true);
+  await executive.locator('.ved-overview-ledger > summary').click();
+  assert.equal(await executive.locator('.ved-overview-evidence').evaluate(n=>n.open),false);
 
   assert.equal(await page.locator('.vaos-primary-nav > a').count(),4);
   assert.equal(await page.locator('#jarvis-assistant-settings').evaluate(node=>node.open),false);
@@ -486,7 +496,8 @@ try{
    wake:rect('#vaos-wake-toggle')};
  });
  assert.ok(hud.scene.width>350&&hud.scene.height>180,JSON.stringify(hud));
- assert.ok(hud.scene.right<=hud.voice.x+2&&hud.brief.bottom<=hud.voice.y+2,JSON.stringify(hud));
+ assert.ok(hud.scene.right<=hud.voice.x+2&&hud.brief.right<=hud.voice.x+2,JSON.stringify(hud));
+ assert.ok(hud.question.y>=hud.voice.y&&hud.question.bottom<=hud.voice.bottom,JSON.stringify(hud));
  assert.equal(hud.metrics.length,4);
  assert.ok(hud.metrics.every(m=>m.width>=90&&m.height<=42&&m.valueBottom<=m.itemBottom),JSON.stringify(hud));
  assert.ok(hud.wake.bottom<=hud.voice.bottom+2,JSON.stringify(hud));

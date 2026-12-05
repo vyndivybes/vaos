@@ -75,6 +75,8 @@ export function shouldUseAdaptiveAnswer(intent,selected){
 
 export function isDirectBusinessQuestion(value){
  const text=typeof value==='string'?value.trim():'';
+ // Historical conversation is private: a wake phrase or typed request is required.
+ if(historicalQuery(text))return false;
  if(!/^(?:what|how|which|where|when|who|can you|could you|show|list|tell me|give me|do we|are there|is there|summarize|report)\b/i.test(text))return false;
  const intent=classifyDashboardQuestion(text);
  return intent.kind!=='DENY';
@@ -344,7 +346,7 @@ function init(){
   isOptedIn:()=>wake?.isEnabled()===true&&document.visibilityState==='visible',
   allowQuestion:question=>{
    if(!player.active()||pendingReminderTitle)return false;
-   if(isSpatialRecall(question))return true;
+   if(isSpatialRecall(question)||historicalQuery(question))return true;
    const resolved=conversation.resolve(question);
    const google=resolveFounderGoogleIntent(resolved.question);
    if(google)return google.kind==='MAIL';
@@ -687,13 +689,13 @@ function init(){
   RecognitionClass:SpeechRecognition,
   isVisible:()=>document.visibilityState==='visible',
   validateQuestion:q=>{
-   if(isSpatialRecall(q))return true;
+   if(isSpatialRecall(q)||historicalQuery(q))return true;
    try{if(planJarvisTool(q))return true;}catch{return false;}
    if(resolveFounderGoogleIntent(q)||resolveFounderCalendarReadIntent(q))return true;
    const candidate=classifyDashboardQuestion(conversation.resolve(q).question);
    return candidate.kind!=='DENY'&&candidate.domain!=='unsupported';
   },
-  acceptDirectQuestion:q=>{try{if(isSpatialRecall(q)||planJarvisTool(q))return true;}catch{return false;}return isDirectBusinessQuestion(q)||Boolean(resolveFounderGoogleIntent(q))||Boolean(resolveFounderCalendarReadIntent(q))||conversation.canFollowUp(q);},
+  acceptDirectQuestion:q=>{if(historicalQuery(q))return false;try{if(isSpatialRecall(q)||planJarvisTool(q))return true;}catch{return false;}return isDirectBusinessQuestion(q)||Boolean(resolveFounderGoogleIntent(q))||Boolean(resolveFounderCalendarReadIntent(q))||conversation.canFollowUp(q);},
   onHeard:event=>{if(event==='IGNORED')setStatus('Speech heard, but not an actionable business question. Ask about sales, production or HR directly, or say Hey JARVIS.');},
    onPrompt:()=>{
    if(!(voiceEnabled&&speakToggle?.checked===true&&voiceOutputAuthorized()))return;

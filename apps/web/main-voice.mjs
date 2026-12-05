@@ -76,6 +76,11 @@ export function shouldUseAdaptiveAnswer(intent,selected){
   &&/\b(?:digital|ai|artificial intelligence)\s+(?:employees?|agents?|workforce)\b|\b(?:orchestrator|knowledge agent)\b/i.test(intent.question);
 }
 
+// The G6 barge-in classifier already requires an explicit wake phrase.
+export function isCinematicWakeQuestion(candidate,contextual=false,direct=false){
+ return !!candidate&&candidate.kind!=='DENY'&&candidate.domain!=='unsupported'&&
+  (candidate.kind==='GENERAL'||candidate.domain==='conversation'||contextual===true||direct===true);
+}
 export function isDirectBusinessQuestion(value){
  const text=typeof value==='string'?value.trim():'';
  // Historical conversation is private: a wake phrase or typed request is required.
@@ -364,8 +369,7 @@ function init(){
    if(google)return google.kind==='MAIL';
    if(resolveFounderCalendarReadIntent(resolved.question))return true;
    const candidate=classifyDashboardQuestion(resolved.question);
-   return candidate.kind!=='DENY'&&candidate.domain!=='unsupported'
-    &&(conversation.canFollowUp(question)||isDirectBusinessQuestion(question));
+   return isCinematicWakeQuestion(candidate,conversation.canFollowUp(question),isDirectBusinessQuestion(question));
   },
   onDecision:result=>{
    if(result.kind==='END'){endConversation('Conversation ended. Microphone off.');return;}

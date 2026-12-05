@@ -30,3 +30,9 @@ The expanded corpus generates 12,000 rows (8,800 train, 1,100 validation, 2,100 
 The separate role-routing experiment trains a multinomial naive Bayes classifier on 68 authored prompts, tunes abstention thresholds on 38 validation prompts, and measures 59 synthetic test prompts (51 known-role and 8 out-of-domain cases). Initial test: 58/59 correct, 51/51 known-role and 7/8 unknown rejected. After requiring at least two distinct known tokens, the *reused* test scored 59/59 (8/8 unknown rejected). This second result is regression evidence, not an independent test. Always-review baseline: 8/59. Naive Bayes scores are not calibrated probabilities. The corpus is tiny, authored and public; model accuracy is not a production estimate. The classifier cannot dispatch any agent and is not part of the live model gateway.
 
 The train-only lexical retriever returns up to five bounded synthetic references with IDs, source and relevance scores. This is a retrieval foundation, not semantic search or generated RAG, and it does not access private memory or authorize actions. No LLM weights were adapted.
+
+To save the fitted classifier parameters and measured evaluation as separate immutable local files:
+```sh
+npm run academy:benchmark -- --out academy-router-v1
+```
+The output includes model.json, evaluation.json and a SHA-256 manifest. The dataset exporter also includes the role-specific sample counts and covered families in its manifest. These are candidate curricula and research evidence, not operational qualifications.

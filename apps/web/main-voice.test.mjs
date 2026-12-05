@@ -451,3 +451,16 @@ test('U03B: inline media has explicit consent, read-only response checks and sha
  assert.match(media,/camera.stop\(\)/);
  assert.match(voice,/media\?\.clear\(\)/);
 });
+
+
+test('consolidated composer preserves inline media and hides unavailable replay, with optional prompts inside settings',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const html=await readFile(new URL('./workspace.html',import.meta.url),'utf8');
+ const js=await readFile(new URL('./main-voice.mjs',import.meta.url),'utf8');
+ assert.match(html,/id="vaos-voice-speak"[^>]*\bhidden\b/);
+ assert.match(js,/speech\.hidden=speech\.disabled/);
+ const start=html.indexOf('id="jarvis-assistant-settings"'),end=html.indexOf('</details>',start);
+ const optional=html.indexOf('class="fc-prompts workspace-suggestions"');
+ assert.ok(start>=0&&optional>start&&optional<end);
+ for(const id of ['vaos-voice-question','vaos-media-camera','vaos-media-attach','vaos-wake-toggle','vaos-voice-ask'])assert.equal([...html.matchAll(new RegExp('id="'+id+'"','g'))].length,1,id);
+});

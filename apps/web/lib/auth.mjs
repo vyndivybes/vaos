@@ -174,6 +174,9 @@ export function verifySessionToken(token, nowMs = Date.now()) {
     const data = JSON.parse(unb64url(payload));
     if (!data?.email || !Number.isFinite(data?.exp)) return null;
     if (data.exp <= Math.floor(nowMs / 1000)) return null;
+    // Rollback to local-development mode must not admit hardened session tokens.
+    // The two token formats intentionally remain mutually exclusive.
+    if (!hardenedAuth() && data.v !== undefined) return null;
     if (hardenedAuth() && (data.v !== 2 || !Number.isInteger(data.iat)
       || typeof data.sid !== "string" || !/^[a-f0-9]{32}$/.test(data.sid)
       || data.iat > Math.floor(nowMs / 1000) + 60

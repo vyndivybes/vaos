@@ -331,7 +331,9 @@ function init(){
   }
   stop.disabled=!recognition&&!controller&&!player.active()&&!wakeEnabled&&!speechSetupPending;
   stop.hidden=stop.disabled||wakeEnabled||speechSetupPending;
-  speech.disabled=!lastAnswer||(!voiceEnabled&&!(authenticatedFounder&&lastAnswer===loginWelcome))||!speechOutputReady();};
+  speech.disabled=!lastAnswer||(!voiceEnabled&&!(authenticatedFounder&&lastAnswer===loginWelcome))||!speechOutputReady();
+  speech.hidden=speech.disabled;
+ };
  localCompanion.subscribe(()=>{player.cancel();acknowledgement.cancel();if(!busy)resumeConversation();state();});
  const interruptionListener=createG6BargeInListener({
   RecognitionClass:SpeechRecognition,

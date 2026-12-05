@@ -2,7 +2,7 @@ import {localCompanion} from './local-neural-speech.mjs';
 
 export function historicalQuery(text){
  if(typeof text!=='string'||text.length>300)return null;
- const match=text.trim().match(/^(?:jarvis[, ]+)?(?:recall|search (?:my |our )?(?:conversation )?history|what did (?:we|i) (?:discuss|decide)(?: about)?|what do you remember about)\s+(.+)$/i);
+ const match=text.trim().match(/^(?:(?:hey\s+)?(?:jarvis|vaos)[, :!.-]+)?(?:recall|search (?:my |our )?(?:conversation )?history|what did (?:we|i) (?:discuss|decide)(?: about)?|what do you remember about)\s+(.+)$/i);
  return match?match[1].replace(/[?!.]+$/,'').trim().slice(0,200):null;
 }
 export function formatHistoricalAnswer(data){

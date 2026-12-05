@@ -133,3 +133,11 @@ test('P0D6 pointer lighting releases pending frames outside visible scene and re
 });
 
  test('galactic gateway preserves native login and uses local decorative renderer',()=>{const html=load('./login.html');assert.match(html,/galactic-gateway\.css/);assert.match(html,/data-galactic="login"/);assert.match(html,/action="\/api\/login"/);assert.match(load('./app.mjs'),/mountGalacticScene/);assert.match(load('./vaos-shell.mjs'),/vaos-galactic-arrival/);assert.match(load('./galactic-scene.mjs'),/prefers-reduced-motion/);assert.match(load('./galactic-gateway.css'),/pointer-events:none/);});
+
+
+test('galactic raster budget remains bounded across mobile and 4K displays',async()=>{
+ const {galacticRasterSize}=await import('./galactic-scene.mjs');
+ for(const [w,h,dpr,quiet] of [[390,844,3,false],[3840,2160,2,true],[7680,4320,2,false],[0,NaN,Infinity,false]]){const r=galacticRasterSize(w,h,dpr,quiet);assert.ok(r.width>=1&&r.height>=1&&r.width*r.height<=1400000);}
+ assert.deepEqual(galacticRasterSize(800,600,1,true),{width:800,height:600});
+ assert.match(load('./galactic-scene.mjs'),/1000\/30-1/);assert.match(load('./galactic-scene.mjs'),/if\(e.persisted\)/);assert.match(load('./galactic-gateway.css'),/not\(\[data-galactic-renderer="webgl"\]\)/);assert.match(load('./vaos-universal-theme.css'),/min-width:1000px\) and \(min-height:660px\)/);
+});

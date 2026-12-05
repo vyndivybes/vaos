@@ -31,3 +31,8 @@ body[data-galactic-arrival] main{animation:galactic-arrive .65s cubic-bezier(.22
 @media(max-width:820px){body.cinematic-login .cinematic-layout{grid-template-columns:minmax(0,1fr);gap:20px}body.cinematic-login .cinematic-scene{min-height:0;max-height:none;gap:8px}.galactic-title{font-size:clamp(42px,9vw,70px)}.galactic-subtitle{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.galactic-title b,body.cinematic-login .access-console,body[data-galactic-arrival] main{animation:none!important}}
 @media(forced-colors:active){[data-galactic-canvas]{display:none}}
+
+/* Static local fallback is visible when WebGL is unavailable or lost. */
+body[data-galactic]:not([data-galactic-renderer="webgl"]){background:radial-gradient(ellipse at 18% 68%,#142c53 0%,transparent 48%),radial-gradient(ellipse at 78% 12%,#223449 0%,transparent 45%),#050a19!important}
+body[data-galactic]:not([data-galactic-renderer="webgl"])::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 16% 22%,#e1f3ffb0 0 1px,transparent 2px),radial-gradient(circle at 72% 63%,#bfd9ff99 0 1px,transparent 2px);background-size:193px 157px,281px 239px;pointer-events:none;opacity:.6}
+@media(forced-colors:active){body[data-galactic]::before{display:none}}

@@ -1,0 +1,276 @@
+{
+  "target": 300,
+  "status": "SIMULATED",
+  "rows": [
+    {
+      "scenario": "NOMINAL_300",
+      "waitMin": 60,
+      "seed": 101,
+      "starts": 336,
+      "good": 307,
+      "cycles": 62,
+      "meanLeadMin": 4474.1231342394185
+    },
+    {
+      "scenario": "NOMINAL_300",
+      "waitMin": 60,
+      "seed": 102,
+      "starts": 336,
+      "good": 307,
+      "cycles": 62,
+      "meanLeadMin": 4557.900880896077
+    },
+    {
+      "scenario": "NOMINAL_300",
+      "waitMin": 60,
+      "seed": 103,
+      "starts": 336,
+      "good": 310,
+      "cycles": 60,
+      "meanLeadMin": 4476.732226577668
+    },
+    {
+      "scenario": "NOMINAL_300",
+      "waitMin": 60,
+      "seed": 104,
+      "starts": 336,
+      "good": 314,
+      "cycles": 62,
+      "meanLeadMin": 4374.526560612466
+    },
+    {
+      "scenario": "NOMINAL_300",
+      "waitMin": 60,
+      "seed": 105,
+      "starts": 336,
+      "good": 315,
+      "cycles": 63,
+      "meanLeadMin": 4496.325501197592
+    },
+    {
+      "scenario": "NOMINAL_300",
+      "waitMin": 90,
+      "seed": 101,
+      "starts": 336,
+      "good": 312,
+      "cycles": 60,
+      "meanLeadMin": 4442.65254133074
+    },
+    {
+      "scenario": "NOMINAL_300",
+      "waitMin": 90,
+      "seed": 102,
+      "starts": 336,
+      "good": 310,
+      "cycles": 61,
+      "meanLeadMin": 4553.583060222539
+    },
+    {
+      "scenario": "NOMINAL_300",
+      "waitMin": 90,
+      "seed": 103,
+      "starts": 336,
+      "good": 309,
+      "cycles": 60,
+      "meanLeadMin": 4509.388622447685
+    },
+    {
+      "scenario": "NOMINAL_300",
+      "waitMin": 90,
+      "seed": 104,
+      "starts": 336,
+      "good": 306,
+      "cycles": 61,
+      "meanLeadMin": 4600.942684490981
+    },
+    {
+      "scenario": "NOMINAL_300",
+      "waitMin": 90,
+      "seed": 105,
+      "starts": 336,
+      "good": 313,
+      "cycles": 61,
+      "meanLeadMin": 4541.337544240012
+    },
+    {
+      "scenario": "NOMINAL_300",
+      "waitMin": 120,
+      "seed": 101,
+      "starts": 336,
+      "good": 312,
+      "cycles": 62,
+      "meanLeadMin": 4466.728892142532
+    },
+    {
+      "scenario": "NOMINAL_300",
+      "waitMin": 120,
+      "seed": 102,
+      "starts": 336,
+      "good": 307,
+      "cycles": 59,
+      "meanLeadMin": 4724.447170871738
+    },
+    {
+      "scenario": "NOMINAL_300",
+      "waitMin": 120,
+      "seed": 103,
+      "starts": 336,
+      "good": 306,
+      "cycles": 61,
+      "meanLeadMin": 4509.593695175398
+    },
+    {
+      "scenario": "NOMINAL_300",
+      "waitMin": 120,
+      "seed": 104,
+      "starts": 336,
+      "good": 313,
+      "cycles": 59,
+      "meanLeadMin": 4515.314289345971
+    },
+    {
+      "scenario": "NOMINAL_300",
+      "waitMin": 120,
+      "seed": 105,
+      "starts": 336,
+      "good": 302,
+      "cycles": 62,
+      "meanLeadMin": 4467.747144976788
+    },
+    {
+      "scenario": "QUALITY_STRESS_300",
+      "waitMin": 60,
+      "seed": 101,
+      "starts": 350,
+      "good": 306,
+      "cycles": 62,
+      "meanLeadMin": 3469.204973394856
+    },
+    {
+      "scenario": "QUALITY_STRESS_300",
+      "waitMin": 60,
+      "seed": 102,
+      "starts": 350,
+      "good": 311,
+      "cycles": 62,
+      "meanLeadMin": 3678.7563995451633
+    },
+    {
+      "scenario": "QUALITY_STRESS_300",
+      "waitMin": 60,
+      "seed": 103,
+      "starts": 350,
+      "good": 311,
+      "cycles": 62,
+      "meanLeadMin": 3557.6789316168824
+    },
+    {
+      "scenario": "QUALITY_STRESS_300",
+      "waitMin": 60,
+      "seed": 104,
+      "starts": 350,
+      "good": 315,
+      "cycles": 62,
+      "meanLeadMin": 3449.0668576316857
+    },
+    {
+      "scenario": "QUALITY_STRESS_300",
+      "waitMin": 60,
+      "seed": 105,
+      "starts": 350,
+      "good": 317,
+      "cycles": 62,
+      "meanLeadMin": 3514.634125672972
+    },
+    {
+      "scenario": "QUALITY_STRESS_300",
+      "waitMin": 90,
+      "seed": 101,
+      "starts": 350,
+      "good": 310,
+      "cycles": 61,
+      "meanLeadMin": 3468.5000532432123
+    },
+    {
+      "scenario": "QUALITY_STRESS_300",
+      "waitMin": 90,
+      "seed": 102,
+      "starts": 350,
+      "good": 316,
+      "cycles": 59,
+      "meanLeadMin": 3690.0215375344724
+    },
+    {
+      "scenario": "QUALITY_STRESS_300",
+      "waitMin": 90,
+      "seed": 103,
+      "starts": 350,
+      "good": 315,
+      "cycles": 61,
+      "meanLeadMin": 3515.25755966129
+    },
+    {
+      "scenario": "QUALITY_STRESS_300",
+      "waitMin": 90,
+      "seed": 104,
+      "starts": 350,
+      "good": 317,
+      "cycles": 61,
+      "meanLeadMin": 3572.513790381404
+    },
+    {
+      "scenario": "QUALITY_STRESS_300",
+      "waitMin": 90,
+      "seed": 105,
+      "starts": 350,
+      "good": 316,
+      "cycles": 60,
+      "meanLeadMin": 3601.7618423779504
+    },
+    {
+      "scenario": "QUALITY_STRESS_300",
+      "waitMin": 120,
+      "seed": 101,
+      "starts": 350,
+      "good": 309,
+      "cycles": 59,
+      "meanLeadMin": 3525.324134626475
+    },
+    {
+      "scenario": "QUALITY_STRESS_300",
+      "waitMin": 120,
+      "seed": 102,
+      "starts": 350,
+      "good": 319,
+      "cycles": 59,
+      "meanLeadMin": 3690.38154599168
+    },
+    {
+      "scenario": "QUALITY_STRESS_300",
+      "waitMin": 120,
+      "seed": 103,
+      "starts": 350,
+      "good": 315,
+      "cycles": 60,
+      "meanLeadMin": 3511.283931062063
+    },
+    {
+      "scenario": "QUALITY_STRESS_300",
+      "waitMin": 120,
+      "seed": 104,
+      "starts": 350,
+      "good": 315,
+      "cycles": 59,
+      "meanLeadMin": 3571.4891702395316
+    },
+    {
+      "scenario": "QUALITY_STRESS_300",
+      "waitMin": 120,
+      "seed": 105,
+      "starts": 350,
+      "good": 316,
+      "cycles": 61,
+      "meanLeadMin": 3438.7345932778117
+    }
+  ]
+}

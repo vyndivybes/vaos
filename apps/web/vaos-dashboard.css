@@ -458,3 +458,55 @@ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-
   #vyndi-enterprise-dashboard .ved-glass::before {transform:rotateX(28deg)}
   #vyndi-enterprise-dashboard .ved-glass::after {transform:none}
 }
+
+/* Executive overview: forecast and capacity share the opening workspace. */
+#vyndi-enterprise-dashboard .ved-overview {
+  display:grid;
+  grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);
+  align-items:start;
+  gap:16px;
+  margin-top:16px;
+}
+#vyndi-enterprise-dashboard .ved-overview-card {
+  min-width:0;
+  padding:clamp(12px,2vw,24px);
+  border:1px solid #3d617a;
+  border-radius:16px;
+  background:linear-gradient(154deg,#192d40,#101d2c 72%);
+  box-shadow:inset 0 1px 0 #a2cad522,0 12px 28px #040b1555;
+}
+#vyndi-enterprise-dashboard .ved-overview-card h3 {
+  margin:0 0 12px;
+  color:#e5f2f8;
+  font-size:clamp(17px,2vw,24px);
+}
+#vyndi-enterprise-dashboard .ved-overview-card p {color:#bacddd}
+#vyndi-enterprise-dashboard .ved-overview-card .ved-capacity-chart {
+  border:0;
+  background:#0d1b29;
+  padding:10px;
+}
+#vyndi-enterprise-dashboard .ved-overview-factory .ved-grid {
+  grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));
+}
+#vyndi-enterprise-dashboard .ved-overview-factory .ved-bar-row {
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:6px 10px;
+}
+#vyndi-enterprise-dashboard .ved-overview-factory .ved-track {
+  grid-column:1/-1;
+  grid-row:2;
+}
+#vyndi-enterprise-dashboard .ved-overview-evidence > strong {
+  display:block;
+  color:#a9f3e6;
+  font-size:clamp(22px,4vw,42px);
+}
+#vyndi-enterprise-dashboard .ved-overview-evidence meter {
+  display:block;
+  width:100%;
+  accent-color:#62c8b9;
+}
+@media(max-width:1000px){
+  #vyndi-enterprise-dashboard .ved-overview {grid-template-columns:minmax(0,1fr)}
+}

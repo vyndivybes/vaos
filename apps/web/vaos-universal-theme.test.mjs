@@ -123,7 +123,7 @@ test('executive dashboard uses canonical UTC reporting window during IST midnigh
  const html=read('./workspace.html');
  assert.match(html,/class="ved-system-details"/);
  const mod=read('./vyndi-enterprise-dashboard.mjs');
- assert.match(mod,/if\(active===0\)[\s\S]*?projectionChart\(panel,data\.projection,\{compact:true\}\)/);
+ assert.match(mod,/if\(active===0\)[\s\S]*?projectionChart\(forecast,data\.projection,\{compact:true\}\)/);
  assert.match(mod,/Design capacity.*300/);
 });
 

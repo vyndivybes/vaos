@@ -27,3 +27,21 @@ test('lexical retrieval indexes only training fixtures, returns bounded citation
 });
 
 test('all classifier scores are finite and do not constitute authority',()=>{const r=benchmarkRoleRouter();for(const x of buildRoleCorpus()){const p=scoreRole(r.model,x.prompt,r.policy);assert.ok(Number.isFinite(p.score)&&p.score>=0&&p.score<=1);assert.equal(p.dispatchAuthorized,false);}});
+
+test('benchmark persists actual fitted parameters and hashed metrics, with no overwrite',async()=>{
+ const {mkdtemp,readFile,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');const {join}=await import('node:path');const {spawnSync}=await import('node:child_process');const {fileURLToPath}=await import('node:url');const {createHash}=await import('node:crypto');
+ const temp=await mkdtemp(join(tmpdir(),'vaos-router-')),out=join(temp,'model');
+ try{
+  const script=fileURLToPath(new URL('./benchmark.mjs',import.meta.url));const run=()=>spawnSync(process.execPath,[script,'--out',out],{encoding:'utf8',timeout:15000});
+  const result=run();assert.equal(result.status,0,result.stderr);
+  const m=JSON.parse(await readFile(join(out,'manifest.json'),'utf8'));
+  assert.equal(m.productionDispatchAuthorized,false);assert.equal(m.llmFineTuned,false);
+  for(const [name,info] of Object.entries(m.files))assert.equal(createHash('sha256').update(await readFile(join(out,name))).digest('hex'),info.sha256);
+  const model=JSON.parse(await readFile(join(out,'model.json'),'utf8')),metrics=JSON.parse(await readFile(join(out,'evaluation.json'),'utf8'));
+  assert.equal(model.trainingExamples,68);assert.equal(metrics.test.samples,59);
+  const original=benchmarkRoleRouter();
+  for(const row of buildRoleCorpus())assert.deepEqual(scoreRole(model,row.prompt,metrics.policy),scoreRole(original.model,row.prompt,original.policy));
+  assert.notEqual(run().status,0);
+ }finally{await rm(temp,{recursive:true,force:true});}
+});

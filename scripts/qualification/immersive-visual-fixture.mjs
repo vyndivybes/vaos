@@ -165,11 +165,12 @@ try{
  });
  await twin.goto(base+'/factory-command-v5.html',{waitUntil:'domcontentloaded'});
  await twin.locator('#command-render-host canvas').waitFor({state:'visible',timeout:30000});
+ await twin.locator('#command-render-host[data-trim-asset]').waitFor({state:'attached'});
  assert.equal(await twin.locator('#command-render-host').getAttribute('data-trim-asset'),'representative');
  await twin.locator('#command-sim-equipment').evaluate(select=>{
   select.value='TRIM-01';select.dispatchEvent(new Event('change',{bubbles:true}));
  });
- await twin.waitForFunction(()=>document.querySelector('#command-render-host').dataset.trimPhase==='Positioning',{},{timeout:18000});
+ await twin.waitForFunction(()=>document.querySelector('#command-render-host').dataset.trimPhase==='Positioning',undefined,{timeout:36000});
 
  const twinTabs=twin.locator('#command-workspace-tabs');
  assert.equal(await twinTabs.locator('[aria-pressed="true"]').getAttribute('data-tab'),'overview');

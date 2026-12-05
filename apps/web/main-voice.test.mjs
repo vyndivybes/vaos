@@ -496,3 +496,19 @@ test('inline media keeps private source content and hashes on screen, not in neu
  assert.match(voice,/onResult:result=>\{lastAnswer=result.answer;spokenAnswer=result.spokenAnswer;answerLanguage='en'/);
  assert.match(voice,/beforeOpen:\(\)=>\{[^\n]+lastAnswer='';spokenAnswer='';/);
 });
+
+
+test('general knowledge has its own route, never automatic ambient submission or business evidence label',()=>{
+ for(const q of ['What is machine learning?','Explain digital twin','General knowledge: why is the sky blue?']){
+  const intent=classifyDashboardQuestion(q);assert.equal(intent.kind,'GENERAL');assert.equal(shouldUseAdaptiveAnswer(intent,true),false);assert.equal(isDirectBusinessQuestion(q),false);
+ }
+ assert.equal(classifyDashboardQuestion('What is our production status?').domain,'production');
+ assert.equal(classifyDashboardQuestion('General knowledge: approve supplier payment').kind,'DENY');
+ const d={schemaVersion:'VAOS_GENERAL_KNOWLEDGE_V1',sourceSystem:'VAOS_GENERAL_KNOWLEDGE',readOnly:true,actionAuthorized:false,businessEffectsExecuted:false,sourceVerified:false,status:'GENERAL_GUIDANCE',mode:'CURATED_CONCEPT',modelInvoked:false,answer:'A public educational explanation.'};
+ assert.match(formatReadOnlyResult('GENERAL',d).answer,/conceptual explanation/);assert.throws(()=>formatReadOnlyResult('GENERAL',{...d,sourceVerified:true}));assert.throws(()=>formatReadOnlyResult('GENERAL',{...d,actionAuthorized:true}));
+});
+
+
+test('explicit public knowledge mode never falls through to private enterprise reads',()=>{
+ for(const q of ['General knowledge: what is our inventory?','Public knowledge: show production status','General knowledge: what is the latest sales figure?'])assert.equal(classifyDashboardQuestion(q).kind,'DENY',q);
+});

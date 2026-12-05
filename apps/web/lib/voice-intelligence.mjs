@@ -38,6 +38,45 @@ export function isMissionRecoveryQuestion(question){
  );
 }
 
+// Curated public concepts have no enterprise, live or personal-data authority.
+const PUBLIC_CONCEPTS=Object.freeze({
+ 'machine learning':'Machine learning uses examples to learn patterns that generalize to new inputs. Training adjusts model parameters to reduce a loss; validation measures whether the learned patterns generalize.',
+ 'artificial intelligence':'Artificial intelligence is the field of building systems that perform tasks such as perception, reasoning, language understanding and decision support. Not every AI system learns from data.',
+ 'neural network':'A neural network is a parameterized computation made of connected layers. During training, an optimizer adjusts the weights using a loss function and, commonly, gradients.',
+ 'regression':'Regression estimates a numerical quantity from input variables. For example, predicting cycle time from process measurements is a regression problem. Validate predictions on held-out data.',
+ 'overfitting':'Overfitting occurs when a model learns training-specific patterns that do not generalize. Held-out validation, regularization and representative data help detect and reduce it.',
+ 'loss function':'A loss function quantifies a training objective, such as the difference between predictions and target values. An optimizer adjusts parameters to reduce that loss.',
+ 'digital twin':'A digital twin is a digital representation of a physical asset or process connected to relevant data. Its predictive usefulness depends on validated models, measured inputs and known uncertainty.',
+ 'spatial computing':'Spatial computing uses coordinate systems, geometry, sensors and interaction to interpret or manipulate information in physical or virtual three-dimensional space.',
+ 'generative ai':'Generative AI produces new content based on learned patterns. Its outputs require verification when used for factual, engineering or operational decisions.',
+ 'agentic ai':'Agentic AI combines goal-directed planning with controlled tool use, observation and feedback. Reliable agents require explicit authority, bounded execution and verification.',
+ 'large language model':'A large language model learns statistical structure in text and other supported inputs to generate responses. It can produce plausible but incorrect information, so factual claims need verification.',
+ 'finite element analysis':'Finite element analysis approximates physical field problems by discretizing a domain into elements and solving numerical equations. Mesh convergence, boundary conditions and material validation are essential.',
+});
+export function generalKnowledgeQuestion(value){
+ if(typeof value!=='string'||value.trim().length<5||value.length>300||/[\x00-\x1f\x7f]/.test(value))return null;
+ const raw=value.trim();
+ const explicit=/^(?:general knowledge|public knowledge)\s*:\s*/i.test(raw);
+ const q=raw.replace(/^(?:general knowledge|public knowledge)\s*:\s*/i,'').trim();
+ // Never forward enterprise/personal context, secrets, URLs or actions through this lane.
+ if(q.length<5||q.length>260||banned.test(q)||/\b(?:my|our|we|us|vaos|vyndi|vayu|founder|employee|client|customer|account|private|confidential|latest|today|current|news|weather)\b/i.test(q)
+   ||! /^[A-Za-z0-9 ,.?!'()\-]+$/.test(q))return null;
+ let topic=q.toLowerCase().replace(/[.?!]+$/,'').replace(/^(?:what (?:is|are)|explain|define|tell me about)\s+(?:a[n]?\s+|the\s+)?/,'').trim();
+ if(topic==='ai')topic='artificial intelligence';
+ if(topic==='llm')topic='large language model';
+ if(Object.hasOwn(PUBLIC_CONCEPTS,topic))return Object.freeze({question:q,topic,answer:PUBLIC_CONCEPTS[topic]});
+ // Broader public questions require deliberate opt-in and no business source routing.
+ if(!explicit||! /^(?:what|why|how|when|where|who|which|explain|define|compare|describe)\b/i.test(q)
+   ||resolveVoiceIntent(q).domain!=='unsupported')return null;
+ return Object.freeze({question:q,topic:null,answer:null});
+}
+export function socialVoiceAnswer(question){
+ const q=typeof question==='string'?question.trim().replace(/[.!?]+$/,'').toLowerCase():'';
+ if(/^(?:how are you|how are you doing|how do you do)$/.test(q))return "I'm ready to help. We can work through a business question, an engineering topic or general knowledge.";
+ if(/^(?:thank you|thanks|thanks jarvis|thank you jarvis)$/.test(q))return "You're welcome. What would you like to explore next?";
+ return "Hello, I'm JARVIS. Ready to help with your operations, engineering and general knowledge. What shall we look into?";
+}
+
 const checks=[
  {domain:'group',re:/\b(group|all divisions|across divisions|whole company|consolidat|v[aā]y[uū] shastr)\b/i},
  {domain:'missions',re:/\b(missions?|agent missions?|task handoffs?|digital employee missions?)\b/i},
@@ -73,7 +112,7 @@ export function resolveVoiceIntent(question){
  // Exact social turns have no business source and must not trigger a lookup.
  // Anchoring prevents a greeting from swallowing a following business request.
  if(/^(?:(?:hey|hello|hi|good morning|good afternoon|good evening)[\s,!.-]+)?(?:jarvis|vaos)[.!?\s]*$/i.test(q)
-   ||/^(?:hello|good morning|good afternoon|good evening)[.!?\s]*$/i.test(q))
+   ||/^(?:hello|good morning|good afternoon|good evening|how are you|how are you doing|how do you do|thank you|thanks|thanks jarvis|thank you jarvis)[.!?\s]*$/i.test(q))
   return {domain:'conversation',reason:'GREETING'};
  if(isMissionRecoveryQuestion(q))return {domain:'missions',reason:'MISSION_RECOVERY_EXPLANATION'};
  if(/^(?:what needs my attention(?: today)?|what is our project status|show project status)[.!?]*$/i.test(q))

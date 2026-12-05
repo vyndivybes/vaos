@@ -9,6 +9,7 @@ import {
 import {COMMAND_FACILITIES, COMMAND_MATERIAL_FLOW, getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {INDUSTRIAL_HALL, INDUSTRIAL_LAYOUT, INDUSTRIAL_TRANSFER_LINES} from './factory-twin-industrial-layout.mjs';
 import {prepareIndustrialFactory, industrialDisplayZones} from './factory-twin-industrial-runtime.mjs';
+import {createFactoryQualityController} from './factory-command-v5-model.mjs';
 
 const VIEW = {alpha:1.02,beta:.78,radius:61};
 const SCALE = INDUSTRIAL_HALL.displayMetresPerUnit;
@@ -293,8 +294,20 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         onInspect(hit.zoneId,hit);
       }
     });
+    const graphics=createFactoryQualityController();
+    let nextSample=performance.now()+2000,xrActive=false,lastScaling=null;
+    const renderLabel=()=>{
+      const state=graphics.settings({width:host.clientWidth,height:host.clientHeight,dpr:window.devicePixelRatio});
+      diagnostic.textContent='Babylon.js · '+state.mode+' / '+state.tier+' · '+INDUSTRIAL_LAYOUT.length+' base equipment instances · no live telemetry';
+    };
+    function applyQuality(){
+      if(xrActive)return;
+      const state=graphics.settings({width:host.clientWidth,height:host.clientHeight,dpr:window.devicePixelRatio});
+      if(lastScaling===null||Math.abs(lastScaling-state.scaling)>.015){engine.setHardwareScalingLevel(state.scaling);lastScaling=state.scaling;}
+      scene.shadowsEnabled=state.effects;glow.isEnabled=state.effects;renderLabel();
+    }
     const resize=()=>{
-      engine.resize();
+      applyQuality();engine.resize();
       if(selected==='overview')camera.radius=Math.max(camera.radius,overviewRadius());
     };
     observer=new ResizeObserver(resize);observer.observe(host);
@@ -303,11 +316,13 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     drawLabels();
     fallback.classList.remove('ft-screen-fallback');
     diagnostic.dataset.render='READY';
-    diagnostic.textContent='Babylon.js · '+INDUSTRIAL_LAYOUT.length+' base equipment instances · 2 roller lines · no live telemetry';
+    renderLabel();
     engine.runRenderLoop(()=>{
-      if(document.hidden)return;
+      if(document.hidden){graphics.reset();nextSample=performance.now()+2000;return;}
       scene.render();
       drawLabels();
+      const now=performance.now();
+      if(!xrActive&&now>=nextSample){nextSample=now+2000;if(graphics.sample(engine.getFps()))resize();}
     });
     return {
       select,
@@ -315,9 +330,12 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         try {
           const experience=await xrExperience;
           if(!experience?.baseExperience) throw Error('No supported WebXR session.');
+          xrActive=true;graphics.reset();
           await experience.baseExperience.enterXRAsync(mode,mode==='immersive-ar'?'local':'local-floor');
+          experience.baseExperience.sessionManager.onXRSessionEnded.addOnce(()=>{if(!disposed){xrActive=false;graphics.reset();nextSample=performance.now()+2000;resize();}});
           onXRStatus('Babylon.js XR session active · scenario only.');
         } catch(error) {
+          xrActive=false;graphics.reset();
           onXRStatus('XR unavailable · '+String(error.message).slice(0,90));
         }
       },
@@ -335,10 +353,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         }
       },
       setQuality(quality) {
-        engine.setHardwareScalingLevel(quality==='eco'?1.45:1);
-        scene.shadowsEnabled=quality!=='eco';
-        glow.isEnabled=quality!=='eco';
-        resize();
+        if(graphics.select(quality))resize();
       },
       setOverlayMode(mode,context={}) {
         routeMesh.setEnabled(mode==='flow');

@@ -80,3 +80,47 @@ export function mountConversationMemory({container,getExchange=()=>null}={}){
  localCompanion.subscribe(()=>{proposal=null;review.hidden=true;review.textContent='';results.replaceChildren();status.textContent='Connection changed. Recall again to load authorized history.';});
  container.append(details);return details;
 }
+
+const PUBLIC_RESEARCH_SOURCES=Object.freeze({'firecrawl-docs':'https://docs.firecrawl.dev/','bis-home':'https://www.bis.gov.in/','worldbank-india':'https://www.worldbank.org/en/country/india'});
+export function parseIntegratedLookup(value){
+ if(typeof value!=='string')return null;
+ const q=value.trim().replace(/^(?:(?:hey\s+)?(?:jarvis|vaos)[, :!.-]+)\s*/i,'');
+ const match=q.match(/^(?:recall|search)\s+(gmail|drive)(?:\s*:\s*|\s+)([\s\S]*)$/i);
+ if(match){
+  const query=match[2].trim().replace(/[?!.]+$/,'').trim();
+  return query.length>=3&&query.length<=90&&!/[\x00-\x1f\x7f]/.test(query)?{kind:'ARCHIVE',source:match[1].toLowerCase(),query}:{kind:'INVALID'};
+ }
+ const research=q.match(/^research\s+public\s*:\s*([\s\S]*)$/i);
+ if(research){
+  const sourceId=research[1].trim().toLowerCase().replace(/[.!?]+$/,'');
+  return Object.hasOwn(PUBLIC_RESEARCH_SOURCES,sourceId)?{kind:'PUBLIC',sourceId}:{kind:'INVALID'};
+ }
+ if(/^(?:recall|search)\s+(?:gmail|drive)(?:\s*:|$)|^research\s+public\b/i.test(q))return {kind:'INVALID'};
+ return null;
+}
+export function formatIntegratedLookup(plan,data){
+ if(data?.readOnly!==true||data.actionAuthorized!==false)throw Error('INTELLIGENCE_RESULT_INVALID');
+ if(plan.kind==='ARCHIVE'){
+  if(data.source!==plan.source||data.archiveComplete!==false||typeof data.hasMore!=='boolean'||!Number.isSafeInteger(data.scanned)||data.scanned<0||data.scanned>15||!Array.isArray(data.results)||data.results.length>data.scanned)throw Error('INTELLIGENCE_RESULT_INVALID');
+  const rows=data.results.map(row=>{
+   if(row?.source!==plan.source||typeof row.id!=='string'||!row.id||row.id.length>300||row.sourceRef!==plan.source+':'+row.id||typeof row.label!=='string'||row.label.length>180||typeof row.excerpt!=='string'||row.excerpt.length>220)throw Error('INTELLIGENCE_RESULT_INVALID');
+   return row.label+'\n'+row.excerpt+'\nReference: '+row.sourceRef;
+  });
+  const name=plan.source==='gmail'?'Gmail':'Drive';
+  return {answer:'Private '+name+' archive · historical references, not current facts.\n'+data.scanned+' indexed records inspected; '+rows.length+' matches. '+(data.hasMore?'More index pages may contain matches. ':'')+'Complete archive coverage is not certified.\n\n'+(rows.slice(0,5).join('\n\n')||'No matches on this page.')+(rows.length>5?'\n\nAdditional matches are available in the Knowledge workspace.':''),
+   spokenAnswer:'I checked the encrypted '+name+' index and found '+rows.length+' matching records on this page. The private references are on your screen. The complete archive is not certified.',status:'Private archive · bounded historical references only.',href:'/neural-knowledge.html'};
+ }
+ if(plan.kind==='PUBLIC'){
+  if(data.provider!=='firecrawl'||data.sourceId!==plan.sourceId||data.sourceUrl!==PUBLIC_RESEARCH_SOURCES[plan.sourceId]||data.evidenceClass!=='UNVERIFIED_EXTERNAL_CONTEXT'||typeof data.excerpt!=='string'||!data.excerpt.trim()||data.excerpt.length>1800||!Number.isFinite(Date.parse(data.retrievedAt)))throw Error('INTELLIGENCE_RESULT_INVALID');
+  return {answer:'Public research · external context, not independently verified.\nRetrieved: '+data.retrievedAt+'\nSource: '+data.sourceUrl+'\n\n'+data.excerpt,spokenAnswer:'I retrieved the approved public source. The excerpt and its retrieval time are on your screen. Its claims have not been independently verified.',status:'Public source retrieved · no enterprise data or model reasoning sent.',href:data.sourceUrl};
+ }
+ throw Error('INTELLIGENCE_RESULT_INVALID');
+}
+export async function readIntegratedLookup(plan,{fetcher=fetch,signal}={}){
+ if(!['ARCHIVE','PUBLIC'].includes(plan?.kind))throw Error('INTELLIGENCE_QUERY_INVALID');
+ const archive=plan.kind==='ARCHIVE';
+ const response=await fetcher(archive?'/api/historical-knowledge-search':'/api/voice-insight',{method:'POST',credentials:'same-origin',cache:'no-store',signal,headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(archive?{source:plan.source,query:plan.query}:{operation:'PUBLIC_RESEARCH',sourceId:plan.sourceId})});
+ if(!response.ok)throw Error(archive?'ARCHIVE_UNAVAILABLE':'PUBLIC_RESEARCH_UNAVAILABLE');
+ const packet=await response.json();
+ return formatIntegratedLookup(plan,packet?.data);
+}

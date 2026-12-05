@@ -39,6 +39,23 @@ export function estimateFactoryCapacity({stations,days,minutesPerDay,cycleMinute
 export function calculateBusinessKpis({revenueInr,cogsInr,closingCashInr,monthlyBurnInr}={}){
  return {grossMarginPct:num(revenueInr)!==null&&revenueInr>0&&num(cogsInr)!==null?(revenueInr-cogsInr)/revenueInr*100:null,runwayMonths:num(closingCashInr)!==null&&closingCashInr>=0&&num(monthlyBurnInr)!==null&&monthlyBurnInr>0?closingCashInr/monthlyBurnInr:null};
 }
+export function calculateApprovedKpis(p={}){
+ const valid=(...xs)=>xs.every(x=>num(x)!==null);
+ const ratio=(a,b,scale=1)=>valid(a,b)&&a>=0&&b>0?a/b*scale:null;
+ const diff=(a,b)=>valid(a,b)?a-b:null;
+ const fractions=[p.availability,p.performance,p.quality];
+ const flows=Array.isArray(p.cashFlows)&&p.cashFlows.length>0&&p.cashFlows.every(x=>valid(x));
+ const paired=Array.isArray(p.actuals)&&Array.isArray(p.forecasts)&&p.actuals.length>0&&p.actuals.length===p.forecasts.length&&p.actuals.every(x=>valid(x)&&x>=0)&&p.forecasts.every(x=>valid(x)&&x>=0);
+ return {oeePct:fractions.every(x=>valid(x)&&x>=0&&x<=1)?100*fractions.reduce((a,b)=>a*b,1):null,
+ capacityPct:ratio(p.saleable,300,100),taktMinutes:ratio(p.availableMinutes,p.demand),
+ fpyPct:valid(p.firstPass,p.inspected)&&p.firstPass<=p.inspected?ratio(p.firstPass,p.inspected,100):null,
+ mtbfHours:ratio(p.operatingHours,p.failures),mttrHours:ratio(p.repairHours,p.repairs),
+ grossProfit:diff(p.revenue,p.cogs),ebitda:diff(p.revenue,p.operatingCostsExcludingDA),
+ breakEvenUnits:ratio(p.fixedCosts,p.unitContribution),workingCapital:diff(p.currentAssets,p.currentLiabilities),
+ runwayMonths:ratio(p.cash,p.burn),npv:flows&&valid(p.initialInvestment,p.discountRate)&&p.initialInvestment>=0&&p.discountRate>-1?p.cashFlows.reduce((sum,x,i)=>sum+x/(1+p.discountRate)**(i+1),-p.initialInvestment):null,
+ cpi:ratio(p.earnedValue,p.actualCost),spi:ratio(p.earnedValue,p.plannedValue),
+ wapePct:paired?ratio(p.actuals.reduce((s,x,i)=>s+Math.abs(x-p.forecasts[i]),0),p.actuals.reduce((s,x)=>s+x,0),100):null};
+}
 export const capacityAttainment=x=>Number.isSafeInteger(x)&&x>=0?100*x/DESIGN_CAPACITY:null;
 export function projectBusinessOverview(finance,enterprise,from,to){
  const f=finance?.schemaVersion==='VAOS_FINANCIAL_SCORECARD_V1'&&finance.readOnly===true&&finance.source==='VYNDI_OS_POSTED_FINANCIAL_STATEMENTS'&&['POSTED_ACTUALS','NO_POSTED_ACTIVITY'].includes(finance.status)&&finance.from===from&&finance.to===to?finance:null;
@@ -241,6 +258,8 @@ export function mountEnterpriseDashboard(root){
    const financeContext=data.financialPeriod
     ? 'VYNDI OS posted financial statements · '+data.financialPeriod.from+' to '+data.financialPeriod.to+' UTC · amounts in INR'
     : 'VYNDI OS posted financial statements unavailable for the selected period.';
+   const calculated=calculateApprovedKpis({revenue:data.revenue,cogs:data.cogs});
+   tile(financial,'Calculated gross profit',fmt(calculated.grossProfit,'money'),'Selected UTC period · posted revenue minus posted COGS');
    ledger.append(el('h3','Financial results · selected period'),el('p',financeContext),financial);
    evidence.append(el('h3','Department records'));
    if(data.observed===null){

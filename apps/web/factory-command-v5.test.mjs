@@ -624,3 +624,15 @@ test('factory overview prioritizes plan and source coverage without inventing ph
  assert.match(html,/id="command-operational-summary"/);assert.match(html,/id="command-kpis"[^>]+ hidden/);assert.match(html,/id="command-bottom-cards"[^>]+ hidden/);
  assert.match(client,/overview:\['\.command-facilities'\]/);assert.match(client,/operations:\['#command-operations-lab','#command-kpis','#command-bottom-cards'\]/);assert.match(view,/factoryOperationalRibbon\(projection\)/);assert.match(view,/\/workspace#vyndi-enterprise-dashboard/);
 });
+
+
+test('automatic factory raster quality is bounded and uses stable frame-rate hysteresis',async()=>{
+ const {createFactoryQualityController}=await import('./factory-command-v5-model.mjs');const q=createFactoryQualityController();
+ assert.equal(q.settings({width:1920,height:1080,dpr:2}).tier,'balanced');
+ assert.equal(q.sample(23),false);assert.equal(q.sample(24),false);assert.equal(q.sample(25),true);assert.equal(q.settings().tier,'eco');
+ for(let i=0;i<2;i++)assert.equal(q.sample(60),false);assert.equal(q.sample(60),true);assert.equal(q.settings().tier,'balanced');
+ q.sample(60);q.reset();assert.equal(q.sample(60),false);assert.equal(q.sample(60),false);assert.equal(q.sample(60),true);assert.equal(q.settings().tier,'detail');
+ const s=q.settings({width:3840,height:2160,dpr:2});assert.ok(3840*2160/(s.scaling*s.scaling)<=2500000.00001);
+ assert.equal(q.select('eco'),true);for(let i=0;i<10;i++)assert.equal(q.sample(60),false);assert.equal(q.settings().effects,false);assert.equal(q.select('invalid'),false);
+ const [html,scene,client]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-babylon.mjs'),read('./factory-command-v5.mjs')]);assert.match(html,/value="auto" selected/);assert.match(scene,/graphics.sample\(engine.getFps\(\)\)/);assert.match(scene,/if\(xrActive\)return/);assert.match(client,/Initializing Babylon.js renderer/);
+});

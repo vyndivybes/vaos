@@ -238,3 +238,16 @@ test('QA recovery refuses prior retry, wrong reviewer, changed plan, extra block
   assert.notEqual(r.status,'RESUBMITTED');assert.equal(calls.length,0);
  }
 });
+
+test('named QA incidents do not age out while ordinary recovery remains bounded',async()=>{
+ const {dailyQaRecoveryDates}=await import('./mission-scheduler.mjs');
+ const start=Date.parse('2026-12-10T00:00:00Z');
+ const dates=Array.from({length:3},(_,i)=>dailyQaRecoveryDates(start+i*3600000));
+ assert.deepEqual(new Set(dates.map(x=>x[0])),new Set(['2026-12-03','2026-12-04','2026-12-05']));
+ for(const d of dates){assert.equal(d.length,4);assert.equal(new Set(d).size,4);assert.deepEqual(d.slice(1),['2026-12-08','2026-12-09','2026-12-10']);}
+ assert.deepEqual(dailyQaRecoveryDates(Date.parse('2026-12-05T13:00:00Z')),['2026-12-03','2026-12-04','2026-12-05']);
+ assert.deepEqual(dailyQaRecoveryDates(Infinity),[]);
+ const fixture=qaRecoveryFixture(dates[0][0]);
+ const result=await runDailyQaRecovery({control:'daily-readonly-v1',service:fixture.service,scheduledTime:start});
+ assert.equal(result.status,'RESUBMITTED');assert.equal(fixture.calls.length,1);assert.equal(fixture.calls[0].expectedVersion,4);
+});

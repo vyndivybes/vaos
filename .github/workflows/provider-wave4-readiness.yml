@@ -43,7 +43,7 @@ jobs:
           integrations/paperwork/document-worker-adapters.test.mjs
       - name: Write governed readiness evidence
         run: node scripts/qualification/write-wave4-readiness-evidence.mjs
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: provider-wave4-readiness-evidence
           path: qualification-evidence/provider-wave-4/readiness.json

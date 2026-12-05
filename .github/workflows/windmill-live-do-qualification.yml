@@ -73,14 +73,14 @@ jobs:
         run: node scripts/qualification/windmill-live-do-cloudflare.mjs
       - name: Upload non-sensitive live Cloudflare evidence
         if: success()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: windmill-cloudflare-do-live-evidence
           path: qualification-evidence/windmill/cloudflare-do-live.json
           retention-days: 30
       - name: Upload separately linked Cloudflare forced-restart recovery evidence
         if: success()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: windmill-cloudflare-restart-evidence
           path: qualification-evidence/windmill/cloudflare-restart.json

@@ -78,7 +78,7 @@ jobs:
       - name: Fail manual health request when live checks fail
         if: ${{ github.event_name == 'workflow_dispatch' && env.REQUESTED_ACTION == 'record-health' && steps.live.outcome == 'failure' }}
         run: exit 1
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: ${{ env.REQUESTED_ACTION == 'record-health' && steps.live.outcome == 'success' }}
         with:
           name: infisical-watchdog-evidence

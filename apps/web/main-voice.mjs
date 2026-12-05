@@ -14,7 +14,7 @@ import {acquireEchoCancelledInput,prepareLocalSpeech,chooseConversationSpeech,co
 import {createVoiceAcknowledgement} from './lib/voice-acknowledgement.mjs';
 import {founderLoginGreeting} from './lib/founder-voice-identity.mjs';
 import {localCompanion,createNeuralSynthesis,NeuralUtterance,mountNeuralConnection,speechOutputReady,voiceOutputAuthorized,authorizeVoiceOutput,neuralSpeechFailureMessage} from './lib/local-neural-speech.mjs';
-import {mountConversationMemory,historicalQuery,formatHistoricalAnswer,formatHistoricalSpokenAnswer} from './lib/conversation-memory-ui.mjs';
+import {mountConversationMemory,historicalQuery,formatHistoricalAnswer,formatHistoricalSpokenAnswer,parseIntegratedLookup,readIntegratedLookup} from './lib/conversation-memory-ui.mjs';
 import {currentSpatialMemory,isSpatialRecall} from './lib/spatial-view-memory.mjs';
 import {mountInlineJarvisMedia} from './lib/inline-jarvis-media.mjs';
 import {classifyJarvisStage} from './lib/jarvis-unified-composer.mjs';
@@ -79,7 +79,7 @@ export function shouldUseAdaptiveAnswer(intent,selected){
 export function isDirectBusinessQuestion(value){
  const text=typeof value==='string'?value.trim():'';
  // Historical conversation is private: a wake phrase or typed request is required.
- if(historicalQuery(text))return false;
+ if(historicalQuery(text)||parseIntegratedLookup(text))return false;
  if(!/^(?:what|how|which|where|when|who|can you|could you|show|list|tell me|give me|do we|are there|is there|summarize|report)\b/i.test(text))return false;
  const intent=classifyDashboardQuestion(text);
  return intent.kind!=='DENY'&&intent.kind!=='GENERAL';
@@ -356,6 +356,8 @@ function init(){
   isOptedIn:()=>wake?.isEnabled()===true&&document.visibilityState==='visible',
   allowQuestion:question=>{
    if(!player.active()||pendingReminderTitle)return false;
+   const integrated=parseIntegratedLookup(question);
+   if(integrated)return integrated.kind!=='INVALID';
    if(isSpatialRecall(question)||historicalQuery(question))return true;
    const resolved=conversation.resolve(question);
    const google=resolveFounderGoogleIntent(resolved.question);
@@ -518,6 +520,23 @@ function init(){
    if(!speakToggle?.checked||!speakAnswer())resumeConversation();
    state();return;
   }
+  const integrated=parseIntegratedLookup(input.value);
+  if(integrated){
+   wake?.pause();cancel();conversation.clear();lastExchange=null;lastAnswer='';spokenAnswer='';answerLanguage='en';answer.className='';sources.replaceChildren();
+   if(integrated.kind==='INVALID'){answer.textContent='Use Recall Gmail: keyword, Recall Drive: keyword, or Research public: bis-home, worldbank-india, firecrawl-docs.';setStatus('Invalid intelligence lookup. No source queried.');resumeConversation();state();return;}
+   busy=true;answer.textContent=integrated.kind==='ARCHIVE'?'Searching the encrypted archive…':'Retrieving approved public source…';state();
+   const abort=new AbortController();controller=abort;const timer=setTimeout(()=>abort.abort(),22000);
+   try{
+    const result=await readIntegratedLookup(integrated,{signal:abort.signal});
+    if(controller!==abort||abort.signal.aborted)return;
+    lastAnswer=result.answer;spokenAnswer=result.spokenAnswer;answer.textContent=result.answer;setStatus(result.status);
+    const link=document.createElement('a');link.href=result.href;link.textContent=integrated.kind==='ARCHIVE'?'Open Knowledge workspace for more results':'Open original public source';
+    if(integrated.kind==='PUBLIC'){link.target='_blank';link.rel='noopener noreferrer';}sources.append(link);
+    if(voiceEnabled&&speakToggle?.checked)speakAnswer();
+   }catch{if(controller===abort){lastAnswer='';spokenAnswer='';answer.textContent=integrated.kind==='ARCHIVE'?'Encrypted history is unavailable. Check your Knowledge workspace and authorized archive configuration.':'Public research is unavailable. The Firecrawl credential, verified free allowance or release control may not be ready.';setStatus('Source unavailable. No alternative source was substituted.');}}
+   finally{clearTimeout(timer);if(controller===abort){controller=null;busy=false;if(!player.active())resumeConversation();state();}}
+   return;
+  }
   let toolPlan;
   try{toolPlan=planJarvisTool(input.value);}catch(e){setStatus(e.message);return;}
   if(toolPlan?.kind==='site.open'){
@@ -600,7 +619,7 @@ function init(){
      const link=document.createElement('a');link.href='/api/google-workspace/start';link.textContent='Connect Google Workspace';sources.append(link);
     }
     lastExchange={question:exchangeQuestion,answer:lastAnswer};
-    answer.textContent=lastAnswer;spokenAnswer=lastAnswer.slice(0,450);setStatus(save?(data.saved?'Calendar event saved and confirmed.':'Calendar save not confirmed.')
+    answer.textContent=lastAnswer;spokenAnswer=save?'Calendar request finished. Check the confirmation on your screen.':readCalendar?'I checked your calendar. Appointment details are on your screen.':'I checked your mail search. Private results are on your screen.';setStatus(save?(data.saved?'Calendar event saved and confirmed.':'Calendar save not confirmed.')
      :readCalendar?(data.status==='PASS'?'Google Calendar appointments retrieved.':'Calendar read unavailable.')
      :'Google Workspace search complete.');
     if(speakToggle?.checked&&voiceEnabled)speaking=speakAnswer()===true;
@@ -700,13 +719,15 @@ function init(){
   RecognitionClass:SpeechRecognition,
   isVisible:()=>document.visibilityState==='visible',
   validateQuestion:q=>{
+   const integrated=parseIntegratedLookup(q);
+   if(integrated)return integrated.kind!=='INVALID';
    if(isSpatialRecall(q)||historicalQuery(q))return true;
    try{if(planJarvisTool(q))return true;}catch{return false;}
    if(resolveFounderGoogleIntent(q)||resolveFounderCalendarReadIntent(q))return true;
    const candidate=classifyDashboardQuestion(conversation.resolve(q).question);
    return candidate.kind!=='DENY'&&candidate.domain!=='unsupported';
   },
-  acceptDirectQuestion:q=>{if(historicalQuery(q))return false;try{if(isSpatialRecall(q)||planJarvisTool(q))return true;}catch{return false;}return isDirectBusinessQuestion(q)||Boolean(resolveFounderGoogleIntent(q))||Boolean(resolveFounderCalendarReadIntent(q))||conversation.canFollowUp(q);},
+  acceptDirectQuestion:q=>{if(historicalQuery(q)||parseIntegratedLookup(q))return false;try{if(isSpatialRecall(q)||planJarvisTool(q))return true;}catch{return false;}return isDirectBusinessQuestion(q)||Boolean(resolveFounderGoogleIntent(q))||Boolean(resolveFounderCalendarReadIntent(q))||conversation.canFollowUp(q);},
   onHeard:event=>{if(event==='IGNORED')setStatus('Speech heard, but not an actionable business question. Ask about sales, production or HR directly, or say Hey JARVIS.');},
    onPrompt:()=>{
    if(!(voiceEnabled&&speakToggle?.checked===true&&voiceOutputAuthorized()))return;

@@ -1,3 +1,4 @@
+import { loadTrimAsset, trimClipTime } from './factory-command-v5-trim-asset.mjs';
 import {buildFactoryCellSupport} from './factory-command-v5-cell-support.mjs';
 import {buildFactoryLogistics} from './factory-command-v5-logistics.mjs';
 import {
@@ -115,13 +116,27 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       return [id,container];
     }));
     const containers=new Map(sources);
-    const groups=[];
+    const groups=[],trimGroups=new Map();
+    let trimState=null,trimElapsed=0,trimPlaying=true;
+    let trimContainer=null;
+    try {
+      trimContainer=await LoadAssetContainerAsync(await loadTrimAsset(),scene,{pluginExtension:'.glb',pluginOptions:{gltf:{animationStartMode:0}}});
+      loadedContainers.push(trimContainer);
+    } catch { /* Preserve the existing CNC representation when the GLB is unavailable. */ }
+    host.dataset.trimAsset=trimContainer?'representative':'procedural';
+
     for(const asset of INDUSTRIAL_LAYOUT){
-      const entry=containers.get(asset.assetId).instantiateModelsToScene(name=>asset.id+'/'+name,false,{doNotInstantiate:true});
+      const isTrim=asset.assetId==='CNC_TRIM'&&trimContainer;
+      const entry=(isTrim?trimContainer:containers.get(asset.assetId)).instantiateModelsToScene(name=>asset.id+'/'+name,false,{doNotInstantiate:true});
       const root=new TransformNode(asset.id,scene);
       const bounds=prepared.bounds[asset.assetId];
       root.position.set(asset.x-(bounds.min[0]+bounds.max[0])/2,-bounds.min[1],asset.z-(bounds.min[2]+bounds.max[2])/2);
       for(const node of entry.rootNodes)node.parent=root;
+      if(isTrim){
+        root.computeWorldMatrix(true);
+        const {min,max}=root.getHierarchyBoundingVectors();
+        root.position.addInPlaceFromFloats(asset.x-(min.x+max.x)/2,-min.y,asset.z-(min.z+max.z)/2);
+      }
       for(const mesh of root.getChildMeshes()){
         mesh.metadata={equipmentId:asset.id,zoneId:asset.zoneId,assetId:asset.assetId};
         mesh.isPickable=mesh.getTotalVertices()>0;
@@ -129,11 +144,33 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       }
       for(const anim of entry.animationGroups){
         anim.start(true);
-        if(reducedMotion)anim.pause();
-        groups.push(anim);
+        if(isTrim){
+          anim.pause();
+          const clip=anim.name.split('/').at(-1);
+          trimGroups.set(clip,anim);
+        }else{
+          if(reducedMotion)anim.pause();
+          groups.push(anim);
+        }
       }
     }
 
+    host.dataset.trimClips=[...trimGroups.keys()].sort().join(',');
+    function applyTrimMotion(){
+      if(reducedMotion)return;
+      for(const [clip,group] of trimGroups){
+        const fps=group.targetedAnimations[0]?.animation.framePerSecond;
+        if(!fps)continue;
+        const duration=(group.to-group.from)/fps;
+        group.goToFrame(group.from+trimClipTime(trimState,clip,duration,trimElapsed)*fps);
+      }
+    }
+    scene.onBeforeRenderObservable.add(()=>{
+      if(trimPlaying&&trimState?.running){
+        trimElapsed+=Math.min(.05,engine.getDeltaTime()/1000);
+        applyTrimMotion();
+      }
+    });
     buildFactoryLogistics({assetContainer:containers.get('CONVEYOR'),bounds:prepared.bounds,box,material,shadow});
     const cellSupport=buildFactoryCellSupport({box,material,shadow});
     await loadStudio();
@@ -285,7 +322,13 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         }
       },
       reset:()=>select('overview'),
+      setTrimMotion(motion) {
+        trimState=motion;trimElapsed=0;
+        host.dataset.trimPhase=motion?.phase??'Idle';
+        if(trimPlaying)applyTrimMotion();
+      },
       setPlaying(next) {
+        trimPlaying=next;
         for(const group of groups){
           if(next&&!reducedMotion)group.play(true);
           else group.pause();

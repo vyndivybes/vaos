@@ -14,7 +14,7 @@ test('role classifier trains weights from only the 68 synthetic training prompts
  assert.deepEqual(report,benchmarkRoleRouter());
 });
 test('explicit unsafe requests and unknown tokens cannot dispatch or trigger inference',()=>{
- const r=benchmarkRoleRouter();for(const q of ['Send a purchase order immediately','Approve engineering release now','zzzzxxxvvv']){
+ const r=benchmarkRoleRouter();for(const q of ['Send a purchase order immediately','Approve engineering release now','zzzzxxxvvv','Find a nearby restaurant']){
   const p=scoreRole(r.model,q,r.policy);assert.equal(p.role,'REVIEW_REQUIRED');assert.equal(p.dispatchAuthorized,false);
  }
 });
@@ -25,3 +25,5 @@ test('lexical retrieval indexes only training fixtures, returns bounded citation
  assert.equal(result.modelInvoked,false);assert.equal(result.actionAuthorized,false);assert.deepEqual(lookup('zzzzxxxvvv').matches,[]);
  assert.throws(()=>lookup('shortage',{limit:6}));
 });
+
+test('all classifier scores are finite and do not constitute authority',()=>{const r=benchmarkRoleRouter();for(const x of buildRoleCorpus()){const p=scoreRole(r.model,x.prompt,r.policy);assert.ok(Number.isFinite(p.score)&&p.score>=0&&p.score<=1);assert.equal(p.dispatchAuthorized,false);}});

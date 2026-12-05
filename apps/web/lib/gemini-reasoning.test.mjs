@@ -65,3 +65,13 @@ test('Gemini forwards an injected abort signal from the gateway', async () => {
     },
   });
 });
+
+
+test('cinematic speech keeps the qualified model and voice, with a fixed professional delivery style',async()=>{
+ const {generateGeminiSpeech,GEMINI_SPEECH_MODEL}=await import('./gemini-reasoning.mjs');
+ const wav=Buffer.alloc(44);wav.write('RIFF');wav.write('WAVE',8);
+ await generateGeminiSpeech({apiKey:'fixture',text:'A test reply',fetcher:async(_url,options)=>{
+  const b=JSON.parse(options.body);assert.equal(b.model,GEMINI_SPEECH_MODEL);assert.equal(b.store,false);assert.equal(b.generation_config.speech_config[0].voice,'Puck');assert.equal(b.input[0].content[0].text,'A test reply');assert.match(b.input[0].content[0].annotations[0].style,/professionally enthusiastic mission-control/);
+  return Response.json({steps:[{type:'model_output',content:[{type:'audio',data:wav.toString('base64')}]}]});
+ }});
+});

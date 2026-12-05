@@ -507,3 +507,8 @@ test('general knowledge has its own route, never automatic ambient submission or
  const d={schemaVersion:'VAOS_GENERAL_KNOWLEDGE_V1',sourceSystem:'VAOS_GENERAL_KNOWLEDGE',readOnly:true,actionAuthorized:false,businessEffectsExecuted:false,sourceVerified:false,status:'GENERAL_GUIDANCE',mode:'CURATED_CONCEPT',modelInvoked:false,answer:'A public educational explanation.'};
  assert.match(formatReadOnlyResult('GENERAL',d).answer,/conceptual explanation/);assert.throws(()=>formatReadOnlyResult('GENERAL',{...d,sourceVerified:true}));assert.throws(()=>formatReadOnlyResult('GENERAL',{...d,actionAuthorized:true}));
 });
+
+
+test('explicit public knowledge mode never falls through to private enterprise reads',()=>{
+ for(const q of ['General knowledge: what is our inventory?','Public knowledge: show production status','General knowledge: what is the latest sales figure?'])assert.equal(classifyDashboardQuestion(q).kind,'DENY',q);
+});

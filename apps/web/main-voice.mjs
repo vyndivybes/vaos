@@ -497,7 +497,7 @@ function init(){
    cancel();
    const previous=spatialMemory.recall();
    lastExchange=null;
-   lastAnswer=previous?'You last viewed the '+previous.label+'.':'There is no recent Spatial Command view in this tab.';
+   lastAnswer=previous?'You last viewed the '+previous.label+'.':'There is no recent Spatial Command or Factory Twin view in this tab.';
    spokenAnswer=lastAnswer;answerLanguage='en';answer.textContent=lastAnswer;answer.className='';
    sources.replaceChildren();
    if(previous){

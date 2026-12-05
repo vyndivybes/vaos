@@ -3,8 +3,9 @@ import {resolve,join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {buildAcademyPilot,validateAcademyPilot,splitTrainingRows} from './dataset.mjs';
 const args=process.argv.slice(2);
-if(args.length!==2||args[0]!=='--out'||!args[1].trim())throw Error('Usage: node intelligence/academy/export.mjs --out NEW_DIRECTORY');
-const out=resolve(args[1]),rows=buildAcademyPilot(),summary=validateAcademyPilot(rows);
+if(![2,4].includes(args.length)||args[0]!=='--out'||!args[1].trim()||(args.length===4&&args[2]!=='--per-family'))throw Error('Usage: node intelligence/academy/export.mjs --out NEW_DIRECTORY [--per-family N]');
+const perFamily=args.length===4?Number(args[3]):100;
+const out=resolve(args[1]),rows=buildAcademyPilot(perFamily),summary=validateAcademyPilot(rows,perFamily);
 await mkdir(out); // never overwrite an existing dataset release
 const files={};
 async function store(name,data){

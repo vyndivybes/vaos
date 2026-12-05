@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSpatialViewMemory, isSpatialRecall, spatialViewFromHash } from './spatial-view-memory.mjs';
+import { createSpatialViewMemory, isSpatialRecall, spatialViewFromHash, factoryViewFromHash } from './spatial-view-memory.mjs';
 
 test('same-tab recall restores the exact allowlisted sheet and 3D node and expires after 30 minutes', () => {
   const values = new Map();
@@ -26,4 +26,22 @@ test('recognition accepts spatial recall and excludes broad navigation or busine
   assert.equal(isSpatialRecall('Show me my last graph node'), true);
   assert.equal(isSpatialRecall('Show me all payroll records'), false);
   assert.equal(spatialViewFromHash('#lineage=https%3A%2F%2Fevil.example'), null);
+});
+
+
+test('Factory Twin workcell recall is allowlisted and round-trips into the same authenticated route',()=>{
+ const values=new Map();let clock=100;
+ const storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+ const memory=createSpatialViewMemory({storage,now:()=>clock});
+ assert.equal(memory.save('factory','curing'),true);
+ const view=memory.recall();
+ assert.equal(view.label,'Curing / Autoclave in Factory Twin');
+ assert.equal(view.href,'/factory-command-v5#facility=curing');
+ assert.deepEqual(factoryViewFromHash(new URL(view.href,'https://vaos.example').hash),view);
+ assert.equal(memory.save('factory','unknown'),false);
+ for(const hash of ['#facility=unknown','#facility=https://evil.example','#facility=curing&x=1','#facility=%63uring'])assert.equal(factoryViewFromHash(hash),null);
+ assert.equal(isSpatialRecall('Hey JARVIS, restore my last workcell'),true);
+ assert.equal(isSpatialRecall('Approve my last workcell'),false);
+ clock+=1800000;assert.equal(memory.recall(),null);
+ clock=100;memory.save('factory','curing');clock=NaN;assert.equal(memory.recall(),null);
 });

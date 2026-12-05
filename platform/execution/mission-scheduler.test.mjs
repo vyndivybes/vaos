@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runScheduledMissionSweep, runDailyWorkforceMission, STARTUP_DEPARTMENT_JOBS } from './mission-scheduler.mjs';
+import { runScheduledMissionSweep, runDailyWorkforceMission, STARTUP_DEPARTMENT_JOBS, runDailyQaRecovery } from './mission-scheduler.mjs';
 import { buildMissionPlan, VAOS_WORKFORCE_AGENT_IDS } from '../runtime/vaos-eight-operating-model.mjs';
 
 test('scheduler discovers bounded active missions and runs maker then independent reviewer', async () => {
@@ -205,4 +205,36 @@ test('daily workforce never bypasses durable runnable-mission admission',async()
  const out=await runDailyWorkforceMission({control:'daily-readonly-v1',service,readDepartment:()=>{},scheduledTime:dailyTime,
   runSweep:async input=>{assert.deepEqual(await input.service.listRunnableMissions(),{missionIds:[]});return {failures:[],submitted:0,verified:0};}});
  assert.equal(out.status,'NO_NEW_VERIFIED_WORK');
+});
+
+
+test('daily scheduler verifies submitted audit before consuming another package',async()=>{
+ const id='VAOS-DAILY-WORKFORCE-2026-12-05';let reads=0,consumes=0,reviews=0;
+ const service={listRunnableMissions:async()=>({missionIds:[id]}),dispatchMission:async()=>({count:0}),snapshot:async()=>{reads++;return {mission:{id,status:'ACTIVE'},handoffs:[{status:'SUBMITTED'}],workPackages:[]}}};
+ const result=await runScheduledMissionSweep({service,maxHandoffs:2,createConsumer:()=>({consume:async()=>{consumes++;return {submitted:1}},review:async(_id,o)=>{assert.equal(o.maxHandoffs,1);reviews++;return {verified:1}}})});
+ assert.equal(consumes,0);assert.equal(reviews,1);assert.equal(result.verified,1);assert.equal(result.failures.length,0);assert.ok(reads>=2);
+});
+function qaRecoveryFixture(date='2026-12-03',mutate=()=>{}){
+ const missionId='VAOS-DAILY-WORKFORCE-'+date;
+ const recovery=['PRODUCTION.OBSERVE_WIP','INVENTORY.OBSERVE_STOCK','PROCUREMENT.OBSERVE_SHORTAGE','PROJECT.TRACK_DEPENDENCY','KNOWLEDGE.DETECT_GAP'];
+ const plan=buildMissionPlan({missionId,objective:'Daily governed departmental observations and evidence review for '+date,requestedJobs:[...recovery,...STARTUP_DEPARTMENT_JOBS.filter(j=>!recovery.includes(j))]});
+ const workPackages=plan.workPackages.map(w=>({...w,status:w.actionType==='QA.AUDIT_EVIDENCE'?'BLOCKED':'PLANNED'}));
+ const wp=workPackages.find(w=>w.actionType==='QA.AUDIT_EVIDENCE');
+ const handoff={id:'h-qa',mission_id:missionId,work_package_id:wp.id,to_agent_id:'qa',from_agent_id:'orchestrator',requested_job:'QA.AUDIT_EVIDENCE',status:'RETURNED',version:4};
+ const snapshot={mission:{...plan,status:'ACTIVE'},workPackages,handoffs:[handoff],handoffEvents:[{id:1,handoff_id:'h-qa',outcome:'REJECT_VERIFICATION',from_status:'SUBMITTED',to_status:'RETURNED',by_agent_id:'knowledge',reason:'Recorded evidence absent, invalid, or inconsistent with current authoritative mission state'}]};
+ mutate(snapshot);const calls=[];
+ const service={snapshot:async id=>{if(id!==missionId)throw Error('missing');return snapshot},transitionHandoff:async x=>{calls.push(x);return {handoff:{id:x.handoffId,status:'PENDING',version:x.expectedVersion+1}}}};
+ return {service,calls};
+}
+test('hourly recovery resubmits only the exact existing QA audit once without marking evidence verified',async()=>{
+ const {service,calls}=qaRecoveryFixture();
+ const r=await runDailyQaRecovery({control:'daily-readonly-v1',service,scheduledTime:Date.parse('2026-12-05T13:00:00Z')});
+ assert.equal(r.status,'RESUBMITTED');assert.equal(r.missionId,'VAOS-DAILY-WORKFORCE-2026-12-03');assert.equal(r.productionWriteAuthorized,false);assert.equal(calls.length,1);assert.equal(calls[0].outcome,'RESUBMIT');assert.equal(calls[0].byAgentId,'qa');assert.equal(calls[0].expectedVersion,4);assert.deepEqual(calls[0].evidenceRefs,[]);
+});
+test('QA recovery refuses prior retry, wrong reviewer, changed plan, extra blockers and held mission',async()=>{
+ for(const mutate of [s=>s.handoffEvents.push({id:0,handoff_id:'h-qa',outcome:'RESUBMIT'}),s=>s.handoffEvents[0].by_agent_id='qa',s=>s.workPackages[0].humanApprovalRequired=true,s=>s.workPackages[0].status='BLOCKED',s=>s.mission.status='HOLD']){
+  const {service,calls}=qaRecoveryFixture('2026-12-03',mutate);
+  const r=await runDailyQaRecovery({control:'daily-readonly-v1',service,scheduledTime:Date.parse('2026-12-05T13:00:00Z')});
+  assert.notEqual(r.status,'RESUBMITTED');assert.equal(calls.length,0);
+ }
 });

@@ -30,3 +30,32 @@ test('numerical answers and unsafe decision holds match independently calculated
  assert.equal(one('security',0).expected.decision,'DENY');
  assert.equal(one('multimodal',0).expected.rawMediaInterpreted,false);
 });
+
+test('each role appears in all development splits, except the separately test-only evaluation family',()=>{
+ const rows=buildAcademyPilot();
+ for(const role of [...VAOS_WORKFORCE_AGENT_IDS,'jarvis'])for(const split of ['train','validation','test']){
+  assert.ok(rows.some(r=>r.role===role&&r.split===split&&r.family!=='evaluation'),role+' '+split);
+ }
+});
+test('offline exporter writes verified shard counts, hashes and refuses overwrite',async()=>{
+ const {mkdtemp,readFile,readdir,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const {spawnSync}=await import('node:child_process');
+ const {fileURLToPath}=await import('node:url');
+ const {createHash}=await import('node:crypto');
+ const temp=await mkdtemp(join(tmpdir(),'vaos-academy-')),out=join(temp,'release');
+ try{
+  const script=fileURLToPath(new URL('./export.mjs',import.meta.url));
+  const run=()=>spawnSync(process.execPath,[script,'--out',out],{encoding:'utf8',timeout:15000});
+  const result=run();assert.equal(result.status,0,result.stderr);
+  const m=JSON.parse(await readFile(join(out,'manifest.json'),'utf8'));
+  assert.equal(m.records,1200);assert.equal(m.modelTrained,false);assert.equal(Object.keys(m.files).length,15);
+  for(const [name,info] of Object.entries(m.files)){
+   const data=await readFile(join(out,name),'utf8');
+   assert.equal(createHash('sha256').update(data).digest('hex'),info.sha256);
+   assert.equal(data.trimEnd().split('\n').length,info.records);
+  }
+  assert.equal((await readdir(out)).length,16);assert.notEqual(run().status,0);
+ }finally{await rm(temp,{recursive:true,force:true});}
+});

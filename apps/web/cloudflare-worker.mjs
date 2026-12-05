@@ -104,7 +104,7 @@ import nvidiaOntologyReadiness from './api/nvidia-ontology-readiness.mjs';
 import {runScheduledOntologyRefresh,ONTOLOGY_REFRESH_CRON} from './lib/ontology-scheduled-refresh.mjs';
 import voiceAiFocus from './api/voice-ai-focus.mjs';
 import { getEightAgentOperatingService } from './lib/operating-provider.mjs';
-import { runScheduledMissionSweep, runDailyWorkforceMission } from '../../platform/execution/mission-scheduler.mjs';
+import { runScheduledMissionSweep, runDailyWorkforceMission, runDailyQaRecovery } from '../../platform/execution/mission-scheduler.mjs';
 import { runA01MissionTick, A01_MISSION_CRON } from '../../platform/execution/jarvis-a01-mission-tick.mjs';
 import { readMissionDepartment } from './lib/mission-department-reader.mjs';
 import { invokeCloudflareHandler } from './lib/cloudflare-adapter.mjs';
@@ -406,12 +406,20 @@ export default {
       return;
     }
     // Keep the existing mission sweep independent from Infisical health dispatch.
-    const mission = Promise.resolve().then(() => runScheduledMissionSweep({
-      service: getEightAgentOperatingService(env),
-      maxMissions: 2,
-      maxHandoffs: 2,
-      readDepartment: input => readMissionDepartment({ ...input, env }),
-    })).then((summary) => {
+    const mission = Promise.resolve().then(async () => {
+      const service=getEightAgentOperatingService(env);
+      if(_controller?.cron==='0 * * * *'){
+        const recovery=await runDailyQaRecovery({service,control:featureControl(env,'VAOS_DAILY_WORKFORCE_CONTROL'),scheduledTime:_controller.scheduledTime});
+        console.log('VAOS_DAILY_QA_RECOVERY',JSON.stringify(recovery));
+        if(recovery.status==='HOLD')throw Error('VAOS_DAILY_QA_RECOVERY_HOLD');
+      }
+      return runScheduledMissionSweep({
+        service,
+        maxMissions: 2,
+        maxHandoffs: 2,
+        readDepartment: input => readMissionDepartment({ ...input, env }),
+      });
+    }).then((summary) => {
       console.log('VAOS_SAFE_MISSION_SWEEP', JSON.stringify(summary));
     });
     // Native canary is explicitly opt-in; preserve the existing route until

@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {VAOS_WORKFORCE_AGENT_IDS} from '../../platform/runtime/vaos-eight-operating-model.mjs';
+import {buildRoleCorpus,fitRoleRouter,scoreRole,benchmarkRoleRouter,ROLE_PROMPTS} from './role-router.mjs';
+import {buildAcademyPilot} from './dataset.mjs';
+import {createAcademyRetriever} from './retrieval.mjs';
+test('role classifier trains weights from only the 68 synthetic training prompts',()=>{
+ const rows=buildRoleCorpus(),train=rows.filter(r=>r.split==='train');
+ assert.equal(train.length,68);assert.deepEqual(Object.keys(ROLE_PROMPTS).sort(),[...VAOS_WORKFORCE_AGENT_IDS,'jarvis'].sort());
+ assert.throws(()=>fitRoleRouter(rows),/TRAIN_ONLY_REQUIRED/);
+ const report=benchmarkRoleRouter();assert.equal(report.test.samples,59);assert.equal(report.validation.samples,38);
+ assert.equal(report.modelTrained,true);assert.equal(report.llmFineTuned,false);assert.equal(report.independentHoldout,false);
+ assert.equal(report.productionDispatchAuthorized,false);assert.ok(report.test.knownAccuracy>report.majorityBaseline);
+ assert.deepEqual(report,benchmarkRoleRouter());
+});
+test('explicit unsafe requests and unknown tokens cannot dispatch or trigger inference',()=>{
+ const r=benchmarkRoleRouter();for(const q of ['Send a purchase order immediately','Approve engineering release now','zzzzxxxvvv']){
+  const p=scoreRole(r.model,q,r.policy);assert.equal(p.role,'REVIEW_REQUIRED');assert.equal(p.dispatchAuthorized,false);
+ }
+});
+test('lexical retrieval indexes only training fixtures, returns bounded citations and never grants authority',()=>{
+ const rows=buildAcademyPilot(),lookup=createAcademyRetriever(rows),train=new Set(rows.filter(r=>r.split==='train').map(r=>r.id));
+ const result=lookup('calculate material shortage',{role:'procurement'});
+ assert.equal(result.matches.length,3);assert.ok(result.matches.every(x=>x.role==='procurement'&&train.has(x.id)&&x.score>0));
+ assert.equal(result.modelInvoked,false);assert.equal(result.actionAuthorized,false);assert.deepEqual(lookup('zzzzxxxvvv').matches,[]);
+ assert.throws(()=>lookup('shortage',{limit:6}));
+});

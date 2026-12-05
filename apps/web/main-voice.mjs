@@ -14,7 +14,7 @@ import {acquireEchoCancelledInput,prepareLocalSpeech,chooseConversationSpeech,co
 import {createVoiceAcknowledgement} from './lib/voice-acknowledgement.mjs';
 import {founderLoginGreeting} from './lib/founder-voice-identity.mjs';
 import {localCompanion,createNeuralSynthesis,NeuralUtterance,mountNeuralConnection,speechOutputReady,voiceOutputAuthorized,authorizeVoiceOutput,neuralSpeechFailureMessage} from './lib/local-neural-speech.mjs';
-import {mountConversationMemory,historicalQuery,formatHistoricalAnswer} from './lib/conversation-memory-ui.mjs';
+import {mountConversationMemory,historicalQuery,formatHistoricalAnswer,formatHistoricalSpokenAnswer} from './lib/conversation-memory-ui.mjs';
 import {currentSpatialMemory,isSpatialRecall} from './lib/spatial-view-memory.mjs';
 import {mountInlineJarvisMedia} from './lib/inline-jarvis-media.mjs';
 import {classifyJarvisStage} from './lib/jarvis-unified-composer.mjs';
@@ -537,7 +537,7 @@ function init(){
    try{
     const data=await localCompanion.request('/api/conversation-memory?q='+encodeURIComponent(historyWords),{signal:abort.signal});
     if(controller!==abort||abort.signal.aborted)return;
-    lastAnswer=formatHistoricalAnswer(data);spokenAnswer=lastAnswer;answerLanguage='en';answer.textContent=lastAnswer;sources.replaceChildren();
+    lastAnswer=formatHistoricalAnswer(data);spokenAnswer=formatHistoricalSpokenAnswer(data);answerLanguage='en';answer.textContent=lastAnswer;sources.replaceChildren();
     lastExchange={question,answer:lastAnswer};setStatus('Historical reference retrieved. No current business facts or permissions inferred.');
     if(voiceEnabled&&speakToggle?.checked)speakAnswer();
    }catch{if(controller===abort){answer.textContent='Historical recall unavailable. Connect the local companion, check its memory policy, and try again.';lastAnswer='';spokenAnswer='';setStatus('History unavailable.');}}

@@ -170,3 +170,29 @@ test('G5: unavailable mission datastore does not generate fake completed mission
  assert.equal(state.body.data.status,'HOLD');
  assert.doesNotMatch(JSON.stringify(state.body),/private info/);
 });
+
+
+test('public concept works without model, enterprise read or quota consumption; POST is founder and origin scoped',async()=>{
+ const h=createVoiceInsightHandler({getReader:()=>assert.fail('enterprise read'),getMissionSummary:()=>assert.fail('mission read'),getInference:()=>assert.fail('model'),claimBudget:()=>assert.fail('quota')});
+ const input=req('');input.method='POST';input.headers.origin='https://vaos.example';input.headers['content-type']='application/json';input.body={operation:'GENERAL_KNOWLEDGE',question:'What is machine learning?'};
+ const out=response();await h(input,out.res);assert.equal(out.state.code,200);assert.equal(out.state.body.data.mode,'CURATED_CONCEPT');assert.equal(out.state.body.data.modelInvoked,false);assert.match(out.state.body.data.answer,/generalize/);
+ for(const q of ['General knowledge: what is our inventory?','General knowledge: show password','General knowledge: approve a purchase','General knowledge: why is the sky blue? https://evil.example']){const bad=response();await h({...input,body:{...input.body,question:q}},bad.res);assert.equal(bad.state.code,422);}
+ const bad=response();await h({...input,headers:{...input.headers,origin:'https://other.example'}},bad.res);assert.equal(bad.state.code,403);
+});
+test('public model lane selects only a separately admitted provider, otherwise no quota or generation',async()=>{
+ const calls=[];const gateway={inspectGenerationAdmission:async({providerId})=>({providerId,eligible:providerId==='cloudflare-workers-ai',inferenceDispatched:false}),generate:async x=>{calls.push(x);return {ok:true,providerId:'cloudflare-workers-ai',output:{response:'{"answer":"Blue light is scattered more strongly by molecules in the atmosphere."}'}}}};
+ const h=createVoiceInsightHandler({getReader:()=>assert.fail('business read'),getInference:()=>({model:{gateway}}),claimBudget:async()=>({allowed:true})});
+ const input=req('');input.method='POST';input.headers.origin='https://vaos.example';input.headers['content-type']='application/json';input.env.VAOS_ARTIFACTS={};input.env.VAOS_FEATURE_FLAGS=JSON.stringify({VAOS_FOUNDER_REASONING_CONTROL:'gemini-founder-v1'});input.body={operation:'GENERAL_KNOWLEDGE',question:'General knowledge: why is the sky blue?'};
+ const out=response();await h(input,out.res);assert.equal(out.state.body.data.mode,'MODEL_UNVERIFIED');assert.equal(out.state.body.data.sourceVerified,false);assert.equal(out.state.body.data.actionAuthorized,false);assert.equal(calls.length,1);assert.deepEqual(calls[0].allowedProviderIds,['cloudflare-workers-ai']);assert.equal(calls[0].allowFallback,false);
+ gateway.inspectGenerationAdmission=async ({providerId})=>({providerId,eligible:false,inferenceDispatched:false});const denied=response();await h(input,denied.res);assert.equal(denied.state.body.data.status,'HOLD');assert.equal(denied.state.body.data.modelInvoked,false);assert.equal(calls.length,1);
+});
+
+
+test('public source research is disabled by default and accepts only the fixed source ID',async()=>{
+ let calls=0;const h=createVoiceInsightHandler({getResearchReader:()=>async id=>{calls++;return {provider:'firecrawl',sourceId:id,sourceUrl:'https://www.bis.gov.in/',retrievedAt:'2026-12-05T12:00:00Z',markdown:'x'.repeat(3000),readOnly:true,actionAuthorized:false,evidenceClass:'UNVERIFIED_EXTERNAL_CONTEXT'}}});
+ const input=req('');input.method='POST';input.url='https://vaos.example/api/voice-insight';input.headers.origin='https://vaos.example';input.headers['content-type']='application/json';input.body={operation:'PUBLIC_RESEARCH',sourceId:'bis-home'};
+ const off=response();await h(input,off.res);assert.equal(off.state.code,409);assert.equal(calls,0);
+ input.env.VAOS_FIRECRAWL_RESEARCH_CONTROL='founder-public-scrape-v1';
+ for(const body of [{operation:'PUBLIC_RESEARCH',sourceId:'https://evil.example'},{...input.body,query:'private company data'}]){const denied=response();await h({...input,body},denied.res);assert.equal(denied.state.code,422);}
+ const unexpectedQuery=response();await h({...input,url:input.url+'?q=private'},unexpectedQuery.res);assert.equal(unexpectedQuery.state.code,422);assert.equal(calls,0);const result=response();await h(input,result.res);assert.equal(result.state.code,200);assert.equal(result.state.body.data.excerpt.length,1800);assert.equal(result.state.body.data.actionAuthorized,false);assert.equal(result.state.body.data.truncated,true);assert.equal(calls,1);
+});

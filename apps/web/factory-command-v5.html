@@ -97,7 +97,8 @@
      <button type="button" id="command-palette-btn" class="command-palette-btn" title="Factory quick jump (Ctrl+Shift+K or Cmd+Shift+K)">Quick jump <kbd>Ctrl+Shift+K</kbd></button>
     </div>
    </div>
-   <section id="command-kpis" class="command-kpis" aria-label="Scenario KPI ribbon"></section>
+   <section id="command-operational-summary" class="command-operational-summary" aria-label="Factory targets and signed business evidence"><p>Checking business records. Actual production is not yet verified.</p></section>
+   <section id="command-kpis" class="command-kpis" aria-label="Illustrative simulation KPI ribbon, not actual performance" hidden></section>
    <div class="command-content">
     <section class="command-center" data-jarvis-scene aria-label="Interactive factory and analytical charts">
      <div class="command-scene" id="command-stage" tabindex="-1" aria-label="3D factory scene with selectable hypothetical departments">
@@ -128,7 +129,7 @@
          <option value="thermal">Thermal (simulated)</option>
         </select>
         <label for="command-quality">Quality</label>
-        <select id="command-quality" aria-label="Graphics quality"><option value="balanced">Balanced</option><option value="eco">Eco</option></select>
+        <select id="command-quality" aria-label="Graphics quality"><option value="auto" selected>Auto · adaptive</option><option value="balanced">Balanced</option><option value="eco">Eco</option><option value="detail">Detail · capped</option></select>
        </div>
       </div>
       <section id="command-walk-panel" class="command-walk-panel" aria-label="Factory walkthrough and equipment" hidden>
@@ -178,7 +179,7 @@
        <dl id="command-iso-stations"></dl>
       </details>
      </section>
-     <section id="command-bottom-cards" class="command-bottom-cards" aria-label="Five scenario analytics panels"></section>
+     <section id="command-bottom-cards" class="command-bottom-cards" aria-label="Five illustrative scenario analytics panels, not actual performance" hidden></section>
     </section>
     <aside class="command-right" aria-label="Factory and JARVIS status">
      <details class="command-panel command-operations">

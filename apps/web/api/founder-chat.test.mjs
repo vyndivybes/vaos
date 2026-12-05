@@ -200,3 +200,25 @@ test('FR03 rejected synthetic canary reports gateway admission instead of an inv
  assert.equal(out.o.status,503);
  assert.equal(out.o.body.error.code,'PROVIDER_UNAUTHORIZED');
 });
+
+
+test('configured Gemini with no eligible hosted evidence returns a source preview before claiming',async()=>{
+ const f=fixture(),input=req();
+ input.env={...input.env,...syntheticAiGovernance({providerIds:[]}),VAOS_FEATURE_FLAGS:JSON.stringify({VAOS_FOUNDER_REASONING_CONTROL:'gemini-founder-v1'})};
+ delete input.env.GEMINI_API_KEY;
+ const out=response();await f.handler(input,out.res);
+ assert.equal(out.o.status,200);assert.equal(out.o.body.data.outcome,'EVIDENCE_ONLY');
+ assert.equal(out.o.body.data.preview.status,'READ_ONLY_PREVIEW_NOT_AGENT_REPLY');
+ assert.equal(out.o.body.data.modelInvoked,false);assert.equal(out.o.body.data.inferenceClaimed,false);
+ assert.equal(out.o.body.data.actionAuthorized,false);assert.equal(out.o.body.data.reply,undefined);
+ assert.deepEqual(f.calls.map(x=>x[0]),['inbox','get','mission']);
+});
+test('configured Gemini selects separately qualified Workers AI before a single claim',async()=>{
+ const f=fixture(),input=req();
+ input.env={...input.env,...syntheticAiGovernance({providerIds:['cloudflare-workers-ai']}),VAOS_FEATURE_FLAGS:JSON.stringify({VAOS_FOUNDER_REASONING_CONTROL:'gemini-founder-v1'})};
+ delete input.env.GEMINI_API_KEY;
+ const out=response();await f.handler(input,out.res);
+ assert.equal(out.o.status,201);assert.equal(out.o.body.data.reasoningMode,'QUALIFIED_ALTERNATIVE');
+ assert.equal(f.calls.find(x=>x[0]==='append')[1].provider,'cloudflare-workers-ai');
+ assert.deepEqual(f.calls.map(x=>x[0]),['inbox','get','mission','claim','model','append']);
+});

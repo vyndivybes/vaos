@@ -34,6 +34,23 @@ function replyValid(reply,messageId,agentId,missionId){
  &&typeof reply.content==='string'&&reply.content.length>=10&&reply.content.length<=1200
  &&Array.isArray(reply.evidenceRefs)&&reply.evidenceRefs.length<=20;
 }
+/** Select once before any durable inference claim. Existing Worker provider
+ * is an alternative only when its own zero-cost evidence and authority pass.
+ * No fallback is attempted after a model has been selected and dispatched. */
+export async function selectFounderDraftProvider({gateway,identity,preferGemini}={}){
+ const preferred=preferGemini?GEMINI_PROVIDER:WORKERS_AI_PROVIDER;
+ if(!preferGemini)return {providerId:preferred,mode:'CONFIGURED'};
+ for(const providerId of [GEMINI_PROVIDER,WORKERS_AI_PROVIDER]){
+  try{
+   const admission=await gateway.inspectGenerationAdmission({providerId,
+    ...(providerId===WORKERS_AI_PROVIDER?{model:FOUNDER_AI_MODEL}:{}),...identity});
+   if(admission?.providerId===providerId&&admission.eligible===true&&admission.inferenceDispatched===false)
+    return {providerId,mode:providerId===preferred?'CONFIGURED':'QUALIFIED_ALTERNATIVE'};
+  }catch{/* Unknown evidence is ineligible. No inference was requested. */}
+ }
+ return {providerId:null,mode:'EVIDENCE_ONLY'};
+}
+
 export function createFounderChatHandler({getInbox=getFounderInboxStore,
  getReplies=getFounderChatStore,getMission=getEightAgentOperatingService,
  getConversation=getFounderConversationStore,runAi=runFounderAiDraft,
@@ -124,20 +141,24 @@ export function createFounderChatHandler({getInbox=getFounderInboxStore,
     }
    }catch{return res.status(503).json(apiError('FOUNDER_CONTEXT_HISTORY_UNAVAILABLE','Authoritative conversation context unavailable'));}
   }
-  const useGemini=featureControl(req.env,'VAOS_FOUNDER_REASONING_CONTROL')===GEMINI_CONTROL;
-  if(useGemini&&(typeof req.env?.GEMINI_API_KEY!=='string'||!req.env.GEMINI_API_KEY.trim()))
-   return res.status(503).json(apiError('GEMINI_KEY_UNAVAILABLE','Gemini reasoning key unavailable'));
+  const preferGemini=featureControl(req.env,'VAOS_FOUNDER_REASONING_CONTROL')===GEMINI_CONTROL;
   // P0-A: one governed provider-routing path. Gemini is permitted only by the
   // existing founder control; Workers AI remains the existing free binding.
   // No paid provider key is read, registered or used as a fallback.
-  const modelGateway=createFounderModelGateway({env:req.env,runGemini,identity:inferenceIdentity(session)});
-  const ai=modelGateway.adapterFor(useGemini?GEMINI_PROVIDER:WORKERS_AI_PROVIDER);
+  const identity=inferenceIdentity(session);
+  const modelGateway=createFounderModelGateway({env:req.env,runGemini,identity});
   let report;
   try{
    const snapshot=await getMission(req.env).snapshot(missionId);
    report=prepareFounderMissionReport({record,agentId,messageId,missionId,snapshot});
    if(report.evidenceRefs.length>20)throw Error();
   }catch{return res.status(503).json(apiError('FOUNDER_CHAT_EVIDENCE_UNAVAILABLE','Mission evidence could not be confirmed'));}
+  const selection=await selectFounderDraftProvider({gateway:modelGateway.gateway,identity,preferGemini});
+  if(selection.mode==='EVIDENCE_ONLY')return res.status(200).json({data:{
+   outcome:'EVIDENCE_ONLY',preview:report,modelInvoked:false,inferenceClaimed:false,actionAuthorized:false,
+   reason:'NO_ELIGIBLE_HOSTED_REASONING_PROVIDER'}});
+  const useGemini=selection.providerId===GEMINI_PROVIDER;
+  const ai=modelGateway.adapterFor(selection.providerId);
   // Atomic one-time claim is acquired BEFORE billable inference. No blind retries.
   let claimed;
   try{claimed=await store.claim({messageId,agentId,missionId,actorEmail:session.email});}
@@ -179,7 +200,8 @@ export function createFounderChatHandler({getInbox=getFounderInboxStore,
       ||!replyValid(saved.reply,messageId,agentId,missionId)
       ||(saved.outcome==='RECORDED'&&((saved.reply.provider??WORKERS_AI_PROVIDER)!==(useGemini?draft.provider:WORKERS_AI_PROVIDER)||saved.reply.model!==draft.model)))throw Error();
    return res.status(saved.outcome==='RECORDED'?201:200).json({data:{
-    outcome:saved.outcome,reply:saved.reply,modelInvoked:saved.outcome==='RECORDED',actionAuthorized:false}});
+    outcome:saved.outcome,reply:saved.reply,modelInvoked:saved.outcome==='RECORDED',actionAuthorized:false,
+    ...(saved.outcome==='RECORDED'?{reasoningMode:selection.mode}: {})}});
   }catch{return res.status(503).json(apiError('FOUNDER_CHAT_STORAGE_UNAVAILABLE','Draft persistence not verified; do not claim delivery'));}
  };
 }

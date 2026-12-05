@@ -3,7 +3,7 @@ import {safeJobValidated} from './mission-consumer.mjs';
 // Each HTTP invocation handles one maker/checker unit, rather than consuming
 // eight jobs before reviewing. The old path can exceed the free-tier 50-fetch
 // allowance and can invalidate early reports by changing later source states.
-export async function runReadOnlyMissionStep({service,consumer,missionId}={}){
+export async function runReadOnlyMissionStep({service,consumer,missionId,allowResubmit=true}={}){
  const snapshot=await service.snapshot(missionId);
  if(snapshot?.mission?.id!==missionId||!['ACTIVE','HOLD'].includes(snapshot.mission.status)
   ||!Array.isArray(snapshot.handoffs)||!Array.isArray(snapshot.workPackages))throw Error('MISSION_STEP_SNAPSHOT_INVALID');
@@ -20,6 +20,7 @@ export async function runReadOnlyMissionStep({service,consumer,missionId}={}){
    ||snapshot.handoffs.some(h=>['ESCALATED','INFORMATION_REQUIRED','REJECTED'].includes(h.status)))throw Error('MISSION_HOLD_REQUIRES_REVIEW');
  }
  if(returned){
+   if(!allowResubmit)throw Error('MISSION_RETURN_REQUIRES_SCOPED_RECOVERY');
    const last=(snapshot.handoffEvents||[]).filter(e=>e.handoff_id===returned.id)
     .sort((a,b)=>Number(a.id)-Number(b.id)).at(-1);
    if(last?.to_status!=='RETURNED'||!['REJECT_VERIFICATION','RETURN_FOR_CORRECTION'].includes(last.outcome))throw Error('MISSION_RETURN_LINEAGE_MISSING');

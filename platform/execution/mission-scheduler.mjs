@@ -1,5 +1,8 @@
-import { createMissionConsumer, SAFE_MISSION_JOBS, isMissionBridgeReadAction } from './mission-consumer.mjs';
+import { createMissionConsumer, SAFE_MISSION_JOBS, isMissionBridgeReadAction, safeJobValidated } from './mission-consumer.mjs';
 import { buildMissionPlan, VAOS_WORKFORCE_AGENT_IDS } from '../runtime/vaos-eight-operating-model.mjs';
+
+import { runReadOnlyMissionStep } from './mission-step.mjs';
+const DAILY_MISSION=/^VAOS-DAILY-WORKFORCE-20\d{2}-\d{2}-\d{2}$/;
 
 function bounded(value) {
   if (!Number.isInteger(value) || value < 1 || value > 8) {
@@ -40,7 +43,10 @@ export async function runScheduledMissionSweep({
 
   for (const missionId of discovered.missionIds) {
     try {
-      const consumed = await consumer.consume(missionId, { maxHandoffs: handoffLimit });
+      // Daily workforce audits depend on changing work-package state. Use the
+      // existing single-unit maker/checker checkpoint instead of batching.
+      const step=DAILY_MISSION.test(missionId)?await runReadOnlyMissionStep({service,consumer,missionId,allowResubmit:false}):null;
+      const consumed = step?.consumed ?? await consumer.consume(missionId, { maxHandoffs: handoffLimit });
       if(!consumed||!Number.isInteger(consumed.submitted)||consumed.submitted<0||consumed.submitted>handoffLimit||
          !Number.isInteger(consumed.returned??0)||(consumed.returned??0)<0||(consumed.returned??0)>handoffLimit)
         throw Error('MISSION_CONSUME_RECEIPT_INVALID');
@@ -50,7 +56,7 @@ export async function runScheduledMissionSweep({
         failures.push({missionId,code:'MISSION_CORRECTION_REQUIRED'});
         continue;
       }
-      const reviewed = await consumer.review(missionId, { maxHandoffs: handoffLimit });
+      const reviewed = step?.reviewed ?? await consumer.review(missionId, { maxHandoffs: handoffLimit });
       if(!reviewed||!Number.isInteger(reviewed.verified)||reviewed.verified<0||reviewed.verified>handoffLimit||
          !Number.isInteger(reviewed.returned??0)||(reviewed.returned??0)<0||(reviewed.returned??0)>handoffLimit)
         throw Error('MISSION_REVIEW_RECEIPT_INVALID');
@@ -141,6 +147,62 @@ export function planReceiptMatches(receipt, expected) {
   });
 }
 
+function dailyPlanInput(date){
+ const recovery=['PRODUCTION.OBSERVE_WIP','INVENTORY.OBSERVE_STOCK','PROCUREMENT.OBSERVE_SHORTAGE',
+   'PROJECT.TRACK_DEPENDENCY','KNOWLEDGE.DETECT_GAP'];
+ return {missionId:'VAOS-DAILY-WORKFORCE-'+date,objective:'Daily governed departmental observations and evidence review for '+date,
+   requestedJobs:[...recovery,...STARTUP_DEPARTMENT_JOBS.filter(job=>!recovery.includes(job))]};
+}
+
+// Three observed incident missions remain eligible after the rolling window moves.
+// One older slot per hourly tick keeps the extra read bounded; no archive scan.
+const KNOWN_DAILY_QA_INCIDENTS=Object.freeze(['2026-12-03','2026-12-04','2026-12-05']);
+export function dailyQaRecoveryDates(scheduledTime){
+ if(!Number.isFinite(scheduledTime)||!Number.isFinite(new Date(scheduledTime+330*60000).getTime()))return [];
+ const days=Array.from({length:3},(_,i)=>new Date(scheduledTime+330*60000-(2-i)*86400000).toISOString().slice(0,10));
+ const older=KNOWN_DAILY_QA_INCIDENTS.filter(date=>date<days[0]);
+ // Deterministic hourly rotation; each named older incident gets an opportunity.
+ if(older.length)days.unshift(older[((Math.floor(scheduledTime/3600000)%older.length)+older.length)%older.length]);
+ return days;
+}
+
+/** One bounded correction per hourly tick using the existing version-checked
+ * RESUBMIT transition. Only attributable daily QA audit returns are eligible.
+ * Original evidence and independent review remain. */
+export async function runDailyQaRecovery({control,service,scheduledTime}={}){
+ const safe={readOnly:true,productionWriteAuthorized:false,aiModelInvocations:0};
+ if(control!=='daily-readonly-v1')return {...safe,status:'DISABLED'};
+ if(!dailyQaRecoveryDates(scheduledTime).length||typeof service?.snapshot!=='function'||typeof service?.transitionHandoff!=='function')return {...safe,status:'HOLD'};
+ let unavailable=0;
+ // Inspect at most four exact missions, retaining the three recorded incidents.
+ for(const date of dailyQaRecoveryDates(scheduledTime)){
+  const input=dailyPlanInput(date),missionId=input.missionId;
+  let snap;try{snap=await service.snapshot(missionId);}catch{unavailable++;continue;}
+  if(snap?.mission?.id!==missionId){unavailable++;continue;}
+  if(snap.mission.status!=='ACTIVE')continue;
+  if(!Array.isArray(snap.workPackages)||!Array.isArray(snap.handoffs)||!Array.isArray(snap.handoffEvents)){unavailable++;continue;}
+  const blocked=snap.workPackages.filter(w=>['BLOCKED','FAILED'].includes(w.status));
+  const returns=snap.handoffs.filter(h=>h.status==='RETURNED');
+  if(blocked.length!==1||returns.length!==1)continue;
+  const h=returns[0],wp=blocked[0];
+  if(h.mission_id!==missionId||h.work_package_id!==wp.id||h.to_agent_id!=='qa'||h.requested_job!=='QA.AUDIT_EVIDENCE'||
+     !Number.isSafeInteger(h.version)||h.version<1||!safeJobValidated(h,wp)||
+     snap.handoffs.some(x=>['ESCALATED','INFORMATION_REQUIRED','REJECTED'].includes(x.status)))continue;
+  try{if(!planReceiptMatches({outcome:'REPLAY',mission:snap.mission,workPackages:snap.workPackages},buildMissionPlan(input)))continue;}catch{continue;}
+  const events=snap.handoffEvents.filter(e=>e.handoff_id===h.id).sort((a,b)=>Number(a.id)-Number(b.id));
+  const last=events.at(-1);
+  if(events.some(e=>e.outcome==='RESUBMIT')||last?.outcome!=='REJECT_VERIFICATION'||last.from_status!=='SUBMITTED'||last.to_status!=='RETURNED'||
+     last.by_agent_id!=='knowledge'||last.reason!=='Recorded evidence absent, invalid, or inconsistent with current authoritative mission state')continue;
+  // Recompute under a new evidence version; never certify the returned report.
+  try{
+   const receipt=await service.transitionHandoff({handoffId:h.id,expectedVersion:h.version,byAgentId:'qa',outcome:'RESUBMIT',reason:'Recalculate returned daily QA evidence using single-unit verification',evidenceRefs:[]});
+   if(receipt?.handoff?.id!==h.id||receipt.handoff.status!=='PENDING'||receipt.handoff.version!==h.version+1)return {...safe,status:'HOLD',missionId,reason:'QA_RESUBMIT_READBACK_UNVERIFIED'};
+   return {...safe,status:'RESUBMITTED',missionId,priorEvidenceRetained:true};
+  }catch{return {...safe,status:'HOLD',missionId,reason:'QA_RESUBMIT_UNCERTAIN'};}
+ }
+ return {...safe,status:unavailable?'SOURCE_UNAVAILABLE':'NO_ELIGIBLE_RETURN',unavailable};
+}
+
 /** One governed internal observation mission per India civil day. The existing
  * dispatcher is the sixteenth (orchestrator) role; the other fifteen receive
  * one bounded read/analysis assignment each. No inference, ERP mutation, or
@@ -154,12 +216,7 @@ export async function runDailyWorkforceMission({control,service,readDepartment,
   if(!service||['planMission','dispatchMission','snapshot','listRunnableMissions'].some(k=>typeof service[k]!=='function')
      ||typeof readDepartment!=='function'||typeof runSweep!=='function')throw Error('DAILY_WORKFORCE_PORT_INVALID');
   const date=new Date(scheduledTime+330*60000).toISOString().slice(0,10);
-  const missionId='VAOS-DAILY-WORKFORCE-'+date;
-  // First recover live evidence for the previously blocked read/analysis roles.
-  const recovery=['PRODUCTION.OBSERVE_WIP','INVENTORY.OBSERVE_STOCK','PROCUREMENT.OBSERVE_SHORTAGE',
-    'PROJECT.TRACK_DEPENDENCY','KNOWLEDGE.DETECT_GAP'];
-  const input={missionId,objective:'Daily governed departmental observations and evidence review for '+date,
-    requestedJobs:[...recovery,...STARTUP_DEPARTMENT_JOBS.filter(job=>!recovery.includes(job))]};
+  const input=dailyPlanInput(date),missionId=input.missionId;
   const plan=buildMissionPlan(input);
   const owners=new Set(plan.workPackages.map(w=>w.ownerAgentId));
   if(plan.workPackages.length!==15||owners.size!==15||

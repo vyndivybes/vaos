@@ -613,3 +613,14 @@ test('P0D4 factory opens focused overview and reveals deep-linked specialist pan
  assert.match(client,/!e\.defaultPrevented.*e\.shiftKey/);
  assert.match(html,/UNCOMMISSIONED · DESIGN CONCEPT/);
 });
+
+
+test('factory overview prioritizes plan and source coverage without inventing physical actuals',async()=>{
+ const {factoryOperationalRibbon}=await import('./factory-command-v5-business-bi.mjs');
+ const valid={sourceType:'SIGNED_VYNDI_OS_BUSINESS_RECORDS',status:'PARTIAL',observedFamilies:7,domains:[{employeeId:'production',primaryTable:'epr_production_job_cards',status:'OBSERVED',periodCount:0}]};
+ const r=factoryOperationalRibbon(valid);assert.equal(r.targetPerMonth,300);assert.equal(r.horizonMonths,36);assert.equal(r.jobCardRows,0);assert.equal(r.observedFamilies,7);assert.equal(r.acceptedActual,null);assert.equal(r.attainmentPct,null);assert.equal(r.physicalFactoryVerified,false);
+ for(const p of [null,{...valid,status:'STALE'},{...valid,sourceType:'DEMO'},{...valid,observedFamilies:17}]){const x=factoryOperationalRibbon(p);assert.equal(x.jobCardRows,null);assert.equal(x.observedFamilies,null);assert.equal(x.acceptedActual,null);}
+ const [html,client,view]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5.mjs'),read('./factory-command-v5-business-ui.mjs')]);
+ assert.match(html,/id="command-operational-summary"/);assert.match(html,/id="command-kpis"[^>]+ hidden/);assert.match(html,/id="command-bottom-cards"[^>]+ hidden/);
+ assert.match(client,/overview:\['\.command-facilities'\]/);assert.match(client,/operations:\['#command-operations-lab','#command-kpis','#command-bottom-cards'\]/);assert.match(view,/factoryOperationalRibbon\(projection\)/);assert.match(view,/\/workspace#vyndi-enterprise-dashboard/);
+});

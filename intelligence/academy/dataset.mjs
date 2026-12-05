@@ -53,7 +53,7 @@ export function buildAcademyPilot(perFamily=PILOT_PER_FAMILY){
  const rows=[];
  for(const family of Object.keys(FAMILIES))for(let i=0;i<perFamily;i++){
   const [role,instruction,input,expected]=tasks[family](i);
-  const split=family==='evaluation'?'test':i%10===8?'validation':i%10===9?'test':'train';
+  const split=family==='evaluation'?'test':i<perFamily*0.8?'train':i<perFamily*0.9?'validation':'test';
   rows.push({schemaVersion:ACADEMY_VERSION,id:family+'-'+String(i).padStart(5,'0'),family,role,split,
    source:'ORIGINAL_SYNTHETIC_FIXTURE',synthetic:true,independentHoldout:false,productionEffectsAuthorized:false,
    modality:family==='multimodal'?'metadata-only':family==='voice'?'transcript-only':'structured-text',instruction,input,expected});

@@ -59,3 +59,7 @@ test('offline exporter writes verified shard counts, hashes and refuses overwrit
   assert.equal((await readdir(out)).length,16);assert.notEqual(run().status,0);
  }finally{await rm(temp,{recursive:true,force:true});}
 });
+
+test('every accepted pilot size is duplicate-free through the 1000-record bound',()=>{
+ for(let n=10;n<=1000;n+=10){const rows=buildAcademyPilot(n);assert.equal(validateAcademyPilot(rows,n).records,n*12);assert.equal(splitTrainingRows(rows).length,n*8.8);}
+});

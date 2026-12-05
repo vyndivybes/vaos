@@ -186,3 +186,13 @@ test('public model lane selects only a separately admitted provider, otherwise n
  const out=response();await h(input,out.res);assert.equal(out.state.body.data.mode,'MODEL_UNVERIFIED');assert.equal(out.state.body.data.sourceVerified,false);assert.equal(out.state.body.data.actionAuthorized,false);assert.equal(calls.length,1);assert.deepEqual(calls[0].allowedProviderIds,['cloudflare-workers-ai']);assert.equal(calls[0].allowFallback,false);
  gateway.inspectGenerationAdmission=async ({providerId})=>({providerId,eligible:false,inferenceDispatched:false});const denied=response();await h(input,denied.res);assert.equal(denied.state.body.data.status,'HOLD');assert.equal(denied.state.body.data.modelInvoked,false);assert.equal(calls.length,1);
 });
+
+
+test('public source research is disabled by default and accepts only the fixed source ID',async()=>{
+ let calls=0;const h=createVoiceInsightHandler({getResearchReader:()=>async id=>{calls++;return {provider:'firecrawl',sourceId:id,sourceUrl:'https://www.bis.gov.in/',retrievedAt:'2026-12-05T12:00:00Z',markdown:'x'.repeat(3000),readOnly:true,actionAuthorized:false,evidenceClass:'UNVERIFIED_EXTERNAL_CONTEXT'}}});
+ const input=req('');input.method='POST';input.url='https://vaos.example/api/voice-insight';input.headers.origin='https://vaos.example';input.headers['content-type']='application/json';input.body={operation:'PUBLIC_RESEARCH',sourceId:'bis-home'};
+ const off=response();await h(input,off.res);assert.equal(off.state.code,409);assert.equal(calls,0);
+ input.env.VAOS_FIRECRAWL_RESEARCH_CONTROL='founder-public-scrape-v1';
+ for(const body of [{operation:'PUBLIC_RESEARCH',sourceId:'https://evil.example'},{...input.body,query:'private company data'}]){const denied=response();await h({...input,body},denied.res);assert.equal(denied.state.code,422);}
+ const unexpectedQuery=response();await h({...input,url:input.url+'?q=private'},unexpectedQuery.res);assert.equal(unexpectedQuery.state.code,422);assert.equal(calls,0);const result=response();await h(input,result.res);assert.equal(result.state.code,200);assert.equal(result.state.body.data.excerpt.length,1800);assert.equal(result.state.body.data.actionAuthorized,false);assert.equal(result.state.body.data.truncated,true);assert.equal(calls,1);
+});

@@ -12,13 +12,22 @@ import {getEightAgentOperatingService} from '../lib/operating-provider.mjs';
 
 import {featureControl} from '../lib/feature-flags.mjs';
 import {FOUNDER_AI_MODEL} from '../lib/founder-ai-draft.mjs';
+import {createFirecrawlProductionReader} from '../../../integrations/firecrawl/production-reader.mjs';
+import {createFirecrawlQuotaReservation} from '../../../integrations/firecrawl/shared-quota.mjs';
 
 const FOUNDER='shyamsundhar1982@gmail.com';
 const CONTROL='founder-readonly-browser-v1';
 const QUERY=/^[\s\S]{5,300}$/;
+const RESEARCH_SOURCES=Object.freeze({'firecrawl-docs':'https://docs.firecrawl.dev/','bis-home':'https://www.bis.gov.in/','worldbank-india':'https://www.worldbank.org/en/country/india'});
+function makeResearchReader(env,session){
+ const actor={id:session.email};
+ const reserve=createFirecrawlQuotaReservation({bucket:env.VAOS_ARTIFACTS});
+ const read=createFirecrawlProductionReader({env,reserve,authorize:async x=>x.actor===actor&&x.capability==='public.scrape'&&Object.hasOwn(RESEARCH_SOURCES,x.sourceId),recordAudit:async()=>{console.info('VAOS_FIRECRAWL_SCOPED_CREDENTIAL_RESOLVED');}});
+ return sourceId=>read({actor,sourceId});
+}
 export function createVoiceInsightHandler({getReader=makeCommercialReader,
  getMissionSummary=env=>getEightAgentOperatingService(env).founderMissionAnswerSummary(),
- getInference=createGovernedInference,claimBudget=claimVoiceAiDailyBudget}={}){
+ getInference=createGovernedInference,claimBudget=claimVoiceAiDailyBudget,getResearchReader=makeResearchReader}={}){
  return async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
@@ -32,6 +41,16 @@ export function createVoiceInsightHandler({getReader=makeCommercialReader,
    if(!origin||req.headers?.origin!==origin)return res.status(403).json(apiError('ORIGIN_DENIED','Same-origin request required'));
    if(!/^application\/json(?:\s*;|$)/i.test(req.headers?.['content-type']||''))return res.status(415).json(apiError('CONTENT_TYPE_DENIED','JSON required'));
    const body=req.body;
+   if(body?.operation==='PUBLIC_RESEARCH'){
+    if(Object.keys(body).length!==2||typeof body.sourceId!=='string'||!Object.hasOwn(RESEARCH_SOURCES,body.sourceId)||new URL(req.url).searchParams.size)return res.status(422).json(apiError('PUBLIC_RESEARCH_INVALID','Select an approved public source'));
+    // Operator may enable only after independent free-tier, recharge-off, shared-ledger and credential evidence. Never auto-provision or enable here.
+    if(featureControl(req.env,'VAOS_FIRECRAWL_RESEARCH_CONTROL')!=='founder-public-scrape-v1')return res.status(409).json(apiError('PUBLIC_RESEARCH_DISABLED','Public research not commissioned'));
+    try{
+     const source=await getResearchReader(req.env,session)(body.sourceId);
+     if(source?.provider!=='firecrawl'||source.sourceId!==body.sourceId||source.sourceUrl!==RESEARCH_SOURCES[body.sourceId]||source.readOnly!==true||source.actionAuthorized!==false||source.evidenceClass!=='UNVERIFIED_EXTERNAL_CONTEXT'||typeof source.markdown!=='string'||!source.markdown.trim()||!Number.isFinite(Date.parse(source.retrievedAt)))throw Error('PUBLIC_SOURCE_UNVERIFIED');
+     return res.status(200).json({data:{provider:source.provider,sourceId:source.sourceId,sourceUrl:source.sourceUrl,retrievedAt:source.retrievedAt,excerpt:source.markdown.slice(0,1800),truncated:source.truncated===true||source.markdown.length>1800,evidenceClass:source.evidenceClass,readOnly:true,actionAuthorized:false}});
+    }catch{return res.status(503).json(apiError('PUBLIC_RESEARCH_HOLD','Public source or free quota unavailable'));}
+   }
    if(!body||Object.keys(body).length!==2||body.operation!=='GENERAL_KNOWLEDGE'||typeof body.question!=='string')return res.status(422).json(apiError('VOICE_QUERY_INVALID','General knowledge question required'));
    const topic=generalKnowledgeQuestion(body.question);
    if(!topic)return res.status(422).json(apiError('VOICE_QUERY_INVALID','Only public, nonconfidential general knowledge questions are allowed'));

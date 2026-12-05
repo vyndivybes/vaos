@@ -14,7 +14,7 @@ import {acquireEchoCancelledInput,prepareLocalSpeech,chooseConversationSpeech,co
 import {createVoiceAcknowledgement} from './lib/voice-acknowledgement.mjs';
 import {founderLoginGreeting} from './lib/founder-voice-identity.mjs';
 import {localCompanion,createNeuralSynthesis,NeuralUtterance,mountNeuralConnection,speechOutputReady,voiceOutputAuthorized,authorizeVoiceOutput,neuralSpeechFailureMessage} from './lib/local-neural-speech.mjs';
-import {mountConversationMemory,historicalQuery,formatHistoricalAnswer,formatHistoricalSpokenAnswer,parseIntegratedLookup,readIntegratedLookup} from './lib/conversation-memory-ui.mjs';
+import {mountConversationMemory,historicalQuery,formatHistoricalAnswer,formatHistoricalSpokenAnswer,parseIntegratedLookup,readIntegratedLookup,mountReferenceNotebook} from './lib/conversation-memory-ui.mjs';
 import {currentSpatialMemory,isSpatialRecall} from './lib/spatial-view-memory.mjs';
 import {mountInlineJarvisMedia} from './lib/inline-jarvis-media.mjs';
 import {classifyJarvisStage} from './lib/jarvis-unified-composer.mjs';
@@ -258,7 +258,7 @@ function init(){
  let recognition=null,controller=null,voiceEnabled=false,lastAnswer='',spokenAnswer='',busy=false,speechRun=0,wake=null,answerLanguage='en',capability='loading',micPermission='unknown',voiceRequestPending=false;
  let pendingReminderTitle=null,media=null;
  let authenticatedFounder=false,loginWelcome='';
- let lastExchange=null;
+ let lastExchange=null,lastMediaReference=null;
  const g5Timing=createG5ResponseTiming();
  // The paired local speech tool supplies a draft only. The user still presses
  // Ask, and the existing classifier and read-only routes retain authority.
@@ -274,6 +274,7 @@ function init(){
  mountNeuralConnection(advanced);
  const computerTools=mountJarvisTools(root,{container:advanced});
  mountConversationMemory({container:advanced,getExchange:()=>lastExchange});
+ mountReferenceNotebook({container:advanced,getMediaReference:()=>lastMediaReference});
  // Show the authenticated welcome without requesting microphone or audio permission.
  document.addEventListener('vaos-authenticated',event=>{
   const signedEmail=event?.detail?.email;
@@ -505,6 +506,7 @@ function init(){
  speech.addEventListener('click',()=>{if(authorizeVoiceOutput())speakAnswer();});
  ask.addEventListener('click',async()=>{
   if(busy)return;
+  lastMediaReference=null;
   if(media?.active()){await media.submit(input.value);return;}
   const requestCameFromVoice=voiceRequestPending;
   voiceRequestPending=false;
@@ -527,17 +529,17 @@ function init(){
   const integrated=parseIntegratedLookup(input.value);
   if(integrated){
    wake?.pause();cancel();conversation.clear();lastExchange=null;lastAnswer='';spokenAnswer='';answerLanguage='en';answer.className='';sources.replaceChildren();
-   if(integrated.kind==='INVALID'){answer.textContent='Use Recall Gmail: keyword, Recall Drive: keyword, or Research public: bis-home, worldbank-india, firecrawl-docs.';setStatus('Invalid intelligence lookup. No source queried.');resumeConversation();state();return;}
-   busy=true;answer.textContent=integrated.kind==='ARCHIVE'?'Searching the encrypted archive…':'Retrieving approved public source…';state();
+   if(integrated.kind==='INVALID'){answer.textContent='Use Recall memory: keyword, Recall Gmail: keyword, Recall Drive: keyword, or Research public: bis-home, worldbank-india, firecrawl-docs.';setStatus('Invalid intelligence lookup. No source queried.');resumeConversation();state();return;}
+   busy=true;answer.textContent=integrated.kind==='REFERENCE'?'Searching saved encrypted references…':integrated.kind==='ARCHIVE'?'Searching the encrypted archive…':'Retrieving approved public source…';state();
    const abort=new AbortController();controller=abort;const timer=setTimeout(()=>abort.abort(),22000);
    try{
     const result=await readIntegratedLookup(integrated,{signal:abort.signal});
     if(controller!==abort||abort.signal.aborted)return;
     lastAnswer=result.answer;spokenAnswer=result.spokenAnswer;answer.textContent=result.answer;setStatus(result.status);
-    const link=document.createElement('a');link.href=result.href;link.textContent=integrated.kind==='ARCHIVE'?'Open Knowledge workspace for more results':'Open original public source';
+    const link=document.createElement('a');link.href=result.href;link.textContent=integrated.kind==='REFERENCE'?'Open workspace reference notebook':integrated.kind==='ARCHIVE'?'Open Knowledge workspace for more results':'Open original public source';
     if(integrated.kind==='PUBLIC'){link.target='_blank';link.rel='noopener noreferrer';}sources.append(link);
     if(voiceEnabled&&speakToggle?.checked)speakAnswer();
-   }catch{if(controller===abort){lastAnswer='';spokenAnswer='';answer.textContent=integrated.kind==='ARCHIVE'?'Encrypted history is unavailable. Check your Knowledge workspace and authorized archive configuration.':'Public research is unavailable. The Firecrawl credential, verified free allowance or release control may not be ready.';setStatus('Source unavailable. No alternative source was substituted.');}}
+   }catch{if(controller===abort){lastAnswer='';spokenAnswer='';answer.textContent=integrated.kind==='REFERENCE'?'Encrypted reference notebook unavailable. Check your authenticated memory configuration.':integrated.kind==='ARCHIVE'?'Encrypted history is unavailable. Check your Knowledge workspace and authorized archive configuration.':'Public research is unavailable. The Firecrawl credential, verified free allowance or release control may not be ready.';setStatus('Source unavailable. No alternative source was substituted.');}}
    finally{clearTimeout(timer);if(controller===abort){controller=null;busy=false;if(!player.active())resumeConversation();state();}}
    return;
   }
@@ -797,7 +799,7 @@ function init(){
   state();
  });
  replyLanguage?.addEventListener('change',()=>{localSpeech=null;endConversation('Language changed. Start a new conversation to use it.');});
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'){media?.clear();endConversation('Conversation paused because the tab is hidden. Start again when you return.');}});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'){lastMediaReference=null;media?.clear();endConversation('Conversation paused because the tab is hidden. Start again when you return.');}});
  const refreshVoiceCapability=async()=>{
   let mode='unavailable';
   try{
@@ -836,9 +838,9 @@ function init(){
  });
  media=mountInlineJarvisMedia(root,{
   canOpen:()=>!busy&&!micProbePending&&document.visibilityState==='visible',
-  beforeOpen:()=>{endConversation('Voice ended. Selected media stays local until confirmed.');lastExchange=null;lastAnswer='';spokenAnswer='';answer.textContent='Select Send to review the media consent prompt.';sources.replaceChildren();state();},
-  onChange:state,onStatus:setStatus,
-  onResult:result=>{lastAnswer=result.answer;spokenAnswer=result.spokenAnswer;answerLanguage='en';lastExchange=null;answer.textContent=result.answer;answer.className='';sources.replaceChildren();state();}
+  beforeOpen:()=>{lastMediaReference=null;endConversation('Voice ended. Selected media stays local until confirmed.');lastExchange=null;lastAnswer='';spokenAnswer='';answer.textContent='Select Send to review the media consent prompt.';sources.replaceChildren();state();},
+  onChange:()=>{if(!media?.active())lastMediaReference=null;state();},onStatus:setStatus,
+  onResult:result=>{lastAnswer=result.answer;spokenAnswer=result.spokenAnswer;answerLanguage='en';lastMediaReference=result.reference??null;lastExchange=null;answer.textContent=result.answer;answer.className='';sources.replaceChildren();state();}
  });
  state();
  window.addEventListener('pagehide',()=>{media?.clear();endConversation('Session ended. Microphone off.');},{once:true});

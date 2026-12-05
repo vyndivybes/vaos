@@ -534,3 +534,12 @@ test('explicit wake interruptions support general knowledge and social replies w
  assert.equal(isCinematicWakeQuestion({kind:'INSIGHT',domain:'production'},true,false),true);
  assert.equal(isDirectBusinessQuestion('What is machine learning?'),false);
 });
+
+test('encrypted references have a distinct private lookup route and never enter hosted speech',async()=>{
+ const {parseIntegratedLookup,readIntegratedLookup}=await import('./lib/conversation-memory-ui.mjs');
+ const plan=parseIntegratedLookup('Recall memory: fork');assert.deepEqual(plan,{kind:'REFERENCE',query:'fork'});
+ assert.equal(parseIntegratedLookup('Recall memory: x').kind,'INVALID');assert.equal(isDirectBusinessQuestion('Recall memory: production'),false);
+ const data={scope:'ENCRYPTED_FOUNDER_REFERENCE_V1',sourceAuthority:'USER_SAVED_UNVERIFIED',retentionDays:60,actionAuthorized:false,rawMediaStored:false,modelInvoked:false,readOnly:true,version:'e1',notes:[{project:'VYNDI',kind:'document',note:'PRIVATE_FORK_NOTE',sourceHash:'a'.repeat(64),createdAt:'2026-12-05T12:00:00.000Z'}]};
+ const result=await readIntegratedLookup(plan,{fetcher:async(url,options)=>{assert.equal(url,'/api/jarvis-project-memory');assert.deepEqual(JSON.parse(options.body),{operation:'REFERENCE_LIST',query:'fork'});return {ok:true,json:async()=>({data})}}});assert.match(result.answer,/PRIVATE_FORK_NOTE/);assert.doesNotMatch(result.spokenAnswer,/PRIVATE_FORK_NOTE|aaaaaaaa/);
+ const {formatInlineMediaReadback}=await import('./lib/inline-jarvis-media.mjs');const r=formatInlineMediaReadback('document','Extracted answer','a'.repeat(64));assert.deepEqual(r.reference,{kind:'document',sourceHash:'a'.repeat(64)});assert.doesNotMatch(r.spokenAnswer,/Extracted answer|aaaaaaaa/);
+});

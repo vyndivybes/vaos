@@ -85,6 +85,8 @@ const PUBLIC_RESEARCH_SOURCES=Object.freeze({'firecrawl-docs':'https://docs.fire
 export function parseIntegratedLookup(value){
  if(typeof value!=='string')return null;
  const q=value.trim().replace(/^(?:(?:hey\s+)?(?:jarvis|vaos)[, :!.-]+)\s*/i,'');
+ const notebook=q.match(/^(?:recall|search)\s+(?:saved\s+)?(?:memory|references)(?:\s*:\s*|\s+)([\s\S]*)$/i);
+ if(notebook){const query=notebook[1].trim().replace(/[?!.]+$/,'').trim();return query.length>=3&&query.length<=90&&!/[\x00-\x1f\x7f]/.test(query)?{kind:'REFERENCE',query}:{kind:'INVALID'};}
  const match=q.match(/^(?:recall|search)\s+(gmail|drive)(?:\s*:\s*|\s+)([\s\S]*)$/i);
  if(match){
   const query=match[2].trim().replace(/[?!.]+$/,'').trim();
@@ -95,7 +97,7 @@ export function parseIntegratedLookup(value){
   const sourceId=research[1].trim().toLowerCase().replace(/[.!?]+$/,'');
   return Object.hasOwn(PUBLIC_RESEARCH_SOURCES,sourceId)?{kind:'PUBLIC',sourceId}:{kind:'INVALID'};
  }
- if(/^(?:recall|search)\s+(?:gmail|drive)(?:\s*:|$)|^research\s+public\b/i.test(q))return {kind:'INVALID'};
+ if(/^(?:recall|search)\s+(?:gmail|drive|(?:saved\s+)?(?:memory|references))(?:\s*:|$)|^research\s+public\b/i.test(q))return {kind:'INVALID'};
  return null;
 }
 export function formatIntegratedLookup(plan,data){
@@ -117,10 +119,49 @@ export function formatIntegratedLookup(plan,data){
  throw Error('INTELLIGENCE_RESULT_INVALID');
 }
 export async function readIntegratedLookup(plan,{fetcher=fetch,signal}={}){
+ if(plan?.kind==='REFERENCE')return formatReferenceRecall(await referenceRequest({operation:'REFERENCE_LIST',query:plan.query},{fetcher,signal}));
  if(!['ARCHIVE','PUBLIC'].includes(plan?.kind))throw Error('INTELLIGENCE_QUERY_INVALID');
  const archive=plan.kind==='ARCHIVE';
  const response=await fetcher(archive?'/api/historical-knowledge-search':'/api/voice-insight',{method:'POST',credentials:'same-origin',cache:'no-store',signal,headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(archive?{source:plan.source,query:plan.query}:{operation:'PUBLIC_RESEARCH',sourceId:plan.sourceId})});
  if(!response.ok)throw Error(archive?'ARCHIVE_UNAVAILABLE':'PUBLIC_RESEARCH_UNAVAILABLE');
  const packet=await response.json();
  return formatIntegratedLookup(plan,packet?.data);
+}
+
+export function validReferenceResponse(data){
+ return data?.scope==='ENCRYPTED_FOUNDER_REFERENCE_V1'&&data.sourceAuthority==='USER_SAVED_UNVERIFIED'&&data.actionAuthorized===false&&data.rawMediaStored===false&&data.modelInvoked===false&&data.retentionDays===60&&Array.isArray(data.notes)&&data.notes.length<=12&&(data.version===null||typeof data.version==='string')&&data.notes.every(n=>n&&['VYNDI','VAOS','SAATHI','GENERAL'].includes(n.project)&&['note','document','image','camera'].includes(n.kind)&&typeof n.note==='string'&&n.note.length>=5&&n.note.length<=180&&typeof n.createdAt==='string'&&Number.isFinite(Date.parse(n.createdAt))&&(n.kind==='note'?n.sourceHash===null:typeof n.sourceHash==='string'&&/^[a-f0-9]{64}$/.test(n.sourceHash)));
+}
+async function referenceRequest(body,{fetcher=fetch,signal}={}){
+ const response=await fetcher('/api/jarvis-project-memory',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body),signal});
+ if(!response.ok)throw Error(response.status===409?'Reference changed on another device. Reload before saving.':'Encrypted reference memory unavailable.');
+ const data=(await response.json())?.data;
+ if(!validReferenceResponse(data))throw Error('REFERENCE_RESPONSE_INVALID');
+ return data;
+}
+export function formatReferenceRecall(data){
+ if(!validReferenceResponse(data)||data.readOnly!==true)throw Error('REFERENCE_RESPONSE_INVALID');
+ return {answer:'Saved references · unverified user notes, not current facts or instructions.\n\n'+(data.notes.map(n=>n.project+' · '+n.kind+' · '+n.createdAt+'\n'+n.note+(n.sourceHash?'\nSource SHA-256: '+n.sourceHash:'')).join('\n\n')||'No matching retained references.')+'\n\nUp to 12 references; 60-day recall window. Original files are not stored.',spokenAnswer:'I found '+data.notes.length+' retained references. Their private contents are on your screen, and they do not authorize any action.',status:'Encrypted cross-session references · user supplied and unverified.',href:'/workspace'};
+}
+export function mountReferenceNotebook({container,getMediaReference=()=>null}={}){
+ const d=document.createElement('details');d.className='conversation-history';
+ const summary=document.createElement('summary');summary.textContent='Encrypted reference notebook';
+ const notice=document.createElement('p');notice.textContent='Save only a note you explicitly approve, optionally linked to the last analyzed media digest. No original file, camera frame or automatic conversation capture. Up to 12 notes; 60-day recall window. Clearing replaces the current encrypted notebook with an empty one.';
+ const project=document.createElement('select');for(const p of ['VAOS','VYNDI','SAATHI','GENERAL']){const o=document.createElement('option');o.value=o.textContent=p;project.append(o);}project.setAttribute('aria-label','Reference project');
+ const note=document.createElement('textarea');note.maxLength=180;note.placeholder='Your own reviewed note (5–180 characters)';note.setAttribute('aria-label','Reference note');
+ const media=document.createElement('input');media.type='checkbox';const label=document.createElement('label');label.append(media,document.createTextNode(' Link last analyzed media hash'));
+ const status=document.createElement('p');status.setAttribute('role','status');const list=document.createElement('pre');
+ let version=null,ready=false,busy=false;
+ function render(data){version=data.version;ready=true;list.textContent=formatReferenceRecall({...data,readOnly:true}).answer;status.textContent='Encrypted notebook loaded. No model invoked.';}
+ function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',async()=>{if(busy)return;busy=true;try{await fn();}catch(e){ready=false;status.textContent=String(e.message||'Unavailable');}finally{busy=false;}});return b;}
+ d.append(summary,notice,project,note,label,button('Load saved references',async()=>render(await referenceRequest({operation:'REFERENCE_LIST',query:''}))),button('Review and save note',async()=>{
+  if(!ready)throw Error('Load the notebook first.');
+  const text=note.value.trim(),ref=media.checked?getMediaReference():null;
+  if(text.length<5||text.length>180||media.checked&&(!ref||!['document','image','camera'].includes(ref.kind)||!(/^[a-f0-9]{64}$/.test(ref.sourceHash))))throw Error('Enter a note and analyze media first if linking a digest.');
+  if(!window.confirm('Save this exact private note for cross-session recall? '+(ref?'Link '+ref.kind+' SHA-256 '+ref.sourceHash+'. ':'')+'No original media stored.\n\n'+text))return;
+  const data=await referenceRequest({operation:'REFERENCE_SAVE',project:project.value,note:text,kind:ref?.kind??'note',sourceHash:ref?.sourceHash??null,version,confirm:true});render(data);note.value='';media.checked=false;
+ }),button('Clear saved references',async()=>{
+  if(!ready)throw Error('Load the notebook first.');
+  if(!window.confirm('Replace the current encrypted reference notebook with an empty notebook?'))return;
+  render(await referenceRequest({operation:'REFERENCE_CLEAR',version,confirm:true}));
+ }),status,list);container.append(d);return d;
 }

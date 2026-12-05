@@ -20,6 +20,8 @@ import {
  createSpatialFloorController,
 } from './lib/factory-twin-spatial-controls.mjs';
 
+import {currentSpatialMemory,factoryViewFromHash} from './lib/spatial-view-memory.mjs';
+const factoryMemory=currentSpatialMemory();
 const $=id=>document.getElementById(id);
 const el=(name,className,value)=>{
  const n=document.createElement(name);
@@ -243,6 +245,7 @@ function selectFacility(id,departmentId,{walk=false,assetId,equipmentId,departme
  if(!facility)return;
  if(!walk)closeWalkthrough();
  selected=id;
+ if(!walk)factoryMemory.save('factory',id);
  for(const [key,button] of deptButtons)button.setAttribute('aria-pressed',String(key===departmentId));
  showFacility(facility);
  if(id==='iso-lab')$('command-iso-equipment').open=true;
@@ -256,6 +259,7 @@ function selectDepartment(id){
  else{
   closeWalkthrough();
   selected='overview';
+  if(factoryMemory.recall()?.tab==='factory')factoryMemory.clear();
   showFacility(null);
   scene?.reset();
   for(const [key,button] of deptButtons)button.setAttribute('aria-pressed',String(key===id));
@@ -521,13 +525,21 @@ async function init(){
   return null;
  }
  setWorkspaceTab('overview');
- const initialTarget=revealWorkspaceTarget(location.hash);
+ function restoreWorkcell(hash){
+  const view=factoryViewFromHash(hash);
+  if(!view)return false;
+  setWorkspaceTab('overview');
+  selectFacility(view.selection);
+  $('command-stage')?.scrollIntoView({block:'start'});
+  return true;
+ }
+ const initialTarget=restoreWorkcell(location.hash)?null:revealWorkspaceTarget(location.hash);
  if(initialTarget)requestAnimationFrame(()=>initialTarget.scrollIntoView({block:'start'}));
  document.addEventListener('click',e=>{
   const link=e.target.closest?.('a[href^="#"]');
   if(link)revealWorkspaceTarget(link.getAttribute('href'));
  });
- const onHashChange=()=>{const target=revealWorkspaceTarget(location.hash);if(target)target.scrollIntoView({block:'start'});};
+ const onHashChange=()=>{if(restoreWorkcell(location.hash))return;const target=revealWorkspaceTarget(location.hash);if(target)target.scrollIntoView({block:'start'});};
  window.addEventListener('hashchange',onHashChange);
  // Capture before the existing BI scroll handler; no duplicate source request.
  $('command-bi-jump')?.addEventListener('click',()=>setWorkspaceTab('bi'),true);
@@ -577,6 +589,7 @@ async function init(){
  });
  $('command-walk-close').addEventListener('click',()=>{selectFacility(selected);$('command-walk-toggle').focus()});
  $('command-camera-reset').addEventListener('click',()=>{closeWalkthrough();scene?.reset();selected='overview';showFacility(null);
+  if(factoryMemory.recall()?.tab==='factory')factoryMemory.clear();
   for(const b of deptButtons.values())b.setAttribute('aria-pressed','false')});
  $('command-3d-mode')?.addEventListener('change',e=>applyOverlay(e.target.value));
  $('command-3d-light')?.addEventListener('change',e=>scene?.setLightingMode?.(e.target.value));

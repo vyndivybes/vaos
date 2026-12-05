@@ -464,3 +464,14 @@ test('consolidated composer preserves inline media and hides unavailable replay,
  assert.ok(start>=0&&optional>start&&optional<end);
  for(const id of ['vaos-voice-question','vaos-media-camera','vaos-media-attach','vaos-wake-toggle','vaos-voice-ask'])assert.equal([...html.matchAll(new RegExp('id="'+id+'"','g'))].length,1,id);
 });
+
+
+test('historical voice recall requires an explicit wake and is not accepted from ambient speech',async()=>{
+ const {advanceWakeTurn}=await import('./lib/hey-vaos.mjs');
+ const {historicalQuery}=await import('./lib/conversation-memory-ui.mjs');
+ const question='What did we decide about finance?';
+ assert.equal(isDirectBusinessQuestion(question),false);
+ const validate=q=>Boolean(historicalQuery(q));
+ assert.equal(advanceWakeTurn(null,question,validate,{acceptDirectQuestion:isDirectBusinessQuestion}).event,'IGNORED');
+ assert.equal(advanceWakeTurn(null,'Hey JARVIS, '+question,validate,{acceptDirectQuestion:isDirectBusinessQuestion}).event,'SUBMIT');
+});

@@ -37,6 +37,55 @@ let browser;
 try{
  browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{}),args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
 
+ // Qualify the real galactic gateway on desktop and mobile without production credentials.
+ if((await readFile(resolve(root,'login.html'),'utf8')).includes('data-galactic="login"')){
+  for(const [width,height,reducedMotion] of [[1440,900,'no-preference'],[390,844,'reduce']]){
+   const gateway=await browser.newPage({viewport:{width,height},reducedMotion});
+   const errors=[];let loginRequests=0;
+   gateway.on('pageerror',e=>errors.push(e.message));
+   await gateway.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==base)return route.abort();
+    if(url.pathname==='/api/session')return route.fulfill({status:401,body:'Synthetic anonymous session'});
+    if(url.pathname==='/api/login'&&route.request().method()==='POST'){
+     loginRequests++;return route.fulfill({status:loginRequests===1?401:200,contentType:'application/json',body:'{}'});
+    }
+    return url.pathname.startsWith('/api/')?route.fulfill({status:403,body:'Fixture prohibits source calls'}):route.continue();
+   });
+   await gateway.goto(base+'/login.html',{waitUntil:'networkidle'});
+   await gateway.locator('[data-galactic-canvas]').waitFor({state:'attached'});
+   await gateway.waitForFunction(()=>{const c=document.querySelector('[data-galactic-canvas]');return c.width>0&&c.height>0;});
+   assert.equal(await gateway.locator('body').getAttribute('data-galactic'),'login');
+   assert.equal(await gateway.locator('#login-form').getAttribute('action'),'/api/login');
+   assert.equal(await gateway.locator('.galactic-title').isVisible(),true);
+   assert.equal(await gateway.locator('[data-galactic-canvas]').evaluate(c=>getComputedStyle(c).pointerEvents),'none');
+   assert.ok(await gateway.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'gateway must not overflow viewport');
+   if(reducedMotion==='reduce')assert.equal(await gateway.locator('.galactic-title b').first().evaluate(n=>getComputedStyle(n).animationName),'none');
+   await gateway.locator('#email').fill('fixture@example.invalid');
+   await gateway.locator('#password').fill('fixture-password');
+   await gateway.locator('#password-toggle').click();
+   assert.equal(await gateway.locator('#password').getAttribute('type'),'text');
+   await gateway.locator('#password-toggle').click();
+   assert.equal(await gateway.locator('#password').getAttribute('type'),'password');
+   await gateway.locator('#submit-button').click();
+   await gateway.locator('#login-status[data-state="error"]').waitFor({state:'visible'});
+   assert.equal(await gateway.locator('#submit-button').isEnabled(),true);
+   await gateway.locator('#email').fill('');
+   await gateway.locator('#password').fill('');
+   await gateway.screenshot({path:resolve(output,'galactic-login-'+width+'.png'),animations:'disabled',fullPage:true});
+   await gateway.locator('#email').fill('fixture@example.invalid');
+   await gateway.locator('#password').fill('fixture-password');
+   await gateway.locator('#submit-button').click();
+   await gateway.waitForURL('**/workspace.html');
+   await gateway.locator('body[data-galactic="workspace"][data-galactic-arrival]').waitFor({state:'attached'});
+   assert.equal(loginRequests,2);
+   assert.deepEqual(errors,[]);
+   await gateway.screenshot({path:resolve(output,'galactic-arrival-'+width+'.png'),animations:'disabled'});
+   await gateway.close();
+   console.log('GALACTIC GATEWAY AND SYNTHETIC ARRIVAL PASS',width,reducedMotion);
+  }
+ }
+
  // Sweep every authenticated HTML route at laptop width, and verify mobile navigation.
  const shellPages=(await readdir(root)).filter(name=>name.endsWith('.html')&&!['index.html','login.html','workspace.html'].includes(name));
  for(const name of shellPages){

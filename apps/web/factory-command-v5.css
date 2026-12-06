@@ -678,3 +678,45 @@ body[data-vaos-view="factory-command-v5"] :is(.command-titlebar,.command-top-str
 .command-operational-summary .command-bi-stat a{display:inline-block;margin-top:5px;color:inherit;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:1150px){.command-operational-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:580px){.command-operational-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Page 1 Migration: VAOS 3.0 Obsidian-Emerald Glass Theme for Factory Command V5 (Zero Layout Changes) */
+body[data-vaos-view="factory-command-v5"] {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -12%, rgba(34, 197, 94, 0.14), transparent 64%),
+    radial-gradient(ellipse 60% 45% at 88% 95%, rgba(56, 189, 248, 0.09), transparent 60%),
+    #05080b;
+  color: #e6f1ee;
+}
+body[data-vaos-view="factory-command-v5"] .command-brand,
+body[data-vaos-view="factory-command-v5"] .command-titlebar,
+body[data-vaos-view="factory-command-v5"] .command-nav {
+  background: linear-gradient(160deg, rgba(11, 20, 26, 0.92), rgba(5, 10, 14, 0.96));
+  border-color: rgba(74, 222, 128, 0.22);
+}
+body[data-vaos-view="factory-command-v5"] .command-factory-icon,
+body[data-vaos-view="factory-command-v5"] .command-icon-button,
+body[data-vaos-view="factory-command-v5"] #command-time {
+  background: rgba(10, 20, 24, 0.85);
+  border-color: rgba(74, 222, 128, 0.32);
+  color: #86efac;
+}
+body[data-vaos-view="factory-command-v5"] .command-kpi,
+body[data-vaos-view="factory-command-v5"] .command-panel,
+body[data-vaos-view="factory-command-v5"] .command-auth {
+  background: linear-gradient(155deg, rgba(13, 24, 30, 0.84), rgba(6, 12, 16, 0.92));
+  border-color: rgba(74, 222, 128, 0.24);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(134, 239, 172, 0.18);
+}
+body[data-vaos-view="factory-command-v5"] .command-kpi:hover {
+  border-color: rgba(74, 222, 128, 0.62);
+}
+body[data-vaos-view="factory-command-v5"] .command-scene {
+  border-color: rgba(74, 222, 128, 0.34);
+  background: radial-gradient(ellipse 80% 70% at 45% 25%, rgba(16, 42, 38, 0.85), #061014 60%, #04080b);
+}
+body[data-vaos-view="factory-command-v5"] .command-nav nav a.active {
+  background: linear-gradient(110deg, rgba(34, 197, 94, 0.28), rgba(56, 189, 248, 0.18));
+  border-color: rgba(74, 222, 128, 0.65);
+  color: #f0fdf4;
+  box-shadow: 0 0 18px rgba(74, 222, 128, 0.22);
+}

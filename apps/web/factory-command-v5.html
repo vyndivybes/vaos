@@ -384,6 +384,19 @@
      <article>
       <h3>Stochastic DES &amp; CFRP cure physics</h3>
       <p>Multi-shift discrete-event scenario with mould-pool locking and Kamal-Sourour thermochemical cure kinetics.</p>
+      <details id="command-manufacturing-workflow">
+       <summary>Run constrained manufacturing workflow</summary>
+       <p>Single seeded enhanced DES run. Calculated scenario only: not live, plant-calibrated, or a production release. Workcell links identify concept zones, not commissioned equipment.</p>
+       <form>
+        <label>Workflow scenario <select name="scenario">
+         <option value="NOMINAL_300_CONSTRAINED">Constrained nominal</option>
+         <option value="QUALITY_STRESS_300_CONSTRAINED">Constrained quality stress</option>
+        </select></label>
+        <button type="submit">Calculate workflow evidence</button>
+       </form>
+       <p role="status"></p>
+       <div data-workflow-output></div>
+      </details>
       <form id="command-des-form">
        <label>Mould count <input name="mouldCount" type="number" min="1" max="200" value="10" required></label>
        <label>Modeled shifts <input name="shifts" type="number" min="2" max="60" value="10" required></label>

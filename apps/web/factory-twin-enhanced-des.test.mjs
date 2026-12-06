@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assertNode from 'node:assert/strict';
-import enhanced from './factory-twin-enhanced-des.cjs';
+import enhanced from './factory-twin-enhanced-des.mjs';
 const fixture=(overrides={})=>{const stages=["COLD_STORAGE","PLY_CUTTING","KITTING","FRAME_LAYUP","FORK_LAYUP","FRAME_MOULDING","FORK_MOULDING","DEMOULDING","MACHINING","INSPECTION","SURFACE_PREP","PAINTING","DRYING","ASSEMBLY","DISPATCH"];return {seed:12345,targetSaleable:3,grossStarts:3,yieldRate:1,workingDays:3,shiftHours:8,effectiveAvailability:1,autoclaveRate:0,explicitDowntime:false,frameMouldCount:2,forkMouldCount:2,stages:stages.map(stage=>({stage,batchSize:1,maxBatchWaitMin:0,baseDurationMin:2,setupDurationMin:0,scrapRate:0,reworkRate:0})),equipment:stages.map(stage=>({stage,equipmentId:stage,requiredSkill:stage})),operators:stages.map(stage=>({operatorId:stage,skills:[stage],availableAtMin:0})),...overrides}};
 const assert=(x,m)=>assertNode.ok(x,m);
 const scenarios=[["daily release exact and chronological",e=>{const r=e.runEventDrivenSimulation(fixture({dailyRelease:[1,1,1]}));assert(r.completedSaleableBicycles===3&&r.conserved,"3 conserved");const x=r.eventLog.filter(x=>x.kind==="ORDER_RELEASE");assert(x.length===3&&x[0].timeMin===0&&x[1].timeMin===1440&&x[2].timeMin===2880,"exact daily release");assert(r.eventLog.filter(x=>x.kind==="STAGE_START"&&x.stage==="COLD_STORAGE"&&x.timeMin<1440).length===2,"no early release");}],

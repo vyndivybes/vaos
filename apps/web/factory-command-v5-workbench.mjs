@@ -8,6 +8,8 @@ import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,getCommandFacili
 import {compareCarbonScenarios} from './factory-twin-carbon-sim-v2.mjs';
 import {ASSESSMENT_GATES} from './factory-twin-standards.mjs';
 import {simulateStochasticFactoryDes} from './factory-twin-des-v3.mjs';
+import {setupManufacturingWorkflow} from './factory-command-v5-workflow.mjs';
+export {runManufacturingWorkflow} from './factory-command-v5-workflow.mjs';
 import {DEFAULT_CURE_SEGMENTS,evaluatePrepregOutTime,simulateCfrpCureCycle} from './factory-twin-cure-physics.mjs';
 import {ALLOWED_FAULT_INJECTIONS,runSoftPlcCommissioningCycle} from './factory-twin-soft-plc.mjs';
 import {evaluateWorkcellKinematicsAndErgonomics,extractOfflineGlbGeometry,projectMetricFacilityPlan,validateOfflineGltfAsset} from './factory-twin-metric-cad.mjs';
@@ -231,6 +233,8 @@ export function setupCommandWorkbench({selectFacility,getScene=()=>null}){
 
  // Waves 1–4 Industrial Engineering & Commissioning Workbench Controls
  const desForm=$('command-des-form'),desResult=$('command-des-result');
+ const workflow=$('command-manufacturing-workflow');
+ if(workflow)setupManufacturingWorkflow(workflow,selectFacility);
  if(desForm&&desResult){
   const evidence=document.createElement('section');
   evidence.className='ft-panel';

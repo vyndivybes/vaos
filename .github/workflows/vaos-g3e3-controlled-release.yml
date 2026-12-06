@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/vaos-g3e3-controlled-release.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:

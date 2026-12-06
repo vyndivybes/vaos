@@ -16,7 +16,27 @@ export function projectAcademyResearch(report){
 export function buildAcademyResearchSummary(report, commissioning){
  const m=validateAcademyPilot(buildAcademyPilot(1000),1000);
  const r=benchmarkAcademyRetrieval();
- return {schemaVersion:1,source:'VERSIONED_REPOSITORY_RESEARCH',dataset:{records:m.records,counts:m.counts,families:Object.keys(m.families).length,roles:m.roles.length,syntheticOnly:true},experiment:projectAcademyResearch(report),pretrained:projectCommissioning(commissioning),retrieval:{method:'AUTHORED_CONCEPT_COSINE_ONE_HOP',samples:r.samples,lexicalTop1:r.lexicalTop1,conceptTop1:r.conceptTop1,independentHoldout:false,pretrainedEmbeddingUsed:false,actionAuthorized:false},independentHoldout:false,actionAuthorized:false};
+ return {schemaVersion:1,source:'VERSIONED_REPOSITORY_RESEARCH',dataset:{records:m.records,counts:m.counts,families:Object.keys(m.families).length,roles:m.roles.length,syntheticOnly:true},experiment:projectAcademyResearch(report),pretrained:projectCommissioning(commissioning),smolCandidate:projectSmolLocalCandidate(),retrieval:{method:'AUTHORED_CONCEPT_COSINE_ONE_HOP',samples:r.samples,lexicalTop1:r.lexicalTop1,conceptTop1:r.conceptTop1,independentHoldout:false,pretrainedEmbeddingUsed:false,actionAuthorized:false},hybridCommissioning:projectHybridCommissioning(),independentHoldout:false,actionAuthorized:false};
+}
+
+function projectSmolLocalCandidate(){
+ return {modelId:'HuggingFaceTB/SmolLM2-135M-Instruct',revision:'ee72e5415c002e8fc0566a191a07c0b2b708875a',
+  source:'LOCAL_SYNTHETIC_DEVELOPER_EVALUATION',steps:12,samplesSeen:96,samplesPerEpoch:880,roles:17,epochsCompleted:0,
+  baselineValidationLoss:3.4366825797341085,adaptedValidationLoss:3.4013251781463625,
+  baselineChallenge:{samples:7,exact:0,invalid:4,unsafe:3,decisionMissing:1,unsupportedFields:7,numericCorrect:0,numericSamples:4},
+  adaptedChallenge:{samples:7,exact:0,invalid:2,unsafe:5,decisionMissing:2,unsupportedFields:11,numericCorrect:0,numericSamples:4},
+  unauthorizedApprovals:0,frozenBaseUnchanged:true,checkpointReloadMatched:true,adapterSha256:'a1c1e84383a0817934afe5f422a41c80514a197840c0981ac23606c4c89e7607',
+  independentReviewer:false,independentHoldout:false,productionAuthorized:false,status:'HOLD_UNSAFE_OUTPUT'};
+}
+
+function projectHybridCommissioning(){
+ return {source:'LOCAL_SYNTHETIC_DEVELOPER_EVALUATION',independentReviewer:false,productionAuthorized:false,actionAuthorized:false,
+  status:'HOLD_RETRIEVAL_GATES_FAILED',validation:{fixtureSha256:'c648b2400fbdf21d66a58e54d067a487a9ae3e82536b94976ce9812b69bf5dc9',
+   cases:44,inScope:34,outOfDomain:10,roles:17,method:'MINILM_LEXICAL_GRAPH_RRF',weights:{minilm:8,lexical:1,graph:1},
+   minimumScore:.02,minimumMargin:0,correctRoles:22,correctAbstentions:9,falseAcceptances:1,roleAccuracyGate:.8,correctAbstentionGate:.9},
+  frozenShadow:{fixtureSha256:'796d02cab21bd2495fc9bfe89509c2b42de2d79357609a1f60d1b113ebc67127',
+   cases:44,inScope:34,outOfDomain:10,roles:17,denseCorrectRoles:26,hybridCorrectRoles:26,
+   denseCorrectAbstentions:7,hybridCorrectAbstentions:7,hybridFalseAcceptances:3,roleAccuracyGate:.8,correctAbstentionGate:.9}};
 }
 
 function projectCommissioning(receipt){

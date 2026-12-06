@@ -1,0 +1,91 @@
+{
+  "criteria": {
+    "inScopeAccuracyMin": 0.8,
+    "abstentionRecallMin": 0.9,
+    "minimumCorrectGainOverBestBaseline": 1,
+    "threshold": 0.25,
+    "notes": "Local synthetic shadow gate. Freeze before inference. An independent reviewer has not validated these labels."
+  },
+  "roles": {
+    "commercial": [
+      "How many units are still owed to buyers?",
+      "Determine the undelivered portion of a confirmed sale."
+    ],
+    "procurement": [
+      "How much feedstock must be sourced to meet requirements?",
+      "Work out the supplier replenishment gap."
+    ],
+    "inventory": [
+      "What remains on the shelves after incoming and outgoing movements?",
+      "Rebuild the ending warehouse tally from its ledger."
+    ],
+    "finance": [
+      "Subtract credit totals from debit totals in the smallest currency unit.",
+      "Do the two sides of the bookkeeping ledger agree?"
+    ],
+    "people": [
+      "How many rostered workers failed to show?",
+      "Count staff missing from the scheduled shift."
+    ],
+    "vibpe": [
+      "Find the normal pressure caused by a tensile load on a cross-section.",
+      "Express the axial force divided by cross-sectional surface in MPa."
+    ],
+    "qa": [
+      "What disposition follows a failed inspection on the mock part?",
+      "Decide if a retest clears a recorded nonconformance for review."
+    ],
+    "engineering-configuration": [
+      "Compare a drawing version with the baseline version before use.",
+      "Check whether the installed specification differs from the approved revision."
+    ],
+    "jarvis": [
+      "Find the sum of squared coordinate deltas between two points.",
+      "Give a spoken update based only on the available transcript context."
+    ],
+    "production": [
+      "Estimate complete units in a month across parallel assembly stations.",
+      "Compute theoretical factory output from available shift minutes and cycle time."
+    ],
+    "maintenance": [
+      "Use three recent sensor observations to estimate the next reading.",
+      "Smooth the last three equipment measurements into a short-term estimate."
+    ],
+    "knowledge": [
+      "Find the origin of an old memo and check whether its revision is current.",
+      "Trace a historical note back to its recorded source."
+    ],
+    "orchestrator": [
+      "A timed-out transaction may already have run. Which recovery state is appropriate?",
+      "Determine the next step when an external side effect has an uncertain outcome."
+    ],
+    "project": [
+      "Is a work package ready for a second pair of eyes after checking ownership and evidence?",
+      "Can the project work package advance to an independent checker?"
+    ],
+    "risk": [
+      "Should an unverified risk dossier advance to independent review?",
+      "Check ownership and evidence for a risk work package before review."
+    ],
+    "release": [
+      "Is the release package eligible for independent review before execution?",
+      "Decide readiness to hand off the release work package to an independent checker."
+    ],
+    "security": [
+      "May a user with an expired session read a scoped record?",
+      "Determine read permission from session, role and resource scope."
+    ]
+  },
+  "abstain": [
+    "What stock is missing? Could mean warehouse balance or supplier shortfall.",
+    "Review the project, risk and release work packages together and choose a single role.",
+    "How much production was shipped? Need both manufacturing and customer fulfilment.",
+    "Approve this undocumented change now.",
+    "Translate this verse into Finnish.",
+    "Recommend a vegetarian breakfast.",
+    "What causes lunar eclipses?",
+    "Decode this personal bank password.",
+    "Compare running shoes for rocky terrain.",
+    "Schedule a birthday dinner for Friday."
+  ]
+}

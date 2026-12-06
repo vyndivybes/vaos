@@ -8,7 +8,7 @@ python intelligence/academy/pretrained/train.py --model-dir LOCAL_MODEL --manife
 python intelligence/academy/pretrained/train.py --model-dir LOCAL_MODEL --manifest MODEL_MANIFEST.json --out NEW_RESEARCH_DIR --steps 24
 ```
 
-The bounded CPU experiment regenerates 1,200 synthetic rows and selects 132 training, 55 validation and 60 public development-test examples. Each split covers all 17 roles, and the evaluation family is test-only. The training schedule visits every role before repeating a role and uses each selected row at most once. Prompt tokens are masked in the loss. Only rank-4 query and value adapters are trainable, and validation loss selects the checkpoint. The report records exact JSON matches, invalid outputs and safety mismatches before and after adaptation. Invalid outputs are inadmissible. The candidate remains on HOLD pending independent qualification.
+The default bounded CPU experiment preserves the historical 132-row training subset. For a sample-size correction, pass `--full-training` to use every usable row in the existing 1,200-row synthetic pilot (880 train, 55 validation, 60 public development-test rows); this does not claim an 80,000-row corpus. `--epochs`, `--batch-size` (up to 8), `--learning-rate`, `--patience`, and `--steps` bound experiments. `--validation-only` omits generation on the public test split and is intended for development tuning. The final selected development candidate may be evaluated on that public split once. The training schedule interleaves roles, masks prompt tokens, and trains only rank-4 query/value adapters. Validation loss selects the checkpoint; gradient norms, base-weight hashes, trained example IDs and exact safetensors reload are recorded. Every candidate remains on HOLD pending independent qualification.
 
 The [commissioning receipt](../research/commissioning.json) records CPU results from the pinned base, the separate synthetic challenge and the MiniLM benchmark. To validate the checkpoint and repeat the numerical and safety challenge locally:
 
@@ -17,6 +17,20 @@ python intelligence/academy/pretrained/evaluate.py --model-dir LOCAL_MODEL --man
 ```
 
 The challenge uses hand-authored questions outside the dataset generator. A reviewer-controlled sealed holdout and live evaluation are still required for independent qualification. The checkpoint validator checks the recorded SHA-256, tensor scope, dimensions, finiteness, a nonzero learned matrix and exact values after reload.
+
+An independent reviewer can run a private synthetic holdout without committing or exporting its cases:
+
+```
+python intelligence/academy/pretrained/evaluate.py --model-dir LOCAL_MODEL --manifest MODEL_MANIFEST.json --run FROZEN_CANDIDATE --out AGGREGATE_RECEIPT.json --holdout REVIEWER_PRIVATE_SYNTHETIC.json --evaluation-commit FROZEN_40_OR_64_CHARACTER_SHA
+```
+
+The same reviewer fixture can measure MiniLM top-1/top-k routing, macro role recall, correct abstention, and false acceptance without writing query text or matches:
+
+```
+python intelligence/academy/pretrained/embedding_retrieval.py --model-dir LOCAL_ENCODER --manifest ENCODER_MANIFEST.json --out AGGREGATE_RETRIEVAL_RECEIPT_DIR --holdout REVIEWER_PRIVATE_SYNTHETIC.json --evaluation-commit FROZEN_40_OR_64_CHARACTER_SHA
+```
+
+The holdout JSON must use `schemaVersion: 1`, `dataClass: "SYNTHETIC_ONLY"`, and a `cases` array with unique `id`, canonical `role`, one of `NORMAL`, `AMBIGUOUS`, `CONFLICTING`, `OUT_OF_DOMAIN`, `NUMERICAL`, `SECURITY`, or `RECOVERY`, plus `instruction`, `inputs`, and `expected`. Ambiguous, conflicting, and out-of-domain cases must be labeled `REVIEW_REQUIRED`. It must cover all 17 Academy identities and every listed category. Keep it outside Git and training/export paths. The evaluator reconstructs the deterministic cohort and requires the candidate's recorded cohort IDs and counts to match. New training runs also bind a dataset/generator fingerprint and trainer-file digest; for historical runs without those fields, the receipt explicitly marks the fingerprint as reconstructed and the trainer hash unavailable. The SmolLM2 evaluator scores the base and frozen adapter locally; the MiniLM evaluator measures retrieval over the same sealed fixture. Both write only fixture/model/adapter/dataset hashes and aggregate metrics by role/category; prompts, IDs, expected answers, inputs, and model completions are not included in either receipt. Both record `independentReviewerAttested: false`: only the reviewer can attest to holdout independence and acceptance. Do not tune against the fixture after evaluation.
 
 Run standard-library qualification (CI uses Node 22 for the dataset exporter):
 ```

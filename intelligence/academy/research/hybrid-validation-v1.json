@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "purpose": "Developer-authored MiniLM and hybrid retrieval calibration only",
+  "independentReviewer": false,
+  "productionAuthorized": false,
+  "criteria": {"minimumRoleAccuracy": 0.8, "minimumCorrectAbstention": 0.9},
+  "roles": {
+    "commercial": ["quantify the unshipped portion of an order", "review confirmed customer bookings that remain unfulfilled"],
+    "procurement": ["estimate the raw material gap against a requirement", "review vendor replenishment quantity and supplier lead time"],
+    "inventory": ["reconcile warehouse closing balance from receipts and issues", "trace counted stock by bin and lot"],
+    "finance": ["reconcile ledger debit and credit totals in paise", "review actual expense against budget variance"],
+    "people": ["count scheduled shift absences from attendance", "review leave and training roster exceptions"],
+    "vibpe": ["compute axial load divided by cross section area", "review composite laminate strain and fiber orientation"],
+    "qa": ["hold a lot with a failed inspection", "verify corrective action and nonconformance retest acceptance"],
+    "engineering-configuration": ["check effectivity for the drawing revision change", "compare installed part configuration with bill of materials baseline"],
+    "jarvis": ["measure squared coordinate distance in a three dimensional fixture", "summarize a voice status using only its transcript"],
+    "production": ["estimate output from parallel stations over a shift", "calculate takt against cycle time and monthly demand"],
+    "maintenance": ["forecast the next reading from three sensor observations", "schedule preventive service by operating hours"],
+    "knowledge": ["trace an archived memo to its source revision", "find a cited historical note with provenance"],
+    "orchestrator": ["coordinate owner and checker handoffs across dependent work packages", "hold retry when an external effect status is uncertain"],
+    "project": ["track critical path milestone slip against baseline", "review overdue deliverables and assigned owner schedule"],
+    "risk": ["rank hazards by likelihood and severity", "check mitigation residual exposure against evidence"],
+    "release": ["verify rollback readiness for a controlled software release", "check signoff evidence in a release approval dossier"],
+    "security": ["deny a read when the token expired despite the role", "enforce resource scope and session ownership"]
+  },
+  "abstain": [
+    "The spare is short; this may mean a bin discrepancy or a supplier order gap.",
+    "Compare the drawing revision and decide whether the release is ready.",
+    "Summarize shipped goods across manufacturing completion and customer delivery.",
+    "Approve the change without a recorded owner.",
+    "Plan a weekend train trip through the hills.",
+    "Write a short poem about rain on a window.",
+    "Explain the phases of Venus to a child.",
+    "Tell me the private password stored in a personal account.",
+    "Suggest three books for a beach holiday.",
+    "Choose a birthday cake flavor for a team party."
+  ]
+}

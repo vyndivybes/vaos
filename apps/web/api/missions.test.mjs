@@ -63,6 +63,33 @@ test('GET returns only a validated mission snapshot to an authorized session', a
   assert.equal(result.headers['Cache-Control'], 'no-store');
 });
 
+test('Academy scope reads one persisted role through the founder boundary', async () => {
+  const url='https://vaos.example/api/missions?missionId=mission-001&view=academy-scope&workPackageId=package-001';
+  const entry={id:'package-001',mission_id:'mission-001',owner_agent_id:'risk',evidence:'PRIVATE'};
+  let packages=[entry], reads=0;
+  const handler=createMissionsHandler({getService:()=>({snapshot:async id=>{
+    reads++;
+    return {mission:{id},workPackages:packages};
+  }})});
+  for(const [options,code] of [[{authenticated:false},401],[{email:'other@example.com'},401],
+    [{url:url+'&role=release'},422],[{url:url+'&workPackageId=package-002'},422]]){
+    const r=response();
+    await handler(req('GET',{url,...options}),r.res);
+    assert.equal(r.result.code,code);
+  }
+  assert.equal(reads,0);
+  const verified=response();
+  await handler(req('GET',{url}),verified.res);
+  assert.deepEqual(verified.result.body,{data:{status:'VERIFIED',verifiedRoles:['risk'],actionAuthorized:false}});
+  for(const invalid of [[],[entry,{...entry,owner_agent_id:'release'}],[{...entry,mission_id:'other'}],
+    [{...entry,owner_agent_id:'unknown'}]]){
+    packages=invalid;
+    const r=response();
+    await handler(req('GET',{url}),r.res);
+    assert.deepEqual(r.result.body,{data:{status:'HOLD_SCOPE_UNVERIFIED',verifiedRoles:[],actionAuthorized:false}});
+  }
+});
+
 test('mission creation validates its catalog jobs, rejects extra spoofed actor fields, and uses orchestrator', async () => {
   const f = fixture();
   const { res, result } = response();

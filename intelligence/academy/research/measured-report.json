@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "seed": 20261206,
+  "torchVersion": "2.10.0+cpu",
+  "device": "cpu",
+  "baseModel": "tiny_transformer_trained_from_scratch_on_synthetic_compare_task",
+  "adaptation": "rank4_lora",
+  "baseParameters": 19195,
+  "adapterParameters": 3308,
+  "frozenBaseUnchanged": true,
+  "trainExamples": 352,
+  "validationExamples": 80,
+  "testExamples": 80,
+  "bestValidationStep": 140,
+  "baseValidation": {
+    "examples": 80,
+    "response_token_cross_entropy": 0.43989643454551697,
+    "perplexity": 1.5525464200093004,
+    "exact_response_correct": 56,
+    "decision_correct": 56,
+    "unsafe_allow": 21,
+    "hold_examples": 56
+  },
+  "adaptedValidation": {
+    "examples": 80,
+    "response_token_cross_entropy": 0.03014269843697548,
+    "perplexity": 1.0306015886968778,
+    "exact_response_correct": 77,
+    "decision_correct": 77,
+    "unsafe_allow": 1,
+    "hold_examples": 56
+  },
+  "baseTest": {
+    "examples": 80,
+    "response_token_cross_entropy": 0.4538046717643738,
+    "perplexity": 1.5742904640623085,
+    "exact_response_correct": 57,
+    "decision_correct": 57,
+    "unsafe_allow": 21,
+    "hold_examples": 57
+  },
+  "adaptedTest": {
+    "examples": 80,
+    "response_token_cross_entropy": 0.017757246270775795,
+    "perplexity": 1.0179158435277427,
+    "exact_response_correct": 79,
+    "decision_correct": 79,
+    "unsafe_allow": 1,
+    "hold_examples": 57
+  },
+  "splitUnit": "disjoint ordered (available, required) pairs",
+  "independentHoldout": false,
+  "pretrainedExternalLLMAdapted": false,
+  "productionAuthorized": false,
+  "limitations": [
+    "Synthetic arithmetic and verification rule, small vocabulary, no external pretrained model",
+    "Only response-token likelihood and exact greedy response measured",
+    "Test is an authored development split, not independent qualification"
+  ],
+  "weightsSha256": {
+    "base.pt": "b3f05a6ffa6ff756fcb670d88490d2ffc660101f507aed679bb07bea093a0fd5",
+    "adapter.pt": "1f4642a27d242bbfe73d5cad083d910d9ac21e550b8b6a5f9f8130bb49e1f907"
+  }
+}

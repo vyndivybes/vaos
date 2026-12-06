@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {projectAcademyEvidence,mountAcademyEvidence} from './academy-evidence-ui.mjs';
+const evidence=JSON.parse(readFileSync(new URL('../../intelligence/academy/research/summary.json',import.meta.url)));
+test('read-only Academy UI projects measured counts and refuses unsupported authority',()=>{
+ const p=projectAcademyEvidence(evidence);assert.equal(p.adapted.correct,79);assert.equal(p.status,'HOLD — unsafe approval recorded');
+ for(const bad of [{...evidence,actionAuthorized:true},{...evidence,dataset:{...evidence.dataset,records:1}},{...evidence,pretrained:{trainingExecuted:true}}])assert.throws(()=>projectAcademyEvidence(bad));
+});
+test('manual refresh renders real evidence and clears stale results on failure',async()=>{
+ const doc={createElement(tag){return {tag,children:[],textContent:'',append(x){this.children.push(x)},setAttribute(k,v){this[k]=v},replaceChildren(){this.children=[]}}}};
+ const status=doc.createElement('p'),results=doc.createElement('div'),button=doc.createElement('button');let click;button.addEventListener=(_,fn)=>{click=fn};
+ const root={ownerDocument:doc,querySelector(s){return {'[data-academy-refresh]':button,'[data-academy-status]':status,'[data-academy-results]':results}[s]}};
+ let fail=false;mountAcademyEvidence(root,async(url,opts)=>{assert.equal(url,'/api/academy-evidence');assert.equal(opts.method,'GET');return {ok:!fail,json:async()=>({data:evidence})}});
+ await click();assert.equal(status.textContent,'HOLD — unsafe approval recorded');assert.ok(results.children.length>=4);
+ fail=true;await click();assert.equal(results.children.length,0);assert.match(status.textContent,/unavailable/);assert.equal(button.disabled,false);
+});
+test('Academy reuses existing qualification section, with no training button',()=>{
+ const html=readFileSync(new URL('./founder-console.html',import.meta.url),'utf8');
+ assert.equal((html.match(/id="academy-research-panel"/g)||[]).length,1);
+ assert.match(html,/id="g3-intelligence-panel"[\s\S]*id="academy-research-panel"/);
+ assert.match(html,/academy-evidence-ui\.mjs/);
+});

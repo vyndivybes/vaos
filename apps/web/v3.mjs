@@ -39,6 +39,9 @@ const switchView = (id) => {
   const current = document.querySelector('.v3-view.is-active');
   if (!target || target === current || switching) return;
   document.querySelectorAll('[data-nav]').forEach((b) => b.classList.toggle('is-active', b.dataset.nav === id));
+  if (typeof history !== 'undefined' && window.location.hash !== `#${id}`) {
+    history.replaceState(null, '', `#${id}`);
+  }
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (!current || reduced) {
     document.querySelectorAll('.v3-view').forEach((p) => p.classList.remove('is-active', 'is-leaving'));
@@ -56,6 +59,12 @@ const switchView = (id) => {
 };
 if (typeof document !== 'undefined') {
 document.querySelectorAll('[data-nav]').forEach((btn) => btn.addEventListener('click', () => switchView(btn.dataset.nav)));
+const initialHash = window.location.hash.replace('#', '');
+if (initialHash && document.getElementById(`view-${initialHash}`)) switchView(initialHash);
+window.addEventListener('hashchange', () => {
+  const h = window.location.hash.replace('#', '');
+  if (h && document.getElementById(`view-${h}`)) switchView(h);
+});
 
 // 1. 300 Saleable Bicycles/Month Scenario Simulator (explicitly SIMULATION ONLY)
 function drawForecast() {

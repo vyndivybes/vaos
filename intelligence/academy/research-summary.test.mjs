@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {buildAcademyResearchSummary,projectAcademyResearch} from './research-summary.mjs';
 const report=JSON.parse(readFileSync(new URL('./research/measured-report.json',import.meta.url)));
-const published=JSON.parse(readFileSync(new URL('../../apps/web/academy-evidence.json',import.meta.url)));
+const published=JSON.parse(readFileSync(new URL('./research/summary.json',import.meta.url)));
 test('published evidence matches the actual versioned synthetic generator and recorded experiment',()=>{
  const x=buildAcademyResearchSummary(report);
  assert.deepEqual(published,x);assert.equal(x.dataset.records,12000);

@@ -381,8 +381,3 @@ function bindContextNavigation(){
  }
 }
 bindContextNavigation();
-
-// VAOS 3.0 Embed-Aware Chrome Stripping (prevents double headers/sidebars when nestled in /workspace)
-if (typeof window !== 'undefined' && window.self !== window.top) {
-  document.documentElement.classList.add('vaos-embedded');
-}

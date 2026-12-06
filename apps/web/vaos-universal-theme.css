@@ -1001,3 +1001,12 @@ body #vaos-main-voice .fc-voice-settings .workspace-suggestions{margin-block:8px
 .academy-comparison{display:grid;gap:12px;margin:12px 0}.academy-bar-row{display:grid;gap:4px}.academy-bar-row progress{width:100%;height:12px;accent-color:var(--stage-light,#8feaff)}
 @media(max-width:540px){.academy-metrics{grid-template-columns:minmax(0,1fr)}}
 
+/* Mission-control presentation profile, independent of the selected palette. */
+@media screen {
+ body:is([data-vaos-view="workspace"],[data-vaos-view="founder-console"],[data-vaos-view="engineering-viewer"],[data-vaos-view="spatial-command"],[data-vaos-view="agent-exchange"],[data-vaos-view="login"]) {
+  font-variant-numeric: tabular-nums;
+ }
+ body:is([data-vaos-view="workspace"],[data-vaos-view="founder-console"],[data-vaos-view="engineering-viewer"],[data-vaos-view="spatial-command"],[data-vaos-view="agent-exchange"]) :is([data-vaos-header],.founder-panel,.ved-tile) {
+  border-radius: var(--vaos-mc-radius);
+ }
+}

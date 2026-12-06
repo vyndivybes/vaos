@@ -105,18 +105,43 @@ export function createSupabaseMemoryPersistence({
   });
 }
 
+export function createR2MemoryPersistence({ bucket = null } = {}) {
+  const enabled = Boolean(bucket && typeof bucket.put === 'function');
+
+  async function saveMemory(rec) {
+    if (!enabled) return Object.freeze({ persisted: false, reason: 'R2_BUCKET_UNBOUND' });
+    const key = `vaos/durable-memory/v1/${rec.tenantId}/${rec.memoryId}.json`;
+    await bucket.put(key, JSON.stringify(rec), { httpMetadata: { contentType: 'application/json' } });
+    return Object.freeze({ persisted: true, backend: 'r2', key });
+  }
+
+  async function saveAcademyRun(run) {
+    if (!enabled) return Object.freeze({ persisted: false, reason: 'R2_BUCKET_UNBOUND' });
+    const key = `vaos/intelligence-academy/v1/${run.tenantId}/${run.runId}.json`;
+    await bucket.put(key, JSON.stringify(run), { httpMetadata: { contentType: 'application/json' } });
+    return Object.freeze({ persisted: true, backend: 'r2', key });
+  }
+
+  return Object.freeze({ enabled, saveMemory, saveAcademyRun });
+}
+
 export function resolveLiveRuntimeFromEnv(env = {}) {
   const gatewayRunner = typeof env?.VAOS_EMBED_GATEWAY === 'function' ? env.VAOS_EMBED_GATEWAY : null;
   const embedder = createWorkersAiEmbedder({ gatewayRunner });
-  const persistence = createSupabaseMemoryPersistence({
+  const supabasePersistence = createSupabaseMemoryPersistence({
     supabaseUrl: env?.SUPABASE_URL || '',
     serviceRoleKey: env?.SUPABASE_SERVICE_ROLE_KEY || '',
     serverKey: env?.VAOS_DB_RPC_SECRET || env?.VAOS_SERVER_KEY || '',
   });
+  const r2Persistence = createR2MemoryPersistence({ bucket: env?.VAOS_ARTIFACTS || null });
+  const persistence = supabasePersistence.enabled ? supabasePersistence : r2Persistence;
+
   return Object.freeze({
     embedder,
     persistence,
     workersAiBound: Boolean(gatewayRunner),
-    supabasePersistenceEnabled: persistence.enabled,
+    supabasePersistenceEnabled: supabasePersistence.enabled,
+    r2PersistenceEnabled: r2Persistence.enabled,
+    durablePersistenceActive: persistence.enabled,
   });
 }

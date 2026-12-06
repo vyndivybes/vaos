@@ -67,6 +67,8 @@ export function createDurableMemoryHandler({
             runtime: {
               workersAiBound: runtime.workersAiBound,
               supabasePersistenceEnabled: runtime.supabasePersistenceEnabled,
+              r2PersistenceEnabled: runtime.r2PersistenceEnabled,
+              durablePersistenceActive: runtime.durablePersistenceActive,
             },
             actionAuthorized: false,
           },

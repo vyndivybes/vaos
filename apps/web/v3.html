@@ -10,6 +10,7 @@
   <script type="module" src="/v3.mjs"></script>
 </head>
 <body data-vaos-view="v3">
+  <div id="v3-3d-host" class="v3-3d-host" aria-label="Live 3D Factory Twin"></div>
   <div class="v3-shell">
     <aside class="v3-rail" aria-label="VAOS 3.0 Rail">
       <a class="v3-logo v3-glass" href="/workspace" title="Return to Classic Workspace">V3</a>
@@ -72,22 +73,14 @@
               </article>
             </div>
 
-            <!-- Center Open Spatial Stage + Waypoints + Control Dock -->
+            <!-- Center Open Spatial Stage (Live Babylon.js 3D Canvas shows through here!) -->
             <div class="v3-aerion-center">
               <div class="v3-focal-reticle">
-                <svg viewBox="0 0 340 200" class="v3-reticle-svg" aria-label="Spatial focal radar">
-                  <ellipse cx="170" cy="108" rx="124" ry="58" fill="rgba(249,115,22,0.08)" stroke="rgba(249,115,22,0.45)" stroke-width="1.2" stroke-dasharray="4 4"/>
-                  <ellipse cx="170" cy="108" rx="82" ry="38" fill="rgba(74,222,128,0.08)" stroke="rgba(74,222,128,0.55)" stroke-width="1.2"/>
-                  <circle cx="170" cy="108" r="14" fill="rgba(249,115,22,0.28)" stroke="#f97316" stroke-width="1.5" class="v3-ping"/>
-                  <circle cx="170" cy="108" r="5" fill="#f97316"/>
-                  <text x="170" y="34" text-anchor="middle" fill="#86efac" font-size="10" letter-spacing="2">VAOS SPATIAL CORE · LIVE</text>
-                  <text x="170" y="136" text-anchor="middle" fill="#fdba74" font-size="11" font-weight="700">WP2 · AUTOCLAVE Z-8X HOLD</text>
-                </svg>
                 <div class="v3-waypoints">
-                  <button type="button" data-nav="twin" class="v3-wp v3-wp-ok">WP1 · Prepreg</button>
-                  <button type="button" data-nav="twin" class="v3-wp v3-wp-hold">WP2 · Z-8X Hold</button>
-                  <button type="button" data-nav="agents" class="v3-wp">WP3 · Agents</button>
-                  <button type="button" data-nav="gov" class="v3-wp">WP4 · DPP</button>
+                  <button type="button" data-focus-zone="prepreg" class="v3-wp v3-wp-ok">WP1 · Prepreg</button>
+                  <button type="button" data-focus-zone="autoclave" class="v3-wp v3-wp-hold">WP2 · Z-8X Hold</button>
+                  <button type="button" data-focus-zone="cnc" class="v3-wp">WP3 · CNC Trim</button>
+                  <button type="button" data-focus-zone="overview" class="v3-wp">WP4 · Overview</button>
                 </div>
               </div>
 

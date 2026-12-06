@@ -344,3 +344,30 @@ html, body {
 .v3-lp-strip {
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
 }
+
+/* Full-Bleed Live 3D Babylon.js Backdrop with Click-Through Center Stage */
+.v3-3d-host {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: 100vw;
+  height: 100vh;
+}
+.v3-3d-host canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+  outline: none;
+}
+.v3-shell {
+  position: relative;
+  z-index: 10;
+  pointer-events: none;
+}
+.v3-rail, .v3-header, .v3-card, .v3-panel, .v3-waypoints, .v3-omni {
+  pointer-events: auto;
+}
+.v3-focal-reticle {
+  justify-content: flex-end;
+  padding-bottom: 6px;
+}

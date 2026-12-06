@@ -2,6 +2,7 @@
  * VAOS 3.0 — Spatial AI Business & Industrial OS (/v3)
  * Zero-eval, zero-innerHTML, CSP-compliant ESM controller.
  */
+import { mountCommandScene } from './factory-command-v5-scene.mjs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
@@ -166,9 +167,38 @@ document.querySelectorAll('.twin-mode-btn').forEach((b) => {
     twinMode = b.dataset.mode;
     document.querySelectorAll('.twin-mode-btn').forEach((x) => x.classList.toggle('is-active', x === b));
     drawTwin();
+    window.__vaosV3Scene?.setOverlayMode?.(twinMode, { bottleneckStage: 'autoclave', heldStages: ['quality'] });
   });
 });
 drawTwin();
+
+// Mount Live Babylon.js 3D Factory Twin directly into the full-bleed /v3 backdrop
+const host3d = $('v3-3d-host');
+if (host3d) {
+  mountCommandScene(host3d, {
+    quality: 'balanced',
+    lightingMode: 'night',
+    onSelect: (zoneId) => {
+      const reply = $('v3-omni-reply');
+      if (reply) reply.textContent = `3D Focus: ${zoneId}`;
+    },
+  }).then((sceneApi) => {
+    window.__vaosV3Scene = sceneApi;
+    sceneApi?.setLightingMode?.('night');
+  }).catch(() => {
+    // Graceful fallback to obsidian spatial grid if WebGL is unavailable
+  });
+}
+
+document.querySelectorAll('[data-focus-zone]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const z = btn.dataset.focusZone;
+    if (z === 'overview') window.__vaosV3Scene?.reset?.();
+    else window.__vaosV3Scene?.focus?.(z);
+    const reply = $('v3-omni-reply');
+    if (reply) reply.textContent = `3D Camera → ${z.toUpperCase()}`;
+  });
+});
 
 // 4. Omnibar & Approval
 $('v3-approve-btn')?.addEventListener('click', (e) => {

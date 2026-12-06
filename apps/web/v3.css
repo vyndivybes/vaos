@@ -448,3 +448,36 @@ body[data-vaos-view="v3"] {
 .v3-lp-pill strong {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
 }
+
+/* Vāyú Shastr 3D Motion Logo Lockup */
+@keyframes v3LogoFloat {
+  0%, 100% { transform: perspective(500px) rotateY(-10deg) rotateX(4deg) translateY(0); }
+  50% { transform: perspective(500px) rotateY(10deg) rotateX(-4deg) translateY(-2px); }
+}
+.v3-brand-lockup { display: flex; align-items: center; gap: 12px; }
+.v3-brand-logo-rig {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: radial-gradient(circle, rgba(105, 231, 255, 0.16), rgba(7, 13, 18, 0.85));
+  border: 1px solid rgba(105, 231, 255, 0.34);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52), 0 0 18px rgba(105, 231, 255, 0.22);
+  animation: v3LogoFloat 6s ease-in-out infinite;
+}
+.v3-brand-logo-img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
+}
+.v3-rail-logo-img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+}
+@media (prefers-reduced-motion: reduce) {
+  .v3-brand-logo-rig { animation: none !important; }
+}

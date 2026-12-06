@@ -181,13 +181,20 @@ document.querySelectorAll('[data-focus-zone]').forEach((btn) => {
   });
 });
 
-// 4. Governed JARVIS Omnibar -> /api/founder-chat (Zero Hardcoded Synthesis)
+// 4. Governed JARVIS Omnibar -> / Quick-Jump or /api/founder-chat (Zero Hardcoded Synthesis)
+const QUICK_JUMPS = { '/command': 'command', '/agents': 'agents', '/twin': 'twin', '/bi': 'finance', '/finance': 'finance', '/academy': 'knowledge', '/knowledge': 'knowledge', '/market': 'market', '/spark': 'gov', '/gov': 'gov' };
 $('v3-omni-input')?.addEventListener('keydown', async (e) => {
   if (e.key !== 'Enter') return;
   const text = e.currentTarget.value.trim();
   if (!text) return;
   e.currentTarget.value = '';
   const replyEl = $('v3-omni-reply');
+  const cmd = text.toLowerCase();
+  if (QUICK_JUMPS[cmd]) {
+    switchView(QUICK_JUMPS[cmd]);
+    if (replyEl) replyEl.textContent = `Jumped → ${QUICK_JUMPS[cmd].toUpperCase()}`;
+    return;
+  }
   if (replyEl) replyEl.textContent = 'Querying governed /api/founder-chat…';
   try {
     const res = await fetch('/api/founder-chat', {
@@ -269,15 +276,20 @@ if (typeof window !== 'undefined' && typeof fetch === 'function') {
       $('v3-agent-status').textContent = `HOLD (HTTP ${ag.status}) · Showing 16 canonical roles in HOLD until authenticated`;
     }
 
-    // Neural Knowledge, Intelligent Academy, Market, Workforce, SPARK Bridge
-    const [knw, acad, mkt, wf, spark] = await Promise.all([
+    // Neural Knowledge, Intelligent Academy, Market, Workforce, SPARK, R2 Memory, GWS & Slack
+    const [knw, acad, mkt, wf, spark, mem, gws, slack] = await Promise.all([
       fetchValidatedJson('/api/neural-knowledge'),
       fetchValidatedJson('/api/intelligence-academy'),
       fetchValidatedJson('/api/market-public-intelligence'),
       fetchValidatedJson('/api/workforce-analytics'),
       fetchValidatedJson('/api/spark-bridge'),
+      fetchValidatedJson('/api/durable-memory'),
+      fetchValidatedJson('/api/google-workspace'),
+      fetchValidatedJson('/api/slack-agent-status'),
     ]);
     if ($('v3-conn-spark')) $('v3-conn-spark').textContent = spark.ok ? `SPARK Desktop/Android Bridge · VERIFIED (${stamp})` : `SPARK Desktop/Android Bridge · HOLD (HTTP ${spark.status})`;
+    if ($('v3-conn-mem')) $('v3-conn-mem').textContent = mem.ok ? `R2 Durable Memory & Supabase · VERIFIED (${stamp})` : `R2 Durable Memory & Supabase · HOLD (HTTP ${mem.status})`;
+    if ($('v3-conn-gws')) $('v3-conn-gws').textContent = (gws.ok || slack.ok) ? `Google Workspace & Slack · VERIFIED (${stamp})` : `Google Workspace & Slack · HOLD (GWS ${gws.status} / Slack ${slack.status})`;
     if ($('v3-knw-status')) $('v3-knw-status').textContent = knw.ok ? `Validated /api/neural-knowledge (${Object.keys(knw.data).length} fields · ${stamp})` : `HOLD (HTTP ${knw.status})`;
     if ($('v3-conn-knw')) $('v3-conn-knw').textContent = knw.ok ? `Neural Knowledge & R2 Memory · VERIFIED (${stamp})` : `Neural Knowledge & R2 Memory · HOLD (HTTP ${knw.status})`;
     if ($('v3-acad-status')) $('v3-acad-status').textContent = acad.ok ? `Validated /api/intelligence-academy (${stamp})` : `HOLD (HTTP ${acad.status})`;

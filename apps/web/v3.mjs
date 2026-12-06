@@ -274,27 +274,62 @@ $('v3-omni-input')?.addEventListener('keydown', (e) => {
   e.currentTarget.value = '';
 });
 
-// 5. Live VAOS Session & Enterprise BI Hydration (Non-blocking, Fail-closed)
+// 5. Live VAOS Session, Enterprise BI & Agent Exchange Hydration (Non-blocking, Fail-closed)
 (async () => {
   try {
     const res = await fetch('/api/session', { credentials: 'include' });
     const badge = $('v3-session-badge');
     if (res.ok && badge) {
       const data = await res.json();
-      badge.textContent = data?.authenticated || data?.data?.authenticated ? 'SESSION · AUTHENTICATED' : 'SESSION · PREVIEW';
+      const authed = Boolean(data?.authenticated || data?.data?.authenticated);
+      badge.textContent = authed ? 'SESSION · AUTHENTICATED' : 'SESSION · SIGN IN';
     }
   } catch {
     if ($('v3-session-badge')) $('v3-session-badge').textContent = 'SESSION · OFFLINE';
   }
+
+  // Hydrate live VYNDI OS Enterprise BI actuals
   try {
-    const bi = await fetch('/api/enterprise-bi', { credentials: 'include' });
-    if ($('v3-bi-status')) {
-      $('v3-bi-status').textContent = bi.ok
-        ? 'Connected to live /api/enterprise-bi · VYNDI OS actuals ready.'
-        : 'Sign in at /login to hydrate live VYNDI OS actuals from /api/enterprise-bi.';
+    const biRes = await fetch('/api/enterprise-bi', { credentials: 'include' });
+    if (biRes.ok) {
+      const bi = await biRes.json();
+      const payload = bi?.data || bi;
+      if (payload?.revenueRunRate && $('v3-kpi-rev')) $('v3-kpi-rev').textContent = String(payload.revenueRunRate);
+      if (payload?.grossMarginPct && $('v3-kpi-mar')) $('v3-kpi-mar').textContent = `${Number(payload.grossMarginPct).toFixed(1)}%`;
+      if ($('v3-bi-status')) $('v3-bi-status').textContent = `Connected to live /api/enterprise-bi · Source: ${payload?.source || 'VYNDI OS'} · Updated ${new Date().toLocaleTimeString()}`;
+    } else if ($('v3-bi-status')) {
+      $('v3-bi-status').textContent = 'Sign in at /login to hydrate live VYNDI OS actuals from /api/enterprise-bi.';
     }
   } catch {
     if ($('v3-bi-status')) $('v3-bi-status').textContent = 'Offline · Showing scenario baseline.';
+  }
+
+  // Hydrate live Agent Exchange constellation
+  try {
+    const agRes = await fetch('/api/agent-exchange', { credentials: 'include' });
+    if (agRes.ok) {
+      const agData = await agRes.json();
+      const list = Array.isArray(agData?.agents) ? agData.agents : Array.isArray(agData?.data?.agents) ? agData.data.agents : [];
+      if (list.length > 0) {
+        const cx = 360;
+        const cy = 180;
+        defaultAgents.length = 1; // keep JARVIS-CORE hub
+        list.slice(0, 8).forEach((item, idx) => {
+          const ang = (idx / Math.min(8, list.length)) * Math.PI * 2 - Math.PI / 2;
+          defaultAgents.push({
+            id: String(item.id || `AGENT-${idx + 1}`).slice(0, 14),
+            x: Math.round(cx + Math.cos(ang) * 155),
+            y: Math.round(cy + Math.sin(ang) * 115),
+            r: String(item.status || 'HOLD').toUpperCase() === 'OBSERVED' ? 11 : 12,
+            status: String(item.status || 'HOLD').toUpperCase(),
+            receipt: String(item.jarvisReceipt || item.provenance || 'LIVE_API'),
+          });
+        });
+        drawAgents();
+      }
+    }
+  } catch {
+    // Keep scenario constellation if unauthenticated
   }
 })();
 

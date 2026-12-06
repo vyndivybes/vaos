@@ -1,0 +1,12 @@
+# VAOS execution register
+
+The checkpoint column identifies local Git history, not deployment. P01–P05 are historical checkpoints: the listed evidence is available in the tree but was not rerun by P06. Individual historical specialist assignments are not recorded in those commits.
+
+| Package / requirement | Specialist | Primary files / evidence | Checkpoint | Status / remaining dependency |
+|---|---|---|---|---|
+| P01 — conceptual facility spatial layer | Historical, unrecorded | `apps/web/factory-command-v5-spatial.mjs`, `factory-command-v5-facilities.mjs`, `factory-command-v5-scene.mjs`; `factory-command-v5-spatial.test.mjs` | `415290d2` | Checkpoint recorded; conceptual only, not a surveyed or commissioned facility. |
+| P02 — constrained manufacturing workflow | Historical, unrecorded | `apps/web/factory-command-v5-workflow.mjs`, `factory-twin-enhanced-des.mjs`; `factory-command-v5-workflow.test.mjs`, `factory-twin-enhanced-des.test.mjs`, `factory-twin-g01-comparison.test.mjs` | `8fb7f5bf` | Checkpoint recorded; modeled metrics are not plant telemetry. |
+| P03 — drive Babylon machinery from DES | Historical, unrecorded | `apps/web/factory-command-v5-babylon.mjs`, `factory-command-v5-des-motion.mjs`; `factory-command-v5-workflow.test.mjs` | `d360ba8f` | Checkpoint recorded; simulated transitions, not live OT or equipment commissioning. |
+| P04 — surface signed monthly sales evidence | Historical, unrecorded | `apps/web/factory-command-v5-business-bi.mjs`, `factory-command-v5-jarvis.mjs`; `factory-command-v5-business-bi.test.mjs` | `5574afda` | Checkpoint recorded; live evidence availability and signing were not requalified. |
+| P05 — authenticated workspace hierarchy | Historical, unrecorded | `apps/web/vaos-shell.mjs`, `vaos-shell.css`; [P05 report](p05-workspace-hierarchy.md) and `scripts/qualification/workspace-hierarchy-browser.mjs` | `e24392b2` | Checkpoint recorded; see the P05 report for authentication and browser coverage limits. |
+| P06 — isolated Hermes orchestration | Hermes Agent / local Ollama | `scripts/qualification/hermes-p06.py`; [qualification](p06-hermes-qualification.md) and [runtime evidence](p06-hermes-evidence.json) | Commit introducing `scripts/qualification/hermes-p06.py` (Git history) | PASS for isolated CLI retry bounds, 429/503 fallback, and `read_file` round trip; production rollout not qualified. No live profile promotion, push, or deployment. |

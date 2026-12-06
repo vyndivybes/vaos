@@ -21,6 +21,7 @@ import {
  mountAiHealthRail,
  mountEquipmentConfigurator,
  mountAgvFleetMap,
+ mountHyperfabHud,
 } from './lib/factory-twin-spatial-overlays.mjs';
 
 const $=id=>document.getElementById(id);
@@ -547,6 +548,16 @@ async function init(){
    detail.textContent=unit
     ? `${unit.id} · ${unit.zone} · Battery ${unit.batteryPct}% · State: ${unit.state}${unit.alert ? ' · Alert: ' + unit.alert : ' · Autonomous'}`
     : 'Click any AGV path or unit to inspect telemetry and exception codes.';
+  }
+ });
+ mountHyperfabHud($('command-hyperfab-timeline'),$('command-hyperfab-pills'),{
+  onSelectMachine:m=>{
+   const focus=$('command-focus');
+   if(focus)focus.textContent=`Workcell ${m.id} (${m.label}) · Efficiency ${m.pct}%${m.fault ? ' · FAULT HOLD' : ' · NOMINAL (SCENARIO)'}`;
+  },
+  onSelectTime:slot=>{
+   const focus=$('command-focus');
+   if(focus)focus.textContent=`Shift Timeline Window: ${slot} IST · Hyperfab Scenario Playback`;
   }
  });
  $('command-3d-mode')?.addEventListener('change',e=>{

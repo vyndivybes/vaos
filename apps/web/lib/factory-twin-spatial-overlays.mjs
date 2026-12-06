@@ -324,3 +324,59 @@ export function mountAgvFleetMap(host, { units = AGV_FLEET_UNITS, onSelectUnit }
   render();
   return { destroy() { host.replaceChildren(); } };
 }
+
+export const HYPERFAB_TIME_SLOTS = Object.freeze(['10:00', '10:15', '10:30', '10:45', '11:00']);
+
+export const HYPERFAB_MACHINES = Object.freeze([
+  { id: 'R-F3', label: 'Prepreg Cutter', pct: 74, fault: false, left: '14%', top: '18%' },
+  { id: 'Z-7X', label: 'Layup Cell A', pct: 77, fault: false, left: '44%', top: '12%' },
+  { id: 'Z-8X', label: 'Autoclave Cure', pct: 28, fault: true, left: '52%', top: '48%' },
+  { id: 'T-8R', label: '5-Axis CNC Trim', pct: 71, fault: false, left: '76%', top: '26%' },
+]);
+
+export function mountHyperfabHud(timelineHost, pillsHost, { onSelectMachine, onSelectTime } = {}) {
+  let activeTime = '10:30';
+  if (timelineHost) {
+    const renderTime = () => {
+      timelineHost.replaceChildren();
+      for (const slot of HYPERFAB_TIME_SLOTS) {
+        const btn = el('button', 'hyperfab-time-slot' + (slot === activeTime ? ' is-active' : ''), slot);
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', String(slot === activeTime));
+        btn.addEventListener('click', () => {
+          activeTime = slot;
+          renderTime();
+          onSelectTime?.(slot);
+        });
+        timelineHost.append(btn);
+      }
+    };
+    renderTime();
+  }
+
+  if (pillsHost) {
+    pillsHost.replaceChildren();
+    for (const m of HYPERFAB_MACHINES) {
+      const btn = el('button', 'hyperfab-machine-pill' + (m.fault ? ' is-fault' : ''), '');
+      btn.type = 'button';
+      btn.style.left = m.left;
+      btn.style.top = m.top;
+      btn.setAttribute('aria-label', `${m.id} ${m.label}: ${m.pct} percent${m.fault ? ' fault hold' : ''}`);
+      const r = 8;
+      const circ = 2 * Math.PI * r;
+      const off = circ * (1 - m.pct / 100);
+      const ring = svgEl('svg', { viewBox: '0 0 22 22', class: 'hyperfab-ring', 'aria-hidden': 'true' });
+      ring.append(
+        svgEl('circle', { cx: 11, cy: 11, r, fill: 'none', stroke: 'rgba(148,163,184,0.25)', 'stroke-width': 2.5 }),
+        svgEl('circle', {
+          cx: 11, cy: 11, r, fill: 'none', stroke: m.fault ? '#f97316' : '#4ade80', 'stroke-width': 2.5,
+          'stroke-dasharray': circ.toFixed(1), 'stroke-dashoffset': off.toFixed(1),
+          'stroke-linecap': 'round', transform: 'rotate(-90 11 11)',
+        }),
+      );
+      btn.append(el('span', null, `${m.id} · ${m.pct}%`), ring);
+      btn.addEventListener('click', () => onSelectMachine?.(m));
+      pillsHost.append(btn);
+    }
+  }
+}

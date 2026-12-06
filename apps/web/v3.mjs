@@ -229,12 +229,20 @@ document.querySelectorAll('.twin-mode-btn').forEach((b) => {
 });
 drawTwin();
 
-// Mount Live Babylon.js 3D Factory Twin directly into the full-bleed /v3 backdrop
+// Mount Live Three.js 3D Factory Twin directly into the full-bleed /v3 backdrop
 const host3d = $('v3-3d-host');
 if (host3d) {
-  mountCommandScene(host3d, {
-    quality: 'balanced',
-    lightingMode: 'night',
+  const hiddenFallback = document.createElementNS(SVG_NS, 'svg');
+  hiddenFallback.style.display = 'none';
+  const hiddenDiag = document.createElement('div');
+  hiddenDiag.style.display = 'none';
+  host3d.append(hiddenFallback, hiddenDiag);
+
+  mountCommandScene({
+    host: host3d,
+    fallback: hiddenFallback,
+    diagnostic: hiddenDiag,
+    focus: $('v3-omni-reply'),
     onSelect: (zoneId) => {
       const reply = $('v3-omni-reply');
       if (reply) reply.textContent = `3D Focus: ${zoneId}`;
@@ -420,3 +428,8 @@ $('v3-run-whatif')?.addEventListener('click', () => {
   const capex = $('v3-capex-card');
   if (capex) capex.style.borderColor = '#4ade80';
 });
+
+// 10. All VAOS Operational Modules Launcher
+const modulesModal = $('v3-modules-modal');
+$('v3-modules-toggle')?.addEventListener('click', () => modulesModal?.showModal?.());
+$('v3-modules-close')?.addEventListener('click', () => modulesModal?.close?.());

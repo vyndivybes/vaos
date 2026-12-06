@@ -31,6 +31,7 @@
         <button type="button" data-nav="twin" class="v3-nav-btn" title="Hyperfab 3D Twin">3D</button>
         <button type="button" data-nav="finance" class="v3-nav-btn" title="36-Month Finance">FIN</button>
         <button type="button" data-nav="gov" class="v3-nav-btn" title="Governance &amp; DPP">GOV</button>
+        <button type="button" id="v3-modules-toggle" class="v3-nav-btn" title="All VAOS Modules" style="color:#38bdf8">ALL</button>
       </nav>
       <a class="v3-logo v3-glass" href="/factory-command-v5" title="Open Full Babylon 3D Twin">5D</a>
     </aside>
@@ -311,6 +312,27 @@
       </footer>
     </div>
   </div>
+
+  <!-- All Real VAOS Modules Launcher Drawer -->
+  <dialog id="v3-modules-modal" class="v3-modal v3-glass" aria-label="All VAOS Modules">
+    <div class="v3-panel-head">
+      <div>
+        <h2 class="v3-panel-title">VAOS · ALL OPERATIONAL MODULES</h2>
+        <p class="v3-panel-sub">Direct links to every live VAOS route &amp; backend workspace</p>
+      </div>
+      <button type="button" id="v3-modules-close" class="v3-pill">✕ Close</button>
+    </div>
+    <div class="v3-lp-strip" style="grid-template-columns:repeat(2,1fr);margin-top:14px;gap:10px">
+      <a href="/founder-console" class="v3-lp-pill v3-glass v3-part-btn" style="text-decoration:none"><span>Founder Console</span><strong>BI &amp; 36M Plan</strong></a>
+      <a href="/factory-command-v5" class="v3-lp-pill v3-glass v3-part-btn" style="text-decoration:none"><span>Factory Twin V5</span><strong>Full Babylon 3D</strong></a>
+      <a href="/agent-exchange" class="v3-lp-pill v3-glass v3-part-btn" style="text-decoration:none"><span>Agent Exchange</span><strong>Fleet &amp; Holds</strong></a>
+      <a href="/spatial-command" class="v3-lp-pill v3-glass v3-part-btn" style="text-decoration:none"><span>Spatial Command</span><strong>Missions</strong></a>
+      <a href="/neural-knowledge" class="v3-lp-pill v3-glass v3-part-btn" style="text-decoration:none"><span>Neural Knowledge</span><strong>Graph &amp; Wiki</strong></a>
+      <a href="/market-intelligence" class="v3-lp-pill v3-glass v3-part-btn" style="text-decoration:none"><span>Market Intel</span><strong>Forecasts</strong></a>
+      <a href="/workforce-analytics" class="v3-lp-pill v3-glass v3-part-btn" style="text-decoration:none"><span>Workforce</span><strong>Analytics</strong></a>
+      <a href="/workspace-classic" class="v3-lp-pill v3-glass v3-part-btn" style="text-decoration:none"><span>Classic View</span><strong>Legacy Shell</strong></a>
+    </div>
+  </dialog>
 
   <!-- 3D Machine Turntable Inspection Modal -->
   <dialog id="v3-machine-modal" class="v3-modal v3-glass" aria-label="3D Machine Preview">

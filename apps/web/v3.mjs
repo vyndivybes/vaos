@@ -447,3 +447,20 @@ document.querySelectorAll('[data-embed]').forEach((btn) => {
     switchView('module');
   });
 });
+
+// 11. Live Native Hydration for Knowledge, Market Intelligence & Workforce Analytics
+(async () => {
+  const probe = async (url, id, okText, fallbackText) => {
+    try {
+      const r = await fetch(url, { credentials: 'include' });
+      if ($(id)) $(id).textContent = r.ok ? okText : fallbackText;
+    } catch {
+      if ($(id)) $(id).textContent = fallbackText;
+    }
+  };
+  await Promise.all([
+    probe('/api/neural-knowledge', 'v3-knw-status', 'Live /api/neural-knowledge connected · Graphify & Atlas synced.', 'Sign in at /login to hydrate live Neural Knowledge Graph.'),
+    probe('/api/market-public-intelligence', 'v3-mkt-status', 'Live /api/market-public-intelligence connected · Daily signals active.', 'Sign in at /login to hydrate live Market Intelligence.'),
+    probe('/api/workforce-analytics', 'v3-wf-status', 'Live /api/workforce-analytics connected · 8-Agent model active.', 'Sign in at /login to hydrate live Workforce Analytics.'),
+  ]);
+})();

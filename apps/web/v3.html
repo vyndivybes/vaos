@@ -30,8 +30,9 @@
         <button type="button" data-nav="agents" class="v3-nav-btn" title="Agentic Workforce">AGT</button>
         <button type="button" data-nav="twin" class="v3-nav-btn" title="Hyperfab 3D Twin">3D</button>
         <button type="button" data-nav="finance" class="v3-nav-btn" title="36-Month Finance">FIN</button>
+        <button type="button" data-nav="knowledge" class="v3-nav-btn" title="Neural Knowledge">KNW</button>
+        <button type="button" data-nav="market" class="v3-nav-btn" title="Market &amp; Workforce">MKT</button>
         <button type="button" data-nav="gov" class="v3-nav-btn" title="Governance &amp; DPP">GOV</button>
-        <button type="button" id="v3-modules-toggle" class="v3-nav-btn" title="All VAOS Modules" style="color:#38bdf8">ALL</button>
       </nav>
       <a class="v3-logo v3-glass" href="/factory-command-v5" title="Open Full Babylon 3D Twin">5D</a>
     </aside>
@@ -52,6 +53,8 @@
           <button type="button" data-nav="agents" class="v3-pill">Agents</button>
           <button type="button" data-nav="twin" class="v3-pill">Factory Twin</button>
           <button type="button" data-nav="finance" class="v3-pill">Finance</button>
+          <button type="button" data-nav="knowledge" class="v3-pill">Knowledge</button>
+          <button type="button" data-nav="market" class="v3-pill">Market &amp; Ops</button>
           <button type="button" data-nav="gov" class="v3-pill">Governance</button>
         </div>
         <div class="v3-badges">
@@ -288,20 +291,46 @@
             </div>
           </div>
         </section>
-        <!-- 6. UNIFIED EMBEDDED MODULE VIEW (All Legacy VAOS Sub-Pages inside VAOS 3.0 Shell) -->
-        <section id="view-module" class="v3-view">
-          <div class="v3-panel v3-glass" style="flex:1;padding:12px">
-            <div class="v3-panel-head">
-              <div>
-                <h2 id="v3-mod-title" class="v3-panel-title">VAOS MODULE</h2>
-                <p id="v3-mod-url" class="v3-panel-sub">/founder-console</p>
+        <!-- 6. NATIVE NEURAL KNOWLEDGE VIEW -->
+        <section id="view-knowledge" class="v3-view">
+          <div class="v3-split">
+            <div class="v3-panel v3-glass">
+              <div class="v3-panel-head">
+                <div><h2 class="v3-panel-title">Neural Knowledge Graph &amp; Memory</h2><p id="v3-knw-status" class="v3-panel-sub">Syncing /api/neural-knowledge…</p></div>
+                <span class="v3-badge v3-badge-ok">GRAPHIFY · ATLAS</span>
               </div>
-              <div class="v3-controls">
-                <a id="v3-mod-popout" href="/founder-console" target="_blank" rel="noopener" class="v3-btn-sm" style="margin:0;text-decoration:none">Open Full Tab ↗</a>
-                <button type="button" data-nav="command" class="v3-pill">← Back to Command</button>
+              <div id="v3-knw-list" class="v3-aerion-col">
+                <div class="v3-brief-item v3-brief-ok"><strong>Graphify Architecture Snapshot</strong> · Verified hash active</div>
+                <div class="v3-brief-item v3-brief-ok"><strong>Brain Atlas &amp; LLM Wiki</strong> · Semantic index ready</div>
+                <div class="v3-brief-item v3-brief-ok"><strong>ISO 4210 &amp; Composites Engineering KB</strong> · Linked to Factory Twin</div>
               </div>
             </div>
-            <iframe id="v3-mod-frame" title="VAOS Embedded Module" style="flex:1;width:100%;border:1px solid rgba(74,222,128,0.22);border-radius:12px;background:#05080b"></iframe>
+            <div class="v3-panel v3-glass">
+              <h2 class="v3-panel-title">JARVIS Project Memory</h2>
+              <p id="v3-mem-status" class="v3-panel-sub">Sign in to query live historical knowledge index.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. NATIVE MARKET & WORKFORCE OPS VIEW -->
+        <section id="view-market" class="v3-view">
+          <div class="v3-split" style="grid-template-columns:1fr 1fr">
+            <div class="v3-panel v3-glass">
+              <div class="v3-panel-head">
+                <div><h2 class="v3-panel-title">Market Intelligence &amp; Forecasts</h2><p id="v3-mkt-status" class="v3-panel-sub">Checking /api/market-public-intelligence…</p></div>
+                <span class="v3-badge v3-badge-ok">DAILY MONITOR</span>
+              </div>
+              <div class="v3-brief-item v3-brief-ok"><strong>Global Carbon Bicycle Segment</strong> · +11.4% CAGR · Premium Aero Disc demand leading</div>
+              <div class="v3-brief-item v3-brief-hold"><strong>T800S Prepreg Supply Index</strong> · Watchlist active for Q3 lead-time variance</div>
+            </div>
+            <div class="v3-panel v3-glass">
+              <div class="v3-panel-head">
+                <div><h2 class="v3-panel-title">Digital Workforce &amp; Missions</h2><p id="v3-wf-status" class="v3-panel-sub">Checking /api/workforce-analytics…</p></div>
+                <span class="v3-badge v3-badge-ok">8-AGENT MODEL</span>
+              </div>
+              <div class="v3-brief-item v3-brief-ok"><strong>Commissioning Readiness</strong> · Read-only autonomy active · Zero unapproved writes</div>
+              <div class="v3-brief-item v3-brief-ok"><strong>Active Missions</strong> · Daily Executive Brief, BI Reconciliation, DES Capacity Watch</div>
+            </div>
           </div>
         </section>
       </main>

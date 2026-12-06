@@ -36,3 +36,10 @@ To save the fitted classifier parameters and measured evaluation as separate imm
 npm run academy:benchmark -- --out academy-router-v1
 ```
 The output includes model.json, evaluation.json and a SHA-256 manifest. The dataset exporter also includes the role-specific sample counts and covered families in its manifest. These are candidate curricula and research evidence, not operational qualifications.
+
+## Offline concept-vector / graph retrieval
+`graph-retrieval.mjs` indexes one original training representative per task template, with binary authored concept vectors and cosine similarity. A one-hop directed teaching relationship may attach a related training example, subject to the selected role and five-reference maximum. `createAcademyGroundingReader` constructs a bounded cited teaching-context packet and never invokes an LLM. Unknown concepts abstain. These are authored teaching relations, not verified live enterprise ontology edges. No pretrained embedding, generation, private ingestion, cross-tenant search or production dispatch is enabled.
+
+The authored 17-query demonstration compares existing lexical retrieval (2/17 top-1 intended roles) to the new concept index (17/17). Aliases were deliberately authored for the concepts: these are functionality checks, NOT independent test results, not proof of general language understanding, not a coverage claim for all 17 workforce identities. Actual dense embeddings, a private independently reviewed query set, live graph grounding and model integration remain separate gates. Do not interpret the improvement as a production accuracy estimate.
+
+Run `npm run test:academy`; the evidence view derives the displayed counts from the versioned benchmark.

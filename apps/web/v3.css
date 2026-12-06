@@ -424,3 +424,27 @@ html, body {
   background: radial-gradient(ellipse at 50% 60%, rgba(56, 189, 248, 0.16), rgba(5, 8, 11, 0.9));
   border: 1px solid rgba(56, 189, 248, 0.28);
 }
+
+/* Google Fonts Industrial-AI Typography Pairing */
+body[data-vaos-view="v3"] {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+.v3-brand-sub,
+.v3-panel-title,
+.v3-kpi-val,
+.v3-line-card strong,
+.v3-pill {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  letter-spacing: -0.015em;
+}
+.v3-brand-eyebrow,
+.v3-kpi-head,
+.v3-badge,
+.v3-wp,
+.v3-omni-tag,
+.v3-nav-btn,
+.v3-logo,
+.v3-tele-row strong,
+.v3-lp-pill strong {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}

@@ -187,3 +187,25 @@ $('v3-omni-input')?.addEventListener('keydown', (e) => {
     if ($('v3-bi-status')) $('v3-bi-status').textContent = 'Offline · Showing scenario baseline.';
   }
 })();
+
+// 6. Click-to-Morph KPI Cards (Accordion Expand with Glowing Aura)
+document.querySelectorAll('[data-kpi-card]').forEach((card) => {
+  const toggle = () => {
+    const wasExpanded = card.classList.contains('is-expanded');
+    document.querySelectorAll('[data-kpi-card]').forEach((c) => {
+      c.classList.remove('is-expanded');
+      c.setAttribute('aria-expanded', 'false');
+    });
+    if (!wasExpanded) {
+      card.classList.add('is-expanded');
+      card.setAttribute('aria-expanded', 'true');
+    }
+  };
+  card.addEventListener('click', toggle);
+  card.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      toggle();
+    }
+  });
+});

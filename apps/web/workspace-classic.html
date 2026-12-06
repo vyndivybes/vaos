@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#101318" />
+  <meta name="description" content="VAOS Agentic AI Autonomous Ecosystem. Company updates, decisions and projects for Vāyū Shastr." />
+  <title>VAOS · Workspace</title>
+  <link rel="icon" type="image/webp" href="/assets/vayu-shastr-original.webp" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/workspace.css" />
+  <link rel="stylesheet" href="/workspace-saas.css?v=20261013-jarvis-x-review-v1" />
+  <link rel="stylesheet" href="/founder-cockpit.css?v=20261015" />
+<link rel="stylesheet" href="/premium.css?v=20261015"/><link rel="stylesheet" href="/vaos-interface.css"/><link rel="stylesheet" href="/vaos-global-theme.css" />
+<link rel="stylesheet" href="/vaos-kinetic.css" />
+  <link rel="stylesheet" href="/workspace-pointer-glow.css" />
+  <link rel="stylesheet" href="/vaos-shell.css" />
+  <script type="module" src="/vaos-shell.mjs"></script>
+  <script type="module" src="/workspace-pointer-entry.mjs"></script>
+  <link rel="stylesheet" href="/vaos-universal-theme.css" />
+</head>
+<body data-jarvis-home data-app-page="workspace" class="vaos-shell va-premium workspace-body landscape-workspace founder-cockpit" data-vaos-view="workspace">
+  <a class="fc-skip" href="#command-view">Skip to workspace</a>
+  <div class="control-shell metallic-gold-rim" id="control-shell" hidden>
+    <header data-vaos-header class="control-header">
+      <div class="header-brand">
+        <span class="header-emblem" aria-hidden="true">
+          <img src="/assets/vayu-shastr-original.webp" alt="" />
+        </span>
+        <span class="header-brand__copy">
+          <small>Vāyū Shastr</small>
+          <strong>VAOS</strong>
+        </span>
+      </div>
+      <nav class="va-product-nav" aria-label="Main navigation"><a href="/workspace" aria-current="page">Overview</a><a href="/visual-intelligence.html?viz=evidence">Analytics</a><a href="/neural-knowledge.html">Knowledge graph</a><a href="/mission-status.html">Missions</a><details class="va-tools-menu"><summary>More</summary><div><a href="/visual-command.html">Visual Command</a><a href="/founder-console.html">Founder Command</a><a href="/workforce-analytics">Team analytics</a><a href="/agent-supervision.html">Agent monitoring</a><a href="/skills.html">JARVIS skills</a><a href="/prelaunch-workspace.html">Company startup</a><a href="/engineering-viewer.html">Engineering viewer</a><a href="/jarvis-multimodal.html">Camera &amp; files</a><a href="/founder-console.html#g3-intelligence-panel">JARVIS checks</a><a href="/slack-qualification.html">Slack connection</a></div></details></nav><div class="header-system">
+        <span class="system-chip"><i></i><span id="environment-label">Development</span></span>
+        <span class="system-version">Group intelligence · Governed agents</span>
+      </div>
+      <div class="topbar-actions">
+        <div class="identity-chip">
+          <span class="identity-dot"></span>
+          <div><strong id="identity-email">Loading…</strong></div>
+        </div>
+      </div>
+    </header>
+
+    <button class="va-module-toggle" type="button" aria-expanded="false" aria-controls="va-module-sidebar">Browse departments <span aria-hidden="true">☰</span></button><aside id="va-module-sidebar" class="control-sidebar" aria-label="VAOS modules">
+      <div class="sidebar-section-title">
+        <span>Workspaces</span>
+      </div>
+
+      <nav class="module-nav" id="module-nav"></nav>
+
+      <div class="sidebar-footer">
+        <button class="sidebar-signout" id="logout-button" type="button"><span>↪</span> Sign out</button>
+      </div>
+    </aside>
+
+    <main class="control-main">
+      <div id="command-v2-toolbar" class="command-v2-toolbar"><div><span class="command-v2-eyebrow">VAOS / OPERATIONS</span><h2>Command centre</h2></div><div class="command-v2-actions"><button type="button" id="command-v2-search">Find workspace <kbd>Ctrl K</kbd></button><button type="button" id="command-v2-open-evidence" aria-haspopup="dialog">Evidence &amp; controls</button></div></div>
+      <div class="jarvis-room-layout">
+      <section class="workspace-hero" data-jarvis-scene>
+        <div class="workspace-breadcrumb">Workspace <span>›</span> VAOS <span>›</span> <strong id="module-group">Operate</strong></div>
+        <div class="workspace-hero__row">
+          <div class="jarvis-room-heading">
+            <p class="workspace-overline">THE VĀYÚ BUSINESS COMMAND CENTRE</p>
+            <h1 id="module-title">JARVIS</h1>
+            <p id="module-description">What would you like to work on?</p>
+            <span class="hero-status hero-status--connecting" id="control-plane-status"><i></i> Control plane connecting</span>
+            <p class="jarvis-command-caption">Ask, inspect and coordinate from one governed workspace.</p>
+          </div>
+          <div class="jarvis-hologram">
+            <div id="jarvis-hologram-stage" class="jarvis-hologram-stage" aria-hidden="true"><svg class="jarvis-orb-fallback" viewBox="0 0 1200 450" preserveAspectRatio="xMidYMid meet" focusable="false" aria-hidden="true"><defs>
+ <radialGradient id="jarvis-room-floor"><stop stop-color="#193f56"/><stop offset=".65" stop-color="#0e2538"/><stop offset="1" stop-color="#040b14"/></radialGradient>
+ <radialGradient id="jarvis-core-glow"><stop stop-color="#97f3ff" stop-opacity=".65"/><stop offset=".55" stop-color="#38b9e6" stop-opacity=".28"/><stop offset="1" stop-color="#184365" stop-opacity="0"/></radialGradient>
+ <linearGradient id="room-panel" x2="0" y2="1"><stop stop-color="#1a455c"/><stop offset="1" stop-color="#071826"/></linearGradient>
+ <linearGradient id="room-metal" x2="0" y2="1"><stop stop-color="#466779"/><stop offset=".5" stop-color="#152c3e"/><stop offset="1" stop-color="#070f18"/></linearGradient></defs>
+ <rect width="1200" height="450" fill="#07111e"/><ellipse cx="600" cy="323" rx="575" ry="160" fill="url(#jarvis-room-floor)" stroke="#37566e"/>
+ <g fill="none" stroke="#6bafc3" opacity=".45"><ellipse cx="600" cy="326" rx="521" ry="125"/><ellipse cx="600" cy="326" rx="452" ry="104"/><ellipse cx="600" cy="326" rx="370" ry="78"/><path d="M600 326L50 400M600 326L1150 400M600 326L300 450M600 326L900 450"/></g>
+ <g fill="url(#room-panel)" stroke="#54859b" stroke-width="2">
+ <path d="M20 106L170 137V262L20 291Z"/><path d="M182 139L348 153V252L182 260Z"/><path d="M360 156L467 165V242L360 251Z"/>
+ <path d="M733 165L840 156V251L733 242Z"/><path d="M852 153L1018 139V260L852 252Z"/><path d="M1030 137L1180 106V291L1030 262Z"/></g>
+ <g fill="none" stroke="#69d9ef" opacity=".6"><path d="M42 141L148 160M42 156L148 176M42 171L148 192M198 168H330M198 181H330M374 182H452M748 182H824M870 168H1002M870 181H1002M1050 158L1158 135M1050 174L1158 151M1050 190L1158 167"/><circle cx="260" cy="215" r="20"/><circle cx="260" cy="215" r="13"/><circle cx="934" cy="215" r="20"/><circle cx="934" cy="215" r="13"/></g>
+ <g fill="none"><ellipse cx="600" cy="36" rx="365" ry="80" stroke="#20394c" stroke-width="21"/><ellipse cx="600" cy="36" rx="350" ry="69" stroke="#ffdda2" stroke-width="4"/><ellipse cx="600" cy="48" rx="225" ry="48" stroke="#77ddf5" stroke-width="3"/></g>
+ <g fill="url(#room-metal)" stroke="#5a8195"><ellipse cx="600" cy="351" rx="226" ry="62"/><ellipse cx="600" cy="338" rx="205" ry="48"/><ellipse cx="600" cy="326" rx="171" ry="38"/></g><g fill="none" stroke="#7de7ff" stroke-width="2"><ellipse cx="600" cy="326" rx="152" ry="31"/><ellipse cx="600" cy="326" rx="120" ry="23"/></g><ellipse cx="600" cy="325" rx="180" ry="40" fill="url(#jarvis-core-glow)"/>
+ <path d="M552 320L590 190H610L648 320Z" fill="#66d9ff" opacity=".12"/>
+ <circle cx="600" cy="190" r="147" fill="url(#jarvis-core-glow)"/><g fill="none" stroke="#79dcf7"><circle cx="600" cy="190" r="103" stroke-width="2"/><ellipse cx="600" cy="190" rx="103" ry="38"/><ellipse cx="600" cy="190" rx="38" ry="103"/><ellipse cx="600" cy="190" rx="103" ry="70" transform="rotate(35 600 190)"/><ellipse cx="600" cy="190" rx="103" ry="70" transform="rotate(-35 600 190)"/><circle cx="600" cy="190" r="75" stroke-dasharray="2 5"/><g class="jarvis-orb-rotor"><circle cx="600" cy="190" r="119" stroke-dasharray="54 15 16 31 38 58"/></g></g>
+ <g fill="#ffe0a2"><circle cx="600" cy="87" r="4"/><circle cx="497" cy="190" r="4"/><circle cx="703" cy="190" r="4"/><circle cx="600" cy="293" r="4"/></g>
+ <g fill="#0b1b29" stroke="#507184"><path d="M80 340L310 309L350 337L120 382Z"/><path d="M890 309L1120 340L1080 382L850 337Z"/></g>
+ <g fill="url(#room-panel)" stroke="#5fabc0"><path d="M112 333L167 327V350L112 359Z"/><path d="M184 324L239 317V340L184 350Z"/><path d="M256 314L311 308V329L256 339Z"/><path d="M889 308L944 314V339L889 329Z"/><path d="M961 317L1016 324V350L961 340Z"/><path d="M1033 327L1088 333V359L1033 350Z"/></g>
+ <g font-family="monospace" fill="#8bc9dc" font-size="10" letter-spacing="2"><text x="30" y="33">VAOS / SPATIAL COMMAND</text><text x="1170" y="33" text-anchor="end">CONCEPTUAL ROOM</text><text x="600" y="425" text-anchor="middle">JARVIS / COGNITIVE CORE</text></g></svg></div>
+            <div class="jarvis-hologram-controls"><button type="button" id="jarvis-hologram-toggle" aria-pressed="false">Open 3D navigation</button><button id="jarvis-room-fullscreen" type="button">Full screen</button><label class="jarvis-quality-label" for="jarvis-room-quality">Graphics <select id="jarvis-room-quality"><option value="auto">Auto</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><a class="jarvis-room-detail-link" href="#jarvis-room-details">Source evidence &amp; team ↓</a><p id="jarvis-hologram-notice" role="status">Select a workspace from the scene or navigation.</p></div>
+          </div>
+        </div>
+        <nav class="jarvis-room-stations vaos-action-rail" aria-label="Quick access to workspaces">
+        <a href="/mission-status.html"><span class="vaos-action-index">01</span><span><strong>Missions</strong><small>Read mission and handoff status</small></span><span aria-hidden="true">↗</span></a>
+        <a href="/agent-supervision.html"><span class="vaos-action-index">02</span><span><strong>Agents</strong><small>Inspect workforce and agent health</small></span><span aria-hidden="true">↗</span></a>
+        <a href="/founder-console.html"><span class="vaos-action-index">03</span><span><strong>Decisions</strong><small>Review actions and approvals</small></span><span aria-hidden="true">↗</span></a>
+        <a href="/neural-knowledge.html"><span class="vaos-action-index">04</span><span><strong>Knowledge</strong><small>Verify source-linked evidence</small></span><span aria-hidden="true">↗</span></a>
+        <a href="/factory-twin.html"><span class="vaos-action-index">05</span><span><strong>Factory Twin</strong><small>Inspect spatial operations</small></span><span aria-hidden="true">↗</span></a>
+        <a href="/visual-command.html"><span class="vaos-action-index">06</span><span><strong>Visual Command</strong><small>Explore operational evidence</small></span><span aria-hidden="true">↗</span></a>
+        <a href="/spatial-command.html"><span class="vaos-action-index">07</span><span><strong>Spatial Command</strong><small>Navigate the evidence universe</small></span><span aria-hidden="true">↗</span></a>
+        <a href="/engineering-viewer.html"><span class="vaos-action-index">08</span><span><strong>Engineering Studio</strong><small>Inspect engineering artifacts</small></span><span aria-hidden="true">↗</span></a>
+      </nav>
+      </section>
+
+
+
+      <section id="command-view" class="workspace-view">
+        <div class="workspace-workbench" data-room-hud>
+          <div class="workspace-brief">
+            <section id="founder-cockpit" class="fc-intro">
+              <h2>Operating picture</h2>
+              <button id="cockpit-refresh" type="button" class="va-button va-button--outline">Refresh sources</button>
+            </section>
+            <div class="fc-metrics" aria-label="Company overview">
+              <a href="/prelaunch-workspace.html"><small>Company stage</small><strong>Pre-operations</strong><span>Open startup brief ↗</span></a>
+              <a href="/workforce-analytics.html"><small>Registered roles</small><strong id="cockpit-employee-count">—</strong><span>Open team analytics ↗</span></a>
+              <button type="button" data-view="approvals"><small>Decisions waiting</small><strong id="cockpit-decision-count">—</strong><span id="cockpit-decision-note">Review approvals →</span></button>
+              <a href="/visual-intelligence.html?viz=evidence"><small>Connected sources</small><strong id="cockpit-source-count">—</strong><span>Open source checks</span></a>
+            </div>
+            <a class="fc-command-link" href="/founder-console.html">Open Founder Command ↗</a>
+          </div>
+        <section class="va-voice-widget" id="vaos-main-voice" aria-label="VAOS read-only voice assistant">
+          <div class="va-voice-widget__intro">
+            <h2>JARVIS assistant</h2>
+            <span id="jarvis-stage-indicator" class="va-voice-badge">OBSERVATION · Read-only answers</span>
+          </div>
+<section class="jarvis-transcript" aria-labelledby="jarvis-transcript-title"><h3 id="jarvis-transcript-title">Conversation</h3>
+          <div class="va-voice-response" aria-live="polite">
+            <div id="vaos-voice-answer"></div>
+            <div id="vaos-voice-sources" class="va-voice-sources"></div>
+          </div></section>
+          <label class="va-voice-label" for="vaos-voice-question">Your question</label>
+          <div class="va-voice-compose">
+            <input id="vaos-voice-question" type="text" maxlength="300" autocomplete="off"
+              placeholder="Ask JARVIS…" />
+            <button type="button" id="vaos-media-attach" class="va-button va-button--outline">Attach</button>
+            <button type="button" id="vaos-media-camera" class="va-button va-button--outline" aria-pressed="false">Camera</button>
+            <input id="vaos-media-file" type="file" accept=".pdf,.docx,.pptx,.jpg,.jpeg,.png,.webp" hidden />
+            <button type="button" id="vaos-wake-toggle" class="va-wake-toggle" aria-pressed="false" disabled>Start voice</button>
+            <button id="vaos-voice-stop" type="button" disabled hidden>Stop</button>
+            <button type="button" id="vaos-voice-ask" class="va-button va-button--primary" aria-label="Send question to JARVIS">Send</button>
+          </div>
+          <section id="vaos-media-preview" class="va-inline-media" hidden aria-label="Selected source">
+            <div class="va-inline-media-header"><span id="vaos-media-label"></span><button id="vaos-media-clear" type="button">Clear source</button></div>
+            <video id="vaos-media-video" autoplay muted playsinline hidden aria-label="Local camera preview"></video>
+            <pre id="vaos-media-excerpt" hidden aria-label="Unverified extracted text"></pre>
+          </section>
+          <p class="va-voice-status" id="vaos-voice-status" role="status" aria-live="polite">Getting JARVIS ready…</p>
+          <div class="va-wake-controls va-compact-voice-state">
+            <button id="vaos-voice-speak" type="button" disabled>▶ Replay</button>
+            <div class="va-wake-readiness">
+              <span id="vaos-wake-indicator" class="va-wake-indicator" aria-label="Conversation microphone is off">Microphone off</span>
+              <span class="va-wake-instructions">Speak naturally after starting voice. “Hey JARVIS” is optional. Say “stop listening” or select Stop voice to end.</span>
+            </div>
+          </div>
+          <p id="vaos-wake-status" class="va-wake-status" role="status" aria-live="polite">Hands-free listening is off.</p>
+
+          
+          <div class="fc-prompts workspace-suggestions" aria-label="Suggested questions">
+              <button type="button" data-jarvis-question="What needs my attention today?">What needs my attention?</button>
+              <button type="button" data-jarvis-question="What is our project status?">Show project status</button>
+              <button type="button" data-jarvis-question="Show engineering verification evidence">Engineering evidence</button>
+          </div>
+          <details class="fc-voice-settings" id="jarvis-assistant-settings"><summary>Settings, memory &amp; tools</summary>
+          <p><a href="/jarvis-multimodal.html">Advanced media: guided visual conversation, video and specialist review</a></p>
+          <div class="va-voice-toolbar"><button type="button" id="vaos-voice-mic" class="va-voice-once" aria-label="Ask a question once using microphone" title="Ask once, then stop listening" disabled>Ask once</button></div>
+          <div class="va-voice-toolbar">
+            <label class="va-voice-switch"><input id="vaos-voice-speech-toggle" type="checkbox" checked /> Speak verified replies aloud</label>
+            <div><button id="vaos-voice-test" type="button">◉ Test speaker</button></div>
+          </div>
+
+          <label class="va-adaptive-toggle" for="vaos-voice-adaptive">
+            <input id="vaos-voice-adaptive" type="checkbox" checked />
+            <span><strong>JARVIS X · supervised decision-room preview (read-only)</strong><small>Advisory analysis of authorized evidence only. Source freshness and causality remain unverified. No dispatch, production approval or qualified forecast. Existing free-tier limits apply; autonomous commissioning remains on HOLD.</small></span>
+          </label>
+          <div class="va-advisor-options">
+            <p>Ask VAOS for business analysis, alternative plans, what-if scenarios or web comparisons. Recommendations are advisory and external headlines are not verified facts.</p>
+            <label for="vaos-voice-language">Advisor reply language</label>
+            <select id="vaos-voice-language" aria-label="Advisor report language">
+              <option value="en" selected>English</option>
+              <option value="ta">தமிழ் — Tamil</option>
+              <option value="ml">മലയാളം — Malayalam</option>
+              <option value="hi">हिन्दी — Hindi</option>
+            </select>
+            <small>Ask in English. When supported, the advisory report is translated and spoken in your chosen language. Translation is subject to a small free-tier daily limit.</small>
+          </div>
+          <div class="va-mic-diagnostic">
+            <button type="button" id="vaos-voice-mic-check" class="va-mic-diagnostic__button">Check microphone access</button>
+            <span id="vaos-voice-mic-diagnostic" role="status" aria-live="polite">Checking microphone readiness…</span>
+          </div>
+          <p class="va-voice-privacy">The microphone starts when you enable conversation and turns off when you end it or hide this tab. Interruption during a reply depends on browser and microphone support. Browser recognition may send microphone audio to its speech provider with your consent. PC actions and document creation still require a separate approval.</p>
+          <a class="va-button va-button--outline" id="jarvis-google-calendar-connect" href="/api/google-workspace/start" aria-label="Connect Google Calendar to JARVIS">Connect Google Calendar ↗</a>
+          </details>
+        </section>
+
+          <div class="vaos-live-charts" aria-label="Operational charts"><section class="va-panel va-home-chart" aria-label="Agent fleet status chart">
+            <div class="va-panel__heading"><div><p class="va-eyebrow">TEAM &amp; SYSTEMS</p><h3>Digital workforce overview</h3></div><button class="va-small-link" data-view="agents">View agents ↗</button></div>
+            <div id="overview-agent-chart" class="va-agent-chart" role="img" aria-label="Agent fleet grouped by persisted runtime status"></div>
+            <p class="va-chart-footnote">Derived from the current VAOS control-plane snapshot, not estimated workforce capacity.</p>
+          </section><div class="fc-chart-card">
+                <div class="fc-chart-heading"><h3>Source connections</h3><a href="/visual-intelligence.html?viz=evidence">Inspect sources ↗</a></div><p id="cockpit-source-status" class="fc-source-note" role="status">Checking connections…</p>
+                <div id="cockpit-source-chart" role="region" aria-label="Authorized source connectivity chart"></div>
+                <p>Read access to your systems, not revenue or production results.</p>
+              </div></div>
+        </div>
+
+      
+
+        <details class="workspace-details" id="jarvis-room-details">
+          <summary>Workspaces, sources and team</summary>
+        <section class="fc-business" id="ontology-evidence" aria-labelledby="ontology-evidence-title">
+          <div class="fc-section-head"><div><h2 id="ontology-evidence-title">Knowledge source checks</h2>
+            <p>Check when connected knowledge sources last responded. This does not verify inventory or production.</p></div>
+            <button type="button" class="va-small-link" id="ontology-health-refresh">Refresh evidence</button></div>
+          <p id="ontology-health-status" role="status" aria-live="polite">Loading source verification status…</p>
+          <ul id="ontology-health-sources">
+            <li data-ontology-kind="inventory"><strong>Inventory</strong> <small>HOLD — Not checked</small> <button type="button" class="va-small-link" data-ontology-canary="inventory" aria-label="Capture inventory signed receipt" disabled>Capture receipt</button></li>
+            <li data-ontology-kind="shortages"><strong>Shortages</strong> <small>HOLD — Not checked</small> <button type="button" class="va-small-link" data-ontology-canary="shortages" aria-label="Capture shortages signed receipt" disabled>Capture receipt</button></li>
+            <li data-ontology-kind="purchaseOrders"><strong>Open purchase orders</strong> <small>HOLD — Not checked</small> <button type="button" class="va-small-link" data-ontology-canary="purchaseOrders" aria-label="Capture open purchase orders signed receipt" disabled>Capture receipt</button></li>
+          </ul>
+          <p id="ontology-capture-status" role="status" aria-live="polite">Founder-only manual capture. Receipts remain unverified and cannot authorize business actions.</p>
+        </section>
+
+        <section id="cockpit-business" class="fc-business" aria-labelledby="cockpit-business-title">
+          <div class="fc-section-head"><div><h2 id="cockpit-business-title">Your workspaces</h2></div><button type="button" class="va-small-link" data-view="portfolio">Group overview →</button></div>
+          
+          <div id="cockpit-domains" class="fc-domain-grid"></div>
+          <p class="fc-source-note fc-directory-note">A connected source means VAOS can read its records. It doesn't confirm business performance.</p>
+        </section>
+        <section class="fc-workforce" aria-labelledby="cockpit-workforce-title">
+          <div class="fc-section-head"><div><h2 id="cockpit-workforce-title">Team &amp; connections</h2></div><a href="/workforce-analytics.html">View team records ↗</a></div>
+          <p id="cockpit-workforce-status" class="fc-source-note" role="status">Loading team records…</p>
+          <div class="fc-team-layout">
+            <div class="fc-team-charts" aria-label="Founder's visual intelligence overview">
+              <div class="fc-chart-card">
+                <div class="fc-chart-heading"><h3>Registered roles</h3></div>
+                <div id="cockpit-workforce-chart" role="region" aria-label="Recorded employee lifecycle distribution"></div>
+                <p>Registration status, not a measure of live activity.</p>
+              </div>
+              
+            </div>
+            <details class="fc-roster-disclosure">
+              <summary>Browse team records <span>Search roles and departments</span></summary>
+              <div class="fc-team-filters">
+                <label for="cockpit-employee-search">Find an employee<input id="cockpit-employee-search" type="search" placeholder="Name or department" /></label>
+                <label for="cockpit-lifecycle">Lifecycle<select id="cockpit-lifecycle"><option value="all">All lifecycle states</option></select></label>
+              </div>
+              <p id="cockpit-roster-count" class="fc-source-note" aria-live="polite"></p>
+              <div id="cockpit-roster" class="fc-roster"></div>
+            </details>
+          </div>
+        </section>
+        </details>
+        <details class="fc-runtime-details"><summary>System activity and decisions</summary>
+        <div class="section-strapline">Recent activity</div>
+        <div class="pulse-grid" id="pulse-grid"></div>
+        <div class="va-home-insights">
+          
+          <section class="va-panel va-home-group" aria-label="Business group summary">
+            <p class="va-eyebrow">BUSINESS OVERVIEW</p>
+            <h3>Vāyú Shastr <span>× 6</span></h3>
+            <p>Explore each business area and check its source status.</p>
+            <div class="va-home-group__status"><span>Consolidated financials</span><strong>HOLD · awaiting attribution</strong></div>
+            <button class="va-button va-button--outline" data-view="portfolio">View divisions &amp; source health ↗</button>
+          </section>
+        </div>
+
+        <div class="workspace-grid workspace-grid--primary">
+          <section class="control-panel control-panel--agents metallic-gold-rim">
+            <div class="panel-heading">
+              <div><span class="panel-kicker">AGENT FLEET · CONTROL-PLANE SNAPSHOT</span><h2>Agent Control Centre</h2><p id="visible-agent-count" class="va-control-plane-count">Loading registered agents…</p></div>
+              <button class="panel-action" data-view="agents">Open fleet →</button>
+            </div>
+            <div class="agent-grid" id="agent-grid"></div>
+          </section>
+
+          <section class="control-panel control-panel--approvals metallic-gold-rim">
+            <div class="panel-heading">
+              <div><span class="panel-kicker">HUMAN GATE</span><h2>Decision inbox</h2></div>
+              <span class="count-badge" id="approval-count">0</span>
+            </div>
+            <div class="approval-list" id="approval-list"></div>
+          </section>
+        </div>
+
+        <div class="workspace-grid workspace-grid--secondary">
+          <section class="control-panel metallic-gold-rim">
+            <div class="panel-heading">
+              <div><span class="panel-kicker">EVENT FABRIC</span><h2>Live enterprise events</h2></div>
+              <span class="live-badge"><i></i>Live model</span>
+            </div>
+            <div class="event-list" id="event-list"></div>
+          </section>
+
+          <section class="control-panel metallic-gold-rim">
+            <div class="panel-heading">
+              <div><span class="panel-kicker">RISK RADAR</span><h2>Current exposure</h2></div>
+              <button class="panel-action" data-view="risk">Risk register →</button>
+            </div>
+            <div class="risk-list" id="risk-list"></div>
+          </section>
+        </div>
+        </details>
+        <details class="fc-runtime-details"><summary>Delivery evidence &amp; implementation notes</summary>
+        <section class="va-founder-operations va-panel" id="va-founder-operations" aria-labelledby="va-founder-operations-title">
+          <div class="va-founder-operations__head">
+            <div>
+              <p class="va-eyebrow">OPERATIONS REVIEW</p>
+              <h2 id="va-founder-operations-title">Agent activity and verification</h2>
+              <p>Inspect all 16 digital employees in the dedicated founder view. Control-plane agent cards below are a separate runtime snapshot; a registered employee is not automatically a running, qualified agent.</p>
+            </div>
+          </div>
+          <nav class="va-founder-operations__links" aria-label="Workforce and founder tools">
+            <a href="/prelaunch-workspace.html"><strong>Founder operational launch ↗</strong><span>Open the saved 16-employee startup plan and next preparation actions</span></a>
+            <a href="/workforce-analytics.html"><strong>16-employee analytics ↗</strong><span>Individual work, reviewed audits, CAPA, plans and forecast holds</span></a>
+            <a href="/mission-status.html"><strong>Mission tracking ↗</strong><span>Look up mission progress and independent handoff evidence</span></a>
+            <a href="/agent-supervision.html"><strong>Agent monitoring ↗</strong><span>Inspect lifecycle, qualification, approvals and supervised handoffs</span></a>
+            <a href="/founder-console.html"><strong>Founder command lab ↗</strong><span>Prepare and inspect governed commands; drafts are not dispatches</span></a>
+          </nav>
+          <div class="va-founder-operations__delivery">
+            <h3>Implementation and acceptance map</h3>
+            <div class="va-founder-operations__table-scroll">
+              <table aria-label="Implemented features versus acceptance">
+                <thead><tr><th>Capability</th><th>Implementation</th><th>Acceptance</th></tr></thead>
+                <tbody>
+                  <tr><td>16-employee performance, audits and CAPA</td><td><a href="https://github.com/vyndivybes/vaos/pull/296" rel="noopener noreferrer" target="_blank">Dashboard and protected evidence ledgers</a></td><td>Evidence qualification pending</td></tr>
+                  <tr><td>Mission tracking and monitoring</td><td><a href="https://github.com/vyndivybes/vaos/pull/298" rel="noopener noreferrer" target="_blank">Browser dependency repaired</a></td><td>Live acceptance pending</td></tr>
+                  <tr><td>G3.1 engineering and source cross-checks</td><td><a href="https://github.com/vyndivybes/vaos/pull/300" rel="noopener noreferrer" target="_blank">Read-only source crosswalk</a></td><td>Backend diagnostics only; engineering release HOLD</td></tr>
+                  <tr><td>Founder reports and employee messaging</td><td><a href="/founder-console.html">Recorded draft and report preview</a></td><td>Outbound dispatch not commissioned</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="va-founder-operations__notice">Source-linked implementation map, reviewed 13 October 2026; not a real-time certification screen. Operational status and permitted actions must be checked against authoritative records in each linked view. Missing evidence never means PASS.</p>
+          </div>
+        </section>
+
+        </details>
+      </section>
+
+      </div>
+      <details class="vaos-command-disclosure">
+        <summary>Find a workspace or prepare an action</summary>
+      <form class="workspace-search metallic-gold-rim" id="command-bar">
+        <span class="workspace-search__icon" aria-hidden="true">⌕</span>
+        <label class="workspace-search__copy" for="command-bar-input">
+          <input id="command-bar-input" aria-label="Find a workspace or prepare an action" type="text" autocomplete="off"
+            placeholder="Find a workspace or prepare an action…" />
+          <small>Actions still need the required permissions and approval.</small>
+        </label>
+        <button class="workspace-search__action" id="command-button" type="submit">Go</button>
+      </form>
+      <p class="command-status" id="command-status" aria-live="polite"></p>
+      </details>
+
+      <section class="kinetic-intro" aria-labelledby="kinetic-title">
+        <h2 id="kinetic-title">Workspace tour</h2>
+        <details class="kinetic-exhibition" id="kinetic-exhibition">
+          <summary class="kinetic-exhibition__toggle"><strong>Browse workspace previews</strong><span class="kinetic-exhibition__hint" aria-hidden="true"><span>＋</span></span></summary>
+        <section class="kinetic-gallery" aria-labelledby="kinetic-gallery-title">
+          <div class="kinetic-gallery__heading">
+            <h3 id="kinetic-gallery-title">Explore the workspaces</h3>
+            <p>These visual previews help you find the right place to work. Open any one to see the actual records.</p>
+          </div>
+          <div class="kinetic-gallery__controls" role="group" aria-label="Filter illustrated workspaces">
+            <button type="button" data-kinetic-filter="all" aria-pressed="true">All systems <span>10</span></button>
+            <button type="button" data-kinetic-filter="intelligence" aria-pressed="false">Intelligence <span>3</span></button>
+            <button type="button" data-kinetic-filter="operations" aria-pressed="false">Operations <span>4</span></button>
+            <button type="button" data-kinetic-filter="systems" aria-pressed="false">Systems <span>3</span></button>
+            <p id="kinetic-gallery-status" role="status" aria-live="polite">10 interface studies, each linked to its original workspace.</p>
+          </div>
+          <div class="kinetic-gallery__wall" id="kinetic-gallery-wall">
+            <a class="kinetic-tile kinetic-tile--intelligence" data-kinetic-category="intelligence" href="/visual-intelligence.html?viz=evidence" aria-label="Open source-backed Executive Intelligence">
+              <div class="kinetic-tile__screen">
+                <div class="kinetic-screen__bar"><span>VAOS <i>INTELLIGENCE</i></span><span>● ● ●</span></div>
+                <div class="kinetic-preview kinetic-preview--intel">
+                  <div class="kinetic-preview__side"><b>01</b><b>02</b><b>03</b><b>04</b></div>
+                  <div class="kinetic-preview__main">
+                    <div class="kinetic-preview__micro">GOVERNED SOURCE INTELLIGENCE</div>
+                    <div class="kinetic-preview__headline">One clear<br><em>operating picture.</em></div>
+                    <div class="kinetic-preview__plot">
+                      <svg viewBox="0 0 580 180" aria-hidden="true" preserveAspectRatio="none">
+                        <g fill="none" stroke="#ffffff18" stroke-width="1"><path d="M0 30H580M0 70H580M0 110H580M0 150H580"/><path d="M95 0V180M210 0V180M325 0V180M440 0V180M555 0V180"/></g>
+                        <path d="M0 150 C70 125 95 144 142 97 S226 105 286 70 366 97 425 48 510 75 580 10" stroke="#d3ff61" stroke-width="4" fill="none"/>
+                        <path d="M0 165 C70 152 95 160 142 136 S226 132 286 116 366 127 425 96 510 115 580 87" stroke="#b3b3b3" stroke-width="2" fill="none"/>
+                        <circle cx="425" cy="48" r="6" fill="#d3ff61"/><circle cx="580" cy="10" r="5" fill="#f7f7f2"/>
+                      </svg>
+                    </div>
+                    <div class="kinetic-preview__ticks"><span>SOURCE</span><span>LINEAGE</span><span>STATUS</span><span>REVIEW</span></div>
+                  </div>
+                </div>
+              </div>
+              <div class="kinetic-tile__caption"><span>01 / STRATEGY</span><strong>Executive intelligence</strong><small>Interactive source signals, exceptions and analytical workspaces</small><b aria-hidden="true">↗</b></div>
+            </a>
+
+            <a class="kinetic-tile kinetic-tile--brain" data-kinetic-category="systems" href="/neural-knowledge.html" aria-label="Open Neural Knowledge Atlas">
+              <div class="kinetic-tile__screen">
+                <div class="kinetic-screen__bar"><span>VAOS <i>NEURAL ATLAS</i></span><span>◇ ◇ ◇</span></div>
+                <div class="kinetic-preview kinetic-preview--brain">
+                  <div class="kinetic-brain__halo"></div>
+                  <svg viewBox="0 0 460 280" role="img" aria-label="Conceptual connected knowledge nodes, not live source counts">
+                    <g stroke="#b9ff697b" stroke-width="1.4" fill="none">
+                      <path d="M230 139L105 65 77 156 183 224 342 220 388 95 230 139 352 49 105 65M105 65L342 220M77 156L388 95M183 224L352 49"/>
+                    </g><g fill="#d5ff8e"><circle cx="230" cy="139" r="25"/><circle cx="105" cy="65" r="11"/><circle cx="77" cy="156" r="14"/><circle cx="183" cy="224" r="9"/><circle cx="342" cy="220" r="17"/><circle cx="388" cy="95" r="13"/><circle cx="352" cy="49" r="8"/></g>
+                    <g fill="#171a16"><circle cx="230" cy="139" r="15"/><circle cx="342" cy="220" r="10"/></g>
+                  </svg>
+                  <span class="kinetic-brain__chip kinetic-brain__chip--a">ONTOLOGY</span>
+                  <span class="kinetic-brain__chip kinetic-brain__chip--b">PROVENANCE</span>
+                </div>
+              </div>
+              <div class="kinetic-tile__caption"><span>02 / KNOWLEDGE</span><strong>The Second Brain</strong><small>Trace relationships, context and source lineage</small><b aria-hidden="true">↗</b></div>
+            </a>
+
+            <a class="kinetic-tile kinetic-tile--finance" data-kinetic-category="intelligence" href="/workspace?view=finance" aria-label="Open VAOS Finance">
+              <div class="kinetic-tile__screen">
+                <div class="kinetic-screen__bar"><span>VAOS <i>FINANCE</i></span><span>◧ ◨ ◩</span></div>
+                <div class="kinetic-preview kinetic-preview--finance">
+                  <div class="kinetic-preview__micro">CASH / COST / DECISION</div><div class="kinetic-screen__headline">Financial clarity</div>
+                  <div class="kinetic-bars" aria-hidden="true">
+                    <i style="--h:38%"></i><i style="--h:68%"></i><i style="--h:51%"></i><i style="--h:85%"></i><i style="--h:74%"></i><i style="--h:93%"></i>
+                  </div><div class="kinetic-preview__ticks"><span>LEDGER</span><span>VARIANCE</span><span>EVIDENCE</span></div>
+                </div>
+              </div>
+              <div class="kinetic-tile__caption"><span>03 / FINANCE</span><strong>Financial command</strong><small>Posted records, variance and scenario boundaries</small><b aria-hidden="true">↗</b></div>
+            </a>
+
+            <a class="kinetic-tile kinetic-tile--crm" data-kinetic-category="intelligence" href="/workspace?view=crm" aria-label="Open CRM Intelligence">
+              <div class="kinetic-tile__screen"><div class="kinetic-screen__bar"><span>VAOS <i>COMMERCIAL</i></span><span>○ ○ ●</span></div>
+                <div class="kinetic-preview kinetic-preview--crm">
+                  <div class="kinetic-preview__micro">CUSTOMER JOURNEY</div><div class="kinetic-screen__headline">From signal to sale</div>
+                  <div class="kinetic-crm-bars" aria-hidden="true"><i style="--w:100%"></i><i style="--w:83%"></i><i style="--w:61%"></i><i style="--w:43%"></i></div>
+                  <div class="kinetic-preview__ticks"><span>CONNECT</span><span>QUALIFY</span><span>ACT</span></div>
+                </div>
+              </div>
+              <div class="kinetic-tile__caption"><span>04 / COMMERCIAL</span><strong>CRM intelligence</strong><small>Opportunity state and customer-workflow evidence</small><b aria-hidden="true">↗</b></div>
+            </a>
+
+            <a class="kinetic-tile kinetic-tile--manufacturing" data-kinetic-category="operations" href="/workspace?view=manufacturing" aria-label="Open VAOS Manufacturing">
+              <div class="kinetic-tile__screen"><div class="kinetic-screen__bar"><span>VAOS <i>MANUFACTURING</i></span><span>▣ ▣ ▣</span></div>
+                <div class="kinetic-preview kinetic-preview--manufacturing"><div class="kinetic-preview__micro">FROM DESIGN TO DISPATCH</div>
+                  <div class="kinetic-manufacture" aria-hidden="true">
+                    <span class="kinetic-manufacture__unit kinetic-manufacture__unit--a"></span>
+                    <span class="kinetic-manufacture__unit kinetic-manufacture__unit--b"></span>
+                    <span class="kinetic-manufacture__unit kinetic-manufacture__unit--c"></span>
+                    <span class="kinetic-manufacture__trace"></span>
+                  </div><div class="kinetic-preview__ticks"><span>MATERIAL</span><span>PRODUCTION</span><span>QA</span></div>
+                </div>
+              </div>
+              <div class="kinetic-tile__caption"><span>05 / OPERATIONS</span><strong>Factory intelligence</strong><small>Process stages, release holds and job-card review</small><b aria-hidden="true">↗</b></div>
+            </a>
+
+            <a class="kinetic-tile kinetic-tile--supply" data-kinetic-category="operations" href="/workspace?view=supply-chain" aria-label="Open Supply Chain">
+              <div class="kinetic-tile__screen"><div class="kinetic-screen__bar"><span>VAOS <i>SUPPLY CHAIN</i></span><span>◇ → ◇</span></div>
+                <div class="kinetic-preview kinetic-preview--supply"><div class="kinetic-preview__micro">PROCURE / INSPECT / POST</div>
+                  <div class="kinetic-flow" aria-hidden="true">
+                    <div><b>01</b><small>PO</small></div><i></i><div><b>02</b><small>GRN</small></div><i></i><div><b>03</b><small>MATCH</small></div><i></i><div><b>04</b><small>STORE</small></div>
+                  </div><div class="kinetic-preview__ticks"><span>PROVENANCE</span><span>APPROVAL</span><span>STOCK</span></div>
+                </div>
+              </div>
+              <div class="kinetic-tile__caption"><span>06 / OPERATIONS</span><strong>Supply-chain digital thread</strong><small>Purchase orders, inventory, traceability and checks</small><b aria-hidden="true">↗</b></div>
+            </a>
+
+            <a class="kinetic-tile kinetic-tile--jarvis" data-kinetic-category="systems" href="/founder-console.html" aria-label="Open JARVIS Command">
+              <div class="kinetic-tile__screen"><div class="kinetic-screen__bar"><span>VAOS <i>JARVIS</i></span><span>◉</span></div>
+                <div class="kinetic-preview kinetic-preview--jarvis"><div class="kinetic-jarvis__rings" aria-hidden="true"><i></i><i></i><i></i></div>
+                  <div class="kinetic-jarvis__label">INTELLIGENCE<br>WITH OVERSIGHT</div>
+                </div>
+              </div>
+              <div class="kinetic-tile__caption"><span>07 / AUTONOMY</span><strong>JARVIS command</strong><small>Supervised agents, mission reasoning and evidence</small><b aria-hidden="true">↗</b></div>
+            </a>
+
+            <a class="kinetic-tile kinetic-tile--governance" data-kinetic-category="systems" href="/workspace?view=governance" aria-label="Open Governance">
+              <div class="kinetic-tile__screen"><div class="kinetic-screen__bar"><span>VAOS <i>TRUST</i></span><span>⟡</span></div>
+                <div class="kinetic-preview kinetic-preview--governance"><div class="kinetic-preview__micro">CONTROL / AUTHORITY / AUDIT</div>
+                  <div class="kinetic-governance" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+                  <div class="kinetic-governance__seal">CONTROLLED</div>
+                </div>
+              </div>
+              <div class="kinetic-tile__caption"><span>08 / GOVERNANCE</span><strong>Verified authority</strong><small>Approvals, execution gates and audit trails</small><b aria-hidden="true">↗</b></div>
+            </a>
+
+            <a class="kinetic-tile kinetic-tile--logistics" data-kinetic-category="operations" href="/visual-intelligence.html?viz=logistics" aria-label="Open Logistics Visuals">
+              <div class="kinetic-tile__screen"><div class="kinetic-screen__bar"><span>VAOS <i>LOGISTICS</i></span><span>◉ ◯ ◉</span></div>
+                <div class="kinetic-preview kinetic-preview--logistics"><div class="kinetic-preview__micro">SCHEMATIC / NOT A ROUTE ETA</div>
+                  <svg viewBox="0 0 590 220" preserveAspectRatio="none" role="img" aria-label="Illustrative supply network connections, not tracking">
+                    <g fill="none" stroke="#ffffff11"><path d="M0 44H590M0 88H590M0 132H590M0 176H590M75 0V220M160 0V220M245 0V220M330 0V220M415 0V220M500 0V220"/></g>
+                    <path d="M68 178C136 158 144 74 240 106S340 175 400 83 505 36 546 70" fill="none" stroke="#cdff59" stroke-width="4" stroke-dasharray="12 9"/>
+                    <g fill="#cdff59" stroke="#131612" stroke-width="6"><circle cx="68" cy="178" r="12"/><circle cx="240" cy="106" r="12"/><circle cx="400" cy="83" r="12"/><circle cx="546" cy="70" r="12"/></g>
+                  </svg>
+                </div>
+              </div>
+              <div class="kinetic-tile__caption"><span>09 / LOGISTICS</span><strong>Trace every handoff</strong><small>Supply movement scenarios and verification boundaries</small><b aria-hidden="true">↗</b></div>
+            </a>
+
+            <a class="kinetic-tile kinetic-tile--engineering" data-kinetic-category="operations" href="/engineering-viewer.html" aria-label="Open Engineering Viewer">
+              <div class="kinetic-tile__screen"><div class="kinetic-screen__bar"><span>VAOS <i>ENGINEERING</i></span><span>◈</span></div>
+                <div class="kinetic-preview kinetic-preview--engineering"><div class="kinetic-preview__micro">GEOMETRY / CONFIGURATION</div>
+                  <svg viewBox="0 0 560 230" role="img" aria-label="Conceptual engineering wireframe; no released geometry">
+                    <g stroke="#cfff59" stroke-width="2" fill="#b9ff6824">
+                      <path d="M140 127L290 46 450 129 300 210Z"/><path d="M140 127L140 92 290 14 450 93 450 129M300 210V166L140 92M300 166L450 93M290 46V14"/>
+                    </g><g stroke="#ffffff3d" stroke-width="1" fill="none"><path d="M65 210H490M80 185H470M120 40H480"/></g>
+                  </svg>
+                </div>
+              </div>
+              <div class="kinetic-tile__caption"><span>10 / ENGINEERING</span><strong>From geometry to proof</strong><small>CAD inspection, baselines and configuration evidence</small><b aria-hidden="true">↗</b></div>
+            </a>
+          </div>
+          <div class="kinetic-gallery__footer">
+            <span>WORKSPACE TOUR</span>
+            <span>Illustrated previews, not live data. Open a workspace for source-authorized current status.</span>
+            <a href="/visual-command.html">ENTER VISUAL COMMAND <b aria-hidden="true">↗</b></a>
+          </div>
+        </section>
+        </details>
+        <p class="kinetic-intro__footnote"><strong>Interface previews only.</strong> Open each workspace for authenticated source data, permission checks and current HOLD states.</p>
+      </section>
+
+      <section id="module-view" class="workspace-view" hidden>
+        <div class="module-hero metallic-gold-rim">
+          <div>
+            <span class="panel-kicker" id="module-hero-group">MODULE</span>
+            <h2 id="module-hero-title"></h2>
+            <p id="module-hero-description"></p>
+          </div>
+          <span class="module-phase">Governed source data</span>
+        </div>
+        <section class="va-metric-dash" id="module-evidence-analytics" hidden aria-label="Searchable module metrics and evidence">
+          <header><h3>Observed module counts</h3><p id="module-evidence-source">Loading source provenance…</p></header>
+          <details open><summary>Compare recorded counts · selectable chart style</summary>
+            <label>Visualisation <select id="module-evidence-style" aria-label="Module chart style">
+              <option value="columns">Columns</option><option value="bars">Horizontal bars</option><option value="donut">Doughnut</option>
+            </select></label>
+            <div id="module-evidence-chart" aria-live="polite"></div>
+          </details>
+          <details open><summary>Search and filter governed records</summary>
+            <label>Filter records <input type="search" id="module-record-search" placeholder="Search record ID, owner, status or activity" autocomplete="off" /></label>
+            <p id="module-search-result" role="status">Record search is read-only.</p>
+          </details>
+        </section>
+        <section id="group-portfolio" class="va-group-dashboard" hidden aria-live="polite"></section>
+        <section class="enterprise-trace-graph metallic-gold-rim" id="enterprise-trace-graph" hidden>
+          <div class="trace-graph-header">
+            <div>
+              <span class="panel-kicker">ENTERPRISE TRACEABILITY GRAPH</span>
+              <h3>Cross-domain digital thread</h3>
+              <p>Only explicit persisted links are rendered. Unlinked records remain visible as orphan nodes.</p>
+            </div>
+            <span class="module-phase">explicit links only</span>
+          </div>
+          <div class="trace-summary" id="trace-summary"></div>
+          <form class="trace-author-panel" id="trace-author-form">
+            <div class="trace-author-heading">
+              <div>
+                <span class="panel-kicker">GOVERNED AUTHORING</span>
+                <h4>Propose an explicit relationship</h4>
+                <p>Proposal only. The link is not written until policy and human approval succeed.</p>
+              </div>
+              <span class="module-phase">Knowledge Agent · L4</span>
+            </div>
+            <div class="trace-author-fields">
+              <label>Source record
+                <select id="trace-author-source" required></select>
+              </label>
+              <label>Relationship
+                <select id="trace-author-relation" required>
+                  <option value="DRIVES_CHANGE">DRIVES_CHANGE</option>
+                  <option value="MITIGATES_RISK">MITIGATES_RISK</option>
+                  <option value="TRIGGERS_CAPA">TRIGGERS_CAPA</option>
+                  <option value="RELATED_TO">RELATED_TO</option>
+                </select>
+              </label>
+              <label>Target record
+                <select id="trace-author-target" required></select>
+              </label>
+              <label class="trace-author-reason">Reason
+                <input id="trace-author-reason" type="text" minlength="3" maxlength="1000" required placeholder="Why are these records explicitly related?" />
+              </label>
+              <button class="trace-author-submit" type="submit">Submit for approval</button>
+            </div>
+            <p class="trace-author-status" id="trace-author-status" aria-live="polite"></p>
+          </form>
+          <div class="enterprise-trace-canvas" id="trace-canvas">
+            <svg class="trace-edge-svg" id="trace-edge-svg" aria-hidden="true"></svg>
+            <div class="trace-node-layer" id="trace-node-layer"></div>
+          </div>
+          <div class="trace-edge-list" id="trace-edge-list"></div>
+        </section>
+        <section class="domain-workspace metallic-gold-rim" id="domain-workspace" hidden>
+          <div class="domain-workspace__header">
+            <div>
+              <span class="panel-kicker">DURABLE DOMAIN REGISTER</span>
+              <h3 id="domain-workspace-title">Operational register</h3>
+              <p id="domain-workspace-copy"></p>
+            </div>
+            <span class="count-badge" id="domain-record-count">0</span>
+          </div>
+          <div class="domain-summary" id="domain-summary"></div>
+          <div class="domain-record-table" id="domain-record-list"></div>
+        </section>
+        <section class="operational-workspace metallic-gold-rim" id="operational-workspace" hidden>
+          <div class="operational-workspace__header">
+            <div>
+              <span class="panel-kicker">LIVE CONTROL-PLANE VIEW</span>
+              <h3 id="operational-title">Operational workspace</h3>
+              <p id="operational-copy">Live state derived from the VAOS control plane.</p>
+            </div>
+            <span class="module-phase">data-backed</span>
+          </div>
+          <div class="operational-summary" id="operational-summary"></div>
+          <div class="operational-record-list" id="operational-record-list"></div>
+        </section>
+        <section class="control-panel control-panel--approvals metallic-gold-rim" id="module-approval-panel" hidden>
+          <div class="panel-heading">
+            <div>
+              <span class="panel-kicker">HUMAN GATE</span>
+              <h3>Decision inbox</h3>
+              <p>Review pending governed effects before execution.</p>
+            </div>
+            <span class="count-badge" id="module-approval-count">0</span>
+          </div>
+          <div class="approval-list" id="module-approval-list"></div>
+        </section>
+        <div class="module-foundation-grid" id="module-foundation-grid"></div>
+      </section>
+      <dialog id="command-v2-evidence" class="command-v2-evidence" aria-labelledby="command-v2-evidence-title"><header><div><p class="command-v2-eyebrow">GOVERNED RECORDS</p><h2 id="command-v2-evidence-title">Evidence &amp; controls</h2></div><button type="button" id="command-v2-close-evidence" aria-label="Close evidence drawer">Close</button></header><div id="command-v2-evidence-content"></div></dialog>
+    </main>
+
+    <footer class="workspace-license">
+      <span>© 2026 Vāyū Shastr Pvt. Ltd. All Rights Reserved.</span>
+      <span class="workspace-license__divider"></span>
+      <span>Official licensed interface of Vāyū Shastr Pvt. Ltd.</span>
+      <span class="workspace-license__spacer"></span>
+      <span>Designed & Developed by S. Shyam Sundhar</span>
+    </footer>
+  </div>
+
+  <div class="workspace-loading" id="workspace-loading">
+    <span class="loading-emblem" aria-hidden="true"><img src="/assets/vayu-shastr-original.webp" alt="" /></span>
+    <strong>Authorising VAOS workspace…</strong>
+    <span>Validating session, authority and durable control-plane state</span>
+  </div>
+
+  <dialog class="command-dialog" id="command-dialog">
+    <form method="dialog">
+      <div class="command-dialog__header">
+        <div><span class="panel-kicker">VAOS COMMAND</span><strong>Run a command or go to a module</strong></div>
+        <button value="cancel" aria-label="Close">×</button>
+      </div>
+      <input id="command-input" type="search" placeholder="Type a VAOS command or module name…" autocomplete="off" />
+      <div class="command-results" id="command-results"></div>
+    </form>
+  </dialog>
+
+  <dialog class="workforce-action-dialog metallic-gold-rim" id="workforce-action-dialog">
+    <form class="workforce-action-shell" id="workforce-action-form">
+      <header class="workforce-action-header">
+        <div>
+          <span class="panel-kicker">GOVERNED LIFECYCLE</span>
+          <h2 id="workforce-action-title">Digital Employee lifecycle</h2>
+          <p id="workforce-action-copy">Every mutation requires human approval and verified execution evidence.</p>
+        </div>
+        <button type="button" id="workforce-action-close" aria-label="Close lifecycle action">×</button>
+      </header>
+      <div class="workforce-action-body">
+        <label>Reason
+          <textarea id="workforce-action-reason" minlength="3" maxlength="1000" required placeholder="Why should this lifecycle transition occur?"></textarea>
+        </label>
+        <div class="workforce-qualification-fields" id="workforce-qualification-fields" hidden>
+          <label>Qualification level
+            <select id="workforce-qualification-level">
+              <option value="1">Q1 · General</option>
+              <option value="2">Q2 · Business-critical</option>
+              <option value="3">Q3 · Engineering</option>
+              <option value="4">Q4 · High assurance</option>
+            </select>
+          </label>
+          <label>Evidence references
+            <textarea id="workforce-evidence-refs" placeholder="One real evidence reference per line"></textarea>
+          </label>
+          <p>Qualification cannot execute without at least one explicit evidence reference.</p>
+        </div>
+        <p class="workforce-action-status" id="workforce-action-status" aria-live="polite"></p>
+      </div>
+      <footer class="workforce-action-footer">
+        <button type="button" id="workforce-action-cancel">Cancel</button>
+        <button type="submit" class="trace-author-submit">Submit for approval</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="digital-thread-dialog metallic-gold-rim" id="domain-thread-dialog">
+    <div class="digital-thread-shell record-inspector">
+      <header class="digital-thread-header record-inspector__header">
+        <div>
+          <span class="panel-kicker">OPERATIONAL RECORD</span>
+          <h2 id="domain-thread-title">Record detail</h2>
+          <p id="domain-thread-subtitle">Business view first. Audit evidence remains one click away.</p>
+        </div>
+        <button type="button" id="domain-thread-close" aria-label="Close record detail">×</button>
+      </header>
+
+      <nav class="record-detail-tabs" aria-label="Record detail sections" role="tablist">
+        <button type="button" data-record-tab="overview" class="is-active" role="tab" aria-selected="true">Overview</button>
+        <button type="button" data-record-tab="governance" role="tab" aria-selected="false">Governance</button>
+        <button type="button" data-record-tab="evidence" role="tab" aria-selected="false">Evidence</button>
+        <button type="button" data-record-tab="thread" role="tab" aria-selected="false">Digital Thread</button>
+        <button type="button" data-record-tab="raw" role="tab" aria-selected="false">Raw Data</button>
+      </nav>
+
+      <div class="record-detail-body">
+        <section class="record-detail-panel" id="record-overview-panel" data-record-panel="overview">
+          <div class="record-overview-summary" id="record-overview-summary"></div>
+          <div class="record-fact-grid" id="record-overview-facts"></div>
+        </section>
+
+        <section class="record-detail-panel" id="record-governance-panel" data-record-panel="governance" hidden>
+          <div class="section-heading">
+            <div><span class="panel-kicker">GOVERNED LIFECYCLE</span><h3>Authority and execution state</h3></div>
+          </div>
+          <div class="digital-thread-lineage" id="domain-thread-lineage"></div>
+        </section>
+
+        <section class="record-detail-panel" id="record-evidence-panel" data-record-panel="evidence" hidden>
+          <div class="section-heading">
+            <div><span class="panel-kicker">ASSURANCE</span><h3>Verification evidence</h3></div>
+          </div>
+          <div class="record-evidence-summary" id="record-evidence-summary"></div>
+          <div class="record-fact-grid" id="record-evidence-detail"></div>
+        </section>
+
+        <section class="record-detail-panel" id="record-thread-panel" data-record-panel="thread" hidden>
+          <section class="digital-thread-panel digital-thread-panel--timeline">
+            <div class="panel-heading"><h3>Governance & execution history</h3><span class="count-badge" id="domain-thread-event-count">0</span></div>
+            <div class="digital-thread-timeline" id="domain-thread-timeline"></div>
+          </section>
+        </section>
+
+        <section class="record-detail-panel" id="record-raw-panel" data-record-panel="raw" hidden>
+          <div class="digital-thread-grid">
+            <section class="digital-thread-panel">
+              <div class="panel-heading"><h3>Executed effect</h3><span class="live-badge">persisted</span></div>
+              <pre id="domain-thread-effect"></pre>
+            </section>
+            <section class="digital-thread-panel">
+              <div class="panel-heading"><h3>Verification object</h3><span class="live-badge">evidence</span></div>
+              <pre id="domain-thread-evidence"></pre>
+            </section>
+          </div>
+          <section class="digital-thread-panel">
+            <div class="panel-heading"><h3>Raw event payloads</h3><span class="live-badge">audit</span></div>
+            <pre id="domain-thread-events-raw"></pre>
+          </section>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+
+  <script type="module" src="/ontology-health.mjs?v=20261105-evidence-v1"></script>
+  <script type="module" src="/workspace.mjs?v=20261012-erp-group"></script>
+  <script type="module" src="/main-voice.mjs?v=20261201-inline-media"></script>
+<script type="module" src="/jarvis-hologram.mjs"></script>
+<script type="module" src="/vaos-interface.mjs"></script>
+  <script type="module" src="/kinetic-wall.mjs"></script>
+</body>
+</html>

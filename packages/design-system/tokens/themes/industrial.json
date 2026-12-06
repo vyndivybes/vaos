@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "VAOS Theme C — Industrial Digital Twin",
+  "version": "1.0.0",
+  "name": "industrial",
+  "displayName": "Industrial Digital Twin",
+  "description": "Realistic engineering materials. Neutral metallic surfaces. Industrial blue and safety amber. Precision factory visualization. MES, equipment and production telemetry.",
+  "mode": "dark",
+  "extends": "semantic.json",
+  "color": {
+    "canvas": {
+      "DEFAULT": { "value": "#0f1419" },
+      "elevated": { "value": "#161d26" },
+      "sunken": { "value": "#0a0d11" }
+    },
+    "surface": {
+      "DEFAULT": { "value": "#161d26" },
+      "hover": { "value": "#1d2733" },
+      "active": { "value": "#24303f" },
+      "glass": { "value": "rgba(22, 29, 38, 0.88)" },
+      "glassBorder": { "value": "rgba(30, 144, 255, 0.15)" },
+      "glassBlur": { "value": "blur(16px) saturate(150%)" }
+    },
+    "border": {
+      "DEFAULT": { "value": "#2d3a47" },
+      "subtle": { "value": "#24303f" },
+      "strong": { "value": "#3d4d5d" },
+      "focus": { "value": "#1e90ff" },
+      "error": { "value": "#ff3d00" }
+    },
+    "text": {
+      "primary": { "value": "#e8ebef" },
+      "secondary": { "value": "#8b9aa8" },
+      "tertiary": { "value": "#6b7a88" },
+      "inverse": { "value": "#0f1419" },
+      "accent": { "value": "#1e90ff" },
+      "link": { "value": "#1e90ff" },
+      "linkHover": { "value": "#4db8ff" }
+    },
+    "accent": {
+      "DEFAULT": { "value": "#1e90ff" },
+      "hover": { "value": "#4db8ff" },
+      "active": { "value": "#0066cc" },
+      "subtle": { "value": "#0d1f3d" },
+      "subtleHover": { "value": "#142d52" },
+      "onAccent": { "value": "#ffffff" }
+    },
+    "status": {
+      "success": {
+        "DEFAULT": { "value": "#00c853" },
+        "subtle": { "value": "#002d10" },
+        "onSuccess": { "value": "#0f1419" }
+      },
+      "warning": {
+        "DEFAULT": { "value": "#ffb300" },
+        "subtle": { "value": "#3d2f00" },
+        "onWarning": { "value": "#0f1419" }
+      },
+      "error": {
+        "DEFAULT": { "value": "#ff3d00" },
+        "subtle": { "value": "#3d1000" },
+        "onError": { "value": "#ffffff" }
+      },
+      "info": {
+        "DEFAULT": { "value": "#1e90ff" },
+        "subtle": { "value": "#0d1f3d" },
+        "onInfo": { "value": "#0f1419" }
+      },
+      "hold": {
+        "DEFAULT": { "value": "#ffb300" },
+        "subtle": { "value": "#3d2f00" },
+        "onHold": { "value": "#0f1419" }
+      }
+    },
+    "interactive": {
+      "primary": {
+        "bg": { "value": "#1e90ff" },
+        "bgHover": { "value": "#4db8ff" },
+        "bgActive": { "value": "#0066cc" },
+        "text": { "value": "#ffffff" },
+        "border": { "value": "#1e90ff" }
+      },
+      "secondary": {
+        "bg": { "value": "#1d2733" },
+        "bgHover": { "value": "#24303f" },
+        "bgActive": { "value": "#2d3a47" },
+        "text": { "value": "#e8ebef" },
+        "border": { "value": "#2d3a47" }
+      },
+      "ghost": {
+        "bg": { "value": "transparent" },
+        "bgHover": { "value": "#24303f" },
+        "bgActive": { "value": "#2d3a47" },
+        "text": { "value": "#e8ebef" },
+        "border": { "value": "transparent" }
+      },
+      "danger": {
+        "bg": { "value": "#ff3d00" },
+        "bgHover": { "value": "#ff6633" },
+        "bgActive": { "value": "#cc2d00" },
+        "text": { "value": "#ffffff" },
+        "border": { "value": "#ff3d00" }
+      }
+    },
+    "overlay": {
+      "backdrop": { "value": "rgba(0, 0, 0, 0.7)" },
+      "backdropLight": { "value": "rgba(0, 0, 0, 0.4)" },
+      "scrim": { "value": "rgba(0, 0, 0, 0.85)" }
+    },
+    "dataViz": {
+      "categorical": [
+        "#1e90ff",
+        "#ffb300",
+        "#00c853",
+        "#ff3d00",
+        "#00e5ff",
+        "#ff6d00",
+        "#76ff03",
+        "#aa00ff"
+      ]
+    }
+  },
+  "shadow": {
+    "elevation": {
+      "0": { "value": "none" },
+      "1": { "value": "0 1px 3px 0 rgb(0 0 0 / 0.4)" },
+      "2": { "value": "0 2px 6px 0 rgb(0 0 0 / 0.35)" },
+      "3": { "value": "0 4px 12px 0 rgb(0 0 0 / 0.3)" },
+      "4": { "value": "0 8px 24px 0 rgb(0 0 0 / 0.35)" },
+      "5": { "value": "0 16px 32px 0 rgb(0 0 0 / 0.4)" }
+    },
+    "glass": {
+      "DEFAULT": { "value": "0 4px 16px 0 rgb(0 0 0 / 0.3), inset 0 1px 0 0 rgb(30 144 255 / 0.05)" },
+      "hover": { "value": "0 8px 24px 0 rgb(0 0 0 / 0.35), inset 0 1px 0 0 rgb(30 144 255 / 0.08)" }
+    },
+    "glow": {
+      "sm": { "value": "0 0 8px 0 rgb(30 144 255 / 0.25)" },
+      "md": { "value": "0 0 16px 0 rgb(30 144 255 / 0.35)" },
+      "lg": { "value": "0 0 32px 0 rgb(30 144 255 / 0.45)" }
+    }
+  },
+  "blur": {
+    "glass": { "value": "blur(16px) saturate(150%)" },
+    "glassStrong": { "value": "blur(24px) saturate(180%)" }
+  },
+  "effects": {
+    "metal": { "value": "linear-gradient(145deg, #2d3a47 0%, #161d26 50%, #0f1419 100%)" },
+    "steel": { "value": "linear-gradient(135deg, #4a5568 0%, #2d3748 50%, #1a202c 100%)" },
+    "aluminum": { "value": "linear-gradient(135deg, #a0aec0 0%, #718096 50%, #4a5568 100%)" },
+    "hazard": { "value": "repeating-linear-gradient(45deg, #ffb300 0px, #ffb300 8px, #161d26 8px, #161d26 16px)" },
+    "grid": { "value": "repeating-linear-gradient(0deg, rgba(30,144,255,0.03) 0 1px, transparent 1px 40px), repeating-linear-gradient(90deg, rgba(30,144,255,0.03) 0 1px, transparent 1px 40px)" }
+  }
+}

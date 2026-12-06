@@ -45,3 +45,15 @@
 .bi-ontology-commission button:focus-visible{outline:2px solid var(--vaos-focus,#f0ce98);outline-offset:3px}
 @media(max-width:600px){.bi-ontology-commission button{width:100%}}
 @media(prefers-reduced-motion:reduce){.bi-ontology-commission *{animation:none!important;transition:none!important}}
+
+/* Executive BI: coverage is a source state, not an activity or quality score. */
+#wa-enterprise-grid .premium-department-head{flex-wrap:wrap}
+#wa-enterprise-grid .enterprise-bi-source-summary{overflow-wrap:anywhere}
+.enterprise-bi-source-status{
+ display:inline-block;max-inline-size:100%;box-sizing:border-box;margin-inline-start:.35rem;
+ padding:.2rem .55rem;border:1px solid var(--vaos-line,currentColor);border-radius:999px;
+ background:var(--vaos-panel,Canvas);color:var(--vaos-muted,CanvasText);
+ font-size:.75rem;line-height:1.35;font-weight:650;overflow-wrap:anywhere;
+}
+.enterprise-bi-source-status[data-tone="observed"]{color:var(--vaos-accent,CanvasText)}
+.enterprise-bi-source-status[data-tone="unavailable"]{border-style:dashed}

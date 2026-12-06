@@ -16,6 +16,11 @@ const WORKSPACES={orchestrator:'governance',project:'planning',vibpe:'engineerin
 let ticket=0,packet=null,filter='';
 const loadingPages=new Set();
 const expandedSources=new Set();
+function sourceStatus(status,prefix=''){
+ const badge=el('span',prefix+(status??'NOT REPORTED'),'enterprise-bi-source-status');
+ badge.setAttribute('data-tone',status==='OBSERVED'?'observed':'unavailable');
+ return badge;
+}
 function chart(host,statuses){
  host.replaceChildren();
  const items=(Array.isArray(statuses)?statuses:[])
@@ -42,7 +47,9 @@ function sourceDetails(record,host){
   const expansionKey=record.employeeId+':'+source.sourceTable;
   details.open=expandedSources.has(expansionKey);
   details.addEventListener('toggle',()=>{if(details.open)expandedSources.add(expansionKey);else expandedSources.delete(expansionKey);});
-  details.append(el('summary',source.sourceTable+' · '+source.status));
+  const summary=el('summary',undefined,'enterprise-bi-source-summary');
+  summary.append(el('span',source.sourceTable),sourceStatus(source.status));
+  details.append(summary);
   if(source.status!=='OBSERVED'){details.append(el('p','Unavailable. Counts, records and forecasts unknown.'));host.append(details);continue;}
   details.append(el('p','Dated source rows: '+source.periodEventCount+' · Undated current rows: '+source.undatedCount+
    ' · Explicit training / fixtures excluded (all dates): '+source.excludedTrainingCount+
@@ -123,7 +130,8 @@ function render(data){
   const card=el('article',undefined,'wa-period-card premium-department');
   const heading=el('div',undefined,'premium-department-head');
   const icon=el('span',name.split(' ').map(x=>x[0]).slice(0,2).join(''),'premium-department-icon');
-  icon.setAttribute('aria-hidden','true');heading.append(icon,el('h3',name));card.append(heading);
+  icon.setAttribute('aria-hidden','true');
+  heading.append(icon,el('h3',name),sourceStatus(record?.status,'Primary source: '));card.append(heading);
   if(!record||record.status!=='OBSERVED'){
    card.append(el('p','Primary source unavailable / not commissioned. Counts and forecast unknown.'));
    if(record)sourceDetails(record,card);

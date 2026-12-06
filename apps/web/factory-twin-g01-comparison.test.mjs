@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import enhanced from './factory-twin-enhanced-des.cjs';
+import enhanced from './factory-twin-enhanced-des.mjs';
 import {buildCorrectedScenarioParams,runEventDrivenSimulation} from './factory-twin-corrected-des-scenario.mjs';
 import {ILLUSTRATIVE_BUFFER_CAPS} from './factory-twin-enhanced-scenarios.mjs';
 

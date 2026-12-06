@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "VAOS Design System - Semantic Design Tokens (references primitives)",
+  "version": "1.0.0",
+  "extends": "core.json",
+  "color": {
+    "canvas": {
+      "DEFAULT": { "value": "{color.neutral.950}", "description": "Primary background" },
+      "elevated": { "value": "{color.neutral.900}", "description": "Elevated surfaces" },
+      "sunken": { "value": "{color.neutral.950}", "description": "Sunken/inset surfaces" }
+    },
+    "surface": {
+      "DEFAULT": { "value": "{color.neutral.900}", "description": "Card/panel backgrounds" },
+      "hover": { "value": "{color.neutral.800}", "description": "Hover state" },
+      "active": { "value": "{color.neutral.700}", "description": "Active/pressed state" },
+      "glass": { "value": "rgba(14, 20, 28, 0.72)", "description": "Frosted glass background" },
+      "glassBorder": { "value": "rgba(255, 255, 255, 0.08)", "description": "Glass border" },
+      "glassBlur": { "value": "blur(24px) saturate(180%)", "description": "Glass backdrop filter" }
+    },
+    "border": {
+      "DEFAULT": { "value": "{color.neutral.800}", "description": "Default borders" },
+      "subtle": { "value": "{color.neutral.800}", "description": "Subtle dividers" },
+      "strong": { "value": "{color.neutral.700}", "description": "Strong borders" },
+      "focus": { "value": "{color.cyan.400}", "description": "Focus ring" },
+      "error": { "value": "{color.red.500}", "description": "Error state border" }
+    },
+    "text": {
+      "primary": { "value": "{color.neutral.50}", "description": "Primary text" },
+      "secondary": { "value": "{color.neutral.400}", "description": "Secondary text" },
+      "tertiary": { "value": "{color.neutral.500}", "description": "Tertiary/disabled text" },
+      "inverse": { "value": "{color.neutral.950}", "description": "Text on accent" },
+      "accent": { "value": "{color.cyan.300}", "description": "Accent colored text" },
+      "link": { "value": "{color.cyan.400}", "description": "Link text" },
+      "linkHover": { "value": "{color.cyan.300}", "description": "Link hover" }
+    },
+    "accent": {
+      "DEFAULT": { "value": "{color.cyan.500}", "description": "Primary accent" },
+      "hover": { "value": "{color.cyan.400}", "description": "Accent hover" },
+      "active": { "value": "{color.cyan.600}", "description": "Accent active" },
+      "subtle": { "value": "{color.cyan.900}", "description": "Subtle accent background" },
+      "subtleHover": { "value": "{color.cyan.900}", "description": "Subtle accent hover" },
+      "onAccent": { "value": "{color.neutral.950}", "description": "Text on accent background" }
+    },
+    "status": {
+      "success": {
+        "DEFAULT": { "value": "{color.emerald.500}", "description": "Success state" },
+        "subtle": { "value": "{color.emerald.900}", "description": "Success subtle bg" },
+        "onSuccess": { "value": "{color.neutral.950}", "description": "Text on success" }
+      },
+      "warning": {
+        "DEFAULT": { "value": "{color.amber.500}", "description": "Warning state" },
+        "subtle": { "value": "{color.amber.900}", "description": "Warning subtle bg" },
+        "onWarning": { "value": "{color.neutral.950}", "description": "Text on warning" }
+      },
+      "error": {
+        "DEFAULT": { "value": "{color.red.500}", "description": "Error state" },
+        "subtle": { "value": "{color.red.900}", "description": "Error subtle bg" },
+        "onError": { "value": "{color.neutral.50}", "description": "Text on error" }
+      },
+      "info": {
+        "DEFAULT": { "value": "{color.blue.500}", "description": "Info state" },
+        "subtle": { "value": "{color.blue.900}", "description": "Info subtle bg" },
+        "onInfo": { "value": "{color.neutral.950}", "description": "Text on info" }
+      },
+      "hold": {
+        "DEFAULT": { "value": "{color.amber.500}", "description": "Hold/pending state" },
+        "subtle": { "value": "{color.amber.900}", "description": "Hold subtle bg" },
+        "onHold": { "value": "{color.neutral.950}", "description": "Text on hold" }
+      }
+    },
+    "interactive": {
+      "primary": {
+        "bg": { "value": "{color.accent.DEFAULT}", "description": "Primary button bg" },
+        "bgHover": { "value": "{color.accent.hover}", "description": "Primary button hover" },
+        "bgActive": { "value": "{color.accent.active}", "description": "Primary button active" },
+        "text": { "value": "{color.accent.onAccent}", "description": "Primary button text" },
+        "border": { "value": "{color.accent.DEFAULT}", "description": "Primary button border" }
+      },
+      "secondary": {
+        "bg": { "value": "{color.surface.DEFAULT}", "description": "Secondary button bg" },
+        "bgHover": { "value": "{color.surface.hover}", "description": "Secondary button hover" },
+        "bgActive": { "value": "{color.surface.active}", "description": "Secondary button active" },
+        "text": { "value": "{color.text.primary}", "description": "Secondary button text" },
+        "border": { "value": "{color.border.DEFAULT}", "description": "Secondary button border" }
+      },
+      "ghost": {
+        "bg": { "value": "transparent", "description": "Ghost button bg" },
+        "bgHover": { "value": "{color.surface.hover}", "description": "Ghost button hover" },
+        "bgActive": { "value": "{color.surface.active}", "description": "Ghost button active" },
+        "text": { "value": "{color.text.primary}", "description": "Ghost button text" },
+        "border": { "value": "transparent", "description": "Ghost button border" }
+      },
+      "danger": {
+        "bg": { "value": "{color.status.error.DEFAULT}", "description": "Danger button bg" },
+        "bgHover": { "value": "{color.red.600}", "description": "Danger button hover" },
+        "bgActive": { "value": "{color.red.700}", "description": "Danger button active" },
+        "text": { "value": "{color.status.error.onError}", "description": "Danger button text" },
+        "border": { "value": "{color.status.error.DEFAULT}", "description": "Danger button border" }
+      }
+    },
+    "overlay": {
+      "backdrop": { "value": "rgba(0, 0, 0, 0.6)", "description": "Modal backdrop" },
+      "backdropLight": { "value": "rgba(0, 0, 0, 0.3)", "description": "Light modal backdrop" },
+      "scrim": { "value": "rgba(0, 0, 0, 0.8)", "description": "Full screen scrim" }
+    },
+    "dataViz": {
+      "categorical": [
+        "{color.cyan.400}",
+        "{color.amber.400}",
+        "{color.emerald.400}",
+        "{color.purple.400}",
+        "{color.rose.400}",
+        "{color.blue.400}",
+        "#fb923c",
+        "{color.indigo.400}"
+      ],
+      "sequential": [
+        "{color.cyan.900}",
+        "{color.cyan.700}",
+        "{color.cyan.500}",
+        "{color.cyan.300}",
+        "{color.cyan.100}"
+      ],
+      "diverging": [
+        "{color.red.500}",
+        "{color.amber.500}",
+        "{color.emerald.500}"
+      ]
+    }
+  },
+  "shadow": {
+    "elevation": {
+      "0": { "value": "none" },
+      "1": { "value": "{shadow.xs}" },
+      "2": { "value": "{shadow.sm}" },
+      "3": { "value": "{shadow.DEFAULT}" },
+      "4": { "value": "{shadow.md}" },
+      "5": { "value": "{shadow.lg}" }
+    },
+    "glass": {
+      "DEFAULT": { "value": "0 8px 32px 0 rgb(0 0 0 / 0.12), inset 0 1px 0 0 rgb(255 255 255 / 0.05)" },
+      "hover": { "value": "0 12px 40px 0 rgb(0 0 0 / 0.16), inset 0 1px 0 0 rgb(255 255 255 / 0.08)" }
+    },
+    "glow": {
+      "sm": { "value": "{shadow.glow-sm}" },
+      "md": { "value": "{shadow.glow-md}" },
+      "lg": { "value": "{shadow.glow-lg}" }
+    }
+  },
+  "blur": {
+    "none": { "value": "none" },
+    "sm": { "value": "blur(4px)" },
+    "DEFAULT": { "value": "blur(8px)" },
+    "md": { "value": "blur(12px)" },
+    "lg": { "value": "blur(16px)" },
+    "xl": { "value": "blur(24px)" },
+    "2xl": { "value": "blur(40px)" }
+  }
+}

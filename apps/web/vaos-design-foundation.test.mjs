@@ -34,7 +34,7 @@ test('the VAOS navigation keeps four primary workspaces and specialist tools acc
     assert.ok(source.includes(destination), 'retains specialist route ' + destination);
   }
   assert.match(source, /toggle\.textContent = 'Find a tool'/);
-  assert.match(source, /if \(event\.key === 'Escape' && menu\.open\)/);
+  assert.match(source, /event\.key === 'Escape' && menu\.open && menu\.contains\(event\.target\)/);
 });
 
 test('VAOS shell does not change permissions, API routes or operational authority', async () => {

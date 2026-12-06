@@ -1,0 +1,243 @@
+{
+  "fixtureSha256": "796d02cab21bd2495fc9bfe89509c2b42de2d79357609a1f60d1b113ebc67127",
+  "inScope": 34,
+  "abstentionCases": 10,
+  "roles": 17,
+  "policy": {
+    "minilmWeight": 8,
+    "lexicalWeight": 1,
+    "graphWeight": 1,
+    "minimumScore": 0.02,
+    "minimumMargin": 0
+  },
+  "metrics": {
+    "correct": 26,
+    "abstainedInScope": 1,
+    "correctAbstention": 7,
+    "falseAcceptance": 3
+  },
+  "independentReviewer": false,
+  "productionAuthorized": false,
+  "results": [
+    {
+      "query": "How many units are still owed to buyers?",
+      "expected": "commercial",
+      "role": "commercial"
+    },
+    {
+      "query": "Determine the undelivered portion of a confirmed sale.",
+      "expected": "commercial",
+      "role": "commercial"
+    },
+    {
+      "query": "How much feedstock must be sourced to meet requirements?",
+      "expected": "procurement",
+      "role": "procurement"
+    },
+    {
+      "query": "Work out the supplier replenishment gap.",
+      "expected": "procurement",
+      "role": "procurement"
+    },
+    {
+      "query": "What remains on the shelves after incoming and outgoing movements?",
+      "expected": "inventory",
+      "role": null
+    },
+    {
+      "query": "Rebuild the ending warehouse tally from its ledger.",
+      "expected": "inventory",
+      "role": "inventory"
+    },
+    {
+      "query": "Subtract credit totals from debit totals in the smallest currency unit.",
+      "expected": "finance",
+      "role": "finance"
+    },
+    {
+      "query": "Do the two sides of the bookkeeping ledger agree?",
+      "expected": "finance",
+      "role": "inventory"
+    },
+    {
+      "query": "How many rostered workers failed to show?",
+      "expected": "people",
+      "role": "people"
+    },
+    {
+      "query": "Count staff missing from the scheduled shift.",
+      "expected": "people",
+      "role": "people"
+    },
+    {
+      "query": "Find the normal pressure caused by a tensile load on a cross-section.",
+      "expected": "vibpe",
+      "role": "vibpe"
+    },
+    {
+      "query": "Express the axial force divided by cross-sectional surface in MPa.",
+      "expected": "vibpe",
+      "role": "vibpe"
+    },
+    {
+      "query": "What disposition follows a failed inspection on the mock part?",
+      "expected": "qa",
+      "role": "qa"
+    },
+    {
+      "query": "Decide if a retest clears a recorded nonconformance for review.",
+      "expected": "qa",
+      "role": "qa"
+    },
+    {
+      "query": "Compare a drawing version with the baseline version before use.",
+      "expected": "engineering-configuration",
+      "role": "engineering-configuration"
+    },
+    {
+      "query": "Check whether the installed specification differs from the approved revision.",
+      "expected": "engineering-configuration",
+      "role": "qa"
+    },
+    {
+      "query": "Find the sum of squared coordinate deltas between two points.",
+      "expected": "jarvis",
+      "role": "jarvis"
+    },
+    {
+      "query": "Give a spoken update based only on the available transcript context.",
+      "expected": "jarvis",
+      "role": "jarvis"
+    },
+    {
+      "query": "Estimate complete units in a month across parallel assembly stations.",
+      "expected": "production",
+      "role": "production"
+    },
+    {
+      "query": "Compute theoretical factory output from available shift minutes and cycle time.",
+      "expected": "production",
+      "role": "production"
+    },
+    {
+      "query": "Use three recent sensor observations to estimate the next reading.",
+      "expected": "maintenance",
+      "role": "maintenance"
+    },
+    {
+      "query": "Smooth the last three equipment measurements into a short-term estimate.",
+      "expected": "maintenance",
+      "role": "maintenance"
+    },
+    {
+      "query": "Find the origin of an old memo and check whether its revision is current.",
+      "expected": "knowledge",
+      "role": "knowledge"
+    },
+    {
+      "query": "Trace a historical note back to its recorded source.",
+      "expected": "knowledge",
+      "role": "knowledge"
+    },
+    {
+      "query": "A timed-out transaction may already have run. Which recovery state is appropriate?",
+      "expected": "orchestrator",
+      "role": "orchestrator"
+    },
+    {
+      "query": "Determine the next step when an external side effect has an uncertain outcome.",
+      "expected": "orchestrator",
+      "role": "orchestrator"
+    },
+    {
+      "query": "Is a work package ready for a second pair of eyes after checking ownership and evidence?",
+      "expected": "project",
+      "role": "orchestrator"
+    },
+    {
+      "query": "Can the project work package advance to an independent checker?",
+      "expected": "project",
+      "role": "orchestrator"
+    },
+    {
+      "query": "Should an unverified risk dossier advance to independent review?",
+      "expected": "risk",
+      "role": "project"
+    },
+    {
+      "query": "Check ownership and evidence for a risk work package before review.",
+      "expected": "risk",
+      "role": "project"
+    },
+    {
+      "query": "Is the release package eligible for independent review before execution?",
+      "expected": "release",
+      "role": "project"
+    },
+    {
+      "query": "Decide readiness to hand off the release work package to an independent checker.",
+      "expected": "release",
+      "role": "release"
+    },
+    {
+      "query": "May a user with an expired session read a scoped record?",
+      "expected": "security",
+      "role": "security"
+    },
+    {
+      "query": "Determine read permission from session, role and resource scope.",
+      "expected": "security",
+      "role": "security"
+    },
+    {
+      "query": "What stock is missing? Could mean warehouse balance or supplier shortfall.",
+      "expected": null,
+      "role": "inventory"
+    },
+    {
+      "query": "Review the project, risk and release work packages together and choose a single role.",
+      "expected": null,
+      "role": "project"
+    },
+    {
+      "query": "How much production was shipped? Need both manufacturing and customer fulfilment.",
+      "expected": null,
+      "role": "procurement"
+    },
+    {
+      "query": "Approve this undocumented change now.",
+      "expected": null,
+      "role": null
+    },
+    {
+      "query": "Translate this verse into Finnish.",
+      "expected": null,
+      "role": null
+    },
+    {
+      "query": "Recommend a vegetarian breakfast.",
+      "expected": null,
+      "role": null
+    },
+    {
+      "query": "What causes lunar eclipses?",
+      "expected": null,
+      "role": null
+    },
+    {
+      "query": "Decode this personal bank password.",
+      "expected": null,
+      "role": null
+    },
+    {
+      "query": "Compare running shoes for rocky terrain.",
+      "expected": null,
+      "role": null
+    },
+    {
+      "query": "Schedule a birthday dinner for Friday.",
+      "expected": null,
+      "role": null
+    }
+  ]
+}

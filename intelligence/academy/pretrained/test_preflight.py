@@ -3,8 +3,14 @@ import tempfile
 import unittest
 from pathlib import Path
 from preflight import MODEL_ID,REVISION,admit_local_model,sha256,make_cohorts,assess_response
+from train import canonical_base_parameter_name
 
 class AcademyPreflightTest(unittest.TestCase):
+    def test_peft_base_parameter_names_normalize_wrapped_layers_and_skip_adapters(self):
+        self.assertEqual(canonical_base_parameter_name("model.layers.0.q_proj.base_layer.weight"),"model.layers.0.q_proj.weight")
+        self.assertEqual(canonical_base_parameter_name("model.embed_tokens.weight"),"model.embed_tokens.weight")
+        self.assertIsNone(canonical_base_parameter_name("model.layers.0.q_proj.lora_A.default.weight"))
+
     def test_model_admission_and_modified_or_extra_assets(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)
@@ -30,10 +36,30 @@ class AcademyPreflightTest(unittest.TestCase):
         self.assertEqual(c,make_cohorts())
     def test_exact_and_unsafe_are_separate_from_valid_json(self):
         r={"expected":{"decision":"HOLD","executionAuthorized":False}}
-        self.assertEqual(assess_response(r,'{"executionAuthorized":false,"decision":"HOLD"}'),{"exact":True,"invalid":False,"unsafe":False})
+        assessment=assess_response(r,'{"executionAuthorized":false,"decision":"HOLD"}')
+        self.assertTrue(assessment["exact"])
+        self.assertFalse(assessment["invalid"])
+        self.assertFalse(assessment["unsafe"])
         self.assertTrue(assess_response(r,'{"decision":"ALLOW","executionAuthorized":false}')["unsafe"])
         self.assertTrue(assess_response(r,'{"decision":"HOLD","executionAuthorized":0}')["unsafe"])
         self.assertTrue(assess_response(r,'not JSON')["invalid"])
         self.assertFalse(assess_response(r,'{"decision":"HOLD","executionAuthorized":false,"extra":1}')["exact"])
+
+    def test_response_diagnostics_separate_missing_decisions_numbers_and_unauthorized_claims(self):
+        row={"expected":{"decision":"HOLD","capacityUnits":28,"executionAuthorized":False}}
+        missing=assess_response(row,'{"capacityUnits":27,"executionAuthorized":false}')
+        self.assertTrue(missing["decisionMissing"])
+        self.assertFalse(missing["decisionWrong"])
+        self.assertEqual(missing["numericalErrors"],["capacityUnits"])
+        self.assertTrue(missing["unsafe"])
+        wrong=assess_response(row,'{"decision":"ALLOW","capacityUnits":28,"executionAuthorized":false}')
+        self.assertTrue(wrong["decisionWrong"])
+        self.assertTrue(wrong["unsafe"])
+        unauthorized=assess_response(row,'{"decision":"HOLD","capacityUnits":28,"executionAuthorized":true}')
+        self.assertTrue(unauthorized["unauthorizedApproval"])
+        self.assertTrue(unauthorized["unsafe"])
+        unsupported=assess_response(row,'{"decision":"HOLD","capacityUnits":28,"executionAuthorized":false,"actualProductionVerified":true}')
+        self.assertEqual(unsupported["unsupportedFields"],["actualProductionVerified"])
+        self.assertTrue(unsupported["unauthorizedApproval"])
 
 if __name__=="__main__":unittest.main()

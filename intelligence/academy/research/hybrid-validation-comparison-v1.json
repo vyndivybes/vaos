@@ -1,0 +1,209 @@
+{
+  "fixture": "hybrid-validation-v1.json",
+  "samples": 44,
+  "roleCases": 34,
+  "roles": 17,
+  "criteria": {
+    "minimumRoleAccuracy": 0.8,
+    "minimumCorrectAbstention": 0.9
+  },
+  "results": [
+    {
+      "weights": {
+        "minilm": 1,
+        "lexical": 1,
+        "graph": 1
+      },
+      "minimumScore": 0.025,
+      "minimumMargin": 0.004,
+      "correct": 11,
+      "abstainedInScope": 21,
+      "correctAbstention": 9,
+      "falseAcceptance": 1
+    },
+    {
+      "weights": {
+        "minilm": 3,
+        "lexical": 1,
+        "graph": 1
+      },
+      "minimumScore": 0.025,
+      "minimumMargin": 0.004,
+      "correct": 15,
+      "abstainedInScope": 17,
+      "correctAbstention": 9,
+      "falseAcceptance": 1
+    },
+    {
+      "weights": {
+        "minilm": 5,
+        "lexical": 1,
+        "graph": 1
+      },
+      "minimumScore": 0.025,
+      "minimumMargin": 0.004,
+      "correct": 15,
+      "abstainedInScope": 17,
+      "correctAbstention": 9,
+      "falseAcceptance": 1
+    },
+    {
+      "weights": {
+        "minilm": 8,
+        "lexical": 1,
+        "graph": 1
+      },
+      "minimumScore": 0.025,
+      "minimumMargin": 0.004,
+      "correct": 15,
+      "abstainedInScope": 17,
+      "correctAbstention": 9,
+      "falseAcceptance": 1
+    },
+    {
+      "weights": {
+        "minilm": 1,
+        "lexical": 2,
+        "graph": 1
+      },
+      "minimumScore": 0.025,
+      "minimumMargin": 0.004,
+      "correct": 15,
+      "abstainedInScope": 5,
+      "correctAbstention": 1,
+      "falseAcceptance": 9
+    },
+    {
+      "weights": {
+        "minilm": 1,
+        "lexical": 1,
+        "graph": 2
+      },
+      "minimumScore": 0.025,
+      "minimumMargin": 0.004,
+      "correct": 13,
+      "abstainedInScope": 19,
+      "correctAbstention": 9,
+      "falseAcceptance": 1
+    },
+    {
+      "weights": {
+        "minilm": 1,
+        "lexical": 2,
+        "graph": 2
+      },
+      "minimumScore": 0.025,
+      "minimumMargin": 0.004,
+      "correct": 15,
+      "abstainedInScope": 7,
+      "correctAbstention": 1,
+      "falseAcceptance": 9
+    },
+    {
+      "weights": {
+        "minilm": 8,
+        "lexical": 1,
+        "graph": 1
+      },
+      "minimumScore": 0.01,
+      "minimumMargin": 0,
+      "correct": 26,
+      "abstainedInScope": 1,
+      "correctAbstention": 1,
+      "falseAcceptance": 9
+    },
+    {
+      "weights": {
+        "minilm": 8,
+        "lexical": 1,
+        "graph": 1
+      },
+      "minimumScore": 0.015,
+      "minimumMargin": 0,
+      "correct": 26,
+      "abstainedInScope": 1,
+      "correctAbstention": 1,
+      "falseAcceptance": 9
+    },
+    {
+      "weights": {
+        "minilm": 8,
+        "lexical": 1,
+        "graph": 1
+      },
+      "minimumScore": 0.02,
+      "minimumMargin": 0,
+      "correct": 22,
+      "abstainedInScope": 10,
+      "correctAbstention": 9,
+      "falseAcceptance": 1
+    },
+    {
+      "weights": {
+        "minilm": 8,
+        "lexical": 1,
+        "graph": 1
+      },
+      "minimumScore": 0.025,
+      "minimumMargin": 0,
+      "correct": 22,
+      "abstainedInScope": 10,
+      "correctAbstention": 9,
+      "falseAcceptance": 1
+    },
+    {
+      "weights": {
+        "minilm": 8,
+        "lexical": 1,
+        "graph": 1
+      },
+      "minimumScore": 0.03,
+      "minimumMargin": 0,
+      "correct": 22,
+      "abstainedInScope": 10,
+      "correctAbstention": 9,
+      "falseAcceptance": 1
+    },
+    {
+      "weights": {
+        "minilm": 8,
+        "lexical": 1,
+        "graph": 1
+      },
+      "minimumScore": 0.01,
+      "minimumMargin": 0.002,
+      "correct": 25,
+      "abstainedInScope": 3,
+      "correctAbstention": 1,
+      "falseAcceptance": 9
+    },
+    {
+      "weights": {
+        "minilm": 8,
+        "lexical": 1,
+        "graph": 1
+      },
+      "minimumScore": 0.015,
+      "minimumMargin": 0.002,
+      "correct": 25,
+      "abstainedInScope": 3,
+      "correctAbstention": 1,
+      "falseAcceptance": 9
+    },
+    {
+      "weights": {
+        "minilm": 8,
+        "lexical": 1,
+        "graph": 1
+      },
+      "minimumScore": 0.02,
+      "minimumMargin": 0.002,
+      "correct": 21,
+      "abstainedInScope": 11,
+      "correctAbstention": 9,
+      "falseAcceptance": 1
+    }
+  ],
+  "independentReviewer": false,
+  "productionAuthorized": false
+}

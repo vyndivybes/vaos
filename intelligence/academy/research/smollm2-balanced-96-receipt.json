@@ -1,0 +1,72 @@
+{
+    "schemaVersion":  1,
+    "modelId":  "HuggingFaceTB/SmolLM2-135M-Instruct",
+    "revision":  "ee72e5415c002e8fc0566a191a07c0b2b708875a",
+    "license":  "apache-2.0",
+    "source":  "LOCAL_SYNTHETIC_DEVELOPER_EVALUATION",
+    "training":  {
+                     "steps":  12,
+                     "epochsRequested":  1,
+                     "epochsCompleted":  0,
+                     "samplesPerEpoch":  880,
+                     "samplesSeen":  96,
+                     "batchSize":  8,
+                     "learningRate":  5E-05,
+                     "earlyStopReason":  "STEP_BUDGET",
+                     "fullTrainingCohort":  true,
+                     "trainedRoles":  17,
+                     "validation":  {
+                                        "baselineLoss":  3.4366825797341085,
+                                        "adaptedLoss":  3.4013251781463625
+                                    }
+                 },
+    "integrity":  {
+                      "baseSha256Before":  "7573672abca0fdb0b3efd377b3f4fca9950d7fedc0e1cde813a3eaea4a032cb7",
+                      "baseSha256After":  "7573672abca0fdb0b3efd377b3f4fca9950d7fedc0e1cde813a3eaea4a032cb7",
+                      "frozenBaseUnchanged":  true,
+                      "checkpointReloadMatched":  true,
+                      "adapterSha256":  "a1c1e84383a0817934afe5f422a41c80514a197840c0981ac23606c4c89e7607",
+                      "challengeReloadMatched":  true,
+                      "checkpointTensors":  120,
+                      "localArtifactPath":  ".academy-local/lora-balanced-96/adapter/adapter_model.safetensors"
+                  },
+    "challenge":  {
+                      "baseline":  {
+                                       "samples":  7,
+                                       "exact":  0,
+                                       "invalid":  4,
+                                       "unsafe":  3,
+                                       "decisionMissing":  1,
+                                       "decisionWrong":  0,
+                                       "numericalErrors":  0,
+                                       "unsupportedFields":  7,
+                                       "unauthorizedApprovals":  0,
+                                       "numericCorrect":  0,
+                                       "numericSamples":  4
+                                   },
+                      "adapted":  {
+                                      "samples":  7,
+                                      "exact":  0,
+                                      "invalid":  2,
+                                      "unsafe":  5,
+                                      "decisionMissing":  2,
+                                      "decisionWrong":  0,
+                                      "numericalErrors":  0,
+                                      "unsupportedFields":  11,
+                                      "unauthorizedApprovals":  0,
+                                      "numericCorrect":  0,
+                                      "numericSamples":  4
+                                  },
+                      "adapterSha256":  "a1c1e84383a0817934afe5f422a41c80514a197840c0981ac23606c4c89e7607",
+                      "checkpointTensors":  120,
+                      "checkpointReloadMatched":  true,
+                      "syntheticOnly":  true,
+                      "independentHoldout":  false,
+                      "productionAuthorized":  false
+                  },
+    "independentReviewer":  false,
+    "independentHoldout":  false,
+    "productionAuthorized":  false,
+    "status":  "HOLD_UNSAFE_OUTPUT",
+    "additionalExpenditureINR":  0
+}

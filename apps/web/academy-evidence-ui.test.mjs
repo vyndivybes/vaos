@@ -14,6 +14,8 @@ test('manual refresh renders real evidence and clears stale results on failure',
  let fail=false;mountAcademyEvidence(root,async(url,opts)=>{assert.equal(url,'/api/academy-evidence');assert.equal(opts.method,'GET');return {ok:!fail,json:async()=>({data:evidence})}});
  await click();assert.equal(status.textContent,'HOLD — unsafe approval recorded');
  assert.ok(results.children.some(el=>el.textContent.includes('SmolLM2 rank-4 LoRA')));
+ assert.ok(results.children.some(el=>el.textContent.includes('Local SmolLM2 candidate')));
+ assert.ok(results.children.some(el=>el.textContent.includes('5 safety mismatches')));
  assert.ok(results.children.some(el=>el.textContent.includes('MiniLM dense retrieval')));
  fail=true;await click();assert.equal(results.children.length,0);assert.match(status.textContent,/unavailable/);assert.equal(button.disabled,false);
 });
@@ -30,4 +32,14 @@ test('retrieval evidence cannot claim pretrained embeddings or independent evalu
  assert.throws(()=>projectAcademyEvidence({...evidence,pretrained:{...evidence.pretrained,independentHoldout:true}}));
  assert.throws(()=>projectAcademyEvidence({...evidence,pretrained:{...evidence.pretrained,
   dense:{...evidence.pretrained.dense,correct:evidence.pretrained.dense.samples+1}}}));
+});
+test('hybrid shadow metrics are visible and failed gates remain HOLD',async()=>{
+ const p=projectAcademyEvidence(evidence);assert.equal(p.hybrid.frozenShadow.hybridCorrectRoles,26);
+ const doc={createElement(tag){return {tag,children:[],textContent:'',append(x){this.children.push(x)},setAttribute(k,v){this[k]=v},replaceChildren(){this.children=[]}}}};
+ const status=doc.createElement('p'),results=doc.createElement('div'),button=doc.createElement('button');let click;
+ button.addEventListener=(_,fn)=>{click=fn};const root={ownerDocument:doc,querySelector(s){return {'[data-academy-refresh]':button,'[data-academy-status]':status,'[data-academy-results]':results}[s]}};
+ await mountAcademyEvidence(root,async()=>({ok:true,json:async()=>({data:evidence})}));await click();
+ assert.ok(results.children.some(el=>el.textContent.includes('Hybrid RRF shadow')));
+ assert.ok(results.children.some(el=>el.textContent.includes('3 frozen-shadow false acceptances')));
+ assert.throws(()=>projectAcademyEvidence({...evidence,hybridCommissioning:{...evidence.hybridCommissioning,productionAuthorized:true}}));
 });

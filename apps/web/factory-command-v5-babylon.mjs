@@ -7,7 +7,7 @@ import {
   PBRMaterial, PointerEventTypes, LoadAssetContainerAsync, VertexData, TransformNode, WebXRDefaultExperience
 } from './vendor/babylon-factory-9.38.1.mjs';
 import {COMMAND_FACILITIES, COMMAND_MATERIAL_FLOW, getCommandFacility} from './factory-command-v5-facilities.mjs';
-import {INDUSTRIAL_HALL, INDUSTRIAL_LAYOUT, INDUSTRIAL_TRANSFER_LINES} from './factory-twin-industrial-layout.mjs';
+import {INDUSTRIAL_HALL, INDUSTRIAL_LAYOUT, INDUSTRIAL_TRANSFER_LINES, industrialPlacementPose} from './factory-twin-industrial-layout.mjs';
 import {prepareIndustrialFactory, industrialDisplayZones} from './factory-twin-industrial-runtime.mjs';
 import {createFactoryQualityController} from './factory-command-v5-model.mjs';
 
@@ -131,7 +131,9 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       const entry=(isTrim?trimContainer:containers.get(asset.assetId)).instantiateModelsToScene(name=>asset.id+'/'+name,false,{doNotInstantiate:true});
       const root=new TransformNode(asset.id,scene);
       const bounds=prepared.bounds[asset.assetId];
-      root.position.set(asset.x-(bounds.min[0]+bounds.max[0])/2,-bounds.min[1],asset.z-(bounds.min[2]+bounds.max[2])/2);
+      const pose=industrialPlacementPose(asset,bounds);
+      root.rotation.y=pose.yaw;
+      root.position.set(pose.x,pose.y,pose.z);
       for(const node of entry.rootNodes)node.parent=root;
       if(isTrim){
         root.computeWorldMatrix(true);

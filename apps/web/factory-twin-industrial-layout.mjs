@@ -330,11 +330,42 @@ export const INDUSTRIAL_LAYOUT=Object.freeze([
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   }
 ].map(Object.freeze));
-export function validateIndustrialLayout(instances,bounds,{length=44,width=28,clearance=.9,aisleHalfWidth=1.2}={}){
+// Heading in degrees about +Y. Placement coordinates locate the footprint centre.
+export function industrialPlacementPose(placement,bounds){
+ const heading=placement.headingDeg===undefined?0:placement.headingDeg;
+ if(!Number.isFinite(heading))throw new RangeError('Invalid equipment heading');
+ const yaw=(heading%360)*Math.PI/180;
+ const clean=value=>Math.abs(value)<1e-12?0:value;
+ const c=clean(Math.cos(yaw)),s=clean(Math.sin(yaw));
+ const [width,height,depth]=bounds.size;
+ const centreX=bounds.min?(bounds.min[0]+bounds.max[0])/2:0;
+ const centreZ=bounds.min?(bounds.min[2]+bounds.max[2])/2:0;
+ return {yaw,x:placement.x-c*centreX-s*centreZ,y:-(bounds.min?.[1]??0),z:placement.z+s*centreX-c*centreZ,
+  spanX:Math.abs(c)*width+Math.abs(s)*depth,height,spanZ:Math.abs(s)*width+Math.abs(c)*depth};
+}
+export function validateIndustrialLayout(instances,bounds,{length=INDUSTRIAL_HALL.length,width=INDUSTRIAL_HALL.width,clearance=INDUSTRIAL_HALL.clearance,aisleHalfWidth=INDUSTRIAL_HALL.aisleHalfWidth}={}){
  const issues=[],boxes=[],ids=new Set();
- for(const p of instances){if(ids.has(p.id))issues.push({id:p.id,reason:"DUPLICATE_ID"});ids.add(p.id);const b=bounds[p.assetId];if(!b||!Number.isFinite(p.x)||!Number.isFinite(p.z)){issues.push({id:p.id,reason:"INVALID_INSTANCE"});continue}const x=b.size[0]/2,z=b.size[2]/2;const box={id:p.id,minX:p.x-x,maxX:p.x+x,minZ:p.z-z,maxZ:p.z+z,height:b.size[1]};boxes.push(box);if(box.minX< -length/2+.5||box.maxX>length/2-.5||box.minZ< -width/2+.5||box.maxZ>width/2-.5)issues.push({id:p.id,reason:"OUTSIDE_HALL"});if(box.minX<aisleHalfWidth&&box.maxX>-aisleHalfWidth||box.minZ<aisleHalfWidth&&box.maxZ>-aisleHalfWidth)issues.push({id:p.id,reason:"MAIN_AISLE_INTRUSION"});}
+ const evidence={length,width,clearance,aisleWidth:aisleHalfWidth*2,physicalFactoryVerified:false,surveyCertified:false,productionWriteAuthorized:false,issues,boxes};
+ if(![length,width,clearance,aisleHalfWidth].every(Number.isFinite)||length<=1||width<=1||clearance<0||aisleHalfWidth<=0||aisleHalfWidth*2>=Math.min(length,width)){
+  issues.push({reason:'INVALID_HALL'});
+  return {status:'HOLD',...evidence};
+ }
+ for(const p of instances){
+  if(ids.has(p.id))issues.push({id:p.id,reason:'DUPLICATE_ID'});
+  ids.add(p.id);
+  const size=bounds[p.assetId]?.size;
+  if(!Array.isArray(size)||size.length!==3||![...size].every(value=>Number.isFinite(value)&&value>0)||!Number.isFinite(p.x)||!Number.isFinite(p.z)||(p.headingDeg!==undefined&&!Number.isFinite(p.headingDeg))){
+   issues.push({id:p.id,reason:'INVALID_INSTANCE'});
+   continue;
+  }
+  const {spanX,height,spanZ}=industrialPlacementPose(p,{size});
+  const box={id:p.id,minX:p.x-spanX/2,maxX:p.x+spanX/2,minZ:p.z-spanZ/2,maxZ:p.z+spanZ/2,height};
+  boxes.push(box);
+  if(box.minX< -length/2+.5||box.maxX>length/2-.5||box.minZ< -width/2+.5||box.maxZ>width/2-.5)issues.push({id:p.id,reason:'OUTSIDE_HALL'});
+  if((box.minX<aisleHalfWidth&&box.maxX>-aisleHalfWidth)||(box.minZ<aisleHalfWidth&&box.maxZ>-aisleHalfWidth))issues.push({id:p.id,reason:'MAIN_AISLE_INTRUSION'});
+ }
  for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];if(a.minX<b.maxX+clearance&&a.maxX>b.minX-clearance&&a.minZ<b.maxZ+clearance&&a.maxZ>b.minZ-clearance)issues.push({id:a.id,other:b.id,reason:"CLEARANCE_OVERLAP"});}
- return {status:issues.length?"HOLD":"SCENARIO",length,width,clearance,aisleWidth:aisleHalfWidth*2,physicalFactoryVerified:false,surveyCertified:false,productionWriteAuthorized:false,issues,boxes};
+ return {status:issues.length?'HOLD':'SCENARIO',...evidence};
 }
 
 // Graphic/clearance footprints for the five linked modules on each staged transfer line.

@@ -43,60 +43,89 @@
       </header>
 
       <main class="v3-stage">
-        <!-- 1. EXECUTIVE COMMAND -->
+        <!-- 1. EXECUTIVE COMMAND (AERION Perimeter Spatial Cockpit) -->
         <section id="view-command" class="v3-view is-active">
-          <div class="v3-kpi-bento">
-            <article class="v3-card v3-glass" data-kpi-card tabindex="0" role="button" aria-expanded="false">
-              <div class="v3-kpi-head"><span>REVENUE RUN-RATE · HERO</span><span class="v3-badge-ok v3-badge">VYNDI BI</span></div>
-              <div id="v3-kpi-rev" class="v3-kpi-val">₹14.8 Cr</div>
-              <svg class="v3-hero-spark" viewBox="0 0 220 28" aria-hidden="true"><path d="M2 24 L36 20 L72 22 L108 14 L144 16 L180 8 L218 4" fill="none" stroke="#4ade80" stroke-width="2.2" stroke-linecap="round"/></svg>
-              <div class="v3-kpi-sub">+18.4% vs prior quarter · Click to inspect</div>
-              <div class="v3-card-detail">Source: VYNDI OS BI · 36-Month Plan ahead by +4.2% · Next milestone: ₹18.5 Cr Q3.</div>
-            </article>
-            <article class="v3-card v3-glass" data-kpi-card tabindex="0" role="button" aria-expanded="false">
-              <div class="v3-kpi-head"><span>GROSS MARGIN</span><span class="v3-badge-ok v3-badge">SCENARIO</span></div>
-              <div id="v3-kpi-mar" class="v3-kpi-val">38.0%</div>
-              <div class="v3-kpi-sub">Target ≥ 36.0% · Carbon line</div>
-              <div class="v3-card-detail">T700S Prepreg cost optimized by -₹2,200/frame in Scenario B.</div>
-            </article>
-            <article class="v3-card v3-glass" data-kpi-card tabindex="0" role="button" aria-expanded="false">
-              <div class="v3-kpi-head"><span>PLANT OEE (V5)</span><span class="v3-badge-ok v3-badge">SCENARIO</span></div>
-              <div id="v3-kpi-oee" class="v3-kpi-val">84.9%</div>
-              <div class="v3-kpi-sub">412 frames / shift</div>
-              <div class="v3-card-detail">Availability 91% · Performance 94% · Quality 98.9% (DES V1).</div>
-            </article>
-            <article class="v3-card v3-glass" data-kpi-card tabindex="0" role="button" aria-expanded="false">
-              <div class="v3-kpi-head"><span>GOVERNANCE HOLDS</span><span class="v3-badge-hold v3-badge">HOLD</span></div>
-              <div id="v3-kpi-holds" class="v3-kpi-val">2 Active</div>
-              <div class="v3-kpi-sub" style="color:#fdba74">Z-8X Cure Queue · OT Key</div>
-              <div class="v3-card-detail">1) Autoclave Z-8X wait 18m · 2) P-256 Hardware Key pending.</div>
-            </article>
-          </div>
-          <div class="v3-split">
-            <div class="v3-panel v3-glass">
-              <div class="v3-panel-head">
-                <div><h2 class="v3-panel-title">Interactive Business &amp; Capacity Forecaster</h2><p class="v3-panel-sub">Drag sliders to simulate 12-month revenue &amp; EBITDA impact</p></div>
-                <div class="v3-controls">
-                  <label>Shift Cap <input id="v3-sl-cap" type="range" min="350" max="550" value="412" /> <strong id="v3-val-cap">412</strong></label>
-                  <label>Margin <input id="v3-sl-mar" type="range" min="28" max="48" value="38" /> <strong id="v3-val-mar">38%</strong></label>
+          <div class="v3-aerion-grid">
+            <!-- Left Perimeter Stack -->
+            <div class="v3-aerion-col">
+              <article class="v3-card v3-glass" data-kpi-card tabindex="0" role="button" aria-expanded="false">
+                <div class="v3-kpi-head"><span>REVENUE RUN-RATE</span><span class="v3-badge-ok v3-badge">VYNDI BI</span></div>
+                <div id="v3-kpi-rev" class="v3-kpi-val">₹14.8 Cr</div>
+                <svg class="v3-hero-spark" viewBox="0 0 220 28" aria-hidden="true"><path d="M2 24 L36 20 L72 22 L108 14 L144 16 L180 8 L218 4" fill="none" stroke="#4ade80" stroke-width="2.2" stroke-linecap="round"/></svg>
+                <div class="v3-kpi-sub">+18.4% vs prior quarter · Click to expand</div>
+                <div class="v3-card-detail">Source: VYNDI OS BI · 36-Month Plan ahead by +4.2% · Next milestone: ₹18.5 Cr Q3.</div>
+              </article>
+
+              <article class="v3-card v3-glass" data-kpi-card tabindex="0" role="button" aria-expanded="false">
+                <div class="v3-kpi-head"><span>LIVE TELEMETRY · MARGIN &amp; OEE</span><span class="v3-badge-ok v3-badge">SCENARIO</span></div>
+                <div class="v3-tele-row"><span>Gross Margin</span><strong id="v3-kpi-mar" style="color:#38bdf8">38.0%</strong></div>
+                <div class="v3-tele-row"><span>Plant OEE (V5)</span><strong id="v3-kpi-oee" style="color:#4ade80">84.9%</strong></div>
+                <div class="v3-tele-row"><span>Shift Output</span><strong id="v3-val-cap-mirror">412 frames</strong></div>
+                <div class="v3-card-detail">Availability 91% · Performance 94% · Quality 98.9% (DES V1).</div>
+              </article>
+
+              <article class="v3-card v3-glass" data-kpi-card tabindex="0" role="button" aria-expanded="false">
+                <div class="v3-kpi-head"><span>CASH &amp; POWER SYSTEM</span><span class="v3-badge-hold v3-badge">2 HOLDS</span></div>
+                <div class="v3-kpi-val" style="color:#4ade80">84.2% <small style="font-size:11px;color:#94a3b8;font-weight:500">RUNWAY HEALTH</small></div>
+                <div class="v3-kpi-sub" style="color:#fdba74">Z-8X Cure Queue · OT P-256 Key</div>
+                <div class="v3-card-detail">22 Months runway · 1) Autoclave Z-8X wait 18m · 2) Hardware Key pending.</div>
+              </article>
+            </div>
+
+            <!-- Center Open Spatial Stage + Waypoints + Control Dock -->
+            <div class="v3-aerion-center">
+              <div class="v3-focal-reticle">
+                <svg viewBox="0 0 340 200" class="v3-reticle-svg" aria-label="Spatial focal radar">
+                  <ellipse cx="170" cy="108" rx="124" ry="58" fill="rgba(249,115,22,0.08)" stroke="rgba(249,115,22,0.45)" stroke-width="1.2" stroke-dasharray="4 4"/>
+                  <ellipse cx="170" cy="108" rx="82" ry="38" fill="rgba(74,222,128,0.08)" stroke="rgba(74,222,128,0.55)" stroke-width="1.2"/>
+                  <circle cx="170" cy="108" r="14" fill="rgba(249,115,22,0.28)" stroke="#f97316" stroke-width="1.5" class="v3-ping"/>
+                  <circle cx="170" cy="108" r="5" fill="#f97316"/>
+                  <text x="170" y="34" text-anchor="middle" fill="#86efac" font-size="10" letter-spacing="2">VAOS SPATIAL CORE · LIVE</text>
+                  <text x="170" y="136" text-anchor="middle" fill="#fdba74" font-size="11" font-weight="700">WP2 · AUTOCLAVE Z-8X HOLD</text>
+                </svg>
+                <div class="v3-waypoints">
+                  <button type="button" data-nav="twin" class="v3-wp v3-wp-ok">WP1 · Prepreg</button>
+                  <button type="button" data-nav="twin" class="v3-wp v3-wp-hold">WP2 · Z-8X Hold</button>
+                  <button type="button" data-nav="agents" class="v3-wp">WP3 · Agents</button>
+                  <button type="button" data-nav="gov" class="v3-wp">WP4 · DPP</button>
                 </div>
               </div>
-              <svg id="v3-forecast-svg" viewBox="0 0 700 200" class="v3-svg"></svg>
-              <div class="v3-panel-head" style="font-size:12px;color:#94a3b8">
-                <span>12M Revenue: <strong id="v3-proj-rev" style="color:#4ade80">₹17.8 Cr</strong></span>
-                <span>12M EBITDA: <strong id="v3-proj-ebitda" style="color:#38bdf8">₹6.76 Cr</strong></span>
+
+              <div class="v3-panel v3-glass v3-control-dock">
+                <div class="v3-panel-head">
+                  <h2 class="v3-panel-title">SCENARIO FLIGHT CONTROL</h2>
+                  <div class="v3-controls">
+                    <label>Shift Cap <input id="v3-sl-cap" type="range" min="350" max="550" value="412" /> <strong id="v3-val-cap">412</strong></label>
+                    <label>Margin <input id="v3-sl-mar" type="range" min="28" max="48" value="38" /> <strong id="v3-val-mar">38%</strong></label>
+                  </div>
+                </div>
+                <div class="v3-panel-head" style="font-size:12px;color:#94a3b8">
+                  <span>12M Revenue: <strong id="v3-proj-rev" style="color:#4ade80">₹17.8 Cr</strong></span>
+                  <span>12M EBITDA: <strong id="v3-proj-ebitda" style="color:#38bdf8">₹6.76 Cr</strong></span>
+                  <button type="button" data-nav="twin" class="v3-btn-sm" style="margin:0">Launch 3D Twin →</button>
+                </div>
               </div>
             </div>
-            <div class="v3-panel v3-glass">
-              <h2 class="v3-panel-title">JARVIS Executive Brief</h2>
-              <div class="v3-brief-item v3-brief-hold">
-                <strong>Bottleneck · Autoclave Z-8X</strong><br />
-                Queue wait at 18 min. Adding Unit B recovers +48 frames/shift.
-                <div><button type="button" data-nav="twin" class="v3-btn-sm">Inspect in 3D Twin →</button></div>
+
+            <!-- Right Perimeter Stack -->
+            <div class="v3-aerion-col">
+              <div class="v3-panel v3-glass" style="flex:1">
+                <div class="v3-panel-head">
+                  <div><h2 class="v3-panel-title">TRAJECTORY · 12M FORECAST</h2><p class="v3-panel-sub">Real-time capacity &amp; margin curve</p></div>
+                </div>
+                <svg id="v3-forecast-svg" viewBox="0 0 700 200" class="v3-svg"></svg>
               </div>
-              <div class="v3-brief-item v3-brief-ok">
-                <strong>VYNDI OS &amp; 36-Month Plan</strong><br />
-                Ramp remains 4.2% ahead of baseline with zero unapproved spend.
+
+              <div class="v3-panel v3-glass" style="flex:1">
+                <h2 class="v3-panel-title">JARVIS EXECUTIVE BRIEF</h2>
+                <div class="v3-brief-item v3-brief-hold">
+                  <strong>Bottleneck · Autoclave Z-8X</strong><br />
+                  Queue wait at 18 min. Adding Unit B recovers +48 frames/shift.
+                </div>
+                <div class="v3-brief-item v3-brief-ok">
+                  <strong>VYNDI OS &amp; 36-Month Plan</strong><br />
+                  Ramp remains 4.2% ahead of baseline with zero unapproved spend.
+                </div>
               </div>
             </div>
           </div>

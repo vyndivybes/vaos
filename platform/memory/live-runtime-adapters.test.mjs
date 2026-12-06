@@ -71,4 +71,21 @@ test('M1: Supabase RPC persistence calls vaos_agent_memory_record and vaos_acade
   const unconfigured = resolveLiveRuntimeFromEnv({});
   assert.equal(unconfigured.workersAiBound, false);
   assert.equal(unconfigured.supabasePersistenceEnabled, false);
+  assert.equal(unconfigured.r2PersistenceEnabled, false);
+  assert.equal(unconfigured.durablePersistenceActive, false);
+
+  const r2Store = new Map();
+  const withR2 = resolveLiveRuntimeFromEnv({
+    VAOS_ARTIFACTS: { put: async (k, v) => r2Store.set(k, v) },
+  });
+  assert.equal(withR2.r2PersistenceEnabled, true);
+  assert.equal(withR2.durablePersistenceActive, true);
+  const r2Res = await withR2.persistence.saveMemory({
+    memoryId: 'mem-r2',
+    tenantId: 'vaos-founder',
+    content: 'Persisted to R2 without extra secrets',
+  });
+  assert.equal(r2Res.persisted, true);
+  assert.equal(r2Res.backend, 'r2');
+  assert.equal(r2Store.size, 1);
 });

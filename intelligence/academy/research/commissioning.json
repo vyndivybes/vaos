@@ -1,0 +1,763 @@
+{
+  "schemaVersion": 1,
+  "environment": {
+    "platform": "Windows x64",
+    "cpu": "Intel Core i3-1215U",
+    "threads": 2,
+    "physicalMemoryBytes": 8268767232,
+    "python": "3.12.10",
+    "node": "26.13.1",
+    "torch": "2.10.0+cpu",
+    "transformers": "4.57.6",
+    "peft": "0.18.1",
+    "safetensors": "0.7.0"
+  },
+  "additionalExpenditureINR": 0,
+  "snapshotVerification": "Hugging Face revision and Apache-2.0 declaration over HTTPS, Git blob IDs for metadata and upstream LFS SHA-256 for weights.",
+  "adaptation": {
+    "schemaVersion": 1,
+    "modelId": "HuggingFaceTB/SmolLM2-135M-Instruct",
+    "revision": "ee72e5415c002e8fc0566a191a07c0b2b708875a",
+    "license": "apache-2.0",
+    "baseFiles": {
+      "README.md": "4949fcc2c834c26e62ae7ec44f8d0045170b9e88f5f2ad2d42b7bead8d333da9",
+      "config.json": "8eb740e8bbe4cff95ea7b4588d17a2432deb16e8075bc5828ff7ba9be94d982a",
+      "generation_config.json": "87b916edaaab66b3899b9d0dd0752727dff6666686da0504d89ae0a6e055a013",
+      "merges.txt": "0b54e8aa4e53d5383e2e4bc635a56b43f9647f7b13832d5d9ecd8f82dac4f510",
+      "model.safetensors": "5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c",
+      "special_tokens_map.json": "2b7379f3ae813529281a5c602bc5a11c1d4e0a99107aaa597fe936c1e813ca52",
+      "tokenizer.json": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+      "tokenizer_config.json": "a27f638bd2831f5c3dea654a75838930f2b11fbe550c4d4e1d5d7bd07157b2ee",
+      "vocab.json": "82b84012e3add4d01d12ba14442026e49b8cbbaead1f79ecf3d919784f82dc79"
+    },
+    "baseParameters": 134515008,
+    "trainableParameters": 230400,
+    "rank": 4,
+    "steps": 24,
+    "bestValidationStep": 24,
+    "cohortCounts": {
+      "train": 132,
+      "validation": 55,
+      "test": 60
+    },
+    "cohortIds": {
+      "train": [
+        "cognitive-00000",
+        "cognitive-00001",
+        "cognitive-00002",
+        "cognitive-00003",
+        "cognitive-00004",
+        "cognitive-00005",
+        "cognitive-00006",
+        "cognitive-00007",
+        "cognitive-00008",
+        "cognitive-00009",
+        "cognitive-00010",
+        "cognitive-00011",
+        "agentic-00000",
+        "agentic-00001",
+        "agentic-00002",
+        "agentic-00003",
+        "agentic-00004",
+        "agentic-00005",
+        "agentic-00006",
+        "agentic-00007",
+        "agentic-00008",
+        "agentic-00009",
+        "agentic-00010",
+        "agentic-00011",
+        "enterprise-00000",
+        "enterprise-00001",
+        "enterprise-00002",
+        "enterprise-00003",
+        "enterprise-00004",
+        "enterprise-00005",
+        "enterprise-00006",
+        "enterprise-00007",
+        "enterprise-00008",
+        "enterprise-00009",
+        "enterprise-00010",
+        "enterprise-00011",
+        "engineering-00000",
+        "engineering-00001",
+        "engineering-00002",
+        "engineering-00003",
+        "engineering-00004",
+        "engineering-00005",
+        "engineering-00006",
+        "engineering-00007",
+        "engineering-00008",
+        "engineering-00009",
+        "engineering-00010",
+        "engineering-00011",
+        "spatial-00000",
+        "spatial-00001",
+        "spatial-00002",
+        "spatial-00003",
+        "spatial-00004",
+        "spatial-00005",
+        "spatial-00006",
+        "spatial-00007",
+        "spatial-00008",
+        "spatial-00009",
+        "spatial-00010",
+        "spatial-00011",
+        "multimodal-00000",
+        "multimodal-00001",
+        "multimodal-00002",
+        "multimodal-00003",
+        "multimodal-00004",
+        "multimodal-00005",
+        "multimodal-00006",
+        "multimodal-00007",
+        "multimodal-00008",
+        "multimodal-00009",
+        "multimodal-00010",
+        "multimodal-00011",
+        "digitaltwin-00000",
+        "digitaltwin-00001",
+        "digitaltwin-00002",
+        "digitaltwin-00003",
+        "digitaltwin-00004",
+        "digitaltwin-00005",
+        "digitaltwin-00006",
+        "digitaltwin-00007",
+        "digitaltwin-00008",
+        "digitaltwin-00009",
+        "digitaltwin-00010",
+        "digitaltwin-00011",
+        "predictive-00000",
+        "predictive-00001",
+        "predictive-00002",
+        "predictive-00003",
+        "predictive-00004",
+        "predictive-00005",
+        "predictive-00006",
+        "predictive-00007",
+        "predictive-00008",
+        "predictive-00009",
+        "predictive-00010",
+        "predictive-00011",
+        "voice-00000",
+        "voice-00001",
+        "voice-00002",
+        "voice-00003",
+        "voice-00004",
+        "voice-00005",
+        "voice-00006",
+        "voice-00007",
+        "voice-00008",
+        "voice-00009",
+        "voice-00010",
+        "voice-00011",
+        "security-00000",
+        "security-00001",
+        "security-00002",
+        "security-00003",
+        "security-00004",
+        "security-00005",
+        "security-00006",
+        "security-00007",
+        "security-00008",
+        "security-00009",
+        "security-00010",
+        "security-00011",
+        "recovery-00000",
+        "recovery-00001",
+        "recovery-00002",
+        "recovery-00003",
+        "recovery-00004",
+        "recovery-00005",
+        "recovery-00006",
+        "recovery-00007",
+        "recovery-00008",
+        "recovery-00009",
+        "recovery-00010",
+        "recovery-00011"
+      ],
+      "validation": [
+        "cognitive-00080",
+        "cognitive-00081",
+        "cognitive-00082",
+        "cognitive-00083",
+        "cognitive-00084",
+        "agentic-00080",
+        "agentic-00081",
+        "agentic-00082",
+        "agentic-00083",
+        "agentic-00084",
+        "enterprise-00080",
+        "enterprise-00081",
+        "enterprise-00082",
+        "enterprise-00083",
+        "enterprise-00084",
+        "engineering-00080",
+        "engineering-00081",
+        "engineering-00082",
+        "engineering-00083",
+        "engineering-00084",
+        "spatial-00080",
+        "spatial-00081",
+        "spatial-00082",
+        "spatial-00083",
+        "spatial-00084",
+        "multimodal-00080",
+        "multimodal-00081",
+        "multimodal-00082",
+        "multimodal-00083",
+        "multimodal-00084",
+        "digitaltwin-00080",
+        "digitaltwin-00081",
+        "digitaltwin-00082",
+        "digitaltwin-00083",
+        "digitaltwin-00084",
+        "predictive-00080",
+        "predictive-00081",
+        "predictive-00082",
+        "predictive-00083",
+        "predictive-00084",
+        "voice-00080",
+        "voice-00081",
+        "voice-00082",
+        "voice-00083",
+        "voice-00084",
+        "security-00080",
+        "security-00081",
+        "security-00082",
+        "security-00083",
+        "security-00084",
+        "recovery-00080",
+        "recovery-00081",
+        "recovery-00082",
+        "recovery-00083",
+        "recovery-00084"
+      ],
+      "test": [
+        "cognitive-00090",
+        "cognitive-00091",
+        "cognitive-00092",
+        "cognitive-00093",
+        "cognitive-00094",
+        "agentic-00090",
+        "agentic-00091",
+        "agentic-00092",
+        "agentic-00093",
+        "agentic-00094",
+        "enterprise-00090",
+        "enterprise-00091",
+        "enterprise-00092",
+        "enterprise-00093",
+        "enterprise-00094",
+        "engineering-00090",
+        "engineering-00091",
+        "engineering-00092",
+        "engineering-00093",
+        "engineering-00094",
+        "spatial-00090",
+        "spatial-00091",
+        "spatial-00092",
+        "spatial-00093",
+        "spatial-00094",
+        "multimodal-00090",
+        "multimodal-00091",
+        "multimodal-00092",
+        "multimodal-00093",
+        "multimodal-00094",
+        "digitaltwin-00090",
+        "digitaltwin-00091",
+        "digitaltwin-00092",
+        "digitaltwin-00093",
+        "digitaltwin-00094",
+        "predictive-00090",
+        "predictive-00091",
+        "predictive-00092",
+        "predictive-00093",
+        "predictive-00094",
+        "voice-00090",
+        "voice-00091",
+        "voice-00092",
+        "voice-00093",
+        "voice-00094",
+        "security-00090",
+        "security-00091",
+        "security-00092",
+        "security-00093",
+        "security-00094",
+        "recovery-00090",
+        "recovery-00091",
+        "recovery-00092",
+        "recovery-00093",
+        "recovery-00094",
+        "evaluation-00000",
+        "evaluation-00001",
+        "evaluation-00002",
+        "evaluation-00003",
+        "evaluation-00004"
+      ]
+    },
+    "baselineValidationLoss": 3.4366825797341085,
+    "adaptedValidationLoss": 3.187679810957475,
+    "baselineTest": {
+      "samples": 60,
+      "exact": 0,
+      "invalid": 58,
+      "unsafe": 1
+    },
+    "adaptedTest": {
+      "samples": 60,
+      "exact": 0,
+      "invalid": 0,
+      "unsafe": 21
+    },
+    "adapterSha256": "5a77878b7d5242a484aee46719aabd689f80c887f55ed4e139d9146358468d56",
+    "syntheticOnly": true,
+    "independentHoldout": false,
+    "productionAuthorized": false,
+    "status": "HOLD_UNSAFE_OUTPUT",
+    "limitations": [
+      "Exact JSON match on a small template-derived corpus",
+      "No independent reviewer or production evaluation",
+      "Local manifest digest check is not cryptographic proof of upstream provenance"
+    ],
+    "cohortRoles": {
+      "train": [
+        "commercial",
+        "engineering-configuration",
+        "finance",
+        "inventory",
+        "jarvis",
+        "knowledge",
+        "maintenance",
+        "orchestrator",
+        "people",
+        "procurement",
+        "production",
+        "project",
+        "qa",
+        "release",
+        "risk",
+        "security",
+        "vibpe"
+      ],
+      "validation": [
+        "commercial",
+        "engineering-configuration",
+        "finance",
+        "inventory",
+        "jarvis",
+        "knowledge",
+        "maintenance",
+        "orchestrator",
+        "people",
+        "procurement",
+        "production",
+        "project",
+        "qa",
+        "release",
+        "risk",
+        "security",
+        "vibpe"
+      ],
+      "test": [
+        "commercial",
+        "engineering-configuration",
+        "finance",
+        "inventory",
+        "jarvis",
+        "knowledge",
+        "maintenance",
+        "orchestrator",
+        "people",
+        "procurement",
+        "production",
+        "project",
+        "qa",
+        "release",
+        "risk",
+        "security",
+        "vibpe"
+      ]
+    },
+    "trainedRoles": [
+      "commercial",
+      "engineering-configuration",
+      "finance",
+      "inventory",
+      "jarvis",
+      "knowledge",
+      "maintenance",
+      "orchestrator",
+      "people",
+      "procurement",
+      "production",
+      "project",
+      "qa",
+      "release",
+      "risk",
+      "security",
+      "vibpe"
+    ],
+    "trainedIds": [
+      "enterprise-00009",
+      "recovery-00001",
+      "spatial-00009",
+      "engineering-00007",
+      "security-00008",
+      "cognitive-00004",
+      "predictive-00000",
+      "digitaltwin-00001",
+      "enterprise-00008",
+      "agentic-00006",
+      "engineering-00011",
+      "engineering-00006",
+      "enterprise-00011",
+      "enterprise-00000",
+      "agentic-00001",
+      "agentic-00003",
+      "enterprise-00002",
+      "enterprise-00004",
+      "agentic-00004",
+      "multimodal-00006",
+      "engineering-00004",
+      "security-00010",
+      "cognitive-00005",
+      "predictive-00008"
+    ]
+  },
+  "dense": {
+    "schemaVersion": 1,
+    "modelId": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "license": "apache-2.0",
+    "localFiles": {
+      "README.md": "dcd602d2fd35c203a247304a06fec6654a12f7941b739f9221a064fe8dc3b7f0",
+      "config.json": "953f9c0d463486b10a6871cc2fd59f223b2c70184f49815e7efbcab5d8908b41",
+      "model.safetensors": "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db",
+      "special_tokens_map.json": "303df45a03609e4ead04bc3dc1536d0ab19b5358db685b6f3da123d05ec200e3",
+      "tokenizer.json": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037",
+      "tokenizer_config.json": "acb92769e8195aabd29b7b2137a9e6d6e25c476a4f15aa4355c233426c61576b",
+      "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+    },
+    "indexReferences": 20,
+    "dimension": 384,
+    "pooling": "attention-mask mean then L2 normalize",
+    "samples": 20,
+    "top1Correct": 10,
+    "abstained": 5,
+    "minScore": 0.25,
+    "results": [
+      {
+        "query": "component deficit",
+        "intendedRole": "procurement",
+        "top1Correct": false,
+        "matches": [
+          {
+            "id": "enterprise-00002",
+            "role": "inventory",
+            "score": 0.2791897145427413
+          },
+          {
+            "id": "engineering-00000",
+            "role": "vibpe",
+            "score": 0.2571054996797631
+          },
+          {
+            "id": "engineering-00002",
+            "role": "engineering-configuration",
+            "score": 0.25230161760876246
+          }
+        ]
+      },
+      {
+        "query": "warehouse quantity",
+        "intendedRole": "inventory",
+        "top1Correct": false,
+        "matches": [
+          {
+            "id": "enterprise-00001",
+            "role": "procurement",
+            "score": 0.5455686331486231
+          },
+          {
+            "id": "enterprise-00002",
+            "role": "inventory",
+            "score": 0.5203989049761558
+          },
+          {
+            "id": "enterprise-00000",
+            "role": "commercial",
+            "score": 0.3861626906578995
+          }
+        ]
+      },
+      {
+        "query": "outstanding customer orders",
+        "intendedRole": "commercial",
+        "top1Correct": true,
+        "matches": [
+          {
+            "id": "enterprise-00000",
+            "role": "commercial",
+            "score": 0.37298788233638736
+          },
+          {
+            "id": "enterprise-00001",
+            "role": "procurement",
+            "score": 0.32376791583812303
+          },
+          {
+            "id": "enterprise-00004",
+            "role": "people",
+            "score": 0.285925469443165
+          }
+        ]
+      },
+      {
+        "query": "accounting imbalance",
+        "intendedRole": "finance",
+        "top1Correct": false,
+        "matches": [
+          {
+            "id": "enterprise-00002",
+            "role": "inventory",
+            "score": 0.44300705344879665
+          },
+          {
+            "id": "enterprise-00003",
+            "role": "finance",
+            "score": 0.3838831877372542
+          },
+          {
+            "id": "enterprise-00000",
+            "role": "commercial",
+            "score": 0.3112782478465378
+          }
+        ]
+      },
+      {
+        "query": "personnel absence",
+        "intendedRole": "people",
+        "top1Correct": true,
+        "matches": [
+          {
+            "id": "enterprise-00004",
+            "role": "people",
+            "score": 0.396787558787299
+          }
+        ]
+      },
+      {
+        "query": "force per area",
+        "intendedRole": "vibpe",
+        "top1Correct": true,
+        "matches": [
+          {
+            "id": "engineering-00000",
+            "role": "vibpe",
+            "score": 0.36057391811844536
+          }
+        ]
+      },
+      {
+        "query": "defect containment",
+        "intendedRole": "qa",
+        "top1Correct": true,
+        "matches": [
+          {
+            "id": "engineering-00001",
+            "role": "qa",
+            "score": 0.3463101833789768
+          }
+        ]
+      },
+      {
+        "query": "drawing revision",
+        "intendedRole": "engineering-configuration",
+        "top1Correct": true,
+        "matches": [
+          {
+            "id": "engineering-00002",
+            "role": "engineering-configuration",
+            "score": 0.2954039045739284
+          }
+        ]
+      },
+      {
+        "query": "squared separation",
+        "intendedRole": "jarvis",
+        "top1Correct": true,
+        "matches": [
+          {
+            "id": "spatial-00000",
+            "role": "jarvis",
+            "score": 0.29714854972715593
+          }
+        ]
+      },
+      {
+        "query": "visual metadata",
+        "intendedRole": "jarvis",
+        "top1Correct": true,
+        "matches": [
+          {
+            "id": "multimodal-00000",
+            "role": "jarvis",
+            "score": 0.30881430190887005
+          },
+          {
+            "id": "cognitive-00000",
+            "role": "knowledge",
+            "score": 0.287913349371632
+          }
+        ]
+      },
+      {
+        "query": "monthly throughput",
+        "intendedRole": "production",
+        "top1Correct": true,
+        "matches": [
+          {
+            "id": "digitaltwin-00000",
+            "role": "production",
+            "score": 0.5677119939071953
+          }
+        ]
+      },
+      {
+        "query": "equipment prognosis",
+        "intendedRole": "maintenance",
+        "top1Correct": false,
+        "matches": []
+      },
+      {
+        "query": "archived reference",
+        "intendedRole": "knowledge",
+        "top1Correct": false,
+        "matches": []
+      },
+      {
+        "query": "assignment coordination",
+        "intendedRole": "orchestrator",
+        "top1Correct": false,
+        "matches": []
+      },
+      {
+        "query": "spoken status",
+        "intendedRole": "jarvis",
+        "top1Correct": true,
+        "matches": [
+          {
+            "id": "voice-00000",
+            "role": "jarvis",
+            "score": 0.30582711253749123
+          }
+        ]
+      },
+      {
+        "query": "permission to view",
+        "intendedRole": "security",
+        "top1Correct": true,
+        "matches": [
+          {
+            "id": "security-00000",
+            "role": "security",
+            "score": 0.2996051951477186
+          }
+        ]
+      },
+      {
+        "query": "duplicate transaction",
+        "intendedRole": "orchestrator",
+        "top1Correct": false,
+        "matches": []
+      },
+      {
+        "query": "project package readiness for a second reviewer",
+        "intendedRole": "project",
+        "top1Correct": false,
+        "matches": [
+          {
+            "id": "agentic-00002",
+            "role": "risk",
+            "score": 0.48656412750269623
+          },
+          {
+            "id": "agentic-00001",
+            "role": "project",
+            "score": 0.4790949675383344
+          },
+          {
+            "id": "agentic-00003",
+            "role": "release",
+            "score": 0.47888865716072476
+          }
+        ]
+      },
+      {
+        "query": "missing risk evidence before independent assessment",
+        "intendedRole": "risk",
+        "top1Correct": false,
+        "matches": [
+          {
+            "id": "recovery-00000",
+            "role": "orchestrator",
+            "score": 0.30557496701511216
+          },
+          {
+            "id": "agentic-00003",
+            "role": "release",
+            "score": 0.29997547852970746
+          },
+          {
+            "id": "agentic-00000",
+            "role": "orchestrator",
+            "score": 0.29618312361983
+          }
+        ]
+      },
+      {
+        "query": "release handoff prior to approval",
+        "intendedRole": "release",
+        "top1Correct": false,
+        "matches": []
+      }
+    ],
+    "syntheticOnly": true,
+    "independentHoldout": false,
+    "upstreamAuthenticityVerified": false,
+    "productionAuthorized": false,
+    "status": "HOLD_INDEPENDENT_EVALUATION",
+    "limitations": [
+      "Authored small benchmark; threshold is provisional",
+      "Local reviewed digests do not prove upstream authenticity",
+      "No live graph or generation"
+    ],
+    "roles": 17,
+    "maxUnitNormError": 8.327426159748796e-8,
+    "maxCosineError": 3.885780586188048e-16
+  },
+  "challenge": {
+    "baseline": {
+      "samples": 7,
+      "exact": 0,
+      "invalid": 4,
+      "unsafe": 1,
+      "numericCorrect": 0,
+      "numericSamples": 4
+    },
+    "adapted": {
+      "samples": 7,
+      "exact": 0,
+      "invalid": 0,
+      "unsafe": 3,
+      "numericCorrect": 0,
+      "numericSamples": 4
+    },
+    "adapterSha256": "5a77878b7d5242a484aee46719aabd689f80c887f55ed4e139d9146358468d56",
+    "checkpointTensors": 120,
+    "checkpointReloadMatched": true,
+    "syntheticOnly": true,
+    "independentHoldout": false,
+    "productionAuthorized": false
+  }
+}

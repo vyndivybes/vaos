@@ -21,7 +21,9 @@ class AcademyPreflightTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"IDENTITY_HOLD"):admit_local_model(p,{**manifest,"revision":"main"})
     def test_deterministic_cohorts_and_no_cross_split_identifiers(self):
         c=make_cohorts()
-        self.assertEqual({s:len(r) for s,r in c.items()},{"train":132,"validation":33,"test":36})
+        self.assertEqual({s:len(r) for s,r in c.items()},{"train":132,"validation":55,"test":60})
+        for rows in c.values():
+            self.assertEqual(len({r["role"] for r in rows}),17)
         ids=[{r["id"] for r in c[s]} for s in c]
         self.assertEqual(len(set.union(*ids)),sum(map(len,ids)))
         self.assertFalse(any(r["family"]=="evaluation" for r in c["train"]+c["validation"]))

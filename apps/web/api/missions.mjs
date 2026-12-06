@@ -3,7 +3,7 @@ import { apiError } from '../lib/api-contracts.mjs';
 import { getEightAgentOperatingService } from '../lib/operating-provider.mjs';
 import { createMissionConsumer } from '../../../platform/execution/mission-consumer.mjs';
 import { runReadOnlyMissionStep } from '../../../platform/execution/mission-step.mjs';
-import { VAOS_JOB_CATALOG, routeJob, buildMissionPlan } from '../../../platform/runtime/vaos-eight-operating-model.mjs';
+import { VAOS_JOB_CATALOG, VAOS_WORKFORCE_AGENT_IDS, routeJob, buildMissionPlan } from '../../../platform/runtime/vaos-eight-operating-model.mjs';
 import { getFounderInboxStore } from '../lib/founder-inbox-provider.mjs';
 import { readMissionDepartment } from '../lib/mission-department-reader.mjs';
 import { STARTUP_DEPARTMENT_JOBS, planReceiptMatches } from '../../../platform/execution/mission-scheduler.mjs';
@@ -150,16 +150,21 @@ export function createMissionsHandler({
     }
 
     if (req.method === 'GET') {
-      let missionId,view;
+      let missionId,view,workPackageId;
       try {
         const url=new URL(req.url,'https://vaos.invalid');
-        if([...url.searchParams.keys()].some(k=>!['missionId','view'].includes(k))
+        if([...url.searchParams.keys()].some(k=>!['missionId','view','workPackageId'].includes(k))
             ||url.searchParams.getAll('missionId').length!==1
-            ||url.searchParams.getAll('view').length>1)throw Error('QUERY_INVALID');
+            ||url.searchParams.getAll('view').length>1
+            ||url.searchParams.getAll('workPackageId').length>1)throw Error('QUERY_INVALID');
         missionId=url.searchParams.get('missionId');
         view=url.searchParams.get('view');
+        workPackageId=url.searchParams.get('workPackageId');
       }catch{return res.status(422).json(apiError('VALIDATION_ERROR','Valid mission query required'));}
-      if (!validMissionId(missionId)||![null,'results'].includes(view)) {
+      if (!validMissionId(missionId)||![null,'results','academy-scope'].includes(view)
+          ||(view==='academy-scope'
+            ? !workPackageId || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(workPackageId)
+            : workPackageId!==null)) {
         return res.status(422).json(apiError('VALIDATION_ERROR','Valid missionId and view required'));
       }
       if(view==='results'&&session.email!==FOUNDER_EMAIL){
@@ -168,6 +173,17 @@ export function createMissionsHandler({
       try {
         const service=getService(req.env);
         const snapshot=await service.snapshot(missionId);
+        if(view==='academy-scope'){
+          // Project only the persisted package owner through the founder-only read boundary.
+          const packages=snapshot?.mission?.id===missionId && Array.isArray(snapshot.workPackages)
+            ? snapshot.workPackages.filter(item=>item?.id===workPackageId) : [];
+          const item=packages.length===1?packages[0]:null;
+          const role=item?.owner_agent_id;
+          const verified=item?.mission_id===missionId && typeof role==='string'
+            && VAOS_WORKFORCE_AGENT_IDS.includes(role);
+          return res.status(200).json({data:{status:verified?'VERIFIED':'HOLD_SCOPE_UNVERIFIED',
+            verifiedRoles:verified?[role]:[],actionAuthorized:false}});
+        }
         if(view==='results'){
           const results=await getFounderResults({
             snapshot,getWorkEvidence:evidenceId=>service.getWorkEvidence(evidenceId),

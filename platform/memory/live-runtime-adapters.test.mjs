@@ -7,15 +7,13 @@ import {
   resolveLiveRuntimeFromEnv,
 } from './live-runtime-adapters.mjs';
 
-test('M1: Workers AI embedder calls @cf/baai/bge-small-en-v1.5 when bound and falls back safely when unbound', async () => {
+test('M1: governed embedder calls gatewayRunner when attached and falls back safely when unbound', async () => {
   let calledModel = null;
   const embedLive = createWorkersAiEmbedder({
-    aiBinding: {
-      run: async (model, input) => {
-        calledModel = model;
-        assert.deepEqual(input, { text: ['carbon prepreg oven'] });
-        return { data: [[0.25, 0.5, 0.75]] };
-      },
+    gatewayRunner: async ({ model, text }) => {
+      calledModel = model;
+      assert.deepEqual(text, ['carbon prepreg oven']);
+      return { data: [[0.25, 0.5, 0.75]] };
     },
   });
 
@@ -23,7 +21,7 @@ test('M1: Workers AI embedder calls @cf/baai/bge-small-en-v1.5 when bound and fa
   assert.equal(calledModel, WORKERS_AI_EMBED_MODEL);
   assert.deepEqual(vec, [0.25, 0.5, 0.75]);
 
-  const embedFallback = createWorkersAiEmbedder({ aiBinding: null });
+  const embedFallback = createWorkersAiEmbedder({ gatewayRunner: null });
   const localVec = await embedFallback('carbon prepreg oven');
   assert.equal(localVec.length, 64);
 });

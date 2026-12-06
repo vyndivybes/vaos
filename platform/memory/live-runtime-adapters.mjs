@@ -1,7 +1,8 @@
 /**
  * M1: Live Runtime Adapters for Durable Memory & Intelligence Academy.
- * - Workers AI dense embedder (@cf/baai/bge-small-en-v1.5, Cloudflare free tier)
- *   with deterministic local fallback when env.AI is unbound.
+ * - Governed dense embedder adapter (routes through the caller's governed
+ *   AI gateway runner; never invokes raw model bindings directly)
+ *   with deterministic local fallback when no runner is attached.
  * - Supabase SECURITY DEFINER RPC persistence for vaos_agent_memory_record
  *   and vaos_academy_run_record (fail-closed, zero secret exposure).
  */
@@ -11,22 +12,22 @@ import { defaultLocalEmbedder } from './durable-memory-store.mjs';
 export const WORKERS_AI_EMBED_MODEL = '@cf/baai/bge-small-en-v1.5';
 
 export function createWorkersAiEmbedder({
-  aiBinding = null,
+  gatewayRunner = null,
   model = WORKERS_AI_EMBED_MODEL,
   fallback = defaultLocalEmbedder,
 } = {}) {
   return async function embed(text) {
     const input = String(text || '').trim();
     if (!input) return fallback('');
-    if (aiBinding && typeof aiBinding.run === 'function') {
+    if (typeof gatewayRunner === 'function') {
       try {
-        const res = await aiBinding.run(model, { text: [input] });
-        const vec = Array.isArray(res?.data?.[0]) ? res.data[0] : null;
+        const res = await gatewayRunner({ model, text: [input] });
+        const vec = Array.isArray(res?.data?.[0]) ? res.data[0] : (Array.isArray(res) ? res : null);
         if (vec && vec.length > 0 && vec.every((n) => typeof n === 'number' && Number.isFinite(n))) {
           return vec;
         }
       } catch {
-        // Fail safe to deterministic local embedder on transient Workers AI error
+        // Fail safe to deterministic local embedder on transient gateway error
       }
     }
     return fallback(input);
@@ -105,7 +106,8 @@ export function createSupabaseMemoryPersistence({
 }
 
 export function resolveLiveRuntimeFromEnv(env = {}) {
-  const embedder = createWorkersAiEmbedder({ aiBinding: env?.AI || null });
+  const gatewayRunner = typeof env?.VAOS_EMBED_GATEWAY === 'function' ? env.VAOS_EMBED_GATEWAY : null;
+  const embedder = createWorkersAiEmbedder({ gatewayRunner });
   const persistence = createSupabaseMemoryPersistence({
     supabaseUrl: env?.SUPABASE_URL || '',
     serviceRoleKey: env?.SUPABASE_SERVICE_ROLE_KEY || '',
@@ -114,7 +116,7 @@ export function resolveLiveRuntimeFromEnv(env = {}) {
   return Object.freeze({
     embedder,
     persistence,
-    workersAiBound: Boolean(env?.AI && typeof env.AI.run === 'function'),
+    workersAiBound: Boolean(gatewayRunner),
     supabasePersistenceEnabled: persistence.enabled,
   });
 }

@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths:
       - 'package-lock.json'
+      - 'intelligence/academy/**'
+      - 'apps/web/api/academy-evidence.mjs'
+      - 'apps/web/api/academy-evidence.test.mjs'
+      - 'apps/web/academy-evidence-ui.mjs'
       - 'packages/design-intelligence/**'
       - 'apps/web/api/design-guidance.mjs'
       - 'apps/web/api/design-guidance.test.mjs'

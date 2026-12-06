@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/premium.css?v=20261015">
 <link rel="stylesheet" href="/vaos-interface.css">
 <link rel="stylesheet" href="/vaos-global-theme.css">
+<link rel="stylesheet" href="/vaos-spatial-system.css">
 <link rel="stylesheet" href="/agent-exchange.css">
 <link rel="stylesheet" href="/vaos-shell.css">
 <script type="module" src="/vaos-shell.mjs"></script>
@@ -41,10 +42,25 @@
 </section>
 <div class="jix-report-status" role="status" aria-live="polite" id="exchange-status">Checking the private report archive…</div>
 <section class="jix-metrics" aria-label="Evidence status">
-<div class="jix-metric"><span>Observed agent records</span><strong id="jix-observed">—</strong><small>Source evidence, not agent liveness</small></div>
-<div class="jix-metric"><span>Evidence holds</span><strong id="jix-holds">—</strong><small>Unknown is never counted as healthy</small></div>
-<div class="jix-metric"><span>Business KPI certification</span><strong id="jix-bi">—</strong><small>Requires source and reconciliation</small></div>
-<div class="jix-metric"><span>Verified learning gains</span><strong id="jix-learning">—</strong><small>Independent comparison required</small></div>
+<div class="jix-metric spatial-kpi-card" data-spatial-enter style="--stagger-index:0"><span>Observed agent records</span><strong id="jix-observed">—</strong><small>Source evidence, not agent liveness</small></div>
+<div class="jix-metric spatial-kpi-card" data-status="hold" data-spatial-enter style="--stagger-index:1"><span>Evidence holds</span><strong id="jix-holds">—</strong><small>Unknown is never counted as healthy</small></div>
+<div class="jix-metric spatial-kpi-card" data-spatial-enter style="--stagger-index:2"><span>Business KPI certification</span><strong id="jix-bi">—</strong><small>Requires source and reconciliation</small></div>
+<div class="jix-metric spatial-kpi-card" data-spatial-enter style="--stagger-index:3"><span>Verified learning gains</span><strong id="jix-learning">—</strong><small>Independent comparison required</small></div>
+</section>
+<section class="jix-card spatial-glass" aria-label="Agent fleet topology" data-spatial-enter style="--stagger-index:4">
+<header class="jix-card-head">
+<div><p class="jix-eyebrow">00 / FLEET TOPOLOGY (FIVE VIEWS)</p><h2>Mission control for VAOS &amp; VYNDI agents</h2><p class="jix-subline">Switch perspectives without leaving the evidence ledger · Press Alt+H for Held only</p></div>
+<div class="spatial-command-dock" role="toolbar" aria-label="Fleet perspective switcher">
+<button type="button" data-fleet-view="cloud" aria-pressed="true">Cloud</button>
+<button type="button" data-fleet-view="graph" aria-pressed="false">Graph</button>
+<button type="button" data-fleet-view="bipartite" aria-pressed="false">Bipartite</button>
+<button type="button" data-fleet-view="rings" aria-pressed="false">Rings</button>
+<button type="button" data-fleet-view="burst" aria-pressed="false">Burst</button>
+<button type="button" id="jix-held-only" aria-pressed="false">Held only</button>
+</div>
+</header>
+<div id="jix-fleet-stage"></div>
+<div id="jix-fleet-drawer" class="spatial-drawer" data-open="false" aria-live="polite"></div>
 </section>
 <section class="jix-grid">
 <article class="jix-card jix-agents">

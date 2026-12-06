@@ -1,0 +1,164 @@
+/* Shared Spatial & Cinematic Design System (A02)
+ * Reusable across VAOS (native ESM/CSS) and SPARK (React/Vite/Tailwind).
+ * GPU-composited transforms/opacity only; full prefers-reduced-motion compliance.
+ */
+:root {
+  --spatial-bg-deep: #060e14;
+  --spatial-bg-canvas: #0b141a;
+  --spatial-glass-1: rgba(16, 29, 38, 0.74);
+  --spatial-glass-2: rgba(21, 37, 49, 0.84);
+  --spatial-glass-3: rgba(27, 48, 63, 0.92);
+  --spatial-rim-light: rgba(237, 246, 252, 0.14);
+  --spatial-rim-accent: rgba(56, 217, 200, 0.42);
+  --spatial-rim-gold: rgba(240, 184, 87, 0.46);
+  --spatial-rim-alert: rgba(224, 92, 114, 0.52);
+
+  --spatial-accent-teal: #38d9c8;
+  --spatial-accent-cyan: #56ccf2;
+  --spatial-accent-gold: #f0b857;
+  --spatial-accent-violet: #9d8ad0;
+  --spatial-accent-rose: #e05c72;
+  --spatial-accent-emerald: #34d399;
+
+  --spatial-blur-sm: blur(12px) saturate(130%);
+  --spatial-blur-md: blur(22px) saturate(145%);
+  --spatial-blur-lg: blur(32px) saturate(160%);
+
+  --spatial-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --spatial-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --spatial-dur-fast: 140ms;
+  --spatial-dur-std: 240ms;
+  --spatial-dur-cinematic: 520ms;
+  --spatial-stagger-step: 45ms;
+
+  --spatial-shadow-card: 0 14px 38px rgba(2, 8, 14, 0.48), inset 0 1px 0 var(--spatial-rim-light);
+  --spatial-shadow-dock: 0 22px 56px rgba(2, 8, 14, 0.64), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* Layered glass surfaces */
+.spatial-glass {
+  background: var(--spatial-glass-1);
+  backdrop-filter: var(--spatial-blur-md);
+  -webkit-backdrop-filter: var(--spatial-blur-md);
+  border: 1px solid var(--spatial-rim-light);
+  box-shadow: var(--spatial-shadow-card);
+}
+.spatial-glass--elevated {
+  background: var(--spatial-glass-2);
+  border-color: var(--spatial-rim-accent);
+  box-shadow: var(--spatial-shadow-dock);
+}
+
+/* Cinematic ambient lighting well */
+.spatial-light-well {
+  position: relative;
+  isolation: isolate;
+}
+.spatial-light-well::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(520px circle at var(--light-x, 50%) var(--light-y, 0%), rgba(56, 217, 200, 0.13), transparent 60%);
+}
+
+/* Page-entry & staggered panel emergence */
+@keyframes spatialEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes spatialMonetVeil {
+  0% { opacity: 0.92; filter: blur(18px) saturate(135%); transform: scale(1.06); }
+  100% { opacity: 0; filter: blur(0px) saturate(100%); transform: scale(1); }
+}
+
+[data-spatial-enter] {
+  animation: spatialEnter var(--spatial-dur-cinematic) var(--spatial-ease-out) both;
+  animation-delay: calc(var(--stagger-index, 0) * var(--spatial-stagger-step));
+}
+
+/* Interactive KPI cards */
+.spatial-kpi-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--spatial-glass-1);
+  border: 1px solid var(--spatial-rim-light);
+  box-shadow: var(--spatial-shadow-card);
+  transition: transform var(--spatial-dur-std) var(--spatial-ease-out),
+              border-color var(--spatial-dur-fast) var(--spatial-ease-out),
+              box-shadow var(--spatial-dur-std) var(--spatial-ease-out);
+  font-variant-numeric: tabular-nums;
+}
+.spatial-kpi-card:hover,
+.spatial-kpi-card:focus-within {
+  transform: translate3d(0, -3px, 0);
+  border-color: var(--spatial-rim-accent);
+}
+.spatial-kpi-card[data-status="hold"] {
+  border-color: var(--spatial-rim-gold);
+}
+.spatial-kpi-card[data-status="alert"] {
+  border-color: var(--spatial-rim-alert);
+}
+
+/* Contextual command dock */
+.spatial-command-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: var(--spatial-glass-3);
+  backdrop-filter: var(--spatial-blur-lg);
+  -webkit-backdrop-filter: var(--spatial-blur-lg);
+  border: 1px solid var(--spatial-rim-accent);
+  box-shadow: var(--spatial-shadow-dock);
+}
+.spatial-command-dock button,
+.spatial-command-dock a {
+  min-height: 44px;
+  border-radius: 10px;
+}
+
+/* Contextual expandable drawer */
+.spatial-drawer {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--spatial-glass-2);
+  border: 1px solid var(--spatial-rim-light);
+  transition: max-height var(--spatial-dur-std) var(--spatial-ease-out), opacity var(--spatial-dur-std) var(--spatial-ease-out);
+}
+.spatial-drawer[data-open="false"] {
+  max-height: 0;
+  opacity: 0;
+  border-color: transparent;
+  pointer-events: none;
+}
+.spatial-drawer[data-open="true"] {
+  max-height: 540px;
+  opacity: 1;
+}
+
+/* Accessibility & reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  [data-spatial-enter],
+  .spatial-kpi-card,
+  .spatial-drawer {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

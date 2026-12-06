@@ -16,6 +16,22 @@ body.cinematic-login {
   background: radial-gradient(ellipse at 27% 45%, #30392f 0, transparent 52%), var(--shell-stage);
 }
 
+.cinematic-monet-veil {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  background: radial-gradient(ellipse at 32% 44%, rgba(219, 194, 117, 0.32), rgba(16, 29, 38, 0.78) 58%, rgba(6, 14, 20, 0.96));
+  animation: spatialMonetVeil 920ms var(--spatial-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cinematic-monet-veil {
+    display: none;
+    animation: none;
+  }
+}
+
 .cinematic-chrome, .cinematic-legal {
   width: min(100%, 1440px);
   margin-inline: auto;

@@ -1,7 +1,35 @@
+import { renderAgentFleetStage } from './agent-fleet-viz.mjs';
+import { animateNumber } from './lib/spatial-motion.mjs';
+
 const byId=id=>document.getElementById(id);
 const periodButtons=[...document.querySelectorAll('[data-exchange-period]')];
+const fleetButtons=[...document.querySelectorAll('[data-fleet-view]')];
 let current='daily';
 let sequence=0;
+let fleetView='cloud';
+let heldOnly=false;
+let lastAgents=[];
+
+function renderFleet(){
+  const stage=byId('jix-fleet-stage');
+  const drawer=byId('jix-fleet-drawer');
+  if(!stage)return;
+  renderAgentFleetStage(stage,lastAgents,{
+    view:fleetView,
+    heldOnly,
+    onSelect:node=>{
+      if(!drawer)return;
+      drawer.replaceChildren();
+      drawer.dataset.open='true';
+      const box=document.createElement('div');
+      box.style.padding='14px 16px';
+      appendText(box,'strong',`${node.system} / ${node.id} · ${node.status}`);
+      appendText(box,'p',`Provenance: ${node.provenance} · Shortcoming: ${node.shortcoming.replaceAll('_',' ').toLowerCase()} · Receipt: ${node.receipt}`);
+      appendText(box,'small','Read-only governance inspection; no autonomous write is authorized.','jix-muted');
+      drawer.append(box);
+    }
+  });
+}
 function setText(id,value){byId(id).textContent=String(value??'—');}
 function appendText(parent,tag,value,className=''){
   const e=document.createElement(tag);
@@ -75,6 +103,10 @@ function renderReport(report){
     timeline.prepend(block);
   }else appendText(timeline,'p','This archived period predates full workforce handoff evidence.','jix-muted');
   if(!report.agents.length)appendText(timeline,'p','No agent evidence was archived.','jix-muted');
+  lastAgents=report.agents;
+  if(Number.isFinite(report.summary?.observedAgents))animateNumber(byId('jix-observed'),report.summary.observedAgents);
+  if(Number.isFinite(report.summary?.heldAgents))animateNumber(byId('jix-holds'),report.summary.heldAgents);
+  renderFleet();
 }
 async function loadPeriod(period){
   if(!['live','daily','weekly','monthly'].includes(period))return;
@@ -103,4 +135,22 @@ async function loadPeriod(period){
   }
 }
 periodButtons.forEach(button=>button.addEventListener('click',()=>loadPeriod(button.dataset.exchangePeriod)));
+fleetButtons.forEach(button=>button.addEventListener('click',()=>{
+  fleetView=button.dataset.fleetView;
+  fleetButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fleetView===fleetView)));
+  renderFleet();
+}));
+const heldBtn=byId('jix-held-only');
+if(heldBtn){
+  heldBtn.addEventListener('click',()=>{
+    heldOnly=!heldOnly;
+    heldBtn.setAttribute('aria-pressed',String(heldOnly));
+    renderFleet();
+  });
+}
+window.addEventListener('keydown',e=>{
+  if((e.altKey||e.metaKey)&&e.key.toLowerCase()==='h'&&heldBtn){
+    e.preventDefault();heldBtn.click();
+  }
+});
 loadPeriod('daily');

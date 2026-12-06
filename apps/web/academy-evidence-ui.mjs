@@ -129,4 +129,33 @@ export function mountAcademyEvidence(root,fetchImpl=globalThis.fetch){
   });
  }
 }
+export async function fetchLiveAcademyStatus(fetchImpl=globalThis.fetch,{role='jarvis',query='',zone=''}={}){
+ if(typeof fetchImpl!=='function')return Object.freeze({status:'UNAVAILABLE',actionAuthorized:false});
+ const academyQs=new URLSearchParams({role});
+ if(query)academyQs.set('q',query);
+ if(zone)academyQs.set('zone',zone);
+ const memQs=new URLSearchParams();
+ if(query)memQs.set('q',query);
+ if(zone)memQs.set('zone',zone);
+ try{
+  const opts={method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}};
+  const [academyRes,memRes]=await Promise.all([
+   fetchImpl(`/api/intelligence-academy?${academyQs.toString()}`,opts),
+   fetchImpl(`/api/durable-memory?${memQs.toString()}`,opts),
+  ]);
+  if(!academyRes?.ok||!memRes?.ok)return Object.freeze({status:'HOLD_UNAVAILABLE',actionAuthorized:false});
+  const academy=(await academyRes.json())?.data??null;
+  const memory=(await memRes.json())?.data??null;
+  return Object.freeze({
+   status:'READONLY_LIVE_SNAPSHOT',
+   academy,
+   memory,
+   externalWriteAuthorized:false,
+   physicalOtAuthorized:false,
+   actionAuthorized:false,
+  });
+ }catch{
+  return Object.freeze({status:'HOLD_UNAVAILABLE',actionAuthorized:false});
+ }
+}
 if(typeof document!=='undefined')mountAcademyEvidence(document.querySelector('#academy-research-panel'));

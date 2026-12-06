@@ -327,3 +327,20 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   .v3-view.is-active *, .v3-view.is-leaving * { animation: none !important; }
 }
+
+/* Fluid Display-Adaptive Proportions (1366px, 1080p, 4K, Mobile) */
+.v3-aerion-grid {
+  grid-template-columns: clamp(235px, 21vw, 330px) minmax(320px, 1fr) clamp(260px, 23vw, 360px);
+}
+.v3-split {
+  grid-template-columns: minmax(340px, 1.8fr) clamp(260px, 28vw, 400px);
+}
+#view-finance .v3-kpi-grid {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+#view-gov .v3-split {
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+}
+.v3-lp-strip {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}

@@ -45,6 +45,7 @@ function drawForecast() {
   const cap = Number($('v3-sl-cap')?.value || 412);
   const mar = Number($('v3-sl-mar')?.value || 38);
   if ($('v3-val-cap')) $('v3-val-cap').textContent = String(cap);
+  if ($('v3-val-cap-mirror')) $('v3-val-cap-mirror').textContent = `${cap} frames`;
   if ($('v3-val-mar')) $('v3-val-mar').textContent = `${mar}%`;
   if ($('v3-kpi-mar')) $('v3-kpi-mar').textContent = `${mar.toFixed(1)}%`;
   if ($('v3-kpi-oee')) $('v3-kpi-oee').textContent = `${Math.min(98, (cap / 485) * 100).toFixed(1)}%`;
@@ -52,6 +53,9 @@ function drawForecast() {
   const ebitda = (Number(rev) * (mar / 100)).toFixed(2);
   if ($('v3-proj-rev')) $('v3-proj-rev').textContent = `₹${rev} Cr`;
   if ($('v3-proj-ebitda')) $('v3-proj-ebitda').textContent = `₹${ebitda} Cr`;
+  // Synchronize 36-Month Finance ARR card live with Command Forecaster
+  const finArr = document.querySelector('#view-finance .v3-kpi-val');
+  if (finArr) finArr.textContent = `₹${(Number(rev) * 3.6).toFixed(1)} Cr`;
 
   const svg = $('v3-forecast-svg');
   if (!svg) return;

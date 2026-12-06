@@ -288,6 +288,22 @@
             </div>
           </div>
         </section>
+        <!-- 6. UNIFIED EMBEDDED MODULE VIEW (All Legacy VAOS Sub-Pages inside VAOS 3.0 Shell) -->
+        <section id="view-module" class="v3-view">
+          <div class="v3-panel v3-glass" style="flex:1;padding:12px">
+            <div class="v3-panel-head">
+              <div>
+                <h2 id="v3-mod-title" class="v3-panel-title">VAOS MODULE</h2>
+                <p id="v3-mod-url" class="v3-panel-sub">/founder-console</p>
+              </div>
+              <div class="v3-controls">
+                <a id="v3-mod-popout" href="/founder-console" target="_blank" rel="noopener" class="v3-btn-sm" style="margin:0;text-decoration:none">Open Full Tab ↗</a>
+                <button type="button" data-nav="command" class="v3-pill">← Back to Command</button>
+              </div>
+            </div>
+            <iframe id="v3-mod-frame" title="VAOS Embedded Module" style="flex:1;width:100%;border:1px solid rgba(74,222,128,0.22);border-radius:12px;background:#05080b"></iframe>
+          </div>
+        </section>
       </main>
 
       <footer class="v3-omni-wrap">
@@ -323,13 +339,13 @@
       <button type="button" id="v3-modules-close" class="v3-pill">✕ Close</button>
     </div>
     <div class="v3-lp-strip" style="grid-template-columns:repeat(2,1fr);margin-top:14px;gap:10px">
-      <a href="/founder-console" class="v3-lp-pill v3-glass v3-part-btn" style="text-decoration:none"><span>Founder Console</span><strong>BI &amp; 36M Plan</strong></a>
-      <a href="/factory-command-v5" class="v3-lp-pill v3-glass v3-part-btn" style="text-decoration:none"><span>Factory Twin V5</span><strong>Full Babylon 3D</strong></a>
-      <a href="/agent-exchange" class="v3-lp-pill v3-glass v3-part-btn" style="text-decoration:none"><span>Agent Exchange</span><strong>Fleet &amp; Holds</strong></a>
-      <a href="/spatial-command" class="v3-lp-pill v3-glass v3-part-btn" style="text-decoration:none"><span>Spatial Command</span><strong>Missions</strong></a>
-      <a href="/neural-knowledge" class="v3-lp-pill v3-glass v3-part-btn" style="text-decoration:none"><span>Neural Knowledge</span><strong>Graph &amp; Wiki</strong></a>
-      <a href="/market-intelligence" class="v3-lp-pill v3-glass v3-part-btn" style="text-decoration:none"><span>Market Intel</span><strong>Forecasts</strong></a>
-      <a href="/workforce-analytics" class="v3-lp-pill v3-glass v3-part-btn" style="text-decoration:none"><span>Workforce</span><strong>Analytics</strong></a>
+      <button type="button" data-embed="/founder-console" data-title="Founder Console · BI & 36M Plan" class="v3-lp-pill v3-glass v3-part-btn"><span>Founder Console</span><strong>BI &amp; 36M Plan</strong></button>
+      <button type="button" data-embed="/factory-command-v5" data-title="Factory Twin V5 · Full 3D" class="v3-lp-pill v3-glass v3-part-btn"><span>Factory Twin V5</span><strong>Full 3D Scene</strong></button>
+      <button type="button" data-embed="/agent-exchange" data-title="Agent Exchange · Fleet & Holds" class="v3-lp-pill v3-glass v3-part-btn"><span>Agent Exchange</span><strong>Fleet &amp; Holds</strong></button>
+      <button type="button" data-embed="/spatial-command" data-title="Spatial Command · Missions" class="v3-lp-pill v3-glass v3-part-btn"><span>Spatial Command</span><strong>Missions</strong></button>
+      <button type="button" data-embed="/neural-knowledge" data-title="Neural Knowledge · Graph & Wiki" class="v3-lp-pill v3-glass v3-part-btn"><span>Neural Knowledge</span><strong>Graph &amp; Wiki</strong></button>
+      <button type="button" data-embed="/market-intelligence" data-title="Market Intelligence · Forecasts" class="v3-lp-pill v3-glass v3-part-btn"><span>Market Intel</span><strong>Forecasts</strong></button>
+      <button type="button" data-embed="/workforce-analytics" data-title="Workforce Analytics" class="v3-lp-pill v3-glass v3-part-btn"><span>Workforce</span><strong>Analytics</strong></button>
       <a href="/workspace-classic" class="v3-lp-pill v3-glass v3-part-btn" style="text-decoration:none"><span>Classic View</span><strong>Legacy Shell</strong></a>
     </div>
   </dialog>

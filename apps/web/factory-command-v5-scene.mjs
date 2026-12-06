@@ -544,6 +544,29 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   drawRequested();
   return {mounted:true,zoneId:target.id,vertexCount:cadGeo.vertexCount,triangleCount:cadGeo.triangleCount};
  }
+ // Non-blocking Blender 5.3 PBR GLB machine loader (zero crash if GLTFLoader unavailable)
+ (async()=>{
+  try{
+   const {GLTFLoader}=await import('./vendor/GLTFLoader.js');
+   const loader=new GLTFLoader();
+   const glbSpecs=[
+    {url:'/assets/vaos-prepreg-cutter.glb',pos:[-6.2,0.05,-2.2],scale:0.75},
+    {url:'/assets/vaos-fork-press.glb',pos:[-2.0,0.05,-2.2],scale:0.8},
+    {url:'/assets/vaos-autoclave-representative.glb',pos:[2.4,0.05,1.6],scale:0.65},
+    {url:'/assets/vaos-cnc-trimmer.glb',pos:[6.2,0.05,-1.6],scale:0.8},
+   ];
+   for(const spec of glbSpecs){
+    if(disposed)break;
+    loader.load(spec.url,gltf=>{
+     if(disposed||!gltf?.scene)return;
+     gltf.scene.position.set(spec.pos[0],spec.pos[1],spec.pos[2]);
+     gltf.scene.scale.setScalar(spec.scale);
+     scene.add(gltf.scene);
+     drawRequested();
+    },undefined,()=>{});
+   }
+  }catch{}
+ })();
  return {
   select:markZone,
   mountCadMesh,

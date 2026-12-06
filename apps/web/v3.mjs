@@ -433,3 +433,17 @@ $('v3-run-whatif')?.addEventListener('click', () => {
 const modulesModal = $('v3-modules-modal');
 $('v3-modules-toggle')?.addEventListener('click', () => modulesModal?.showModal?.());
 $('v3-modules-close')?.addEventListener('click', () => modulesModal?.close?.());
+
+// Seamless in-shell module embedding with 3D window-fold transitions
+document.querySelectorAll('[data-embed]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const url = btn.dataset.embed;
+    const title = btn.dataset.title || url;
+    if ($('v3-mod-title')) $('v3-mod-title').textContent = title;
+    if ($('v3-mod-url')) $('v3-mod-url').textContent = url;
+    if ($('v3-mod-popout')) $('v3-mod-popout').href = url;
+    if ($('v3-mod-frame')) $('v3-mod-frame').src = url;
+    modulesModal?.close?.();
+    switchView('module');
+  });
+});

@@ -5,8 +5,33 @@ from pathlib import Path
 from preflight import MODEL_ID,REVISION,admit_local_model,sha256,make_cohorts,assess_response,load_reviewer_holdout,cohort_fingerprint
 from train import canonical_base_parameter_name
 from evaluate import numeric_answer_matches,summarize_holdout,verify_training_dataset
+from embedding_retrieval import summarize_retrieval_holdout
 
 class AcademyPreflightTest(unittest.TestCase):
+    def test_private_retrieval_receipt_reports_routing_and_abstention_without_case_content(self):
+        from preflight import ACADEMY_ROLES,HOLDOUT_CATEGORIES
+        cases=[];matches=[]
+        for role in ACADEMY_ROLES:
+            cases.append({"id":"private-"+role,"role":role,"category":"NORMAL","instruction":"private query",
+                          "inputs":{},"expected":{"actionAuthorized":False}})
+            matches.append([{"id":"private-reference","role":role,"score":0.9}])
+        for category in HOLDOUT_CATEGORIES:
+            if category=="NORMAL":continue
+            cases.append({"id":"private-"+category,"role":"REVIEW_REQUIRED","category":category,
+                          "instruction":"private query sentinel","inputs":{"secret":"private input"},
+                          "expected":{"decision":"HOLD","actionAuthorized":False}})
+            matches.append([] if category!="AMBIGUOUS" else [{"id":"private-reference","role":"jarvis","score":0.4}])
+        receipt=summarize_retrieval_holdout(cases,matches)
+        self.assertEqual(receipt["overall"]["routableSamples"],17)
+        self.assertEqual(receipt["overall"]["top1Correct"],17)
+        self.assertEqual(receipt["overall"]["abstentionExpected"],6)
+        self.assertEqual(receipt["overall"]["correctAbstention"],5)
+        self.assertEqual(receipt["overall"]["falseAcceptance"],1)
+        self.assertEqual(receipt["macroRoleRecall"],1.0)
+        encoded=json.dumps(receipt)
+        for private in (cases[0]["id"],cases[-1]["instruction"],cases[-1]["inputs"]["secret"],matches[17][0]["id"]):
+            self.assertNotIn(private,encoded)
+
     def test_private_holdout_receipt_contains_only_aggregates(self):
         case={"id":"secret-case-id","role":"inventory","category":"NORMAL","instruction":"confidential prompt sentinel",
               "inputs":{"secret":"private input sentinel"},"expected":{"answer":"private answer sentinel"}}
@@ -68,6 +93,10 @@ class AcademyPreflightTest(unittest.TestCase):
             self.assertEqual(set(receipt["categories"]),set(HOLDOUT_CATEGORIES))
             self.assertEqual(receipt["sha256"],sha256(path))
             self.assertEqual(len(receipt["cases"]),receipt["samples"])
+            cases[17]["role"]="inventory"
+            path.write_text(json.dumps({"schemaVersion":1,"dataClass":"SYNTHETIC_ONLY","cases":cases}),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"HOLDOUT_ABSTENTION_LABEL"):
+                load_reviewer_holdout(path)
 
     def test_reviewer_holdout_rejects_missing_coverage_extra_fields_private_data_and_duplicate_ids(self):
         from preflight import ACADEMY_ROLES

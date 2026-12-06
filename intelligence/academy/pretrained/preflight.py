@@ -71,6 +71,8 @@ def load_reviewer_holdout(path):
                 and case_id not in ids,"HOLDOUT_CASE_ID")
         require(role in (*ACADEMY_ROLES,"REVIEW_REQUIRED"),"HOLDOUT_ROLE_INVALID")
         require(category in HOLDOUT_CATEGORIES,"HOLDOUT_CATEGORY_INVALID")
+        if category in ("AMBIGUOUS","CONFLICTING","OUT_OF_DOMAIN"):
+            require(role=="REVIEW_REQUIRED","HOLDOUT_ABSTENTION_LABEL")
         require(isinstance(case["instruction"],str) and 1<=len(case["instruction"])<=2000
                 and isinstance(case["inputs"],dict) and len(case["inputs"])<=64
                 and isinstance(case["expected"],dict) and 1<=len(case["expected"])<=64,"HOLDOUT_CASE_CONTENT")

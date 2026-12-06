@@ -1228,3 +1228,22 @@ body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) h2,
 body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) h3 {
   font-family: 'Space Grotesk', system-ui, sans-serif;
 }
+
+/* Override Spatial Glass theme specificity with VAOS 3.0 Obsidian-Emerald tokens */
+html[data-theme="spatial-glass"],
+html[data-theme="spatial-glass"] body {
+  --bg: #05080b;
+  --surface: rgba(12, 22, 28, 0.86);
+  --surface-2: rgba(7, 13, 18, 0.92);
+  --border: rgba(74, 222, 128, 0.24);
+  --accent: #4ade80;
+  --accent-2: #38bdf8;
+  --primary: #4ade80;
+  background-color: #05080b;
+  background-image:
+    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(34, 197, 94, 0.14), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 88% 95%, rgba(56, 189, 248, 0.09), transparent 60%),
+    linear-gradient(rgba(74, 222, 128, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(74, 222, 128, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+}

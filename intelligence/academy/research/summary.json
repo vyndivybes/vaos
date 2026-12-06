@@ -39,5 +39,14 @@
   },
   "retrieval": "LEXICAL_ONLY",
   "independentHoldout": false,
-  "actionAuthorized": false
+  "actionAuthorized": false,
+  "retrievalResearch": {
+    "probes": 18,
+    "lexicalTop1": 9,
+    "conceptTop1": 16,
+    "conceptTop3": 17,
+    "learnedEmbedding": false,
+    "independentHoldout": false,
+    "productionAuthorized": false
+  }
 }

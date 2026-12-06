@@ -134,34 +134,91 @@ $('v3-held-btn')?.addEventListener('click', (e) => {
 });
 drawAgents();
 
-// 3. Hyperfab Isometric Twin
+// 3. Perspective Carbon Bicycle Ghosted X-Ray Core + 90-deg Circuit Traces
 let twinMode = 'flow';
+let activePart = 'frame';
+const PART_SPECS = {
+  frame: 'Selected: Main Frame (T800S · 14-Ply · 790g · Cure 132°C @ 6.2 bar · ISO 4210-6 SCENARIO)',
+  fork: 'Selected: Carbon Aero Fork (T800S Steerer · 345g · Rake 45mm · ISO 4210-6 Fatigue SCENARIO)',
+  rear: 'Selected: BB Shell & Rear Triangle (T700S · Z-8X Autoclave Queue 18m · HOLD)',
+  full: 'Selected: Full Carbon Bicycle Assembly (6.8 kg · Aero Disc · Vāyú Shastr V1 SCENARIO)',
+};
+
 function drawTwin() {
   const svg = $('v3-twin-svg');
   if (!svg) return;
   svg.replaceChildren();
-  const cells = [
-    { id: 'R-F3', name: 'Prepreg', pct: 74, x: 220, y: 150, fault: false },
-    { id: 'Z-7X', name: 'Layup', pct: 77, x: 420, y: 110, fault: false },
-    { id: 'Z-8X', name: 'Autoclave', pct: 28, x: 490, y: 220, fault: true },
-    { id: 'T-8R', name: 'CNC Trim', pct: 71, x: 690, y: 160, fault: false },
+  const isSolid = (p) => activePart === 'full' || activePart === p;
+  const ghostStroke = twinMode === 'xray' ? 'rgba(56,189,248,0.45)' : 'rgba(148,163,184,0.28)';
+
+  // 90-degree glowing circuit-trace floor lines feeding the bicycle core
+  const traces = [
+    'M 40 290 L 180 290 L 210 250',
+    'M 720 290 L 580 290 L 540 250',
+    'M 380 330 L 380 275',
   ];
-  const pathD = 'M 220 150 L 420 110 L 490 220 L 690 160';
-  svg.append(
-    sEl('path', { d: pathD, fill: 'none', stroke: twinMode === 'xray' ? '#38bdf8' : '#4ade80', 'stroke-width': 4, 'stroke-opacity': 0.35 }),
-    sEl('path', { d: pathD, fill: 'none', stroke: '#ffffff', 'stroke-width': 2, 'stroke-dasharray': '12 22', class: 'v3-flow' }),
-  );
-  cells.forEach((c) => {
-    const col = c.fault ? '#f97316' : twinMode === 'xray' ? '#38bdf8' : '#4ade80';
-    const poly = `${c.x},${c.y - 34} ${c.x + 64},${c.y} ${c.x},${c.y + 34} ${c.x - 64},${c.y}`;
+  traces.forEach((d) => {
     svg.append(
-      sEl('polygon', { points: poly, fill: twinMode === 'xray' ? 'rgba(56,189,248,0.12)' : c.fault ? 'rgba(249,115,22,0.2)' : 'rgba(74,222,128,0.14)', stroke: col, 'stroke-width': 1.8 }),
-      sEl('text', { x: c.x, y: c.y - 4, 'text-anchor': 'middle', fill: '#f8fafc', 'font-size': 12, 'font-weight': 700 }, `${c.id} · ${c.pct}%`),
-      sEl('text', { x: c.x, y: c.y + 13, 'text-anchor': 'middle', fill: col, 'font-size': 10 }, c.fault ? 'FAULT HOLD' : c.name.toUpperCase()),
+      sEl('path', { d, fill: 'none', stroke: 'rgba(74,222,128,0.28)', 'stroke-width': 3 }),
+      sEl('path', { d, fill: 'none', stroke: '#4ade80', 'stroke-width': 1.5, 'stroke-dasharray': '10 24', class: 'v3-flow' }),
     );
-    if (c.fault) svg.append(sEl('circle', { cx: c.x, cy: c.y, r: 44, fill: 'none', stroke: '#f97316', 'stroke-width': 1.5, class: 'v3-ping' }));
   });
+
+  // Perspective Holographic Floor Dome under Bicycle
+  svg.append(
+    sEl('ellipse', { cx: 380, cy: 252, rx: 245, ry: 54, fill: 'rgba(56,189,248,0.06)', stroke: 'rgba(56,189,248,0.3)', 'stroke-dasharray': '5 5' }),
+  );
+
+  // Rear & Front Wheels (3/4 perspective ellipses)
+  svg.append(
+    sEl('ellipse', { cx: 215, cy: 215, rx: 72, ry: 72, fill: 'none', stroke: isSolid('full') ? '#38bdf8' : ghostStroke, 'stroke-width': isSolid('full') ? 5 : 2.5 }),
+    sEl('ellipse', { cx: 545, cy: 215, rx: 72, ry: 72, fill: 'none', stroke: isSolid('full') ? '#38bdf8' : ghostStroke, 'stroke-width': isSolid('full') ? 5 : 2.5 }),
+  );
+
+  // Rear Triangle & BB Shell
+  const rearCol = isSolid('rear') ? '#f97316' : ghostStroke;
+  svg.append(
+    sEl('path', { d: 'M 215 215 L 355 218 L 315 128 Z', fill: isSolid('rear') ? 'rgba(249,115,22,0.16)' : 'none', stroke: rearCol, 'stroke-width': isSolid('rear') ? 6 : 2.5, 'stroke-linejoin': 'round' }),
+    sEl('circle', { cx: 355, cy: 218, r: 11, fill: isSolid('rear') ? '#f97316' : '#0f172a', stroke: rearCol, 'stroke-width': 2 }),
+  );
+
+  // Main Carbon Frame Triangle (Aero Top Tube, Down Tube, Seat Tube, Headtube)
+  const frameCol = isSolid('frame') ? '#f8fafc' : ghostStroke;
+  svg.append(
+    sEl('path', { d: 'M 315 128 L 485 112 L 495 142 L 355 218 Z', fill: isSolid('frame') ? 'rgba(248,250,252,0.12)' : 'none', stroke: frameCol, 'stroke-width': isSolid('frame') ? 7 : 2.5, 'stroke-linejoin': 'round' }),
+  );
+
+  // Carbon Aero Fork + Cockpit
+  const forkCol = isSolid('fork') ? '#4ade80' : ghostStroke;
+  svg.append(
+    sEl('path', { d: 'M 485 112 L 545 215', fill: 'none', stroke: forkCol, 'stroke-width': isSolid('fork') ? 7 : 3, 'stroke-linecap': 'round' }),
+    sEl('path', { d: 'M 485 112 L 478 88 L 522 88', fill: 'none', stroke: forkCol, 'stroke-width': 3.5, 'stroke-linecap': 'round' }),
+    sEl('path', { d: 'M 315 128 L 302 96 L 278 96', fill: 'none', stroke: frameCol, 'stroke-width': 3.5, 'stroke-linecap': 'round' }),
+  );
+
+  // Leader-Line Callout for Active Part
+  const calloutMap = {
+    frame: { x: 405, y: 155, label: 'MAIN FRAME · T800S 14-PLY' },
+    fork: { x: 518, y: 162, label: 'CARBON FORK · 345g AERO' },
+    rear: { x: 285, y: 210, label: 'Z-8X CURE HOLD · 18m QUEUE' },
+    full: { x: 380, y: 80, label: 'VĀYÚ SHASTR V1 · 6.8 KG' },
+  };
+  const co = calloutMap[activePart] || calloutMap.frame;
+  svg.append(
+    sEl('circle', { cx: co.x, cy: co.y, r: 10, fill: 'none', stroke: activePart === 'rear' ? '#f97316' : '#4ade80', 'stroke-width': 1.5, class: 'v3-ping' }),
+    sEl('line', { x1: co.x, y1: co.y, x2: co.x + 36, y2: co.y - 34, stroke: '#94a3b8', 'stroke-width': 1 }),
+    sEl('text', { x: co.x + 42, y: co.y - 36, fill: '#f8fafc', 'font-size': 11, 'font-weight': 700 }, co.label),
+  );
+  if ($('v3-bike-spec')) $('v3-bike-spec').textContent = PART_SPECS[activePart] || PART_SPECS.frame;
 }
+
+document.querySelectorAll('[data-part]').forEach((b) => {
+  b.addEventListener('click', () => {
+    activePart = b.dataset.part;
+    document.querySelectorAll('.v3-line-card').forEach((c) => c.classList.toggle('is-selected', c.dataset.part === activePart));
+    drawTwin();
+  });
+});
 document.querySelectorAll('.twin-mode-btn').forEach((b) => {
   b.addEventListener('click', () => {
     twinMode = b.dataset.mode;

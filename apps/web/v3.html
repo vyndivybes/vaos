@@ -141,24 +141,84 @@
           </div>
         </section>
 
-        <!-- 3. HYPERFAB FACTORY TWIN -->
+        <!-- 3. HYPERFAB CARBON BICYCLE FACTORY TWIN -->
         <section id="view-twin" class="v3-view">
-          <div class="v3-panel v3-glass" style="flex:1">
-            <div class="v3-panel-head">
-              <div><h2 class="v3-panel-title">Hyperfab 3D Twin · Carbon Bicycle Plant</h2><p class="v3-panel-sub">Isometric workcell flow · Launch full Babylon.js PBR scene via 5D rail icon</p></div>
-              <div class="v3-controls">
-                <button type="button" data-mode="flow" class="v3-pill is-active twin-mode-btn">Flow</button>
-                <button type="button" data-mode="xray" class="v3-pill twin-mode-btn">X-Ray BIM</button>
-                <button type="button" data-mode="cutaway" class="v3-pill twin-mode-btn">Cutaway</button>
-                <a href="/factory-command-v5" class="v3-btn-sm" style="margin:0;text-decoration:none">Full Babylon 3D →</a>
+          <div class="v3-twin-grid">
+            <!-- Left: Line/01 - Line/04 Process Cards -->
+            <div class="v3-aerion-col">
+              <button type="button" data-part="frame" class="v3-line-card v3-line-blue v3-glass is-selected">
+                <div class="v3-kpi-head"><span>LINE / 01</span><span class="v3-badge v3-badge-ok">74%</span></div>
+                <strong>Prepreg Cutting</strong>
+                <small>T700S/T800S Ply Kitting</small>
+              </button>
+              <button type="button" data-part="fork" class="v3-line-card v3-line-green v3-glass">
+                <div class="v3-kpi-head"><span>LINE / 02</span><span class="v3-badge v3-badge-ok">77%</span></div>
+                <strong>Bladder Layup</strong>
+                <small>Frame &amp; Fork Mandrel Stack</small>
+              </button>
+              <button type="button" data-part="rear" class="v3-line-card v3-line-amber v3-glass">
+                <div class="v3-kpi-head"><span>LINE / 03</span><span class="v3-badge v3-badge-hold">28% HOLD</span></div>
+                <strong>Autoclave Cure</strong>
+                <small>132°C · 6.2 bar Thermal Soak</small>
+              </button>
+              <button type="button" data-part="full" class="v3-line-card v3-line-orange v3-glass">
+                <div class="v3-kpi-head"><span>LINE / 04</span><span class="v3-badge v3-badge-ok">71%</span></div>
+                <strong>5-Axis CNC &amp; QA</strong>
+                <small>ISO 4210 Fatigue &amp; Assembly</small>
+              </button>
+            </div>
+
+            <!-- Center: Perspective Carbon Bicycle Ghosted X-Ray Core + Circuit Traces -->
+            <div class="v3-panel v3-glass" style="flex:1">
+              <div class="v3-panel-head">
+                <div>
+                  <h2 class="v3-panel-title">CARBON BICYCLE CORE · GHOSTED X-RAY PERSPECTIVE</h2>
+                  <p id="v3-bike-spec" class="v3-panel-sub">Selected: Main Frame (T800S · 14-Ply · 790g · ISO 4210-6 SCENARIO)</p>
+                </div>
+                <div class="v3-controls">
+                  <button type="button" data-mode="flow" class="v3-pill is-active twin-mode-btn">Flow</button>
+                  <button type="button" data-mode="xray" class="v3-pill twin-mode-btn">X-Ray BIM</button>
+                  <button type="button" data-mode="cutaway" class="v3-pill twin-mode-btn">Cutaway</button>
+                </div>
+              </div>
+              <svg id="v3-twin-svg" viewBox="0 0 760 340" class="v3-svg"></svg>
+              <div class="v3-lp-strip">
+                <button type="button" data-part="frame" class="v3-lp-pill v3-glass v3-part-btn"><span>Main Frame</span><strong>790g</strong></button>
+                <button type="button" data-part="fork" class="v3-lp-pill v3-glass v3-part-btn"><span>Carbon Fork</span><strong>345g</strong></button>
+                <button type="button" data-part="rear" class="v3-lp-pill v3-glass v3-part-btn" style="border-color:rgba(249,115,22,0.55)"><span style="color:#fdba74">BB / Rear Stay</span><strong style="color:#fdba74">HOLD</strong></button>
+                <button type="button" data-part="full" class="v3-lp-pill v3-glass v3-part-btn"><span>Full Bicycle</span><strong>6.8 kg</strong></button>
               </div>
             </div>
-            <svg id="v3-twin-svg" viewBox="0 0 900 320" class="v3-svg"></svg>
-            <div class="v3-lp-strip">
-              <div class="v3-lp-pill v3-glass"><span>LP-1 · Prepreg</span><strong>39 / 58</strong></div>
-              <div class="v3-lp-pill v3-glass"><span>LP-2 · Layup</span><strong>56 / 84</strong></div>
-              <div class="v3-lp-pill v3-glass" style="border-color:rgba(249,115,22,0.55)"><span style="color:#fdba74">LP-3 · Z-8X Cure</span><strong style="color:#fdba74">15 / 38 HOLD</strong></div>
-              <div class="v3-lp-pill v3-glass"><span>LP-4 · CNC Trim</span><strong>38 / 48</strong></div>
+
+            <!-- Right: 3-Chart Equipment Telemetry Rail -->
+            <div class="v3-aerion-col">
+              <div class="v3-panel v3-glass" style="flex:1">
+                <div class="v3-kpi-head"><span>EQUIPMENT METRICS</span><span style="color:#4ade80">Actual vs Target</span></div>
+                <svg viewBox="0 0 260 90" class="v3-mini-chart" aria-label="Equipment actual vs target">
+                  <rect x="14" y="28" width="24" height="54" fill="rgba(249,115,22,0.45)"/><rect x="14" y="26" width="24" height="3" fill="#f97316"/>
+                  <rect x="46" y="42" width="24" height="40" fill="rgba(74,222,128,0.45)"/><rect x="46" y="40" width="24" height="3" fill="#4ade80"/>
+                  <rect x="92" y="14" width="24" height="68" fill="rgba(249,115,22,0.45)"/><rect x="92" y="12" width="24" height="3" fill="#f97316"/>
+                  <rect x="124" y="22" width="24" height="60" fill="rgba(74,222,128,0.45)"/><rect x="124" y="20" width="24" height="3" fill="#4ade80"/>
+                  <rect x="170" y="18" width="24" height="64" fill="rgba(249,115,22,0.45)"/><rect x="170" y="16" width="24" height="3" fill="#f97316"/>
+                  <rect x="202" y="54" width="24" height="28" fill="rgba(249,115,22,0.7)"/><rect x="202" y="52" width="24" height="3" fill="#fb923c"/>
+                </svg>
+              </div>
+              <div class="v3-panel v3-glass" style="flex:1">
+                <div class="v3-kpi-head"><span>STATION UTILIZATION</span><span style="color:#38bdf8">4 Workcells</span></div>
+                <svg viewBox="0 0 260 80" class="v3-mini-chart" aria-label="Station utilization">
+                  <rect x="20" y="24" width="36" height="44" rx="4" fill="rgba(56,189,248,0.45)"/><rect x="20" y="14" width="36" height="10" rx="2" fill="#4ade80"/>
+                  <rect x="80" y="18" width="36" height="50" rx="4" fill="rgba(56,189,248,0.45)"/><rect x="80" y="10" width="36" height="8" rx="2" fill="#4ade80"/>
+                  <rect x="140" y="38" width="36" height="30" rx="4" fill="rgba(249,115,22,0.55)"/><rect x="140" y="26" width="36" height="12" rx="2" fill="#f97316"/>
+                  <rect x="200" y="22" width="36" height="46" rx="4" fill="rgba(56,189,248,0.45)"/><rect x="200" y="12" width="36" height="10" rx="2" fill="#4ade80"/>
+                </svg>
+              </div>
+              <div class="v3-panel v3-glass" style="flex:1">
+                <div class="v3-kpi-head"><span>OEE OVER TIME</span><span style="color:#4ade80">84.9% AVG</span></div>
+                <svg viewBox="0 0 260 80" class="v3-mini-chart" aria-label="OEE over time">
+                  <path d="M10 56 Q55 34 95 44 T175 26 T250 18" fill="none" stroke="#4ade80" stroke-width="2.2"/>
+                  <path d="M10 64 Q55 52 95 58 T175 40 T250 34" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="4 3"/>
+                </svg>
+              </div>
             </div>
           </div>
         </section>

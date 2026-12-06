@@ -371,3 +371,36 @@ html, body {
   justify-content: flex-end;
   padding-bottom: 6px;
 }
+
+/* Hyperfab Carbon Bicycle Twin Grid & Line/01..Line/04 Cards */
+.v3-twin-grid {
+  display: grid;
+  grid-template-columns: clamp(195px, 17vw, 250px) minmax(360px, 1fr) clamp(230px, 21vw, 310px);
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
+}
+.v3-line-card {
+  text-align: left;
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #f1f5f9;
+  cursor: pointer;
+  flex: 1;
+  transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+.v3-line-card strong { font-size: 13px; }
+.v3-line-card small { font-size: 10.5px; color: #94a3b8; }
+.v3-line-card:hover, .v3-line-card.is-selected { transform: translateX(4px); }
+.v3-line-blue { border-color: rgba(56, 189, 248, 0.35); background: linear-gradient(150deg, rgba(14, 42, 68, 0.72), rgba(7, 13, 18, 0.9)); }
+.v3-line-green { border-color: rgba(74, 222, 128, 0.35); background: linear-gradient(150deg, rgba(12, 48, 32, 0.72), rgba(7, 13, 18, 0.9)); }
+.v3-line-amber { border-color: rgba(245, 158, 11, 0.45); background: linear-gradient(150deg, rgba(62, 38, 10, 0.72), rgba(7, 13, 18, 0.9)); }
+.v3-line-orange { border-color: rgba(249, 115, 22, 0.45); background: linear-gradient(150deg, rgba(64, 24, 12, 0.72), rgba(7, 13, 18, 0.9)); }
+.v3-part-btn { cursor: pointer; color: #e2e8f0; border: 1px solid rgba(74, 222, 128, 0.25); }
+.v3-mini-chart { width: 100%; height: 100%; max-height: 92px; display: block; }
+@media (max-width: 1100px) {
+  .v3-twin-grid { grid-template-columns: 1fr; overflow-y: auto; }
+}

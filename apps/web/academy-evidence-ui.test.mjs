@@ -56,6 +56,19 @@ test('Academy workflow lookup shows only persisted owner context and stays read-
  let prevented=false;await submit({preventDefault(){prevented=true}});
  assert.equal(prevented,true);assert.equal(calls.length,1);
  assert.equal(calls[0][0],'/api/missions?missionId=academy-synthetic-001&view=academy-scope&workPackageId=academy-scope-probe');
- assert.equal(calls[0][1].credentials,'same-origin');assert.equal(calls[0][1].method,'GET');
+ assert.equal(calls[0][1].credentials,'same-origin');assert.equal(calls[0][1].method,'GET');assert.equal(calls[0][1].redirect,'error');
  assert.match(status.textContent,/Verified persisted owner: risk/);assert.match(status.textContent,/no action or dispatch is authorized/);
+});
+
+test('Academy workflow lookup holds on missing, conflicting or authority-bearing owner data',async()=>{
+ const doc={createElement(tag){return {tag,children:[],textContent:'',append(x){this.children.push(x)},setAttribute(k,v){this[k]=v},replaceChildren(){this.children=[]}}}};
+ const form=doc.createElement('form'),mission=doc.createElement('input'),workPackage=doc.createElement('input'),status=doc.createElement('p'),refresh=doc.createElement('button'),results=doc.createElement('div'),researchStatus=doc.createElement('p');
+ mission.value='mission-001';workPackage.value='package-001';let submit;refresh.addEventListener=()=>{};form.addEventListener=(_,fn)=>{submit=fn};
+ const root={ownerDocument:doc,querySelector(s){return {'[data-academy-refresh]':refresh,'[data-academy-status]':researchStatus,'[data-academy-results]':results,
+  '[data-academy-scope-form]':form,'[data-academy-mission-id]':mission,'[data-academy-work-package-id]':workPackage,'[data-academy-workflow-status]':status}[s]}};
+ let body={status:'VERIFIED',verifiedRoles:['risk'],actionAuthorized:true};
+ mountAcademyEvidence(root,async()=>({ok:true,status:200,json:async()=>({data:body})}));
+ await submit({preventDefault(){}});assert.match(status.textContent,/HOLD: persisted ownership is missing or conflicting/);
+ body={status:'VERIFIED',verifiedRoles:['risk','release'],actionAuthorized:false};
+ await submit({preventDefault(){}});assert.match(status.textContent,/HOLD: persisted ownership is missing or conflicting/);
 });

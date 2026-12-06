@@ -1,5 +1,3 @@
-import {readVerifiedWorkflowContext,routeHybridRequest} from '../../intelligence/academy/hybrid-retrieval.mjs';
-
 // Explicit read-only research view inside the existing qualification panel.
 export function projectAcademyEvidence(data){
  if(data?.schemaVersion!==1||data.source!=='VERSIONED_REPOSITORY_RESEARCH'||data.actionAuthorized!==false||data.independentHoldout!==false||data.experiment?.productionAuthorized!==false||data.experiment?.independentHoldout!==false||data.experiment?.pretrainedLLMAdapted!==false||data.dataset?.syntheticOnly!==true)throw Error('ACADEMY_EVIDENCE_INVALID');
@@ -117,14 +115,15 @@ export function mountAcademyEvidence(root,fetchImpl=globalThis.fetch){
    event.preventDefault();if(scopePending)return;scopePending=true;scopeStatus.textContent='Checking authenticated persisted workflow ownership…';
    const missionId=missionInput.value.trim(),workPackageId=packageInput.value.trim();
    try{
-    const context=await readVerifiedWorkflowContext({missionId,workPackageId,fetchImpl});
-    if(context.status!=='VERIFIED'){
-     scopeStatus.textContent=`HOLD: ${context.reason||context.status}. No role was guessed.`;return;
+    const query=new URLSearchParams({missionId,view:'academy-scope',workPackageId});
+    const response=await fetchImpl(`/api/missions?${query.toString()}`,{method:'GET',credentials:'same-origin',cache:'no-store',redirect:'error',headers:{Accept:'application/json'}});
+    if(!response?.ok||response.status!==200){scopeStatus.textContent='HOLD: workflow scope is unavailable or unauthorized. No role was guessed.';return;}
+    const data=(await response.json())?.data,roles=data?.verifiedRoles;
+    if(data?.status!=='VERIFIED'||data.actionAuthorized!==false||!Array.isArray(roles)||roles.length!==1
+      ||typeof roles[0]!=='string'||!/^[a-z][a-z-]{1,40}$/.test(roles[0])){
+     scopeStatus.textContent='HOLD: persisted ownership is missing or conflicting. No role was guessed.';return;
     }
-    const result=routeHybridRequest({missionId,workPackageId,verifiedContext:context,rankings:[]});
-    scopeStatus.textContent=result.status==='VERIFIED_OWNER_CONTEXT'
-     ? `Verified persisted owner: ${result.role}. This confirms ownership only; no action or dispatch is authorized.`
-     : 'HOLD: workflow scope could not be verified. No role was guessed.';
+    scopeStatus.textContent=`Verified persisted owner: ${roles[0]}. This confirms ownership only; no action or dispatch is authorized.`;
    }catch{scopeStatus.textContent='HOLD: workflow scope is unavailable. No role was guessed.';}
    finally{scopePending=false;}
   });

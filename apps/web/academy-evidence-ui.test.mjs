@@ -21,3 +21,8 @@ test('Academy reuses existing qualification section, with no training button',()
  assert.match(html,/id="g3-intelligence-panel"[\s\S]*id="academy-research-panel"/);
  assert.match(html,/academy-evidence-ui\.mjs/);
 });
+
+test('retrieval research cannot claim learned embeddings or independent qualification',()=>{
+ assert.equal(projectAcademyEvidence(evidence).research.conceptTop1,16);
+ assert.throws(()=>projectAcademyEvidence({...evidence,retrievalResearch:{...evidence.retrievalResearch,learnedEmbedding:true}}));
+});

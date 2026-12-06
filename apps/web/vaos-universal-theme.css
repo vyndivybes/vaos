@@ -951,3 +951,42 @@ body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) .module-card,
     animation: none !important;
   }
 }
+
+/* Global Google Fonts + Slim Obsidian Scrollbars + Embedded Chrome Stripping (All 24 Legacy Pages) */
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+}
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) h1,
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) h2,
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) h3,
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) .kpi-number {
+  font-family: 'Space Grotesk', system-ui, sans-serif !important;
+}
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) code,
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) kbd,
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) .command-pill {
+  font-family: 'JetBrains Mono', ui-monospace, monospace !important;
+}
+
+/* Slim Obsidian Scrollbars */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: #05080b; }
+::-webkit-scrollbar-thumb { background: rgba(74, 222, 128, 0.28); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(74, 222, 128, 0.52); }
+
+/* Strip duplicate top headers & sidebars when nestled inside VAOS 3.0 iframe */
+html.vaos-embedded [data-vaos-header],
+html.vaos-embedded .command-header,
+html.vaos-embedded .command-nav,
+html.vaos-embedded .vaos-shell-header,
+html.vaos-embedded .vaos-shell-sidebar {
+  display: none !important;
+}
+html.vaos-embedded .command-app,
+html.vaos-embedded main {
+  padding-top: 8px !important;
+  margin-left: 0 !important;
+  grid-template-columns: 1fr !important;
+}

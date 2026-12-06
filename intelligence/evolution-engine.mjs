@@ -425,7 +425,7 @@ export function createEvolutionEngine({
       state.engineStatus = 'RUNNING';
       state.suspendedReason = null;
       state.lastRunAt = now();
-      state.nextRunAt = new Date(nowMs() + 15 * 60 * 1000).toISOString();
+      state.nextRunAt = new Date(nowMs() + 60 * 60 * 1000).toISOString();
 
       let ingestStats = { accepted: 0, quarantined: 0, deduplicated: 0 };
       if (typeof sampleGenerator === 'function') {

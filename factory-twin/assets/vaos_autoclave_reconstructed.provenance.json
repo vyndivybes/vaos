@@ -1,0 +1,12 @@
+{
+  "assetId": "vaos-autoclave-representative",
+  "path": "apps/web/assets/vaos-autoclave-representative.glb",
+  "status": "CONCEPTUAL_REPRESENTATIVE",
+  "physicalCertified": false,
+  "generator": "Blender 5.3.0 (hash 02f0899d78e3) via CLI-Anything headless pipeline",
+  "format": "glTF 2.0 binary (.glb)",
+  "bytes": 175508,
+  "sha256": "0FBA8BC785597637210649F0FE687E6321B537E453A1890B8724D95A43335E2E",
+  "materials": ["AutoclaveSteel", "IndustrialFrame", "VaosTealRing", "HazardGold"],
+  "createdAt": "2026-12-06T14:25:28Z"
+}

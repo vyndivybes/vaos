@@ -329,3 +329,32 @@ $('v3-modal-time')?.addEventListener('input', (e) => {
   const label = hr === 12 ? '12:00 PM' : hr > 12 ? `0${hr - 12}:00 PM` : `${String(hr).padStart(2, '0')}:00 AM`;
   if ($('v3-modal-time-val')) $('v3-modal-time-val').textContent = label;
 });
+
+// 8. Cursor-Tracking Specular Glass Tilt + Rolling Counter + JARVIS Generative Card
+document.querySelectorAll('.v3-card').forEach((card) => {
+  card.addEventListener('pointermove', (e) => {
+    const r = card.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * 100;
+    const py = ((e.clientY - r.top) / r.height) * 100;
+    card.style.setProperty('--mx', `${px.toFixed(1)}%`);
+    card.style.setProperty('--my', `${py.toFixed(1)}%`);
+  });
+});
+
+$('v3-gen-close')?.addEventListener('click', () => {
+  if ($('v3-gen-card')) $('v3-gen-card').hidden = true;
+});
+
+$('v3-omni-input')?.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const q = e.currentTarget.value.trim();
+  const card = $('v3-gen-card');
+  const body = $('v3-gen-body');
+  if (card && body && q) {
+    body.textContent = `JARVIS Cognitive Synthesis for "${q}": Autoclave Z-8X cure queue (18m) is the primary constraint; Scenario B adds +48 frames/shift and lifts 12M EBITDA to ₹6.76 Cr.`;
+    card.hidden = false;
+  }
+});
+
+// Remove boot splash from DOM after 1.3s
+setTimeout(() => $('v3-boot-splash')?.remove(), 1350);

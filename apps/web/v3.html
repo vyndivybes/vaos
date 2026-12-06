@@ -13,6 +13,12 @@
   <script type="module" src="/v3.mjs"></script>
 </head>
 <body data-vaos-view="v3">
+  <!-- 1.2s Vāyú Shastr 3D Logo Boot Reveal -->
+  <div id="v3-boot-splash" class="v3-boot-splash" aria-hidden="true">
+    <div class="v3-boot-aura"></div>
+    <img src="/assets/vayu-shastr-3d-logo.png" alt="" class="v3-boot-logo" />
+    <div class="v3-boot-text">VĀYÚ SHASTR · INITIALIZING VAOS 3.0</div>
+  </div>
   <div id="v3-3d-host" class="v3-3d-host" aria-label="Live 3D Factory Twin"></div>
   <div class="v3-shell">
     <aside class="v3-rail" aria-label="VAOS 3.0 Rail">
@@ -275,9 +281,22 @@
       </main>
 
       <footer class="v3-omni-wrap">
+        <div id="v3-gen-card" class="v3-gen-card v3-glass" hidden>
+          <div class="v3-panel-head">
+            <span class="v3-omni-tag">JARVIS GENERATIVE INSIGHT</span>
+            <button type="button" id="v3-gen-close" class="v3-pill" style="padding:2px 8px;font-size:10px">✕</button>
+          </div>
+          <p id="v3-gen-body" class="v3-panel-sub" style="color:#e2e8f0;margin:6px 0"></p>
+          <div class="v3-controls">
+            <button type="button" data-nav="twin" class="v3-btn-sm" style="margin:0">Focus 3D Twin</button>
+            <button type="button" data-nav="agents" class="v3-btn-sm" style="margin:0">Inspect Holds</button>
+            <button type="button" data-nav="gov" class="v3-btn-sm" style="margin:0">Approve CapEx</button>
+          </div>
+        </div>
         <div class="v3-omni v3-glass">
+          <div class="v3-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
           <span class="v3-omni-tag">JARVIS</span>
-          <input id="v3-omni-input" class="v3-omni-input" type="text" placeholder="Ask JARVIS: 'open twin', 'held agents', 'finance', 'governance'…" />
+          <input id="v3-omni-input" class="v3-omni-input" type="text" placeholder="Ask JARVIS: 'simulate autoclave', 'show held agents', 'finance'…" />
           <span id="v3-omni-reply" class="v3-omni-reply"></span>
         </div>
       </footer>

@@ -1,12 +1,14 @@
 # Scoped production release for G3.1E-3 and workforce evidence.
-# This workflow triggers ONLY when this file first merges into main.
-# Ordinary future code merges do not cause additional deployments.
+# Production deployment runs only for this release-control file or explicitly
+# listed, reviewed workforce qualification changes.
 name: VAOS G3.1E-3 Controlled Release
 on:
   push:
     branches: [main]
     paths:
       - '.github/workflows/vaos-g3e3-controlled-release.yml'
+      - 'apps/web/api/missions.mjs'
+      - 'apps/web/api/missions.test.mjs'
 permissions:
   contents: read
 concurrency:
@@ -40,6 +42,8 @@ jobs:
           grep -q "PRODUCTION_RELEASE_APPROVAL_TIMESTAMP_UNOBSERVED" intelligence/g3-cross-source-reconciliation.mjs
           grep -q "VAOS_WORKFORCE_OPERATIONAL_EVIDENCE_V1" intelligence/workforce-operational-readiness.mjs
           grep -q "operationalReadiness" intelligence/workforce-analytics.mjs
+          grep -q "HOLD_SCOPE_UNVERIFIED" apps/web/api/missions.mjs
+          grep -q "Academy scope reads one persisted role" apps/web/api/missions.test.mjs
       - name: Full regression and Cloudflare safety verification
         run: npm test
       - name: Deploy to existing vaos Worker without new namespaces

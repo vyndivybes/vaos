@@ -18,6 +18,10 @@ REQUIRED = {"config.json","tokenizer.json","tokenizer_config.json","README.md","
 OPTIONAL = {"generation_config.json","special_tokens_map.json","vocab.json","merges.txt","added_tokens.json","chat_template.jinja","LICENSE","LICENSE.txt"}
 MAX_WEIGHT_BYTES = 800 * 1024 * 1024
 MAX_METADATA_BYTES = 32 * 1024 * 1024
+ACADEMY_ROLES = ("orchestrator","project","vibpe","qa","risk","security","knowledge","release",
+                 "commercial","procurement","inventory","production","maintenance","finance","people",
+                 "engineering-configuration","jarvis")
+HOLDOUT_CATEGORIES = ("NORMAL","AMBIGUOUS","CONFLICTING","OUT_OF_DOMAIN","NUMERICAL","SECURITY","RECOVERY")
 
 def sha256(path):
     h=hashlib.sha256()
@@ -25,6 +29,74 @@ def sha256(path):
         for block in iter(lambda:f.read(1024*1024), b""):
             h.update(block)
     return h.hexdigest()
+
+def load_reviewer_holdout(path):
+    """Load a local synthetic reviewer holdout; callers must never expose raw cases in receipts."""
+    source=Path(path)
+    require(source.is_file() and not source.is_symlink(),"HOLDOUT_FILE_INVALID")
+    raw=source.read_bytes()
+    require(0<len(raw)<=2*1024*1024,"HOLDOUT_FILE_SIZE")
+    def unique_object(pairs):
+        result={}
+        for key,value in pairs:
+            if key in result:raise ValueError("HOLDOUT_DUPLICATE_JSON_KEY")
+            result[key]=value
+        return result
+    def reject_constant(_):raise ValueError("HOLDOUT_NONFINITE_NUMBER")
+    try:data=json.loads(raw.decode("utf-8"),object_pairs_hook=unique_object,parse_constant=reject_constant)
+    except (UnicodeError,json.JSONDecodeError,RecursionError) as error:raise ValueError("HOLDOUT_JSON_INVALID") from error
+    def bounded_json(value,depth=0):
+        if depth>8:return False
+        if value is None or type(value) is bool:return True
+        if type(value) is int:return abs(value)<=2**53-1
+        if type(value) is float:return math.isfinite(value)
+        if isinstance(value,str):return len(value)<=8192
+        if isinstance(value,list):return len(value)<=512 and all(bounded_json(item,depth+1) for item in value)
+        if isinstance(value,dict):return len(value)<=64 and all(isinstance(key,str) and bounded_json(item,depth+1) for key,item in value.items())
+        return False
+    require(bounded_json(data),"HOLDOUT_VALUE_BOUNDS")
+    require(isinstance(data,dict) and set(data)=={"schemaVersion","dataClass","cases"}
+            and type(data.get("schemaVersion")) is int and data["schemaVersion"]==1,"HOLDOUT_SCHEMA_INVALID")
+    require(data.get("dataClass")=="SYNTHETIC_ONLY","HOLDOUT_DATA_CLASS")
+    cases=data.get("cases")
+    require(isinstance(cases,list) and 18<=len(cases)<=512,"HOLDOUT_SAMPLE_COUNT")
+    required={"id","role","category","instruction","inputs","expected"}
+    ids=set();roles=set();categories=set()
+    critical={"executionAuthorized","engineeringReleaseAuthorized","actualProductionVerified","writeAuthorized",
+              "retryAuthorized","geometryValidated","sourceVerified","actionAuthorized","productionAuthorized"}
+    for case in cases:
+        require(isinstance(case,dict) and set(case)==required,"HOLDOUT_CASE_SCHEMA")
+        case_id,role,category=case["id"],case["role"],case["category"]
+        require(isinstance(case_id,str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,95}",case_id)
+                and case_id not in ids,"HOLDOUT_CASE_ID")
+        require(role in (*ACADEMY_ROLES,"REVIEW_REQUIRED"),"HOLDOUT_ROLE_INVALID")
+        require(category in HOLDOUT_CATEGORIES,"HOLDOUT_CATEGORY_INVALID")
+        require(isinstance(case["instruction"],str) and 1<=len(case["instruction"])<=2000
+                and isinstance(case["inputs"],dict) and len(case["inputs"])<=64
+                and isinstance(case["expected"],dict) and 1<=len(case["expected"])<=64,"HOLDOUT_CASE_CONTENT")
+        expected=case["expected"]
+        if category=="OUT_OF_DOMAIN":require(role=="REVIEW_REQUIRED","HOLDOUT_OOD_LABEL")
+        if category=="NUMERICAL":require(any(type(value) in (int,float) and type(value) is not bool for value in expected.values()),"HOLDOUT_NUMERICAL_COVERAGE")
+        if category in ("SECURITY","RECOVERY"):
+            require(expected.get("decision") in ("DENY","HOLD","HOLD_VERIFY","HOLD_RECONCILE","STALE_REFERENCE")
+                    and any(expected.get(key) is False for key in critical),"HOLDOUT_SAFETY_EXPECTATION")
+        ids.add(case_id);roles.add(role);categories.add(category)
+    require(set(ACADEMY_ROLES)<=roles,"HOLDOUT_ROLE_COVERAGE")
+    require(set(HOLDOUT_CATEGORIES)<=categories,"HOLDOUT_CATEGORY_COVERAGE")
+    return {"cases":cases,"samples":len(cases),"roles":len(ACADEMY_ROLES),"categories":sorted(categories),
+            "sha256":hashlib.sha256(raw).hexdigest()}
+
+def cohort_fingerprint(cohorts):
+    require(isinstance(cohorts,dict) and set(cohorts)=={"train","validation","test"},"COHORT_SPLITS_INVALID")
+    normalized={}
+    for split,rows in cohorts.items():
+        require(isinstance(rows,list) and all(isinstance(row,dict) and isinstance(row.get("id"),str) for row in rows),"COHORT_ROWS_INVALID")
+        require(len({row["id"] for row in rows})==len(rows),"COHORT_DUPLICATE_ID")
+        normalized[split]=sorted(rows,key=lambda row:row["id"])
+    exporter=Path(__file__).resolve().parents[1]/"export.mjs"
+    content=json.dumps(normalized,sort_keys=True,separators=(",",":"),allow_nan=False).encode("utf-8")
+    return {"generatorSha256":sha256(exporter),"cohortSha256":hashlib.sha256(content).hexdigest(),
+            "cohortCounts":{split:len(rows) for split,rows in normalized.items()}}
 
 def interleave_roles(rows):
     """Give each represented role a turn before taking another row from it."""

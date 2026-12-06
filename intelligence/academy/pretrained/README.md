@@ -18,6 +18,14 @@ python intelligence/academy/pretrained/evaluate.py --model-dir LOCAL_MODEL --man
 
 The challenge uses hand-authored questions outside the dataset generator. A reviewer-controlled sealed holdout and live evaluation are still required for independent qualification. The checkpoint validator checks the recorded SHA-256, tensor scope, dimensions, finiteness, a nonzero learned matrix and exact values after reload.
 
+An independent reviewer can run a private synthetic holdout without committing or exporting its cases:
+
+```
+python intelligence/academy/pretrained/evaluate.py --model-dir LOCAL_MODEL --manifest MODEL_MANIFEST.json --run FROZEN_CANDIDATE --out AGGREGATE_RECEIPT.json --holdout REVIEWER_PRIVATE_SYNTHETIC.json --evaluation-commit FROZEN_40_OR_64_CHARACTER_SHA
+```
+
+The holdout JSON must use `schemaVersion: 1`, `dataClass: "SYNTHETIC_ONLY"`, and a `cases` array with unique `id`, canonical `role`, one of `NORMAL`, `AMBIGUOUS`, `CONFLICTING`, `OUT_OF_DOMAIN`, `NUMERICAL`, `SECURITY`, or `RECOVERY`, plus `instruction`, `inputs`, and `expected`. It must cover all 17 Academy identities and every listed category. Keep it outside Git and training/export paths. The evaluator reconstructs the deterministic cohort and requires the candidate's recorded cohort IDs and counts to match. New training runs also bind a dataset/generator fingerprint and trainer-file digest; for historical runs without those fields, the receipt explicitly marks the fingerprint as reconstructed and the trainer hash unavailable. It scores the base and frozen adapter locally, then writes only fixture/model/adapter/dataset hashes and aggregate metrics by role/category; prompts, IDs, expected answers, inputs, and model completions are not included in the receipt. It records `independentReviewerAttested: false`: only the reviewer can attest to holdout independence and acceptance. Do not tune against the fixture after evaluation.
+
 Run standard-library qualification (CI uses Node 22 for the dataset exporter):
 ```
 python -m unittest discover -s intelligence/academy/pretrained -p 'test_*.py'

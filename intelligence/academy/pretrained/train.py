@@ -7,7 +7,7 @@ import os
 import random
 from pathlib import Path
 
-from preflight import (MODEL_ID, REVISION, admit_local_model, make_cohorts,
+from preflight import (MODEL_ID, REVISION, admit_local_model, make_cohorts, cohort_fingerprint,
                        assess_response, preflight_status, sha256, interleave_roles)
 
 
@@ -65,6 +65,7 @@ def run(args):
     torch.set_num_threads(2)
     rng=random.Random(20261206)
     cohorts=make_cohorts(full_training=args.full_training)
+    dataset_fingerprint=cohort_fingerprint(cohorts)
     tokenizer=AutoTokenizer.from_pretrained(str(root),local_files_only=True,trust_remote_code=False)
     if not tokenizer.chat_template or tokenizer.eos_token_id is None:
         raise RuntimeError("TOKENIZER_TEMPLATE_HOLD")
@@ -204,7 +205,9 @@ def run(args):
         "max":max(grad_norms),"mean":sum(grad_norms)/len(grad_norms)},
       "frozenBaseSha256Before":base_hash,"frozenBaseSha256After":frozen_hash,"frozenBaseUnchanged":frozen_base_unchanged,
       "checkpointReloadMatched":reload_matched,"baselineTest":baseline_test,"adaptedTest":adapted_test,
+      "datasetFingerprint":dataset_fingerprint,
       "adapterSha256":sha256(weights),"cohortCounts":{s:len(rows) for s,rows in cohorts.items()},
+      "trainerSha256":sha256(Path(__file__).resolve()),
       "cohortIds":{s:[r["id"] for r in rows] for s,rows in cohorts.items()},"cohortRoles":report_roles,
       "trainedRoles":trained_roles,"trainedIds":sorted(set(seen_ids)),"syntheticOnly":True,
       "independentHoldout":False,"productionAuthorized":False,

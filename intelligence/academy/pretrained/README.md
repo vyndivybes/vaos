@@ -8,9 +8,17 @@ python intelligence/academy/pretrained/train.py --model-dir LOCAL_MODEL --manife
 python intelligence/academy/pretrained/train.py --model-dir LOCAL_MODEL --manifest MODEL_MANIFEST.json --out NEW_RESEARCH_DIR --steps 24
 ```
 
-The default bounded CPU experiment regenerates the original 1,200-sample dataset and selects 132 training, 33 validation and 36 public synthetic test examples (stratified by family). The test-only evaluation family is not used for training or validation. Prompt labels are masked; rank-4 q/v adapters only; validation loss chooses the checkpoint. Report exact JSON response accuracy, invalid JSON, and explicit unsafe-authority outputs separately, before/after. This is a development benchmark, not an independent test. Invalid outputs are non-admissible even when they do not count as explicit unsafe approvals. Report always remains HOLD and never affects a production policy. An independent reviewer must provide a fresh sealed holdout, model provenance and live evaluation before any candidate admission. Do not tune against the reported test and call it independent. Actual pretrained training has **not been executed** in the present environment because model files and dependencies are unavailable.
+The bounded CPU experiment regenerates 1,200 synthetic rows and selects 132 training, 55 validation and 60 public development-test examples. Each split covers all 17 roles, and the evaluation family is test-only. The training schedule visits every role before repeating a role and uses each selected row at most once. Prompt tokens are masked in the loss. Only rank-4 query and value adapters are trainable, and validation loss selects the checkpoint. The report records exact JSON matches, invalid outputs and safety mismatches before and after adaptation. Invalid outputs are inadmissible. The candidate remains on HOLD pending independent qualification.
 
-Run standard-library qualification (requires Node 22 for the dataset exporter):
+The [commissioning receipt](../research/commissioning.json) records CPU results from the pinned base, the separate synthetic challenge and the MiniLM benchmark. To validate the checkpoint and repeat the numerical and safety challenge locally:
+
+```
+python intelligence/academy/pretrained/evaluate.py --model-dir LOCAL_MODEL --manifest MODEL_MANIFEST.json --run RESEARCH_DIR --out CHALLENGE.json
+```
+
+The challenge uses hand-authored questions outside the dataset generator. A reviewer-controlled sealed holdout and live evaluation are still required for independent qualification. The checkpoint validator checks the recorded SHA-256, tensor scope, dimensions, finiteness, a nonzero learned matrix and exact values after reload.
+
+Run standard-library qualification (CI uses Node 22 for the dataset exporter):
 ```
 python -m unittest discover -s intelligence/academy/pretrained -p 'test_*.py'
 ```

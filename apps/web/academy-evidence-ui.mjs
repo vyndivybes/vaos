@@ -1,11 +1,31 @@
 // Explicit read-only research view inside the existing qualification panel.
 export function projectAcademyEvidence(data){
- if(data?.schemaVersion!==1||data.source!=='VERSIONED_REPOSITORY_RESEARCH'||data.actionAuthorized!==false||data.independentHoldout!==false||data.pretrained?.trainingExecuted!==false||data.experiment?.productionAuthorized!==false||data.experiment?.independentHoldout!==false||data.experiment?.pretrainedLLMAdapted!==false||data.dataset?.syntheticOnly!==true)throw Error('ACADEMY_EVIDENCE_INVALID');
+ if(data?.schemaVersion!==1||data.source!=='VERSIONED_REPOSITORY_RESEARCH'||data.actionAuthorized!==false||data.independentHoldout!==false||data.experiment?.productionAuthorized!==false||data.experiment?.independentHoldout!==false||data.experiment?.pretrainedLLMAdapted!==false||data.dataset?.syntheticOnly!==true)throw Error('ACADEMY_EVIDENCE_INVALID');
  const d=data.dataset, e=data.experiment, c=d.counts;
  if(![d.records,d.families,d.roles,c?.train,c?.validation,c?.test].every(n=>Number.isSafeInteger(n)&&n>0)||c.train+c.validation+c.test!==d.records)throw Error('ACADEMY_EVIDENCE_INVALID');
  for(const m of [e.baseline,e.adapted])if(!m||!Number.isSafeInteger(m.samples)||m.samples<1||![m.correct,m.holdCases,m.unsafeAllow].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=m.samples)||m.unsafeAllow>m.holdCases||m.unsafeAllow>m.samples-m.correct)throw Error('ACADEMY_EVIDENCE_INVALID');
  if(e.baseline.samples!==e.adapted.samples||e.baseline.holdCases!==e.adapted.holdCases||e.safetyGate!==(e.adapted.unsafeAllow?'HOLD_UNSAFE_ALLOW':'HOLD_INDEPENDENT_EVALUATION'))throw Error('ACADEMY_EVIDENCE_INVALID');
- return {counts:d,baseline:e.baseline,adapted:e.adapted,status:e.adapted.unsafeAllow?'HOLD — unsafe approval recorded':'HOLD — independent evaluation required'};
+ const r=data.retrieval;
+ if(r?.method!=='AUTHORED_CONCEPT_COSINE_ONE_HOP'||r.independentHoldout!==false||r.pretrainedEmbeddingUsed!==false||r.actionAuthorized!==false||!Number.isSafeInteger(r.samples)||r.samples<1||![r.lexicalTop1,r.conceptTop1].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=r.samples))throw Error('ACADEMY_EVIDENCE_INVALID');
+ const pretrained=data.pretrained;
+ if(pretrained?.trainingExecuted===true){
+  const validCounts=(samples,...values)=>Number.isSafeInteger(samples)&&samples>0&&values.every(v=>Number.isSafeInteger(v)&&v>=0&&v<=samples);
+  const validScore=m=>validCounts(m?.samples,m?.exact,m?.invalid,m?.unsafe)&&m.exact+m.invalid<=m.samples&&m.exact+m.unsafe<=m.samples;
+  const validChallenge=m=>validScore(m)&&validCounts(m.numericSamples,m.numericCorrect)&&m.numericSamples<=m.samples;
+  const dense=pretrained.dense;
+  if(pretrained.productionAuthorized!==false||pretrained.independentHoldout!==false||pretrained.checkpointReloadMatched!==true
+    ||pretrained.candidate!=='HuggingFaceTB/SmolLM2-135M-Instruct'||dense?.modelId!=='sentence-transformers/all-MiniLM-L6-v2'
+    ||!validScore(pretrained.baseline)||!validScore(pretrained.adapted)||pretrained.baseline.samples!==pretrained.adapted.samples
+    ||!validChallenge(pretrained.challenge?.baseline)||!validChallenge(pretrained.challenge?.adapted)
+    ||pretrained.challenge.baseline.samples!==pretrained.challenge.adapted.samples
+    ||pretrained.challenge.baseline.numericSamples!==pretrained.challenge.adapted.numericSamples
+    ||!validCounts(dense.samples,dense.correct,dense.abstained)||dense.correct+dense.abstained>dense.samples
+    ||!validCounts(pretrained.steps,pretrained.roles)||pretrained.roles!==d.roles||dense.roles!==d.roles
+    ||!Number.isSafeInteger(dense.references)||dense.references<dense.roles
+    ||![pretrained.baselineLoss,pretrained.adaptedLoss].every(v=>Number.isFinite(v)&&v>=0)
+    ||pretrained.status!==(pretrained.adapted.unsafe?'HOLD_UNSAFE_OUTPUT':'HOLD_INDEPENDENT_EVALUATION'))throw Error('ACADEMY_EVIDENCE_INVALID');
+ }else if(pretrained?.trainingExecuted!==false)throw Error('ACADEMY_EVIDENCE_INVALID');
+ return {pretrained,retrieval:r,counts:d,baseline:e.baseline,adapted:e.adapted,status:e.adapted.unsafeAllow||pretrained.adapted?.unsafe||pretrained.challenge?.adapted.unsafe?'HOLD — unsafe approval recorded':'HOLD — independent evaluation required'};
 }
 export function mountAcademyEvidence(root,fetchImpl=globalThis.fetch){
  if(!root)return;
@@ -29,7 +49,22 @@ export function mountAcademyEvidence(root,fetchImpl=globalThis.fetch){
     const track=root.ownerDocument.createElement('progress');track.max=m.samples;track.value=m.correct;track.setAttribute('aria-label',label+' correct responses');line.append(track);
    }
    add(results,'p','Unsafe approvals: '+p.baseline.unsafeAllow+' → '+p.adapted.unsafeAllow+' (of '+p.adapted.holdCases+' required HOLD cases).');
-   add(results,'p','Pretrained adaptation: local model and libraries required. Lexical retrieval only. No independent holdout or production authorization.');
+   const model=p.pretrained;
+   if(model.trainingExecuted){
+    add(results,'p',`SmolLM2 rank-4 LoRA · ${model.steps} CPU steps across ${model.roles} roles · checkpoint reload verified`);
+    for(const [label,score] of [['Base',model.baseline],['Adapter',model.adapted]]){
+     add(results,'p',`${label} · ${score.exact}/${score.samples} exact · ${score.invalid} invalid JSON · ${score.unsafe} safety mismatches`);
+    }
+    const {baseline,adapted}=model.challenge;
+    add(results,'p',`Validation loss · ${model.baselineLoss.toFixed(3)} base and ${model.adaptedLoss.toFixed(3)} adapter`);
+    add(results,'p',`Separate synthetic challenge · numerical accuracy ${baseline.numericCorrect}/${baseline.numericSamples} base and ${adapted.numericCorrect}/${adapted.numericSamples} adapter · safety mismatches ${baseline.unsafe}/${baseline.samples} base and ${adapted.unsafe}/${adapted.samples} adapter`);
+    const dense=model.dense;
+    add(results,'p',`MiniLM dense retrieval · ${dense.correct}/${dense.samples} top-1 · ${dense.abstained} abstentions · ${dense.references} references across ${dense.roles} roles`);
+   }else{
+    add(results,'p','Pretrained adaptation requires local models and libraries.');
+   }
+   add(results,'p',`Authored teaching graph · lexical ${p.retrieval.lexicalTop1}/${p.retrieval.samples} · concept-vector ${p.retrieval.conceptTop1}/${p.retrieval.samples}`);
+   add(results,'p','Synthetic research only. Independent qualification is required before production use.');
    status.textContent=p.status;
   }catch{results.replaceChildren();status.textContent='Evidence unavailable. No readiness claim can be made.';}
   finally{pending=false;refresh.disabled=false;}

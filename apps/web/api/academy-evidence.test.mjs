@@ -11,5 +11,5 @@ test('research evidence is founder-only and cannot train or promote a model',asy
  assert.equal((await app(founder).fetch(new Request(url,{method:'POST'}))).status,405);
  assert.equal((await app(founder).fetch(new Request(url+'?promote=true'))).status,422);
  const r=await app(founder).fetch(new Request(url));assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'private, no-store');
- const {data}=await r.json();assert.equal(data.actionAuthorized,false);assert.equal(data.pretrained.trainingExecuted,false);assert.equal(data.experiment.safetyGate,'HOLD_UNSAFE_ALLOW');
+ const {data}=await r.json();assert.equal(data.actionAuthorized,false);assert.equal(data.pretrained.trainingExecuted,true);assert.equal(data.pretrained.productionAuthorized,false);assert.equal(data.experiment.safetyGate,'HOLD_UNSAFE_ALLOW');
 });

@@ -1,6 +1,6 @@
 import math
 import unittest
-from embedding_retrieval import DIMENSION, prepare_references, rank_references, unit_vector
+from embedding_retrieval import DIMENSION, CASES, prepare_references, rank_references, unit_vector
 from preflight import make_cohorts
 
 def vector(a,b):
@@ -21,8 +21,11 @@ class DenseRetrievalTest(unittest.TestCase):
         for v in ([1],vector(0,0),vector(float("nan"),0),vector(float("inf"),1)):
             with self.assertRaises(ValueError):unit_vector(v)
     def test_reference_index_is_training_only(self):
-        c=make_cohorts()
+        c=make_cohorts(full_training=True)
+        self.assertEqual(len(c["train"]),880)
         refs=prepare_references(c["train"])
+        self.assertTrue({role for _,role in CASES}<={r["role"] for r in refs})
+        self.assertEqual(len({r["role"] for r in refs}),17)
         ids={r["id"] for r in c["train"]}
         self.assertTrue(all(r["id"] in ids for r in refs))
         self.assertTrue(all(r["family"]!="evaluation" for r in refs))

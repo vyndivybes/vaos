@@ -83,7 +83,7 @@ search.autocomplete = 'off';
 const status = document.createElement('p');
 status.className = 'vaos-workspace-search-status';
 status.setAttribute('role', 'status');
-const intro=document.createElement('p');intro.className='task-nav-intro';intro.textContent='Search by task, tool or system. Everyday work is in Command, Operations, Twin and Brain.';
+const intro=document.createElement('p');intro.className='task-nav-intro';intro.textContent='Browse tools by workspace, or search by task or system.';
 const diagnosticToggle=document.createElement('button');diagnosticToggle.type='button';diagnosticToggle.className='task-nav-diagnostics';diagnosticToggle.textContent='Show diagnostics & settings';diagnosticToggle.setAttribute('aria-pressed','false');
 let showDiagnostics=false;
 diagnosticToggle.addEventListener('click',()=>{showDiagnostics=!showDiagnostics;diagnosticToggle.setAttribute('aria-pressed',String(showDiagnostics));diagnosticToggle.textContent=showDiagnostics?'Hide diagnostics & settings':'Show diagnostics & settings';filterWorkspaces();});
@@ -94,16 +94,17 @@ function filterWorkspaces() {
   let total = 0;
   for (const list of directory.querySelectorAll('ul')) {
     let visible = 0;
+    const isDiagnostic = list.dataset.diagnostic === 'true';
     for (const row of list.querySelectorAll('li:not(.vaos-workspace-group)')) {
       const haystack = (list.getAttribute('aria-label') + ' ' + row.textContent + ' ' + (row.dataset.keywords || '')).toLowerCase();
-      row.hidden = !((terms.length>0 || (showDiagnostics&&list.dataset.diagnostic==='true')) && terms.every(term => haystack.includes(term)));
+      row.hidden = !((terms.length > 0 || showDiagnostics) && (isDiagnostic ? showDiagnostics : terms.length > 0) && terms.every(term => haystack.includes(term)));
       if (!row.hidden) visible++;
     }
     list.hidden = visible === 0;
     total += visible;
   }
-  status.textContent = !terms.length&&!showDiagnostics?'':total === 0 ? 'No matching tools' : total + (total === 1 ? ' tool' : ' tools');
-  intro.hidden=terms.length>0||showDiagnostics;
+  status.textContent = !terms.length && !showDiagnostics ? '' : total === 0 ? 'No matching tools' : total + (total === 1 ? ' tool' : ' tools');
+  intro.hidden = terms.length > 0 || showDiagnostics;
 }
 search.addEventListener('input', filterWorkspaces);
 menu.addEventListener('toggle', () => {
@@ -135,6 +136,23 @@ menu.append(toggle, directory);
 nav.append(menu);
 
 const existing = header.querySelector('nav');
+const main = document.querySelector('main');
+if (main && ['workspace', 'founder-console', 'visual-intelligence', 'factory-command-v5'].includes(page)) {
+  document.body.dataset.workspaceHierarchy = '';
+  main.id ||= 'vaos-main';
+  main.tabIndex = -1;
+  const skip = document.createElement('a');
+  skip.className = 'vaos-skip-main';
+  skip.href = `#${main.id}`;
+  skip.textContent = 'Skip to main content';
+  header.before(skip);
+  skip.addEventListener('click', event => {
+    if (main.hidden) return;
+    event.preventDefault();
+    main.focus();
+    main.scrollIntoView({block:'start'});
+  });
+}
 if (existing) {
   existing.hidden = true;
   existing.after(nav);
@@ -147,7 +165,7 @@ for (const dup of document.querySelectorAll('details.va-page-links')) {
 }
 
 function visibleDirectoryLinks() {
-  return [...directory.querySelectorAll('li:not([hidden]) > a')];
+  return [...directory.querySelectorAll('ul:not([hidden]) li:not([hidden]) > a')];
 }
 
 document.addEventListener('keydown', event => {
@@ -158,7 +176,7 @@ document.addEventListener('keydown', event => {
     search.focus();
     return;
   }
-  if (menu.open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+  if (!event.defaultPrevented && menu.open && menu.contains(event.target) && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
     const items = visibleDirectoryLinks();
     if (!items.length) return;
     event.preventDefault();
@@ -177,10 +195,17 @@ document.addEventListener('keydown', event => {
     }
     return;
   }
-  if (event.key === 'Escape' && menu.open) {
+  if (!event.defaultPrevented && event.key === 'Escape' && menu.open && menu.contains(event.target)) {
+    event.preventDefault();
     menu.open = false;
     toggle.focus();
   }
+});
+document.addEventListener('focusin', event => {
+  if (menu.open && !menu.contains(event.target)) menu.open = false;
+});
+document.addEventListener('pointerdown', event => {
+  if (menu.open && !menu.contains(event.target)) menu.open = false;
 });
 
 let toastHost = null;

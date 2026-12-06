@@ -5,7 +5,8 @@ import {setupFactoryOperations} from './factory-command-v5-operations.mjs';
 import {mountReferenceFactorySimulation} from './factory-command-v5-simulation.mjs';
 import {getCommandXRSupport} from './factory-command-v5-xr.mjs';
 import {setupCommandWorkbench} from './factory-command-v5-workbench.mjs';
-import {COMMAND_AISLES,COMMAND_EQUIPMENT,COMMAND_FACILITIES,COMMAND_ISO_TEST_STATIONS,COMMAND_MATERIAL_FLOW,COMMAND_WINGS,getCommandFacility} from './factory-command-v5-facilities.mjs';
+import {COMMAND_AISLES,COMMAND_EQUIPMENT,COMMAND_FACILITIES,COMMAND_ISO_TEST_STATIONS,COMMAND_MATERIAL_FLOW,COMMAND_OPERATIONAL_PLAN,COMMAND_WINGS,getCommandFacility} from './factory-command-v5-facilities.mjs';
+import {renderCommandOperationalMap} from './factory-command-v5-spatial.mjs';
 import {
  FACTORY_COMMAND_V5_DEPARTMENTS,FACTORY_COMMAND_V5_KPIS,
  FACTORY_COMMAND_V5_AI,resolveCommandDepartment,makeCommandEvidence,makeTrendPath
@@ -144,6 +145,7 @@ function svgElement(name,attributes){
  return node;
 }
 function renderFacilities(){
+ renderCommandOperationalMap($('command-operational-map'),svgElement);
  const plan=$('command-facility-plan');
  const blueprint=$('command-fallback');
  const toX=x=>368+x*23,toY=z=>171+z*23;
@@ -156,7 +158,7 @@ function renderFacilities(){
   label.textContent=wing.name;blueprint.append(label);
  }
  let lastWing=null;
- for(const facility of COMMAND_FACILITIES){
+ for(const facility of COMMAND_OPERATIONAL_PLAN.departments){
   if(facility.wing!==lastWing){
    lastWing=facility.wing;
    const wingObj=COMMAND_WINGS.find(({id})=>id===facility.wing);
@@ -180,7 +182,7 @@ function renderFacilities(){
   facilityButtons.set(facility.id,button);
   const cell=svgElement('g',{'data-room':facility.id});
   const x=toX(facility.x),y=toY(facility.z);
-  cell.append(svgElement('rect',{x:x-facility.w*11.5,y:y-facility.d*11.5,width:facility.w*23,
+  cell.append(svgElement('rect',{x:toX(facility.bounds.minX),y:toY(facility.bounds.minZ),width:facility.w*23,
    height:facility.d*23,rx:4,stroke:'#'+facility.color.toString(16)}));
   const label=svgElement('text',{x,y:y+4,'text-anchor':'middle'});
   label.textContent=facility.label;
@@ -418,11 +420,13 @@ async function authenticate(){
  const session=await response.json();
  if(session.authenticated!==true)throw new Error('AUTH_REQUIRED');
 }
+let workflowFrame=null;
 async function restartScene(){
  if(sceneStarting||disposed)return;
  sceneStarting=true;
  const btn=$('command-retry-render');
  btn.disabled=true;
+ $('command-camera-plan').disabled=true;
  try{
   scene?.dispose();scene=null;
   $('command-fallback').classList.add('ft-screen-fallback');
@@ -445,6 +449,8 @@ async function restartScene(){
   }
   scene.setPlaying(!paused);
   scene.setTrimMotion?.(trimMotion);
+  scene.setDesFrame(workflowFrame);
+  $('command-camera-plan').disabled=false;
   scene.setQuality($('command-quality').value);
   scene.setOverlayMode?.($('command-3d-mode')?.value||'flow',overlayState);
   scene.setLightingMode?.($('command-3d-light')?.value||'day');
@@ -473,9 +479,14 @@ async function init(){
  $('command-auth').hidden=true;$('command-main').hidden=false;
  renderKPIs();renderDepartments();renderFacilities();renderEquipmentPhotos($('command-equipment-photos'),inspectEquipment);setupEquipmentInspector();renderBottom();renderAI();setTime();
  const focusWorkcell=id=>{selectFacility(id);$('command-stage').scrollIntoView()};
- setupCommandWorkbench({selectFacility:focusWorkcell,getScene:()=>scene});
+ setupCommandWorkbench({selectFacility:focusWorkcell,getScene:()=>scene,onWorkflowReplay:state=>{
+  workflowFrame=state?.frame??null;scene?.setDesFrame(workflowFrame);
+ }});
+ $('command-camera-plan').onclick=()=>{
+  $('command-camera-reset').click();scene?.showPlan();
+ };
  const stopOperations=setupFactoryOperations($('command-operations-lab'),{focusWorkcell});
- const stopFactoryJarvis=setupFactoryJarvis(document);
+ const stopFactoryJarvis=setupFactoryJarvis(document,{readSalesEvidence:()=>businessBI?.readSalesEvidence?.()});
  const stopReferenceSimulation=mountReferenceFactorySimulation($('command-reference-simulation'),{onTrimMotion:motion=>{trimMotion=motion;scene?.setTrimMotion?.(motion)}});
  $('command-xr-vr').onclick=()=>void scene?.startXR?.('immersive-vr');
  $('command-xr-ar').onclick=()=>void scene?.startXR?.('immersive-ar');

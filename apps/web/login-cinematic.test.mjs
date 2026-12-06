@@ -24,10 +24,16 @@ test('root and explicit login routes expose the same scene and sign-in controls'
   assert.equal(load('./index.html'), canonical);
 });
 
-test('login layout uses a single column on narrow displays and static art for reduced motion', () => {
+test('login uses an opaque themed form surface and visible field boundaries', () => {
   const css = load('./login-cinematic.css');
-  assert.match(css, /@media \(max-width: 820px\)/);
-  assert.match(css, /prefers-reduced-motion: reduce/);
+  assert.match(css, /\.access-console\s*\{[^}]*background:\s*var\(--color-surface-DEFAULT,[^)]+\)\s*!important/);
+  assert.match(css, /input:not\(\[type="checkbox"\]\)\s*\{[^}]*border:\s*1px solid var\(--login-field-edge\)/);
+});
+
+test('login collapses to one column on narrow screens and suppresses decorative motion when requested', () => {
+  const css = load('./login-cinematic.css');
+  assert.match(css, /@media \(max-width: 820px\)\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\)\s*!important/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\[data-galactic-canvas\][^{]*\{\s*display:\s*none/);
 });
 
 test('parallax eases toward the latest pointer position and stops when motion is reduced', () => {

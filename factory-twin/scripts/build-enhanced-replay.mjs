@@ -1,5 +1,5 @@
 import {mkdir, writeFile} from 'node:fs/promises';
-import engine from '../../apps/web/factory-twin-enhanced-des.cjs';
+import engine from '../../apps/web/factory-twin-enhanced-des.mjs';
 import {buildEnhancedScenarioParams} from '../../apps/web/factory-twin-enhanced-scenario.mjs';
 
 const directory = new URL('../../apps/web/assets/factory-replay/', import.meta.url);

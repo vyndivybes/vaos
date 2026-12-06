@@ -1,0 +1,164 @@
+{
+  "started_utc": "2026-12-06T08:56:04.987908+00:00",
+  "ollama": "0.40.18",
+  "model": "qwen3.5:0.8b",
+  "cases": [
+    {
+      "http": 429,
+      "fallback": false,
+      "retry_setting": 2,
+      "tool": false,
+      "seconds": 34.15,
+      "exit": 1,
+      "requests": [
+        {
+          "path": "/primary/v1/chat/completions",
+          "model": "p06-primary",
+          "tool_result_has_canary": false,
+          "status": 429
+        },
+        {
+          "path": "/primary/v1/chat/completions",
+          "model": "p06-primary",
+          "tool_result_has_canary": false,
+          "status": 429
+        }
+      ],
+      "ready": false,
+      "canary_in_final": false,
+      "diagnostics": [
+        "custom rate-limited every one of 2 attempts \u2014 it looks temporarily unavailable. Wait a minute and send /retry, or switch models with /model. To avoid this in future, add a backup provider with `hermes fallback add`.",
+        "Provider said: HTTP 429: P06 synthetic HTTP 429"
+      ]
+    },
+    {
+      "http": 429,
+      "fallback": true,
+      "retry_setting": 2,
+      "tool": false,
+      "seconds": 53.12,
+      "exit": 0,
+      "requests": [
+        {
+          "path": "/primary/v1/chat/completions",
+          "model": "p06-primary",
+          "tool_result_has_canary": false,
+          "status": 429
+        },
+        {
+          "path": "/local/api/show",
+          "model": null,
+          "tool_result_has_canary": false,
+          "status": 404
+        },
+        {
+          "path": "/local/v1/chat/completions",
+          "model": "qwen3.5:0.8b",
+          "tool_result_has_canary": false,
+          "tool_calls": [],
+          "response_has_canary": false,
+          "status": 200
+        }
+      ],
+      "ready": true,
+      "canary_in_final": false,
+      "diagnostics": [
+        "P06_READY"
+      ]
+    },
+    {
+      "http": 503,
+      "fallback": true,
+      "retry_setting": 1,
+      "tool": false,
+      "seconds": 55.31,
+      "exit": 0,
+      "requests": [
+        {
+          "path": "/primary/v1/chat/completions",
+          "model": "p06-primary",
+          "tool_result_has_canary": false,
+          "status": 503
+        },
+        {
+          "path": "/primary/v1/chat/completions",
+          "model": "p06-primary",
+          "tool_result_has_canary": false,
+          "status": 503
+        },
+        {
+          "path": "/local/api/show",
+          "model": null,
+          "tool_result_has_canary": false,
+          "status": 404
+        },
+        {
+          "path": "/local/v1/chat/completions",
+          "model": "qwen3.5:0.8b",
+          "tool_result_has_canary": false,
+          "tool_calls": [],
+          "response_has_canary": false,
+          "status": 200
+        }
+      ],
+      "ready": true,
+      "canary_in_final": false,
+      "diagnostics": [
+        "P06_READY"
+      ]
+    },
+    {
+      "http": 429,
+      "fallback": true,
+      "retry_setting": 1,
+      "tool": true,
+      "seconds": 83.93,
+      "exit": 0,
+      "requests": [
+        {
+          "path": "/primary/v1/chat/completions",
+          "model": "p06-primary",
+          "tool_result_has_canary": false,
+          "status": 429
+        },
+        {
+          "path": "/local/api/show",
+          "model": null,
+          "tool_result_has_canary": false,
+          "status": 404
+        },
+        {
+          "path": "/local/v1/chat/completions",
+          "model": "qwen3.5:0.8b",
+          "tool_result_has_canary": false,
+          "tool_calls": [
+            "read_file"
+          ],
+          "response_has_canary": false,
+          "status": 200
+        },
+        {
+          "path": "/local/v1/chat/completions",
+          "model": "qwen3.5:0.8b",
+          "tool_result_has_canary": true,
+          "tool_calls": [],
+          "response_has_canary": true,
+          "status": 200
+        }
+      ],
+      "ready": false,
+      "canary_in_final": true,
+      "diagnostics": []
+    }
+  ],
+  "isolated_hermes": "Hermes Agent vunknown (2026.9.24)",
+  "ollama_unload_status": 200,
+  "fixture_gateway_stopped": true,
+  "active_files_present": [
+    "config.yaml",
+    ".env",
+    "auth.json"
+  ],
+  "active_files_unchanged": true,
+  "ollama_idle_after": true
+}

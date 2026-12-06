@@ -1,6 +1,6 @@
 // Reproducible constrained scenarios. Frozen G01 remains unchanged.
-import enhanced from './factory-twin-enhanced-des.cjs';
-import {buildCorrectedScenarioParams} from './factory-twin-corrected-des-scenario.mjs';
+import enhanced from './factory-twin-enhanced-des.mjs';
+import {buildCorrectedScenarioParams} from './factory-twin-corrected-des-params.mjs';
 export const ENHANCED_BUFFER_CAPACITY = Object.freeze({
   "COLD_STORAGE": 40,
   "PLY_CUTTING": 24,

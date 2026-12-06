@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import enhanced from '../../apps/web/factory-twin-enhanced-des.cjs';
+import enhanced from '../../apps/web/factory-twin-enhanced-des.mjs';
 import {buildEnhancedParams} from '../../apps/web/factory-twin-enhanced-scenarios.mjs';
 
 const rows = [];

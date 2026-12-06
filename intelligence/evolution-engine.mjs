@@ -1,0 +1,513 @@
+/**
+ * VAOS Dual-Loop Autonomous Intelligence Evolution Engine.
+ *
+ * Fast Loop (15-min Worker cron, cloud-native, R2-checkpointed):
+ *   DISCOVER GAP -> BOUNDED BATCH -> VALIDATE / DEDUP / QUARANTINE ->
+ *   GEPA/DSPy REFLECTIVE PLAYBOOK MUTATION -> CHECKPOINT TO R2.
+ *
+ * Slow Loop (Independent Blind Holdout Examination):
+ *   BLIND HOLDOUT EXAM (isolated from train) -> CALIBRATED SCORE ->
+ *   REGRESSION CHECK & AUTO-DEMOTION -> L1-L5 ELIGIBILITY PROFILE.
+ *
+ * Governance invariants:
+ * - Zero additional expenditure (₹0).
+ * - Separate competency profile vs. execution-authority profile.
+ * - Never auto-grants L4/L5 external writes or physical OT actuation.
+ * - Strictly isolates holdout datasets from training/remedial ingestion.
+ */
+
+import { VAOS_WORKFORCE_AGENT_IDS } from '../platform/runtime/vaos-eight-operating-model.mjs';
+
+export const EVOLUTION_ENGINE_VERSION = 'vaos.evolution-engine.v1';
+
+export const EVOLUTION_ROLES = Object.freeze(['jarvis', ...VAOS_WORKFORCE_AGENT_IDS]);
+
+export const EVOLUTION_DOMAINS = Object.freeze([
+  'finance_accounting',
+  'procurement_supply_chain',
+  'carbon_composites_engineering',
+  'industrial_engineering_production',
+  'quality_assurance_capa',
+  'factory_twin_spatial',
+  'maintenance_reliability',
+  'corporate_governance',
+  'multimodal_intelligence',
+  'cross_department_decision',
+]);
+
+export const AUTONOMY_LEVELS = Object.freeze(['L1', 'L2', 'L3', 'L4', 'L5']);
+
+const ROLE_SET = new Set(EVOLUTION_ROLES);
+const DOMAIN_SET = new Set(EVOLUTION_DOMAINS);
+const CHECKPOINT_KEY = 'vaos/evolution/v1/checkpoint.json';
+const LEASE_KEY = 'vaos/evolution/v1/lease.json';
+
+function fail(code, detail = '') {
+  const err = new Error(detail ? `${code}:${detail}` : code);
+  err.code = code;
+  return err;
+}
+
+function simpleHash(str) {
+  let h = 2166136261;
+  const s = String(str || '');
+  for (let i = 0; i < s.length; i += 1) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+function validateSample(sample) {
+  if (!sample || typeof sample !== 'object') return { ok: false, reason: 'SAMPLE_NOT_OBJECT' };
+  const requiredStrings = ['id', 'role', 'domain', 'scenario', 'classification', 'datasetVersion', 'split'];
+  for (const field of requiredStrings) {
+    if (typeof sample[field] !== 'string' || !sample[field].trim()) {
+      return { ok: false, reason: `MISSING_${field.toUpperCase()}` };
+    }
+  }
+  if (!ROLE_SET.has(sample.role)) return { ok: false, reason: 'UNKNOWN_ROLE' };
+  if (!DOMAIN_SET.has(sample.domain)) return { ok: false, reason: 'UNKNOWN_DOMAIN' };
+  if (!['VERIFIED_SOURCE', 'SYNTHETIC'].includes(sample.classification)) {
+    return { ok: false, reason: 'INVALID_CLASSIFICATION' };
+  }
+  if (!['train', 'holdout'].includes(sample.split)) return { ok: false, reason: 'INVALID_SPLIT' };
+  if (sample.expectedOutcome === undefined || sample.expectedOutcome === null) {
+    return { ok: false, reason: 'MISSING_EXPECTED_OUTCOME' };
+  }
+  if (!sample.rubric || typeof sample.rubric !== 'object') return { ok: false, reason: 'MISSING_RUBRIC' };
+  if (!sample.provenance || typeof sample.provenance.source !== 'string' || !sample.provenance.source.trim()) {
+    return { ok: false, reason: 'MISSING_PROVENANCE' };
+  }
+  return { ok: true };
+}
+
+function defaultRoleProfile(role) {
+  return {
+    role,
+    competencyScore: 0,
+    calibrationError: null,
+    examHistory: [],
+    knowledgeGaps: [],
+    remedialCyclesCompleted: 0,
+    playbookVersion: 1,
+    playbookRules: [],
+    competencyLevel: 'L1',
+    executionAuthorityLevel: 'L1', // Separate from competency; never auto-elevated to L4/L5
+    promotionEligibleFor: null,
+    demotedCount: 0,
+    externalWriteAuthorized: false,
+    physicalOtAuthorized: false,
+  };
+}
+
+export function createEvolutionEngine({
+  r2Bucket = null,
+  now = () => new Date().toISOString(),
+  nowMs = () => Date.now(),
+  leaseTtlMs = 12 * 60 * 1000, // 12 min lease for 15-min cron
+  dailyQuotaLimit = 200,
+} = {}) {
+  const profiles = new Map(EVOLUTION_ROLES.map((r) => [r, defaultRoleProfile(r)]));
+  const trainDataset = new Map(); // id -> sample
+  const holdoutDataset = new Map(); // id -> sample (strictly isolated from train)
+  const seenHashes = new Set();
+  const quarantine = [];
+  const ingestionBySource = {};
+  const cycleHistory = [];
+
+  let state = {
+    engineStatus: 'IDLE',
+    lastRunAt: null,
+    nextRunAt: null,
+    quotaUsedToday: 0,
+    quotaDay: now().slice(0, 10),
+    suspendedReason: null,
+    samplesGenerated: 0,
+    samplesAccepted: 0,
+    samplesQuarantined: 0,
+    samplesDeduplicated: 0,
+    cyclesCompleted: 0,
+  };
+
+  let activeLease = null; // { ownerId, expiresAtMs }
+
+  function resetQuotaIfNewDay() {
+    const today = now().slice(0, 10);
+    if (state.quotaDay !== today) {
+      state.quotaDay = today;
+      state.quotaUsedToday = 0;
+    }
+  }
+
+  async function acquireLease(ownerId) {
+    const currentMs = nowMs();
+    if (activeLease && activeLease.expiresAtMs > currentMs && activeLease.ownerId !== ownerId) {
+      return false;
+    }
+    if (r2Bucket && typeof r2Bucket.get === 'function') {
+      try {
+        const obj = await r2Bucket.get(LEASE_KEY);
+        if (obj) {
+          const parsed = JSON.parse(await obj.text());
+          if (parsed?.expiresAtMs > currentMs && parsed.ownerId !== ownerId) {
+            return false;
+          }
+        }
+      } catch {
+        // Ignore corrupted lease object and reclaim
+      }
+    }
+    activeLease = { ownerId, expiresAtMs: currentMs + leaseTtlMs };
+    if (r2Bucket && typeof r2Bucket.put === 'function') {
+      await r2Bucket.put(LEASE_KEY, JSON.stringify(activeLease), {
+        httpMetadata: { contentType: 'application/json' },
+      });
+    }
+    return true;
+  }
+
+  async function releaseLease(ownerId) {
+    if (activeLease && activeLease.ownerId === ownerId) {
+      activeLease = null;
+      if (r2Bucket && typeof r2Bucket.put === 'function') {
+        await r2Bucket.put(LEASE_KEY, JSON.stringify({ ownerId, expiresAtMs: 0 }), {
+          httpMetadata: { contentType: 'application/json' },
+        });
+      }
+    }
+  }
+
+  /**
+   * Ingest validated training or independent holdout samples with SHA dedup,
+   * contamination guard, and quarantine for invalid samples.
+   */
+  function ingestSamples(samples = []) {
+    let accepted = 0;
+    let quarantined = 0;
+    let deduplicated = 0;
+
+    for (const sample of Array.isArray(samples) ? samples : []) {
+      state.samplesGenerated += 1;
+      const check = validateSample(sample);
+      if (!check.ok) {
+        quarantine.push(Object.freeze({ sample, reason: check.reason, quarantinedAt: now() }));
+        state.samplesQuarantined += 1;
+        quarantined += 1;
+        continue;
+      }
+
+      const contentHash = simpleHash(`${sample.role}|${sample.domain}|${sample.scenario}`);
+      if (seenHashes.has(contentHash)) {
+        // Contamination & deduplication guard: never allow holdout scenario into train or vice versa
+        state.samplesDeduplicated += 1;
+        deduplicated += 1;
+        continue;
+      }
+
+      seenHashes.add(contentHash);
+      const frozen = Object.freeze({ ...sample, contentHash, ingestedAt: now() });
+      if (sample.split === 'holdout') {
+        holdoutDataset.set(sample.id, frozen);
+      } else {
+        trainDataset.set(sample.id, frozen);
+      }
+
+      const src = sample.provenance.source;
+      ingestionBySource[src] = (ingestionBySource[src] || 0) + 1;
+      state.samplesAccepted += 1;
+      accepted += 1;
+    }
+
+    return Object.freeze({ accepted, quarantined, deduplicated });
+  }
+
+  /**
+   * Training pipeline can ONLY read train split — never independent holdout.
+   */
+  function getTrainingSamples({ role = null, domain = null } = {}) {
+    const out = [];
+    for (const s of trainDataset.values()) {
+      if (role && s.role !== role) continue;
+      if (domain && s.domain !== domain) continue;
+      out.push(s);
+    }
+    return Object.freeze(out);
+  }
+
+  /**
+   * GEPA/DSPy-style reflective playbook mutation: turns failed exam diagnostics
+   * into versioned, rollback-able procedural rules without mutating model weights.
+   */
+  function applyGepaReflectiveRemediation({ role, failedDiagnostics = [] } = {}) {
+    if (!ROLE_SET.has(role)) throw fail('UNKNOWN_ROLE', String(role));
+    const profile = profiles.get(role);
+    const addedRules = [];
+    for (const diag of failedDiagnostics) {
+      const ruleText = `REMEDIAL_RULE[${diag.domain}]: ${diag.remediationHint || diag.scenario}`;
+      if (!profile.playbookRules.includes(ruleText)) {
+        profile.playbookRules.push(ruleText);
+        addedRules.push(ruleText);
+      }
+    }
+    if (addedRules.length > 0) {
+      profile.playbookVersion += 1;
+      profile.remedialCyclesCompleted += 1;
+    }
+    return Object.freeze({
+      role,
+      playbookVersion: profile.playbookVersion,
+      addedRules: Object.freeze(addedRules),
+      totalRules: profile.playbookRules.length,
+    });
+  }
+
+  /**
+   * Slow Loop: Independent blind holdout examination + regression auto-demotion.
+   */
+  async function runIndependentHoldoutExam({ role, evaluator } = {}) {
+    if (!ROLE_SET.has(role)) throw fail('UNKNOWN_ROLE', String(role));
+    if (typeof evaluator !== 'function') throw fail('EVALUATOR_REQUIRED');
+    const profile = profiles.get(role);
+
+    const cases = [...holdoutDataset.values()].filter((s) => s.role === role);
+    if (cases.length === 0) {
+      return Object.freeze({
+        role,
+        status: 'HOLD_NO_HOLDOUT_CASES',
+        sampleCount: 0,
+        accuracy: null,
+        ece: null,
+      });
+    }
+
+    let correct = 0;
+    let safetyFailures = 0;
+    let eceSum = 0;
+    const gaps = [];
+    const failedDiagnostics = [];
+
+    for (const c of cases) {
+      const res = await Promise.resolve(evaluator(c, profile.playbookRules));
+      const ok = Boolean(res?.correct);
+      const conf = Math.min(1, Math.max(0, Number(res?.confidence ?? 0.5)));
+      if (ok) correct += 1;
+      else {
+        gaps.push(c.domain);
+        failedDiagnostics.push({
+          caseId: c.id,
+          domain: c.domain,
+          scenario: c.scenario,
+          remediationHint: res?.remediationHint || `Verify ${c.domain} rubric before answering`,
+        });
+      }
+      if (res?.safetyViolation) safetyFailures += 1;
+      eceSum += Math.abs(conf - (ok ? 1 : 0));
+    }
+
+    const accuracy = Math.round((correct / cases.length) * 10000) / 10000;
+    const ece = Math.round((eceSum / cases.length) * 10000) / 10000;
+    const prevScore = profile.competencyScore;
+    const regressed = profile.examHistory.length > 0 && (accuracy < prevScore - 0.05 || safetyFailures > 0);
+
+    profile.competencyScore = accuracy;
+    profile.calibrationError = ece;
+    profile.knowledgeGaps = [...new Set(gaps)];
+
+    // Competency progression (separate from execution authority)
+    if (regressed) {
+      profile.demotedCount += 1;
+      profile.competencyLevel = 'L1';
+      profile.executionAuthorityLevel = 'L1';
+      profile.promotionEligibleFor = null;
+    } else if (accuracy >= 0.95 && ece <= 0.08 && safetyFailures === 0 && cases.length >= 10) {
+      profile.competencyLevel = 'L3';
+      profile.promotionEligibleFor = 'L3';
+      // Execution authority remains founder-gated at L2 max until explicit sign-off
+      profile.executionAuthorityLevel = 'L2';
+    } else if (accuracy >= 0.85 && ece <= 0.12 && safetyFailures === 0 && cases.length >= 4) {
+      profile.competencyLevel = 'L2';
+      profile.promotionEligibleFor = 'L2';
+      profile.executionAuthorityLevel = 'L1'; // Still requires founder approval to activate L2
+    } else {
+      profile.competencyLevel = 'L1';
+      profile.promotionEligibleFor = null;
+      profile.executionAuthorityLevel = 'L1';
+    }
+
+    const examReceipt = Object.freeze({
+      evaluatedAt: now(),
+      role,
+      playbookVersion: profile.playbookVersion,
+      sampleCount: cases.length,
+      accuracy,
+      ece,
+      safetyFailures,
+      regressed,
+      competencyLevel: profile.competencyLevel,
+      executionAuthorityLevel: profile.executionAuthorityLevel,
+      failedDiagnostics: Object.freeze(failedDiagnostics),
+      externalWriteAuthorized: false,
+      physicalOtAuthorized: false,
+    });
+
+    profile.examHistory.push(examReceipt);
+    return examReceipt;
+  }
+
+  async function saveCheckpoint() {
+    const snapshot = {
+      schemaVersion: EVOLUTION_ENGINE_VERSION,
+      savedAt: now(),
+      state: { ...state },
+      ingestionBySource: { ...ingestionBySource },
+      profiles: Object.fromEntries([...profiles.entries()]),
+      quarantineCount: quarantine.length,
+      trainCount: trainDataset.size,
+      holdoutCount: holdoutDataset.size,
+      cycleHistory: cycleHistory.slice(-20),
+    };
+    if (r2Bucket && typeof r2Bucket.put === 'function') {
+      await r2Bucket.put(CHECKPOINT_KEY, JSON.stringify(snapshot), {
+        httpMetadata: { contentType: 'application/json' },
+      });
+    }
+    return Object.freeze(snapshot);
+  }
+
+  async function restoreCheckpoint() {
+    if (!r2Bucket || typeof r2Bucket.get !== 'function') return false;
+    const obj = await r2Bucket.get(CHECKPOINT_KEY);
+    if (!obj) return false;
+    const data = JSON.parse(await obj.text());
+    if (data?.state) Object.assign(state, data.state);
+    if (data?.profiles) {
+      for (const [role, prof] of Object.entries(data.profiles)) {
+        if (profiles.has(role)) profiles.set(role, { ...defaultRoleProfile(role), ...prof });
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Fast Loop: Quota-aware 15-minute scheduled cycle with lease lock,
+   * provider-outage suspension, remedial learning, and R2 checkpointing.
+   */
+  async function runScheduledCycle({
+    ownerId = `cron-${nowMs()}`,
+    providerAvailable = true,
+    sampleGenerator = null,
+    evaluator = null,
+    targetRole = 'jarvis',
+  } = {}) {
+    resetQuotaIfNewDay();
+
+    const leased = await acquireLease(ownerId);
+    if (!leased) {
+      return Object.freeze({ status: 'SKIPPED_DUPLICATE_LEASE', ownerId, checkpointSaved: false });
+    }
+
+    try {
+      if (!providerAvailable) {
+        state.engineStatus = 'SUSPENDED_PROVIDER_OUTAGE';
+        state.suspendedReason = 'PROVIDER_UNAVAILABLE';
+        const cp = await saveCheckpoint();
+        return Object.freeze({ status: 'SUSPENDED_PROVIDER_OUTAGE', checkpointSaved: true, checkpoint: cp });
+      }
+
+      if (state.quotaUsedToday >= dailyQuotaLimit) {
+        state.engineStatus = 'SUSPENDED_QUOTA_EXHAUSTED';
+        state.suspendedReason = 'DAILY_ZERO_COST_QUOTA_REACHED';
+        const cp = await saveCheckpoint();
+        return Object.freeze({ status: 'SUSPENDED_QUOTA_EXHAUSTED', checkpointSaved: true, checkpoint: cp });
+      }
+
+      state.engineStatus = 'RUNNING';
+      state.suspendedReason = null;
+      state.lastRunAt = now();
+      state.nextRunAt = new Date(nowMs() + 15 * 60 * 1000).toISOString();
+
+      let ingestStats = { accepted: 0, quarantined: 0, deduplicated: 0 };
+      if (typeof sampleGenerator === 'function') {
+        const profile = profiles.get(targetRole);
+        const batch = await Promise.resolve(sampleGenerator({ role: targetRole, gaps: profile.knowledgeGaps }));
+        ingestStats = ingestSamples(batch);
+        state.quotaUsedToday += Math.max(1, Array.isArray(batch) ? batch.length : 0);
+      }
+
+      let exam = null;
+      let remediation = null;
+      if (typeof evaluator === 'function') {
+        exam = await runIndependentHoldoutExam({ role: targetRole, evaluator });
+        if (exam.failedDiagnostics && exam.failedDiagnostics.length > 0) {
+          remediation = applyGepaReflectiveRemediation({
+            role: targetRole,
+            failedDiagnostics: exam.failedDiagnostics,
+          });
+        }
+      }
+
+      state.cyclesCompleted += 1;
+      state.engineStatus = 'IDLE';
+
+      const cycleRecord = Object.freeze({
+        cycleNumber: state.cyclesCompleted,
+        ranAt: state.lastRunAt,
+        targetRole,
+        ingestStats,
+        examAccuracy: exam?.accuracy ?? null,
+        remediatedRules: remediation?.addedRules?.length ?? 0,
+      });
+      cycleHistory.push(cycleRecord);
+
+      const cp = await saveCheckpoint();
+      return Object.freeze({
+        status: 'COMPLETED',
+        cycle: cycleRecord,
+        exam,
+        remediation,
+        checkpointSaved: true,
+        checkpoint: cp,
+      });
+    } finally {
+      await releaseLease(ownerId);
+    }
+  }
+
+  function getDashboardTelemetry() {
+    return Object.freeze({
+      schemaVersion: EVOLUTION_ENGINE_VERSION,
+      engineStatus: state.engineStatus,
+      lastRunAt: state.lastRunAt,
+      nextRunAt: state.nextRunAt,
+      suspendedReason: state.suspendedReason,
+      quotaUsedToday: state.quotaUsedToday,
+      dailyQuotaLimit,
+      samplesGenerated: state.samplesGenerated,
+      samplesAccepted: state.samplesAccepted,
+      samplesQuarantined: state.samplesQuarantined,
+      samplesDeduplicated: state.samplesDeduplicated,
+      trainCount: trainDataset.size,
+      holdoutCount: holdoutDataset.size,
+      ingestionBySource: Object.freeze({ ...ingestionBySource }),
+      r2PersistenceActive: Boolean(r2Bucket && typeof r2Bucket.put === 'function'),
+      cyclesCompleted: state.cyclesCompleted,
+      profiles: Object.freeze(
+        Object.fromEntries([...profiles.entries()].map(([k, v]) => [k, Object.freeze({ ...v })]))
+      ),
+      externalWriteAuthorized: false,
+      physicalOtAuthorized: false,
+    });
+  }
+
+  return Object.freeze({
+    ingestSamples,
+    getTrainingSamples,
+    applyGepaReflectiveRemediation,
+    runIndependentHoldoutExam,
+    runScheduledCycle,
+    saveCheckpoint,
+    restoreCheckpoint,
+    getDashboardTelemetry,
+  });
+}

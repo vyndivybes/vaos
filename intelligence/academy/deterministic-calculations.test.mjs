@@ -30,6 +30,8 @@ test('deterministic calculators return unit-bound, auditable values for qualifie
   assert.deepEqual(calculateMovingAverage({observations:[20,25,30],unit:'hours'}),{value:25,unit:'hours',validatedPrediction:false});
   assert.deepEqual(calculateSampleVariance({observations:[2,4,6],unit:'mm'}),{value:4,unit:'mm²',sampleSize:3,validatedStatistic:false});
   assert.deepEqual(forecastLinearTrend({observations:[3,5,7],horizon:2,unit:'units'}),{value:11,unit:'units',horizon:2,method:'ORDINARY_LEAST_SQUARES_TREND',validatedPrediction:false});
+  assert.ok(Math.abs(calculateSampleVariance({observations:[1,2,2,4],unit:'hours'}).value-19/12)<1e-12);
+  assert.ok(Math.abs(forecastLinearTrend({observations:[2,3,5],horizon:2,unit:'units'}).value-47/6)<1e-12);
 });
 
 test('mathematical admission rejects missing, negative, inconsistent, non-finite and divide-by-zero inputs',()=>{

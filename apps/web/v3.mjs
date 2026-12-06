@@ -143,6 +143,13 @@ function drawTwin() {
   svg.replaceChildren();
   const isSolid = (p) => activePart === 'full' || activePart === p;
   const ghost = 'rgba(148,163,184,0.3)';
+  // 90-degree glowing circuit-trace floor lines feeding the bicycle core
+  ['M 40 290 L 180 290 L 210 250', 'M 720 290 L 580 290 L 540 250', 'M 380 330 L 380 275'].forEach((d) => {
+    svg.append(
+      sEl('path', { d, fill: 'none', stroke: 'rgba(74,222,128,0.28)', 'stroke-width': 3 }),
+      sEl('path', { d, fill: 'none', stroke: '#4ade80', 'stroke-width': 1.5, 'stroke-dasharray': '10 24', class: 'v3-flow' }),
+    );
+  });
   svg.append(
     sEl('ellipse', { cx: 380, cy: 252, rx: 240, ry: 50, fill: 'rgba(56,189,248,0.06)', stroke: 'rgba(56,189,248,0.3)', 'stroke-dasharray': '5 5' }),
     sEl('ellipse', { cx: 215, cy: 215, rx: 70, ry: 70, fill: 'none', stroke: isSolid('full') ? '#38bdf8' : ghost, 'stroke-width': 3 }),
@@ -277,4 +284,21 @@ if (typeof window !== 'undefined' && typeof fetch === 'function') {
     if ($('v3-wf-status')) $('v3-wf-status').textContent = wf.ok ? `Validated /api/workforce-analytics (${stamp})` : `HOLD (HTTP ${wf.status})`;
   })();
 }
+
+// Boot splash auto-remove, cursor specular glass, and 3D Machine Modal
+setTimeout(() => $('v3-boot-splash')?.remove(), 1350);
+document.querySelectorAll('.v3-card').forEach((card) => {
+  card.addEventListener('pointermove', (e) => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+    card.style.setProperty('--my', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+  });
+});
+const machineModal = $('v3-machine-modal');
+$('v3-open-modal')?.addEventListener('click', () => machineModal?.showModal?.());
+$('v3-close-modal')?.addEventListener('click', () => machineModal?.close?.());
+$('v3-modal-time')?.addEventListener('input', (e) => {
+  const hr = Number(e.currentTarget.value);
+  if ($('v3-modal-time-val')) $('v3-modal-time-val').textContent = hr === 12 ? '12:00 PM' : hr > 12 ? `0${hr - 12}:00 PM` : `${String(hr).padStart(2, '0')}:00 AM`;
+});
 }

@@ -1,0 +1,189 @@
+/**
+ * VAOS 3.0 — Spatial AI Business & Industrial OS (/v3)
+ * Zero-eval, zero-innerHTML, CSP-compliant ESM controller.
+ */
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const $ = (id) => document.getElementById(id);
+const sEl = (tag, attrs = {}, text = null) => {
+  const n = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+  if (text !== null) n.textContent = String(text);
+  return n;
+};
+
+const switchView = (id) => {
+  document.querySelectorAll('.v3-view').forEach((p) => p.classList.toggle('is-active', p.id === `view-${id}`));
+  document.querySelectorAll('[data-nav]').forEach((b) => b.classList.toggle('is-active', b.dataset.nav === id));
+};
+
+document.querySelectorAll('[data-nav]').forEach((btn) => {
+  btn.addEventListener('click', () => switchView(btn.dataset.nav));
+});
+
+// 1. Live Interactive Forecaster
+function drawForecast() {
+  const cap = Number($('v3-sl-cap')?.value || 412);
+  const mar = Number($('v3-sl-mar')?.value || 38);
+  if ($('v3-val-cap')) $('v3-val-cap').textContent = String(cap);
+  if ($('v3-val-mar')) $('v3-val-mar').textContent = `${mar}%`;
+  if ($('v3-kpi-mar')) $('v3-kpi-mar').textContent = `${mar.toFixed(1)}%`;
+  if ($('v3-kpi-oee')) $('v3-kpi-oee').textContent = `${Math.min(98, (cap / 485) * 100).toFixed(1)}%`;
+  const rev = (cap * 0.0432).toFixed(1);
+  const ebitda = (Number(rev) * (mar / 100)).toFixed(2);
+  if ($('v3-proj-rev')) $('v3-proj-rev').textContent = `₹${rev} Cr`;
+  if ($('v3-proj-ebitda')) $('v3-proj-ebitda').textContent = `₹${ebitda} Cr`;
+
+  const svg = $('v3-forecast-svg');
+  if (!svg) return;
+  svg.replaceChildren();
+  const pts = [];
+  for (let i = 0; i <= 11; i++) {
+    const x = 30 + i * 58;
+    const y = 175 - ((cap - 300) / 280) * (30 + i * 10) - (mar - 25) * 1.4;
+    pts.push([x, Math.max(18, Math.min(180, y))]);
+  }
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1].toFixed(1)}`).join(' ');
+  svg.append(
+    sEl('path', { d: `${d} L 668 188 L 30 188 Z`, fill: 'rgba(74, 222, 128, 0.14)' }),
+    sEl('path', { d, fill: 'none', stroke: '#4ade80', 'stroke-width': 3, 'stroke-linecap': 'round' }),
+    sEl('path', { d, fill: 'none', stroke: '#ffffff', 'stroke-width': 1.5, 'stroke-dasharray': '10 26', class: 'v3-flow' }),
+  );
+  pts.forEach(([x, y], i) => {
+    if (i % 2 === 0 || i === 11) {
+      svg.append(sEl('circle', { cx: x, cy: y, r: 4, fill: '#38bdf8', stroke: '#05080b', 'stroke-width': 1.5 }));
+    }
+  });
+}
+$('v3-sl-cap')?.addEventListener('input', drawForecast);
+$('v3-sl-mar')?.addEventListener('input', drawForecast);
+drawForecast();
+
+// 2. Agent Constellation
+const defaultAgents = [
+  { id: 'JARVIS-CORE', x: 360, y: 180, r: 16, status: 'OBSERVED', receipt: 'rcpt_99a1c' },
+  { id: 'VYNDI-BI', x: 180, y: 95, r: 11, status: 'OBSERVED', receipt: 'rcpt_42b8e' },
+  { id: 'TWIN-DES', x: 540, y: 100, r: 11, status: 'OBSERVED', receipt: 'rcpt_71f0a' },
+  { id: 'FIN-PLAN', x: 190, y: 265, r: 11, status: 'OBSERVED', receipt: 'rcpt_18d3c' },
+  { id: 'OT-GATEWAY', x: 545, y: 265, r: 12, status: 'HOLD', receipt: 'HOLD_NO_PLC' },
+  { id: 'DPP-SIGNER', x: 360, y: 55, r: 12, status: 'HOLD', receipt: 'HOLD_P256_KEY' },
+];
+let heldOnly = false;
+function drawAgents() {
+  const svg = $('v3-agent-svg');
+  if (!svg) return;
+  svg.replaceChildren();
+  svg.append(
+    sEl('circle', { cx: 360, cy: 180, r: 120, fill: 'none', stroke: 'rgba(74,222,128,0.16)', 'stroke-dasharray': '4 6' }),
+    sEl('circle', { cx: 360, cy: 180, r: 175, fill: 'none', stroke: 'rgba(56,189,248,0.12)', 'stroke-dasharray': '4 8' }),
+  );
+  const vis = heldOnly ? defaultAgents.filter((a) => a.status === 'HOLD' || a.id === 'JARVIS-CORE') : defaultAgents;
+  const core = defaultAgents[0];
+  vis.forEach((a) => {
+    if (a.id !== core.id) {
+      const mx = (core.x + a.x) / 2;
+      const d = `M ${core.x} ${core.y} C ${mx} ${core.y}, ${mx} ${a.y}, ${a.x} ${a.y}`;
+      svg.append(
+        sEl('path', { d, fill: 'none', stroke: a.status === 'HOLD' ? 'rgba(249,115,22,0.55)' : 'rgba(74,222,128,0.42)', 'stroke-width': 2 }),
+        sEl('path', { d, fill: 'none', stroke: '#fff', 'stroke-width': 1, 'stroke-dasharray': '8 24', class: 'v3-flow' }),
+      );
+    }
+  });
+  vis.forEach((a) => {
+    const g = sEl('g', { style: 'cursor:pointer', tabindex: '0', role: 'button', 'aria-label': `${a.id} ${a.status}` });
+    if (a.status === 'HOLD') g.append(sEl('circle', { cx: a.x, cy: a.y, r: a.r + 8, fill: 'none', stroke: '#f97316', 'stroke-width': 1.4, class: 'v3-ping' }));
+    g.append(
+      sEl('circle', { cx: a.x, cy: a.y, r: a.r, fill: a.status === 'HOLD' ? '#f97316' : a.id === 'JARVIS-CORE' ? '#38bdf8' : '#4ade80', stroke: '#05080b', 'stroke-width': 2 }),
+      sEl('text', { x: a.x, y: a.y + a.r + 16, 'text-anchor': 'middle', fill: '#e2e8f0', 'font-size': 11, 'font-weight': 600 }, a.id),
+    );
+    g.addEventListener('click', () => {
+      const drawer = $('v3-agent-drawer');
+      if (drawer) drawer.textContent = `${a.id} · Status: ${a.status} · Receipt: ${a.receipt}`;
+    });
+    svg.append(g);
+  });
+}
+$('v3-held-btn')?.addEventListener('click', (e) => {
+  heldOnly = !heldOnly;
+  e.currentTarget.textContent = heldOnly ? 'Filter: Held Only' : 'Filter: All Agents';
+  drawAgents();
+});
+drawAgents();
+
+// 3. Hyperfab Isometric Twin
+let twinMode = 'flow';
+function drawTwin() {
+  const svg = $('v3-twin-svg');
+  if (!svg) return;
+  svg.replaceChildren();
+  const cells = [
+    { id: 'R-F3', name: 'Prepreg', pct: 74, x: 220, y: 150, fault: false },
+    { id: 'Z-7X', name: 'Layup', pct: 77, x: 420, y: 110, fault: false },
+    { id: 'Z-8X', name: 'Autoclave', pct: 28, x: 490, y: 220, fault: true },
+    { id: 'T-8R', name: 'CNC Trim', pct: 71, x: 690, y: 160, fault: false },
+  ];
+  const pathD = 'M 220 150 L 420 110 L 490 220 L 690 160';
+  svg.append(
+    sEl('path', { d: pathD, fill: 'none', stroke: twinMode === 'xray' ? '#38bdf8' : '#4ade80', 'stroke-width': 4, 'stroke-opacity': 0.35 }),
+    sEl('path', { d: pathD, fill: 'none', stroke: '#ffffff', 'stroke-width': 2, 'stroke-dasharray': '12 22', class: 'v3-flow' }),
+  );
+  cells.forEach((c) => {
+    const col = c.fault ? '#f97316' : twinMode === 'xray' ? '#38bdf8' : '#4ade80';
+    const poly = `${c.x},${c.y - 34} ${c.x + 64},${c.y} ${c.x},${c.y + 34} ${c.x - 64},${c.y}`;
+    svg.append(
+      sEl('polygon', { points: poly, fill: twinMode === 'xray' ? 'rgba(56,189,248,0.12)' : c.fault ? 'rgba(249,115,22,0.2)' : 'rgba(74,222,128,0.14)', stroke: col, 'stroke-width': 1.8 }),
+      sEl('text', { x: c.x, y: c.y - 4, 'text-anchor': 'middle', fill: '#f8fafc', 'font-size': 12, 'font-weight': 700 }, `${c.id} · ${c.pct}%`),
+      sEl('text', { x: c.x, y: c.y + 13, 'text-anchor': 'middle', fill: col, 'font-size': 10 }, c.fault ? 'FAULT HOLD' : c.name.toUpperCase()),
+    );
+    if (c.fault) svg.append(sEl('circle', { cx: c.x, cy: c.y, r: 44, fill: 'none', stroke: '#f97316', 'stroke-width': 1.5, class: 'v3-ping' }));
+  });
+}
+document.querySelectorAll('.twin-mode-btn').forEach((b) => {
+  b.addEventListener('click', () => {
+    twinMode = b.dataset.mode;
+    document.querySelectorAll('.twin-mode-btn').forEach((x) => x.classList.toggle('is-active', x === b));
+    drawTwin();
+  });
+});
+drawTwin();
+
+// 4. Omnibar & Approval
+$('v3-approve-btn')?.addEventListener('click', (e) => {
+  e.currentTarget.textContent = '✓ Founder Approval Recorded (SCENARIO)';
+  e.currentTarget.disabled = true;
+});
+$('v3-omni-input')?.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const q = e.currentTarget.value.trim().toLowerCase();
+  const reply = $('v3-omni-reply');
+  if (q.includes('twin') || q.includes('autoclave')) { switchView('twin'); if (reply) reply.textContent = 'Opened Hyperfab Twin → Z-8X Hold'; }
+  else if (q.includes('agent') || q.includes('held')) { switchView('agents'); if (reply) reply.textContent = 'Opened Agent Constellation'; }
+  else if (q.includes('fin') || q.includes('plan')) { switchView('finance'); if (reply) reply.textContent = 'Opened 36-Month Finance Plan'; }
+  else if (q.includes('gov')) { switchView('gov'); if (reply) reply.textContent = 'Opened Governance & DPP'; }
+  else if (reply) { reply.textContent = 'JARVIS RI: 412 frames/shift · 2 active holds'; }
+  e.currentTarget.value = '';
+});
+
+// 5. Live VAOS Session & Enterprise BI Hydration (Non-blocking, Fail-closed)
+(async () => {
+  try {
+    const res = await fetch('/api/session', { credentials: 'include' });
+    const badge = $('v3-session-badge');
+    if (res.ok && badge) {
+      const data = await res.json();
+      badge.textContent = data?.authenticated || data?.data?.authenticated ? 'SESSION · AUTHENTICATED' : 'SESSION · PREVIEW';
+    }
+  } catch {
+    if ($('v3-session-badge')) $('v3-session-badge').textContent = 'SESSION · OFFLINE';
+  }
+  try {
+    const bi = await fetch('/api/enterprise-bi', { credentials: 'include' });
+    if ($('v3-bi-status')) {
+      $('v3-bi-status').textContent = bi.ok
+        ? 'Connected to live /api/enterprise-bi · VYNDI OS actuals ready.'
+        : 'Sign in at /login to hydrate live VYNDI OS actuals from /api/enterprise-bi.';
+    }
+  } catch {
+    if ($('v3-bi-status')) $('v3-bi-status').textContent = 'Offline · Showing scenario baseline.';
+  }
+})();

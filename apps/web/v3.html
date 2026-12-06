@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#05080b" />
+  <title>VAOS 3.0 — Spatial AI Business &amp; Industrial OS</title>
+  <link rel="icon" href="/assets/vayu-shastr-original.webp" type="image/webp" />
+  <link rel="stylesheet" href="/v3.css" />
+  <script type="module" src="/v3.mjs"></script>
+</head>
+<body data-vaos-view="v3">
+  <div class="v3-shell">
+    <aside class="v3-rail" aria-label="VAOS 3.0 Rail">
+      <a class="v3-logo v3-glass" href="/workspace" title="Return to Classic Workspace">V3</a>
+      <nav class="v3-rail-nav v3-glass" aria-label="Views">
+        <button type="button" data-nav="command" class="v3-nav-btn is-active" title="Executive Command">CMD</button>
+        <button type="button" data-nav="agents" class="v3-nav-btn" title="Agentic Workforce">AGT</button>
+        <button type="button" data-nav="twin" class="v3-nav-btn" title="Hyperfab 3D Twin">3D</button>
+        <button type="button" data-nav="finance" class="v3-nav-btn" title="36-Month Finance">FIN</button>
+        <button type="button" data-nav="gov" class="v3-nav-btn" title="Governance &amp; DPP">GOV</button>
+      </nav>
+      <a class="v3-logo v3-glass" href="/factory-command-v5" title="Open Full Babylon 3D Twin">5D</a>
+    </aside>
+
+    <div class="v3-main">
+      <header class="v3-header">
+        <div>
+          <div class="v3-brand-eyebrow">VĀYÚ SHASTR · VAOS 3.0</div>
+          <div class="v3-brand-sub">Spatial AI Business &amp; Industrial OS</div>
+        </div>
+        <div class="v3-pill-bar v3-glass" role="tablist">
+          <button type="button" data-nav="command" class="v3-pill is-active">Command</button>
+          <button type="button" data-nav="agents" class="v3-pill">Agents</button>
+          <button type="button" data-nav="twin" class="v3-pill">Factory Twin</button>
+          <button type="button" data-nav="finance" class="v3-pill">Finance</button>
+          <button type="button" data-nav="gov" class="v3-pill">Governance</button>
+        </div>
+        <div class="v3-badges">
+          <span id="v3-session-badge" class="v3-badge v3-badge-ok">SESSION · CHECKING</span>
+          <span class="v3-badge v3-badge-hold">OT GATEWAY · SCENARIO</span>
+        </div>
+      </header>
+
+      <main class="v3-stage">
+        <!-- 1. EXECUTIVE COMMAND -->
+        <section id="view-command" class="v3-view is-active">
+          <div class="v3-kpi-grid">
+            <article class="v3-card v3-glass">
+              <div class="v3-kpi-head"><span>REVENUE RUN-RATE</span><span class="v3-badge-ok v3-badge">VYNDI BI</span></div>
+              <div id="v3-kpi-rev" class="v3-kpi-val">₹14.8 Cr</div>
+              <div class="v3-kpi-sub">+18.4% vs prior quarter</div>
+            </article>
+            <article class="v3-card v3-glass">
+              <div class="v3-kpi-head"><span>GROSS MARGIN</span><span class="v3-badge-ok v3-badge">SCENARIO</span></div>
+              <div id="v3-kpi-mar" class="v3-kpi-val">38.0%</div>
+              <div class="v3-kpi-sub">Target ≥ 36.0% · Carbon line</div>
+            </article>
+            <article class="v3-card v3-glass">
+              <div class="v3-kpi-head"><span>PLANT OEE (V5)</span><span class="v3-badge-ok v3-badge">SCENARIO</span></div>
+              <div id="v3-kpi-oee" class="v3-kpi-val">84.9%</div>
+              <div class="v3-kpi-sub">412 frames / shift</div>
+            </article>
+            <article class="v3-card v3-glass">
+              <div class="v3-kpi-head"><span>GOVERNANCE HOLDS</span><span class="v3-badge-hold v3-badge">HOLD</span></div>
+              <div id="v3-kpi-holds" class="v3-kpi-val">2 Active</div>
+              <div class="v3-kpi-sub" style="color:#fdba74">Z-8X Cure Queue · OT Key</div>
+            </article>
+          </div>
+          <div class="v3-split">
+            <div class="v3-panel v3-glass">
+              <div class="v3-panel-head">
+                <div><h2 class="v3-panel-title">Interactive Business &amp; Capacity Forecaster</h2><p class="v3-panel-sub">Drag sliders to simulate 12-month revenue &amp; EBITDA impact</p></div>
+                <div class="v3-controls">
+                  <label>Shift Cap <input id="v3-sl-cap" type="range" min="350" max="550" value="412" /> <strong id="v3-val-cap">412</strong></label>
+                  <label>Margin <input id="v3-sl-mar" type="range" min="28" max="48" value="38" /> <strong id="v3-val-mar">38%</strong></label>
+                </div>
+              </div>
+              <svg id="v3-forecast-svg" viewBox="0 0 700 200" class="v3-svg"></svg>
+              <div class="v3-panel-head" style="font-size:12px;color:#94a3b8">
+                <span>12M Revenue: <strong id="v3-proj-rev" style="color:#4ade80">₹17.8 Cr</strong></span>
+                <span>12M EBITDA: <strong id="v3-proj-ebitda" style="color:#38bdf8">₹6.76 Cr</strong></span>
+              </div>
+            </div>
+            <div class="v3-panel v3-glass">
+              <h2 class="v3-panel-title">JARVIS Executive Brief</h2>
+              <div class="v3-brief-item v3-brief-hold">
+                <strong>Bottleneck · Autoclave Z-8X</strong><br />
+                Queue wait at 18 min. Adding Unit B recovers +48 frames/shift.
+                <div><button type="button" data-nav="twin" class="v3-btn-sm">Inspect in 3D Twin →</button></div>
+              </div>
+              <div class="v3-brief-item v3-brief-ok">
+                <strong>VYNDI OS &amp; 36-Month Plan</strong><br />
+                Ramp remains 4.2% ahead of baseline with zero unapproved spend.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. AGENTIC WORKFORCE -->
+        <section id="view-agents" class="v3-view">
+          <div class="v3-split">
+            <div class="v3-panel v3-glass">
+              <div class="v3-panel-head">
+                <div><h2 class="v3-panel-title">Control AI · Agentic Neural Constellation</h2><p class="v3-panel-sub">Click any node to inspect Bezier dependencies &amp; receipts</p></div>
+                <button type="button" id="v3-held-btn" class="v3-btn-sm">Filter: All Agents</button>
+              </div>
+              <svg id="v3-agent-svg" viewBox="0 0 720 360" class="v3-svg"></svg>
+            </div>
+            <aside class="v3-panel v3-glass">
+              <h2 class="v3-panel-title">Governance &amp; Evidence Drawer</h2>
+              <div id="v3-agent-drawer" class="v3-brief-item v3-brief-ok">Click any agent node to inspect provenance, status, and receipt.</div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- 3. HYPERFAB FACTORY TWIN -->
+        <section id="view-twin" class="v3-view">
+          <div class="v3-panel v3-glass" style="flex:1">
+            <div class="v3-panel-head">
+              <div><h2 class="v3-panel-title">Hyperfab 3D Twin · Carbon Bicycle Plant</h2><p class="v3-panel-sub">Isometric workcell flow · Launch full Babylon.js PBR scene via 5D rail icon</p></div>
+              <div class="v3-controls">
+                <button type="button" data-mode="flow" class="v3-pill is-active twin-mode-btn">Flow</button>
+                <button type="button" data-mode="xray" class="v3-pill twin-mode-btn">X-Ray BIM</button>
+                <button type="button" data-mode="cutaway" class="v3-pill twin-mode-btn">Cutaway</button>
+                <a href="/factory-command-v5" class="v3-btn-sm" style="margin:0;text-decoration:none">Full Babylon 3D →</a>
+              </div>
+            </div>
+            <svg id="v3-twin-svg" viewBox="0 0 900 320" class="v3-svg"></svg>
+            <div class="v3-lp-strip">
+              <div class="v3-lp-pill v3-glass"><span>LP-1 · Prepreg</span><strong>39 / 58</strong></div>
+              <div class="v3-lp-pill v3-glass"><span>LP-2 · Layup</span><strong>56 / 84</strong></div>
+              <div class="v3-lp-pill v3-glass" style="border-color:rgba(249,115,22,0.55)"><span style="color:#fdba74">LP-3 · Z-8X Cure</span><strong style="color:#fdba74">15 / 38 HOLD</strong></div>
+              <div class="v3-lp-pill v3-glass"><span>LP-4 · CNC Trim</span><strong>38 / 48</strong></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. FINANCE -->
+        <section id="view-finance" class="v3-view">
+          <div class="v3-kpi-grid" style="grid-template-columns:repeat(3,1fr)">
+            <div class="v3-card v3-glass"><div class="v3-kpi-head">36-MONTH TARGET ARR</div><div class="v3-kpi-val" style="color:#4ade80">₹64.0 Cr</div></div>
+            <div class="v3-card v3-glass"><div class="v3-kpi-head">CASH RUNWAY</div><div class="v3-kpi-val" style="color:#38bdf8">22 Months</div></div>
+            <div class="v3-card v3-glass"><div class="v3-kpi-head">CARBON FRAME UNIT COST</div><div class="v3-kpi-val">₹39,800</div></div>
+          </div>
+          <div class="v3-panel v3-glass" style="flex:1">
+            <h2 class="v3-panel-title">VYNDI OS Live Actuals &amp; 36-Month Startup Plan</h2>
+            <p id="v3-bi-status" class="v3-panel-sub">Checking /api/enterprise-bi…</p>
+          </div>
+        </section>
+
+        <!-- 5. GOVERNANCE -->
+        <section id="view-gov" class="v3-view">
+          <div class="v3-split" style="grid-template-columns:1fr 1fr">
+            <div class="v3-panel v3-glass">
+              <h2 class="v3-panel-title">Connector &amp; Hardware Readiness</h2>
+              <div class="v3-brief-item v3-brief-ok">VYNDI OS BI Bridge · <strong>CONNECTED</strong></div>
+              <div class="v3-brief-item v3-brief-ok">Supabase Postgres + R2 Artifacts · <strong>CONNECTED</strong></div>
+              <div class="v3-brief-item v3-brief-hold">Shop-Floor OT / OPC-UA Gateway · <strong>HOLD (UNCOMMISSIONED)</strong></div>
+              <div class="v3-brief-item v3-brief-hold">DPP P-256 Hardware Signing Key · <strong>HOLD (PENDING)</strong></div>
+            </div>
+            <div class="v3-panel v3-glass">
+              <h2 class="v3-panel-title">Human-in-the-Loop Approval Queue</h2>
+              <div class="v3-brief-item v3-brief-hold">
+                <strong>Scenario B · Add Autoclave Unit B to CapEx Plan</strong><br />
+                +48 frames/shift · -9 min curing wait · Zero physical actuation.
+                <div><button type="button" id="v3-approve-btn" class="v3-btn-sm">Record Founder Approval</button></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="v3-omni-wrap">
+        <div class="v3-omni v3-glass">
+          <span class="v3-omni-tag">JARVIS</span>
+          <input id="v3-omni-input" class="v3-omni-input" type="text" placeholder="Ask JARVIS: 'open twin', 'held agents', 'finance', 'governance'…" />
+          <span id="v3-omni-reply" class="v3-omni-reply"></span>
+        </div>
+      </footer>
+    </div>
+  </div>
+</body>
+</html>

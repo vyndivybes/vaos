@@ -37,7 +37,15 @@
     "trainingExecuted": false,
     "status": "LOCAL_MODEL_AND_LIBRARIES_REQUIRED"
   },
-  "retrieval": "LEXICAL_ONLY",
+  "retrieval": {
+    "method": "AUTHORED_CONCEPT_COSINE_ONE_HOP",
+    "samples": 17,
+    "lexicalTop1": 2,
+    "conceptTop1": 17,
+    "independentHoldout": false,
+    "pretrainedEmbeddingUsed": false,
+    "actionAuthorized": false
+  },
   "independentHoldout": false,
   "actionAuthorized": false
 }

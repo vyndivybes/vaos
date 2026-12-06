@@ -34,7 +34,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     engine = new Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
     scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    scene.clearColor = new Color4(.025,.051,.078,1);
+    // Mission-control HUD palette: #060809 canvas with tactical #445650 grid.
+    scene.clearColor = new Color4(.0235,.0314,.0353,1);
     const camera = new ArcRotateCamera('factory-orbit',VIEW.alpha,VIEW.beta,VIEW.radius,new Vector3(0,1,0),scene);
     camera.lowerRadiusLimit=8;
     camera.upperRadiusLimit=100;
@@ -44,7 +45,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     camera.panningSensibility=180;
     camera.attachControl(canvas,true);
     const ambient = new HemisphericLight('studio-fill',new Vector3(.25,1,-.18),scene);
-    ambient.groundColor=hex('#274457');
+    ambient.groundColor=hex('#2a3431');
     ambient.intensity=.96;
     const key = new DirectionalLight('softbox',new Vector3(.55,-1,-.48),scene);
     key.position=new Vector3(-18,30,16);
@@ -56,8 +57,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     shadow.useBlurExponentialShadowMap=true;
     shadow.blurKernel=12;
     shadow.darkness=.26;
-    const glow = new GlowLayer('cyan-edge-light',scene,{mainTextureRatio:.4,blurKernelSize:36});
-    glow.intensity=.48;
+    const glow = new GlowLayer('tactical-edge-light',scene,{mainTextureRatio:.4,blurKernelSize:36});
+    glow.intensity=.42;
 
     function material(name,color,metallic,roughness,emissive=null,alpha=1) {
       const mat=new PBRMaterial(name,scene);
@@ -106,7 +107,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       outsideGrid.push([new Vector3(-46,-.78,i),new Vector3(46,-.78,i)]);
     }
     const grid=CreateLineSystem('studio grid',{lines:outsideGrid},scene);
-    grid.color=hex('#183448');grid.alpha=.28;grid.isPickable=false;
+    grid.color=hex('#445650');grid.alpha=.34;grid.isPickable=false;
 
     const prepared=prepareIndustrialFactory();
     const roomData=new Map(industrialDisplayZones(COMMAND_FACILITIES,prepared.bounds)
@@ -229,9 +230,9 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     const frameRoute=lineRoute(['KITTING-1','FRAME_LAYUP-3','FRAME_MOULDING-1','AUTOCLAVE-1']);
     const forkRoute=lineRoute(['KITTING-1','FORK_LAYUP-2','FORK_MOULDING-1','AUTOCLAVE-1']);
     const routeMesh=CreateLineSystem('Established production route',{lines:[route]},scene);
-    routeMesh.color=hex('#82ddf2');routeMesh.alpha=.43;routeMesh.isPickable=false;
+    routeMesh.color=hex('#AFB1C2');routeMesh.alpha=.40;routeMesh.isPickable=false;
     const branches=CreateLineSystem('Frame and fork routing',{lines:[frameRoute,forkRoute],colors:[
-      frameRoute.map(()=>new Color4(.36,.96,1,.88)),forkRoute.map(()=>new Color4(1,.72,.25,.88))
+      frameRoute.map(()=>new Color4(.65,.80,.66,.88)),forkRoute.map(()=>new Color4(1,.72,.25,.88))
     ]},scene);
     branches.isPickable=false;
     const footprintLines=[...roomData.values()].map(room=>{
@@ -240,7 +241,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     });
     const blueprint=CreateLineSystem('blueprint footprints',{lines:footprintLines},scene);
     blueprint.isPickable=false;
-    blueprint.color=hex('#71dff6');
+    blueprint.color=hex('#AFB1C2');
     blueprint.setEnabled(false);
     const overlay=box('selected zone',1,.018,1,0,.026,0,selection);
     overlay.setEnabled(false);
@@ -407,7 +408,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         ambient.intensity=mode==='night'?.63:.96;
         key.intensity=mode==='night'?1.2:2.05;
         key.diffuse=hex(mode==='thermal'?'#ff9654':mode==='night'?'#8fc8ff':'#e6f5ff');
-        scene.clearColor=mode==='thermal'?new Color4(.075,.027,.085,1):new Color4(.025,.051,.078,1);
+        scene.clearColor=mode==='thermal'?new Color4(.075,.027,.085,1):new Color4(.0235,.0314,.0353,1);
       },
       mountCadMesh(geometry,id='curing') {
         const room=roomData.get(id)??roomData.get('curing');

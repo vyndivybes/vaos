@@ -30,6 +30,30 @@
  --vaos-motion-ease:cubic-bezier(.22,1,.36,1);
  --vaos-shadow:0 16px 40px rgba(2,6,14,.55),inset 0 1px 0 rgba(255,255,255,.05);
  --vaos-font:Manrope,'Segoe UI',system-ui,sans-serif
+ /* Mission-control HUD palette (Juice Lab Drone Fleet Mission Control).
+    Additive cross-workspace layer; every value below is distinct from the
+    --vaos-* surface tokens above so no existing contract is overwritten. */
+ --vaos-mc-bg-void:#060809;
+ --vaos-mc-surface-1:#0c1012;
+ --vaos-mc-surface-2:#12181b;
+ --vaos-mc-surface-glass:rgba(12,16,18,.78);
+ --vaos-mc-border-subtle:rgba(68,86,80,.38);
+ --vaos-mc-border-strong:rgba(175,177,194,.24);
+ --vaos-mc-ink-primary:#D7D4D7;
+ --vaos-mc-ink-secondary:#AFB1C2;
+ --vaos-mc-ink-muted:#6c777c;
+ --vaos-mc-status-nominal:#41B238;
+ --vaos-mc-status-warn:#AF2B16;
+ --vaos-mc-status-critical:#F22210;
+ --vaos-mc-status-critical-bg:rgba(89,28,20,.42);
+ --vaos-mc-accent-tactical:#445650;
+ --vaos-mc-ease:cubic-bezier(.22,1,.36,1);
+ --vaos-mc-motion-fast:180ms;
+ --vaos-mc-motion:220ms;
+ --vaos-mc-radius:10px;
+ --vaos-mc-radius-lg:14px;
+ --vaos-mc-font:"Chakra Petch","Rajdhani","Oswald","Segoe UI",system-ui,sans-serif;
+ --vaos-mc-mono:ui-monospace,"Cascadia Mono","Roboto Mono","SFMono-Regular",Menlo,Consolas,monospace
 }
 body{
  font-family:var(--vaos-font);

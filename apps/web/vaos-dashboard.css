@@ -629,3 +629,257 @@ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-
 }
 
 @media screen {body[data-vaos-view="factory-command-v5"].command-immersive #command-stage {height:auto;min-height:0!important}}
+
+/* ============================================================================
+   Mission-control HUD layer - Juice Lab Drone Fleet Mission Control, adapted
+   for VAOS x VYNDI Carbon Bicycle Factory & Enterprise Command.
+   Loaded after the universal theme so the command cockpit owns its final
+   presentation. Scoped to data-vaos-view="factory-command-v5" only.
+   ==========================================================================*/
+body[data-vaos-view="factory-command-v5"] {
+  --shell-canvas: var(--vaos-bg-void);
+  --shell-surface: var(--vaos-surface-1);
+  --shell-raised: var(--vaos-surface-2);
+  --shell-line: var(--vaos-border-subtle);
+  --shell-text: var(--vaos-ink-primary);
+  --shell-muted: var(--vaos-ink-secondary);
+  --shell-accent: var(--vaos-accent-tactical);
+  --shell-on-accent: var(--vaos-ink-primary);
+  --shell-accent-bg: var(--vaos-surface-2);
+  --shell-stage: var(--vaos-bg-void);
+  --shell-radius: var(--vaos-mc-radius);
+  --vaos-bg: var(--vaos-bg-void);
+  --vaos-surface: var(--vaos-surface-1);
+  --vaos-panel: var(--vaos-surface-2);
+  --vaos-line: var(--vaos-border-subtle);
+  --vaos-ink: var(--vaos-ink-primary);
+  --vaos-muted: var(--vaos-ink-secondary);
+  --vaos-accent: var(--vaos-accent-tactical);
+  --vaos-focus: var(--vaos-ink-primary);
+  --bg: var(--vaos-bg-void);
+  --surface: var(--vaos-surface-1);
+  --surface2: var(--vaos-surface-2);
+  --panel: var(--vaos-surface-1);
+  --raised: var(--vaos-surface-2);
+  --line: var(--vaos-border-subtle);
+  --text: var(--vaos-ink-primary);
+  --muted: var(--vaos-ink-secondary);
+  --cyan: var(--vaos-accent-tactical);
+  color-scheme: dark;
+  background-color: var(--vaos-bg-void) !important;
+  color: var(--vaos-ink-primary) !important;
+  font-family: var(--vaos-mc-font), var(--u-font) !important;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Compact aerospace HUD header and KPI ribbon. */
+body[data-vaos-view="factory-command-v5"] .command-header,
+body[data-vaos-view="factory-command-v5"] .command-titlebar,
+body[data-vaos-view="factory-command-v5"] .command-top-strip {
+  background: linear-gradient(180deg, var(--vaos-surface-1), var(--vaos-surface-2)) !important;
+  border-bottom: 1px solid var(--vaos-border-subtle) !important;
+  box-shadow: 0 1px 0 var(--vaos-border-strong), 0 8px 24px rgb(0 0 0 / .45) !important;
+}
+body[data-vaos-view="factory-command-v5"] .command-brand {
+  background: linear-gradient(90deg, var(--vaos-surface-2), var(--vaos-surface-1)) !important;
+  border-bottom: 1px solid var(--vaos-border-subtle) !important;
+}
+body[data-vaos-view="factory-command-v5"] .command-nav {
+  background: linear-gradient(170deg, var(--vaos-surface-2), var(--vaos-surface-1)) !important;
+  border-right: 1px solid var(--vaos-border-subtle) !important;
+}
+
+/* KPI ribbon: tactical cards with crisp leds and tabular numerals. */
+body[data-vaos-view="factory-command-v5"] .command-kpis {
+  gap: 6px;
+  background: linear-gradient(180deg, var(--vaos-surface-1), var(--vaos-bg-void));
+}
+body[data-vaos-view="factory-command-v5"] .command-kpi {
+  min-height: 62px;
+  padding: 8px 11px;
+  border: 1px solid var(--vaos-border-subtle) !important;
+  border-radius: var(--vaos-mc-radius) !important;
+  background: linear-gradient(150deg, var(--vaos-surface-2), var(--vaos-surface-1)) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  box-shadow: inset 0 1px 0 var(--vaos-border-strong), 0 6px 18px rgb(0 0 0 / .4) !important;
+  transition: border-color var(--vaos-mc-motion-fast) var(--vaos-mc-ease), transform var(--vaos-mc-motion-fast) var(--vaos-mc-ease) !important;
+}
+body[data-vaos-view="factory-command-v5"] .command-kpi:hover {
+  border-color: var(--vaos-border-strong) !important;
+  transform: translateY(-1px);
+}
+body[data-vaos-view="factory-command-v5"] .command-kpi .kpi-title {
+  color: var(--vaos-ink-secondary) !important;
+  font-family: var(--vaos-mc-mono);
+  font-size: .62rem;
+  letter-spacing: .04em;
+}
+body[data-vaos-view="factory-command-v5"] .command-kpi .kpi-number {
+  color: var(--vaos-ink-primary) !important;
+  font-family: var(--vaos-mc-font);
+  font-variant-numeric: tabular-nums;
+}
+body[data-vaos-view="factory-command-v5"] .command-kpi .kpi-caption {
+  color: var(--vaos-ink-muted) !important;
+  font-family: var(--vaos-mc-mono);
+  font-size: .6rem;
+}
+body[data-vaos-view="factory-command-v5"] .command-kpi.red {
+  border-color: rgba(242, 34, 16, .65) !important;
+  background: linear-gradient(130deg, var(--vaos-status-critical-bg), var(--vaos-surface-1)) !important;
+}
+body[data-vaos-view="factory-command-v5"] .command-kpi.red .kpi-number,
+body[data-vaos-view="factory-command-v5"] .command-kpi.red .kpi-caption {
+  color: var(--vaos-status-critical) !important;
+}
+
+/* Scenario / provenance chips never become LIVE. */
+body[data-vaos-view="factory-command-v5"] .command-scenario {
+  background: rgba(175, 43, 22, .22) !important;
+  color: var(--vaos-ink-secondary) !important;
+  border: 1px solid var(--vaos-status-warn) !important;
+  border-radius: 999px;
+  font-family: var(--vaos-mc-mono);
+  font-size: .66rem;
+  letter-spacing: .06em;
+}
+body[data-vaos-view="factory-command-v5"] .command-scenario span {
+  background: var(--vaos-status-nominal) !important;
+  box-shadow: 0 0 8px var(--vaos-status-nominal) !important;
+}
+body[data-vaos-view="factory-command-v5"] .command-evidence {
+  background: var(--vaos-surface-1) !important;
+  border-top: 1px solid var(--vaos-border-subtle) !important;
+  color: var(--vaos-ink-secondary) !important;
+}
+body[data-vaos-view="factory-command-v5"] .command-truth-chip,
+body[data-vaos-view="factory-command-v5"] .command-trust-chip {
+  background: rgba(175, 43, 22, .18) !important;
+  border: 1px solid var(--vaos-status-warn) !important;
+  color: var(--vaos-ink-secondary) !important;
+  font-family: var(--vaos-mc-mono);
+  font-size: .62rem;
+  letter-spacing: .06em;
+}
+
+/* Inspector drawer and equipment panel: crisp tactical side panel. */
+body[data-vaos-view="factory-command-v5"] #command-next-panel,
+body[data-vaos-view="factory-command-v5"] #command-section-dashboard,
+body[data-vaos-view="factory-command-v5"] .command-panel {
+  border: 1px solid var(--vaos-border-subtle) !important;
+  border-radius: var(--vaos-mc-radius) !important;
+  background: linear-gradient(150deg, var(--vaos-surface-2), var(--vaos-surface-1)) !important;
+  box-shadow: inset 0 1px 0 var(--vaos-border-strong), 0 12px 30px rgb(0 0 0 / .45) !important;
+}
+body[data-vaos-view="factory-command-v5"] #command-next-panel.is-drawer-open {
+  background: rgba(6, 8, 9, .94) !important;
+  border: 1px solid var(--vaos-border-strong) !important;
+  box-shadow: 0 24px 64px rgb(0 0 0 / .7) !important;
+}
+body[data-vaos-view="factory-command-v5"] .command-panel-heading h2 {
+  color: var(--vaos-ink-primary) !important;
+  font-family: var(--vaos-mc-font);
+  letter-spacing: .02em;
+}
+body[data-vaos-view="factory-command-v5"] .command-panel-heading p {
+  color: var(--vaos-ink-muted) !important;
+  font-family: var(--vaos-mc-mono);
+  font-size: .6rem;
+}
+
+/* Segmented inspector pills and optical/thermal viewport toggles. */
+body[data-vaos-view="factory-command-v5"] .command-stage-controls {
+  background: rgba(6, 8, 9, .88) !important;
+  border: 1px solid var(--vaos-border-subtle) !important;
+  border-radius: var(--vaos-mc-radius) !important;
+  backdrop-filter: blur(15px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(15px) saturate(140%) !important;
+}
+body[data-vaos-view="factory-command-v5"] .command-stage-controls button,
+body[data-vaos-view="factory-command-v5"] .command-stage-controls select,
+body[data-vaos-view="factory-command-v5"] .command-facilities-link {
+  color: var(--vaos-ink-secondary) !important;
+  border: 1px solid var(--vaos-border-subtle) !important;
+  background: var(--vaos-surface-2) !important;
+  border-radius: 7px !important;
+  font-family: var(--vaos-mc-mono);
+  font-size: .64rem;
+  transition: background-color var(--vaos-mc-motion-fast) var(--vaos-mc-ease), border-color var(--vaos-mc-motion-fast) var(--vaos-mc-ease) !important;
+}
+body[data-vaos-view="factory-command-v5"] .command-stage-controls button:hover,
+body[data-vaos-view="factory-command-v5"] .command-stage-controls select:hover {
+  background: var(--vaos-surface-2) !important;
+  border-color: var(--vaos-border-strong) !important;
+}
+body[data-vaos-view="factory-command-v5"] .command-stage-controls label {
+  color: var(--vaos-ink-muted) !important;
+  font-family: var(--vaos-mc-mono);
+  font-size: .6rem;
+  letter-spacing: .06em;
+}
+
+/* Stage chrome and viewport caption: HUD plate with corner brackets. */
+body[data-vaos-view="factory-command-v5"] .command-stage-caption {
+  background: rgba(6, 8, 9, .86) !important;
+  border: 1px solid var(--vaos-border-subtle) !important;
+  border-radius: var(--vaos-mc-radius) !important;
+  color: var(--vaos-ink-secondary) !important;
+  font-family: var(--vaos-mc-mono);
+  font-size: .64rem;
+}
+body[data-vaos-view="factory-command-v5"] .command-stage-caption strong {
+  color: var(--vaos-ink-primary) !important;
+}
+body[data-vaos-view="factory-command-v5"] .command-stage-caption > span:last-child {
+  color: var(--vaos-ink-muted) !important;
+  font-size: .56rem;
+}
+body[data-vaos-view="factory-command-v5"] .command-focus,
+body[data-vaos-view="factory-command-v5"] .command-render-diagnostic {
+  background: rgba(6, 8, 9, .86) !important;
+  border: 1px solid var(--vaos-border-subtle) !important;
+  border-radius: var(--vaos-mc-radius) !important;
+  color: var(--vaos-ink-muted) !important;
+  font-family: var(--vaos-mc-mono);
+  font-size: .6rem;
+}
+
+/* Department status chips use the semantic accents, never colour alone. */
+body[data-vaos-view="factory-command-v5"] .command-department[aria-pressed=true] {
+  border-color: var(--vaos-ink-primary) !important;
+  background: linear-gradient(135deg, var(--vaos-surface-2), var(--vaos-surface-1)) !important;
+  box-shadow: inset 3px 0 var(--vaos-status-nominal) !important;
+}
+body[data-vaos-view="factory-command-v5"] .command-dept-index {
+  color: var(--vaos-ink-secondary) !important;
+  border: 1px solid var(--vaos-border-subtle) !important;
+  background: var(--vaos-surface-2) !important;
+}
+
+/* Respect the existing reduce-motion contract and keep AA focus visible. */
+@media (prefers-reduced-motion: reduce) {
+  body[data-vaos-view="factory-command-v5"] *,
+  body[data-vaos-view="factory-command-v5"] *::before,
+  body[data-vaos-view="factory-command-v5"] *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}
+body[data-vaos-view="factory-command-v5"] :is(button,a,select,summary):focus-visible {
+  outline: 2px solid var(--vaos-ink-primary) !important;
+  outline-offset: 2px !important;
+}
+
+/* Canvas and page floor: full-bleed #060809 mission-control void. */
+body[data-vaos-view="factory-command-v5"][data-galactic="workspace"] {
+  background-color: var(--vaos-bg-void) !important;
+  background-image: none !important;
+}
+body[data-vaos-view="factory-command-v5"] #command-stage {
+  background-color: var(--vaos-bg-void) !important;
+  background-image: none !important;
+  border-color: var(--vaos-border-strong) !important;
+}

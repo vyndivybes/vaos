@@ -589,32 +589,45 @@ dialog.command-palette::backdrop { background:rgba(4,12,20,.72);backdrop-filter:
 body[data-vaos-view="factory-command-v5"] {
  --spatial-rim:#93cde64a;
  --spatial-glass:linear-gradient(145deg,#31536857,#102131d9 60%,#0b1724ed);
- background:radial-gradient(ellipse at 58% 25%,#15364b 0%,#091622 52%,#050a12 100%);
+ --mc-void:var(--vaos-bg-void,#060809);
+ --mc-surface-1:var(--vaos-surface-1,#0c1012);
+ --mc-surface-2:var(--vaos-surface-2,#12181b);
+ --mc-border-subtle:var(--vaos-border-subtle,rgba(68,86,80,.38));
+ --mc-border-strong:var(--vaos-border-strong,rgba(175,177,194,.24));
+ --mc-ink-primary:var(--vaos-ink-primary,#D7D4D7);
+ --mc-ink-secondary:var(--vaos-ink-secondary,#AFB1C2);
+ --mc-ink-muted:var(--vaos-ink-muted,#6c777c);
+ --mc-status-nominal:var(--vaos-status-nominal,#41B238);
+ --mc-status-warn:var(--vaos-status-warn,#AF2B16);
+ --mc-status-critical:var(--vaos-status-critical,#F22210);
+ --mc-status-critical-bg:var(--vaos-status-critical-bg,rgba(89,28,20,.42));
+ --mc-accent-tactical:var(--vaos-accent-tactical,#445650);
+ background:radial-gradient(ellipse at 58% 25%,var(--mc-surface-2) 0%,var(--mc-surface-1) 52%,var(--mc-void) 100%);
 }
 body[data-vaos-view="factory-command-v5"] :is(.command-titlebar,.command-top-strip,.command-kpi,.command-panel) {
- border-color:var(--spatial-rim); background:var(--spatial-glass);
- box-shadow:inset 0 1px #daeffe20,0 12px 28px #02060c57;
+ border-color:var(--mc-border-subtle); background:var(--spatial-glass);
+ box-shadow:inset 0 1px var(--mc-border-strong),0 12px 28px rgb(0 0 0 / .45);
 }
 .command-titlebar,.command-top-strip { backdrop-filter:blur(20px) saturate(135%); }
 .command-scene {
- background:#071523; border-color:#84d3ec70; min-height:clamp(600px,66vw,790px);
- box-shadow:inset 0 1px #c8fbff5a,0 18px 55px #02070f99,0 0 28px #51bee023;
+ background:var(--mc-void); border-color:var(--mc-border-strong); min-height:clamp(600px,66vw,790px);
+ box-shadow:inset 0 1px var(--mc-border-strong),0 18px 55px #02070f99,0 0 28px var(--mc-accent-tactical);
 }
 .command-render-host canvas { touch-action:none; }
 .command-scene-vignette { pointer-events:none; }
 .command-stage-controls,.command-stage-caption,.command-focus,.command-render-diagnostic {
- background:linear-gradient(145deg,#25495dd9,#0b1727e6);
- border-color:#89d3eb70; backdrop-filter:blur(15px) saturate(140%);
- box-shadow:inset 0 1px #d6f4ff28,0 8px 25px #030b1699;
+ background:linear-gradient(145deg,var(--mc-surface-2),var(--mc-void));
+ border-color:var(--mc-border-subtle); backdrop-filter:blur(15px) saturate(140%);
+ box-shadow:inset 0 1px var(--mc-border-strong),0 8px 25px rgb(0 0 0 / .6);
 }
-.command-render-diagnostic { color:#a6e7fa; }
+.command-render-diagnostic { color:var(--mc-ink-secondary); }
 .command-department {
- background:linear-gradient(135deg,#324e615e,#0b1b2ad9);
- border-color:#79b6d35e; box-shadow:inset 0 1px #c9e9ff1f;
+ background:linear-gradient(135deg,var(--mc-surface-2),var(--mc-void));
+ border-color:var(--mc-border-subtle); box-shadow:inset 0 1px var(--mc-border-strong);
 }
 .command-department[aria-pressed=true] {
- border-color:#87e5ff; background:linear-gradient(135deg,#3b829a68,#102738ef);
- box-shadow:inset 3px 0 #8eeaff,0 0 15px #76c6de2e;
+ border-color:var(--mc-ink-primary); background:linear-gradient(135deg,var(--mc-surface-2),var(--mc-void));
+ box-shadow:inset 3px 0 var(--mc-status-nominal),0 0 15px var(--mc-border-strong);
 }
 .command-dept-index { color:#a5edff; border:1px solid #8be0f260; background:#2c67795c; }
 .command-cutaway-label {

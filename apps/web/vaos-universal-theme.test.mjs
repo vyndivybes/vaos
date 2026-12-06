@@ -18,14 +18,52 @@ test('all frontend HTML entry points load the universal theme once before any da
  }
 });
 test('universal design system uses local typography, dark tokens and bounded motion',()=>{
+const css=read('vaos-universal-theme.css');
+for(const token of ['--u-canvas','--u-surface','--u-text','--u-accent','--u-radius','--u-ease-out','--u-motion-fast','--u-motion-standard'])assert.ok(css.includes(token),token);
+assert.match(css,/--u-motion-fast: 140ms/);
+assert.match(css,/--u-motion-standard: 220ms/);
+assert.match(css,/prefers-reduced-motion: reduce/);
+assert.match(css,/scale\(\.98\)/);
+assert.doesNotMatch(css,/transition:\s*all|scale\(0\)|https?:\/\//);
+assert.match(css,/focus-visible/);
+});
+
+test('mission-control HUD tokens are additive, exact and scoped to factory-command-v5',()=>{
  const css=read('vaos-universal-theme.css');
- for(const token of ['--u-canvas','--u-surface','--u-text','--u-accent','--u-radius','--u-ease-out','--u-motion-fast','--u-motion-standard'])assert.ok(css.includes(token),token);
- assert.match(css,/--u-motion-fast: 140ms/);
- assert.match(css,/--u-motion-standard: 220ms/);
- assert.match(css,/prefers-reduced-motion: reduce/);
- assert.match(css,/scale\(\.98\)/);
- assert.doesNotMatch(css,/transition:\s*all|scale\(0\)|https?:\/\//);
- assert.match(css,/focus-visible/);
+ const expected={
+  '--vaos-bg-void':'#060809',
+  '--vaos-surface-1':'#0c1012',
+  '--vaos-surface-2':'#12181b',
+  '--vaos-ink-primary':'#D7D4D7',
+  '--vaos-ink-secondary':'#AFB1C2',
+  '--vaos-ink-muted':'#6c777c',
+  '--vaos-status-nominal':'#41B238',
+  '--vaos-status-warn':'#AF2B16',
+  '--vaos-status-critical':'#F22210',
+  '--vaos-accent-tactical':'#445650'
+ };
+ for(const [token,value] of Object.entries(expected)) assert.match(css,new RegExp(token.replace(/[-]/g,'\\-')+':\\s*'+value.replace(/#/g,'#')),token+' '+value);
+ assert.match(css,/--vaos-surface-glass:\s*rgba\(12,\s*16,\s*18,\s*0\.78\)/);
+ assert.match(css,/--vaos-border-subtle:\s*rgba\(68,\s*86,\s*80,\s*0\.38\)/);
+ assert.match(css,/--vaos-border-strong:\s*rgba\(175,\s*177,\s*194,\s*0\.24\)/);
+ assert.match(css,/--vaos-status-critical-bg:\s*rgba\(89,\s*28,\s*20,\s*0\.42\)/);
+ // Additive: the --u-* contract must be unchanged.
+assert.match(css,/--u-canvas:\s*#0b1018/);
+assert.match(css,/--u-accent:\s*#62c8b9/);
+// The HUD component layer lives in the dashboard override sheet (loaded after
+// the universal theme so the command cockpit owns its final presentation).
+const hud=read('vaos-dashboard.css');
+const scopedStart=hud.indexOf('--shell-canvas: var(--vaos-bg-void)');
+assert.ok(scopedStart>0,'mission-control HUD token map must be present in the dashboard layer');
+const scoped=hud.slice(scopedStart);
+assert.match(scoped,/color-scheme:\s*dark/);
+assert.match(scoped,/font-variant-numeric:\s*tabular-nums/);
+assert.match(scoped,/prefers-reduced-motion:\s*reduce/);
+assert.match(scoped,/focus-visible/);
+assert.doesNotMatch(scoped,/transition:\s*all/);
+// Guardrails: provenance chips must never be relabeled LIVE.
+assert.match(scoped,/command-scenario/);
+assert.doesNotMatch(scoped,/command-truth-chip[^{]*\{[^}]*LIVE/);
 });
 
 

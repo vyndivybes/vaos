@@ -37,6 +37,31 @@
  --u-motion-standard: 220ms;
  --u-ease-out: cubic-bezier(.22,1,.36,1);
  --u-shadow: 0 8px 24px rgb(0 0 0 / .16);
+
+ /* Mission-control HUD palette (Juice Lab Drone Fleet Mission Control).
+    Additive only; --u-* contract is untouched. */
+ --vaos-bg-void: #060809;
+ --vaos-surface-1: #0c1012;
+ --vaos-surface-2: #12181b;
+ --vaos-surface-glass: rgba(12, 16, 18, 0.78);
+ --vaos-border-subtle: rgba(68, 86, 80, 0.38);
+ --vaos-border-strong: rgba(175, 177, 194, 0.24);
+ --vaos-ink-primary: #D7D4D7;
+ --vaos-ink-secondary: #AFB1C2;
+ --vaos-ink-muted: #6c777c;
+ --vaos-status-nominal: #41B238;
+ --vaos-status-warn: #AF2B16;
+ --vaos-status-critical: #F22210;
+ --vaos-status-critical-bg: rgba(89, 28, 20, 0.42);
+ --vaos-accent-tactical: #445650;
+ --vaos-mc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+ --vaos-mc-motion-fast: 180ms;
+ --vaos-mc-motion: 220ms;
+ --vaos-mc-radius: 10px;
+ --vaos-mc-radius-lg: 14px;
+ --vaos-mc-font: "Chakra Petch", "Rajdhani", "Oswald", "Segoe UI", system-ui, sans-serif;
+ --vaos-mc-mono: ui-monospace, "Cascadia Mono", "Roboto Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+}
 }
 @media screen {
  html {
@@ -975,3 +1000,4 @@ body #vaos-main-voice .fc-voice-settings .workspace-suggestions{margin-block:8px
 .academy-metric strong{font-size:clamp(18px,3vw,28px);font-variant-numeric:tabular-nums}
 .academy-comparison{display:grid;gap:12px;margin:12px 0}.academy-bar-row{display:grid;gap:4px}.academy-bar-row progress{width:100%;height:12px;accent-color:var(--stage-light,#8feaff)}
 @media(max-width:540px){.academy-metrics{grid-template-columns:minmax(0,1fr)}}
+

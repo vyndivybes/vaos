@@ -111,7 +111,7 @@ export function resolveLiveRuntimeFromEnv(env = {}) {
   const persistence = createSupabaseMemoryPersistence({
     supabaseUrl: env?.SUPABASE_URL || '',
     serviceRoleKey: env?.SUPABASE_SERVICE_ROLE_KEY || '',
-    serverKey: env?.VAOS_SERVER_KEY || '',
+    serverKey: env?.VAOS_DB_RPC_SECRET || env?.VAOS_SERVER_KEY || '',
   });
   return Object.freeze({
     embedder,

@@ -319,3 +319,13 @@ document.querySelectorAll('[data-kpi-card]').forEach((card) => {
     }
   });
 });
+
+// 7. 3D Machine Turntable Inspection Modal
+const machineModal = $('v3-machine-modal');
+$('v3-open-modal')?.addEventListener('click', () => machineModal?.showModal?.());
+$('v3-close-modal')?.addEventListener('click', () => machineModal?.close?.());
+$('v3-modal-time')?.addEventListener('input', (e) => {
+  const hr = Number(e.currentTarget.value);
+  const label = hr === 12 ? '12:00 PM' : hr > 12 ? `0${hr - 12}:00 PM` : `${String(hr).padStart(2, '0')}:00 AM`;
+  if ($('v3-modal-time-val')) $('v3-modal-time-val').textContent = label;
+});

@@ -404,3 +404,23 @@ html, body {
 @media (max-width: 1100px) {
   .v3-twin-grid { grid-template-columns: 1fr; overflow-y: auto; }
 }
+
+/* 3D Machine Turntable Modal */
+.v3-modal {
+  border-radius: 20px;
+  padding: 20px;
+  width: min(560px, 92vw);
+  color: #e6f1ee;
+}
+.v3-modal::backdrop {
+  background: rgba(2, 6, 12, 0.72);
+  backdrop-filter: blur(8px);
+}
+.v3-modal-stage {
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 60%, rgba(56, 189, 248, 0.16), rgba(5, 8, 11, 0.9));
+  border: 1px solid rgba(56, 189, 248, 0.28);
+}

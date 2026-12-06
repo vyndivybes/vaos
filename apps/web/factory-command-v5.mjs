@@ -486,7 +486,7 @@ async function init(){
   $('command-camera-reset').click();scene?.showPlan();
  };
  const stopOperations=setupFactoryOperations($('command-operations-lab'),{focusWorkcell});
- const stopFactoryJarvis=setupFactoryJarvis(document);
+ const stopFactoryJarvis=setupFactoryJarvis(document,{readSalesEvidence:()=>businessBI?.readSalesEvidence?.()});
  const stopReferenceSimulation=mountReferenceFactorySimulation($('command-reference-simulation'),{onTrimMotion:motion=>{trimMotion=motion;scene?.setTrimMotion?.(motion)}});
  $('command-xr-vr').onclick=()=>void scene?.startXR?.('immersive-vr');
  $('command-xr-ar').onclick=()=>void scene?.startXR?.('immersive-ar');

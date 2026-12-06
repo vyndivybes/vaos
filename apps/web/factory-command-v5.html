@@ -213,8 +213,8 @@
      <section id="command-ai" class="command-panel command-ai-panel" aria-label="JARVIS AI capability evidence"></section>
      <section class="command-panel" aria-label="JARVIS factory questions">
       <details>
-       <summary>Ask JARVIS · factory scenarios</summary>
-       <p>Read-only supported questions: material balance, production capacity, investment risk, equipment optimization, sustainability, maintenance forecast, factory replay, product passport, business intelligence.</p>
+       <summary>Ask JARVIS · factory scenarios and business evidence</summary>
+       <p>Read-only supported questions: material balance, production capacity, investment risk, equipment optimization, sustainability, maintenance forecast, factory replay, product passport, business intelligence, and sales plan vs actual (text answer only).</p>
        <form id="command-jarvis-form">
         <label>Factory question <input id="command-jarvis-question" maxlength="300" required placeholder="Production capacity or Design guidance: mobile layout"></label>
         <button>Ask JARVIS</button>
@@ -633,6 +633,12 @@
      </div>
     </div>
     <div id="command-bi-status" role="status" aria-live="polite" class="command-bi-status">Not checked. VYNDI OS business source availability remains unknown.</div>
+    <section id="command-sales-evidence" class="command-bi-detail" aria-labelledby="command-sales-evidence-heading">
+     <h3 id="command-sales-evidence-heading">Sales plan vs actual</h3>
+     <p>Latest completed month with a governed sales close in the approved projection, or current-month plan only. Variance uses the returned approved revision, not a historical forecast. Monthly evidence is separate from the departmental reporting window.</p>
+     <p id="command-sales-evidence-status" role="status">Not checked. Approved plan and closed sales are unavailable.</p>
+     <a href="/workspace#vyndi-enterprise-dashboard">Open the enterprise projection and source detail</a>
+    </section>
     <div id="command-bi-summary" class="command-bi-summary" aria-label="Signed enterprise BI source coverage"></div>
     <h3 class="command-bi-subheading">Eight factory departments · business evidence</h3>
     <p class="command-bi-note">Business-source observations do not certify equipment, location-specific stock, product release or personnel activity. Contextual sources are not direct department measurements.</p>

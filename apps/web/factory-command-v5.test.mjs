@@ -533,7 +533,8 @@ const cases=[
 test('factory JARVIS uses existing local wake and neural voice paths',async()=>{
  const [html,main,ui]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5.mjs'),read('./factory-command-v5-jarvis-ui.mjs')]);
  assert.match(html,/id="command-jarvis-form"/);
- assert.match(main,/setupFactoryJarvis\(document\)/);
+ assert.match(main,/setupFactoryJarvis\(document,\{readSalesEvidence:.*businessBI/);
+ assert.match(ui,/lastAnswer=r\.kind==='salesEvidence'\?'':r\.answer/);
  assert.match(ui,/createWakeListener/);
  assert.match(ui,/processLocally=true/);
  assert.match(ui,/createNeuralSynthesis/);
@@ -623,7 +624,8 @@ test('factory overview prioritizes plan and source coverage without inventing ph
  for(const p of [null,{...valid,status:'STALE'},{...valid,sourceType:'DEMO'},{...valid,observedFamilies:17}]){const x=factoryOperationalRibbon(p);assert.equal(x.jobCardRows,null);assert.equal(x.observedFamilies,null);assert.equal(x.acceptedActual,null);}
  const [html,client,view]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5.mjs'),read('./factory-command-v5-business-ui.mjs')]);
  assert.match(html,/id="command-operational-summary"/);assert.match(html,/id="command-kpis"[^>]+ hidden/);assert.match(html,/id="command-bottom-cards"[^>]+ hidden/);
- assert.match(client,/overview:\['\.command-facilities'\]/);assert.match(client,/operations:\['#command-operations-lab','#command-kpis','#command-bottom-cards'\]/);assert.match(view,/factoryOperationalRibbon\(projection\)/);assert.match(view,/\/workspace#vyndi-enterprise-dashboard/);
+ assert.match(client,/overview:\['\.command-facilities'\]/);assert.match(client,/operations:\['#command-operations-lab','#command-kpis','#command-bottom-cards'\]/);assert.match(view,/factoryOperationalRibbon\(projection\)/);assert.match(view,/link\.href='#command-sales-evidence'/);
+ assert.match(html,/id="command-sales-evidence"[\s\S]*?href="\/workspace#vyndi-enterprise-dashboard"/);
 });
 
 

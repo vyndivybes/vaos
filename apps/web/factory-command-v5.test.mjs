@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import './factory-command-v5-spatial.test.mjs';
 import {
  FACTORY_COMMAND_V5_DEPARTMENTS,FACTORY_COMMAND_V5_KPIS,
  FACTORY_COMMAND_V5_CHARTS,resolveCommandDepartment,makeCommandEvidence,

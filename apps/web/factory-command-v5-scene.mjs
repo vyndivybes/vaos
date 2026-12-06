@@ -1,5 +1,5 @@
 import {createCommandXR} from './factory-command-v5-xr.mjs';
-import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,buildCommandFacilities,buildCommandShell,getCommandFacility} from './factory-command-v5-facilities.mjs';
+import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,COMMAND_OPERATIONAL_PLAN,buildCommandFacilities,buildCommandShell,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {assessFactoryFirstFrame,describeFactoryFirstFrame} from './factory-twin-frame-health.mjs';
 import {stepFactoryCamera,clampFactoryCamera} from './factory-twin-cinematic.mjs';
 
@@ -216,9 +216,9 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  buildCommandShell({box,material});
  const aisle=material(0x4b5960,{kind:'concrete',roughness:.84,metalness:.04});
  const line=material(0xd8b454,{roughness:.5,metalness:.1});
- for(const z of COMMAND_AISLES){
-  box(28.8,.018,1.35,0,-.015,z,aisle);
-  for(const side of [-1,1])box(28.8,.014,.036,0,.002,z+side*.64,line);
+ for(const {x,z,w,d} of COMMAND_OPERATIONAL_PLAN.aisles){
+  box(w,.018,d,x,-.015,z,aisle);
+  for(const side of [-1,1])box(w,.014,.036,x,.002,z+side*.64,line);
   for(const x of [-11,-6,-1,4,9,13])box(.42,.012,.03,x,.003,z,line);
  }
  const segment=(a,b,radius,mat,group)=>{

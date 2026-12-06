@@ -643,6 +643,13 @@ body[data-vaos-view="factory-command-v5"] :is(.command-titlebar,.command-top-str
 .command-photo-rail strong { font-size:.70rem; }
 .command-photo-rail small { font-size:.61rem; margin-top:4px; color:#9bc6d8; }
 
+.command-operational-layer .command-plan-scroll { overflow-x:auto; }
+#command-operational-map { display:block; width:100%; min-width:680px; background:#091827; border-radius:8px; }
+#command-operational-map .op-aisle { fill:#235577; }
+#command-operational-map .op-department { fill:#172b3b; stroke-width:.055; }
+#command-operational-map .op-envelope { fill:#f7bb5522; stroke:#ffcb70; stroke-width:.065; stroke-dasharray:.18 .11; }
+#command-operational-map .op-label { fill:#f2f7fc; font-size:.45px; paint-order:stroke; stroke:#091827; stroke-width:.07; }
+#command-operational-map .op-access { fill:#f2f7fc; stroke:#091827; stroke-width:.06; }
 .command-plant-requisites dl { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:10px 15px; }
 .command-plant-requisites dt { color:#addef3; font-weight:650; }
 .command-plant-requisites dd { margin:0; color:#bed7e4; }

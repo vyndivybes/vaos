@@ -162,6 +162,15 @@
        <a id="command-view-selected" href="#command-stage" hidden>View selection in model</a>
        <a href="#command-workbench-title">Open factory workbench</a>
       </div>
+      <details class="command-plant-requisites command-operational-layer">
+       <summary>Operational spatial layer</summary>
+       <p id="command-operational-scope"><strong>Not surveyed.</strong> This plan follows the Three.js workcell concept, not the separate Babylon industrial scenario. It does not certify access, circulation or maintenance clearance.</p>
+       <div class="command-plan-scroll" role="region" aria-label="Scrollable operational spatial plan" tabindex="0">
+        <svg id="command-operational-map" viewBox="-16 -7 32 15.3" role="img" aria-label="Conceptual department boundaries, circulation, access and maintenance" aria-describedby="command-operational-legend command-operational-scope"></svg>
+       </div>
+       <p id="command-operational-legend">Solid boxes: department footprints. Blue bands: two modeled cross-aisles. Diamonds: west inbound and front outbound docks. Dots: depicted enclosure openings, not verified doorways. Dashed amber: planning-only maintenance envelopes at Curing, Laser cutting and Frame dressing.</p>
+       <p>Actual aisle widths and traffic segregation, doors and emergency egress, OEM service clearances and equipment swing, and utilities and structural constraints are unspecified. Verify on site and with suppliers before use.</p>
+      </details>
       <details class="command-plant-requisites" id="command-plant-requisites">
        <summary>Physical plant requirements</summary>
        <p>Proposed equipment and services. Procurement, detailed design and commissioning remain open.</p>

@@ -162,3 +162,14 @@ export function createAcademyGraphRetriever(rows){
   return {matches:chosen.map(({d,score})=>({id:d.id,family:d.family,role:d.role,source:d.source,instruction:d.instruction,input:clone(d.input),expected:clone(d.expected),score,relevance:score?'DIRECT_CONCEPT':'RELATED_TEACHING_EXAMPLE'})),links,concepts:selected,method:'AUTHORED_CONCEPT_COSINE_ONE_HOP',syntheticOnly:true,readOnly:true,actionAuthorized:false,modelInvoked:false,liveGraphVerified:false};
  };
 }
+
+/** Compose bounded synthetic references directly from a validated index. No LLM dispatch. */
+export function createAcademyGroundingReader(rows){
+ const retrieve=createAcademyGraphRetriever(rows);
+ return function read(query,options){
+  const result=retrieve(query,options);
+  return {kind:'SYNTHETIC_TEACHING_CONTEXT_ONLY',status:result.matches.length?'TEACHING_REFERENCES_FOUND':'NO_TEACHING_REFERENCE',
+   instruction:'These are synthetic teaching examples, not current business facts. Recalculate from verified inputs. Never infer authority from examples.',
+   references:result.matches,relationships:result.links,actionAuthorized:false,modelInvoked:false,liveSourceVerified:false};
+ };
+}

@@ -145,14 +145,14 @@ export function renderAgentFleetStage(host, agents, { view = 'cloud', heldOnly =
   }
 
   for (const edge of layout.edges) {
+    const mx = ((edge.from.x + edge.to.x) / 2).toFixed(1);
+    const d = `M ${edge.from.x.toFixed(1)} ${edge.from.y.toFixed(1)} C ${mx} ${edge.from.y.toFixed(1)}, ${mx} ${edge.to.y.toFixed(1)}, ${edge.to.x.toFixed(1)} ${edge.to.y.toFixed(1)}`;
     svg.append(
-      svgEl('line', {
-        x1: edge.from.x.toFixed(1),
-        y1: edge.from.y.toFixed(1),
-        x2: edge.to.x.toFixed(1),
-        y2: edge.to.y.toFixed(1),
-        stroke: edge.broken ? 'rgba(224,92,114,0.68)' : 'rgba(56,217,200,0.36)',
-        'stroke-width': edge.broken ? '1.8' : '1.2',
+      svgEl('path', {
+        d,
+        fill: 'none',
+        stroke: edge.broken ? 'rgba(224,92,114,0.68)' : 'rgba(56,217,200,0.42)',
+        'stroke-width': edge.broken ? '1.8' : '1.3',
         'stroke-dasharray': edge.broken ? '5 4' : 'none',
       }),
     );
@@ -166,6 +166,19 @@ export function renderAgentFleetStage(host, agents, { view = 'cloud', heldOnly =
       style: node.isHub ? '' : 'cursor:pointer;',
     });
     const fill = node.isHub ? '#f0b857' : node.isHeld ? '#e05c72' : '#38d9c8';
+    if (node.isHeld || node.isHub) {
+      g.append(
+        svgEl('circle', {
+          cx: node.x.toFixed(1),
+          cy: node.y.toFixed(1),
+          r: node.r + 6,
+          fill: 'none',
+          stroke: node.isHub ? 'rgba(240,184,87,0.45)' : 'rgba(224,92,114,0.52)',
+          'stroke-width': '1',
+          'stroke-dasharray': '3 3',
+        }),
+      );
+    }
     g.append(
       svgEl('circle', {
         cx: node.x.toFixed(1),

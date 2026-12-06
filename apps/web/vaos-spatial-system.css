@@ -162,3 +162,70 @@
     transform: none !important;
   }
 }
+
+/* BMS-style Twin Layer Stack & DHCS-style Sankey Flow */
+.command-bms-layers {
+  position: absolute;
+  left: 14px;
+  top: 66px;
+  z-index: 6;
+  width: 214px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(8, 17, 29, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+.bms-stack-head { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.bms-stack-title { font-size: 10px; letter-spacing: 0.14em; font-weight: 700; color: #7dd3fc; }
+.bms-stack-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.bms-tab-btn {
+  padding: 4px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.55);
+  color: #94a3b8;
+  font-size: 11px;
+  cursor: pointer;
+}
+.bms-tab-btn.is-active {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #f8fafc;
+}
+.bms-stack-list { display: flex; flex-direction: column; gap: 5px; }
+.bms-layer-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(15, 23, 42, 0.5);
+  color: #cbd5e1;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+.bms-layer-btn:hover, .bms-layer-btn.is-active {
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(14, 165, 233, 0.16);
+  color: #f8fafc;
+}
+.bms-layer-badge {
+  font-size: 9px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  font-weight: 700;
+}
+.command-sankey-host { width: 100%; overflow-x: auto; }
+.vaos-sankey-svg { width: 100%; max-height: 220px; display: block; }
+.vaos-sankey-strand { cursor: pointer; outline: none; }
+.vaos-sankey-strand:focus-visible path { stroke-opacity: 1; }
+.command-sankey-detail { margin: 8px 0 0; font-size: 12px; color: #94a3b8; }
+@media (max-width: 768px) {
+  .command-bms-layers { position: static; width: 100%; margin-top: 8px; }
+}

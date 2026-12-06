@@ -15,6 +15,10 @@ import {
  compareFactoryScenarios,
  buildTraceabilityPassportView,
 } from './lib/factory-twin-next.mjs';
+import {
+ mountBmsLayerStack,
+ mountSankeyFlow,
+} from './lib/factory-twin-spatial-overlays.mjs';
 
 const $=id=>document.getElementById(id);
 const el=(name,className,value)=>{
@@ -506,7 +510,27 @@ async function init(){
  $('command-walk-close').addEventListener('click',()=>{selectFacility(selected);$('command-walk-toggle').focus()});
  $('command-camera-reset').addEventListener('click',()=>{closeWalkthrough();scene?.reset();selected='overview';showFacility(null);
   for(const b of deptButtons.values())b.setAttribute('aria-pressed','false')});
- $('command-3d-mode')?.addEventListener('change',e=>applyOverlay(e.target.value));
+ const bmsLayers=mountBmsLayerStack($('command-bms-layers'),{
+  initialMode:$('command-3d-mode')?.value||'flow',
+  onSelectMode:mode=>{
+   const sel=$('command-3d-mode');
+   if(sel)sel.value=mode;
+   applyOverlay(mode);
+  }
+ });
+ mountSankeyFlow($('command-sankey-host'),{
+  onSelectStrand:strand=>{
+   const detail=$('command-sankey-detail');
+   if(!detail)return;
+   detail.textContent=strand
+    ? `${strand.source} -> ${strand.target}: ${strand.value} ${strand.unit} (${strand.status})`
+    : 'Click any flow strand to isolate its scenario path.';
+  }
+ });
+ $('command-3d-mode')?.addEventListener('change',e=>{
+  bmsLayers.setActiveMode(e.target.value);
+  applyOverlay(e.target.value);
+ });
  $('command-3d-light')?.addEventListener('change',e=>scene?.setLightingMode?.(e.target.value));
  $('command-quality').addEventListener('change',e=>scene?.setQuality(e.target.value));
  $('command-source-refresh').addEventListener('click',refreshSource);

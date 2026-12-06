@@ -135,6 +135,7 @@
        <button id="command-walk-close" type="button">Close</button>
        <p id="command-walk-info" role="status" hidden></p>
       </section>
+      <aside id="command-bms-layers" class="command-bms-layers" aria-label="Twin layer stack"></aside>
       <div class="command-scene-footer">
        <div id="command-focus" class="command-focus">Selected: Overview · Conceptual geometry</div>
        <div id="command-render-diagnostic" role="status" class="command-render-diagnostic">Preparing WebGL scene · Blueprint is available</div>
@@ -157,6 +158,11 @@
       </details>
      </section>
      <section id="command-bottom-cards" class="command-bottom-cards" aria-label="Five scenario analytics panels"></section>
+     <section class="command-panel command-sankey-panel" aria-labelledby="command-sankey-title">
+      <div class="command-panel-heading"><svg aria-hidden="true"><use href="#icon-layers"/></svg><div><h2 id="command-sankey-title">Mass &amp; Energy Alluvial Flow (Scenario)</h2><p>Interactive Sankey flow from material &amp; thermal inputs to curing and NCR hold. Click any strand to isolate.</p></div></div>
+      <div id="command-sankey-host" class="command-sankey-host"></div>
+      <p id="command-sankey-detail" class="command-sankey-detail" role="status">Click any flow strand to isolate its scenario path.</p>
+     </section>
     </section>
     <aside class="command-right" aria-label="Factory and JARVIS status">
      <section class="command-panel command-operations">

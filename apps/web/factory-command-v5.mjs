@@ -22,6 +22,7 @@ import {
  mountEquipmentConfigurator,
  mountAgvFleetMap,
  mountHyperfabHud,
+ mountProductionLineProcess,
 } from './lib/factory-twin-spatial-overlays.mjs';
 
 const $=id=>document.getElementById(id);
@@ -560,6 +561,7 @@ async function init(){
    if(focus)focus.textContent=`Shift Timeline Window: ${slot} IST · Hyperfab Scenario Playback`;
   }
  });
+ mountProductionLineProcess($('command-lp-host'));
  $('command-3d-mode')?.addEventListener('change',e=>{
   bmsLayers.setActiveMode(e.target.value);
   applyOverlay(e.target.value);

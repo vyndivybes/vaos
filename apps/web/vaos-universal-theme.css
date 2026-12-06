@@ -854,3 +854,100 @@ body[data-vaos-view="factory-command-v5"] #command-stage {
 @media (max-width: 1024px) {
   .hyperfab-timeline, .hyperfab-pills-layer { display: none; }
 }
+
+/* 3D Perspective KPI Card Fan-In Transition (All VAOS Pages) + Hyperfab LP-1..LP-8 */
+@keyframes vaosKpiFanIn {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) rotateY(-14deg) translateY(18px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) rotateY(0deg) translateY(0) scale(1);
+  }
+}
+
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) .command-kpi,
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) .kpi-card,
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) .ws-card,
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) .module-card,
+.vaos-kpi-fan {
+  animation: vaosKpiFanIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--fan-i, var(--stagger-index, 0)) * 55ms);
+}
+
+.hyperfab-lp-layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+.hyperfab-station-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hyperfab-station-card {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(74, 222, 128, 0.2);
+  background: rgba(9, 17, 22, 0.78);
+  color: #e2e8f0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+}
+.hyperfab-station-card.is-active,
+.hyperfab-station-card:hover {
+  border-color: rgba(74, 222, 128, 0.72);
+  background: linear-gradient(140deg, rgba(34, 197, 94, 0.16), rgba(9, 17, 22, 0.9));
+  transform: translateX(3px);
+}
+.hyperfab-station-name { font-size: 12.5px; color: #f0fdf4; }
+.hyperfab-station-desc { font-size: 11px; color: #94a3b8; }
+.hyperfab-station-meta { font-size: 10px; color: #4ade80; margin-top: 2px; }
+
+.hyperfab-lp-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(120px, 1fr));
+  gap: 10px;
+}
+.hyperfab-lp-card {
+  padding: 10px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(14, 24, 28, 0.88), rgba(8, 14, 18, 0.94));
+  border: 1px solid rgba(74, 222, 128, 0.24);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: opacity 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease;
+}
+.hyperfab-lp-card:hover {
+  transform: perspective(900px) rotateY(4deg) translateY(-4px);
+  border-color: rgba(74, 222, 128, 0.7);
+}
+.hyperfab-lp-card.is-dimmed { opacity: 0.34; }
+.hyperfab-lp-head {
+  align-self: flex-start;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #4ade80;
+  letter-spacing: 0.08em;
+}
+.hyperfab-semi-svg { width: 100%; max-width: 128px; height: auto; }
+@media (max-width: 900px) {
+  .hyperfab-lp-layout { grid-template-columns: 1fr; }
+  .hyperfab-lp-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) .command-kpi,
+  body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) .kpi-card,
+  body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) .ws-card,
+  body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) .module-card,
+  .vaos-kpi-fan {
+    animation: none !important;
+  }
+}

@@ -380,3 +380,86 @@ export function mountHyperfabHud(timelineHost, pillsHost, { onSelectMachine, onS
     }
   }
 }
+
+export const PRODUCTION_LINE_STATIONS = Object.freeze([
+  { id: 'st-prepreg', name: 'Prepreg Cutting', desc: 'Vision nesting & ply kit', pressure: '1.1 bar', temp: '22 °C', cycle: '4.2 min', maint: '14d', lineIds: ['LP-1', 'LP-2'] },
+  { id: 'st-layup', name: 'Layup & Molding', desc: 'Carbon ply stack & bladder', pressure: '1.8 bar', temp: '26 °C', cycle: '11.5 min', maint: '9d', lineIds: ['LP-3', 'LP-4'] },
+  { id: 'st-cure', name: 'Autoclave Curing', desc: 'Thermal & pressure cycle', pressure: '6.2 bar', temp: '132 °C', cycle: '42.0 min', maint: '3d', lineIds: ['LP-5', 'LP-6'] },
+  { id: 'st-trim', name: '5-Axis CNC Trim', desc: 'Edge finishing & QA gate', pressure: '2.5 bar', temp: '38 °C', cycle: '6.8 min', maint: '11d', lineIds: ['LP-7', 'LP-8'] },
+]);
+
+export const PRODUCTION_LINE_GAUGES = Object.freeze([
+  { id: 'LP-1', completed: 39, planned: 58, station: 'st-prepreg' },
+  { id: 'LP-2', completed: 24, planned: 53, station: 'st-prepreg' },
+  { id: 'LP-3', completed: 56, planned: 84, station: 'st-layup' },
+  { id: 'LP-4', completed: 74, planned: 100, station: 'st-layup' },
+  { id: 'LP-5', completed: 15, planned: 38, station: 'st-cure' },
+  { id: 'LP-6', completed: 34, planned: 49, station: 'st-cure' },
+  { id: 'LP-7', completed: 38, planned: 48, station: 'st-trim' },
+  { id: 'LP-8', completed: 28, planned: 60, station: 'st-trim' },
+]);
+
+export function mountProductionLineProcess(host, { stations = PRODUCTION_LINE_STATIONS, gauges = PRODUCTION_LINE_GAUGES } = {}) {
+  if (!host) return { destroy() {} };
+  let activeStationId = stations[0]?.id || null;
+
+  const render = () => {
+    host.replaceChildren();
+    const wrap = el('div', 'hyperfab-lp-layout');
+
+    // Left Station Workflow Rail
+    const rail = el('div', 'hyperfab-station-rail');
+    for (const st of stations) {
+      const isActive = st.id === activeStationId;
+      const btn = el('button', 'hyperfab-station-card' + (isActive ? ' is-active' : ''), '');
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', String(isActive));
+      btn.append(
+        el('strong', 'hyperfab-station-name', st.name),
+        el('small', 'hyperfab-station-desc', st.desc),
+        el('div', 'hyperfab-station-meta', `${st.pressure} · ${st.temp} · Cycle ${st.cycle}`),
+      );
+      btn.addEventListener('click', () => {
+        activeStationId = activeStationId === st.id ? null : st.id;
+        render();
+      });
+      rail.append(btn);
+    }
+
+    // Right LP-1..LP-8 Semicircular Arc Gauge Grid
+    const grid = el('div', 'hyperfab-lp-grid');
+    for (let i = 0; i < gauges.length; i++) {
+      const g = gauges[i];
+      const pct = Math.max(0, Math.min(100, Math.round((g.completed / Math.max(1, g.planned)) * 100)));
+      const isHighlighted = !activeStationId || g.station === activeStationId;
+      const card = el('article', 'hyperfab-lp-card vaos-kpi-fan' + (isHighlighted ? '' : ' is-dimmed'));
+      card.style.setProperty('--fan-i', String(i));
+      const r = 42;
+      const semiCirc = Math.PI * r;
+      const dashOffset = semiCirc * (1 - pct / 100);
+      const svg = svgEl('svg', { viewBox: '0 0 110 68', class: 'hyperfab-semi-svg', role: 'img', 'aria-label': `${g.id}: ${g.completed} of ${g.planned} completed` });
+      svg.append(
+        svgEl('path', { d: 'M 13 58 A 42 42 0 0 1 97 58', fill: 'none', stroke: 'rgba(148,163,184,0.2)', 'stroke-width': 8, 'stroke-linecap': 'round' }),
+        svgEl('path', {
+          d: 'M 13 58 A 42 42 0 0 1 97 58',
+          fill: 'none',
+          stroke: pct < 45 ? '#f97316' : '#4ade80',
+          'stroke-width': 8,
+          'stroke-linecap': 'round',
+          'stroke-dasharray': semiCirc.toFixed(1),
+          'stroke-dashoffset': dashOffset.toFixed(1),
+        }),
+        svgEl('text', { x: 55, y: 50, 'text-anchor': 'middle', fill: '#f8fafc', 'font-size': 18, 'font-weight': 700 }, String(g.completed)),
+        svgEl('text', { x: 55, y: 63, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': 9 }, `/ ${g.planned} PLANNED`),
+      );
+      card.append(el('div', 'hyperfab-lp-head', g.id), svg);
+      grid.append(card);
+    }
+
+    wrap.append(rail, grid);
+    host.append(wrap);
+  };
+
+  render();
+  return { destroy() { host.replaceChildren(); } };
+}

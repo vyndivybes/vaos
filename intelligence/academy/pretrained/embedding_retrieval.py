@@ -92,7 +92,8 @@ def run(args):
             pooled=(hidden*mask).sum(1)/mask.sum(1).clamp(min=1)
             result.extend(normalize(pooled,p=2,dim=1).tolist())
         return result
-    refs=prepare_references(make_cohorts()["train"])
+    refs=prepare_references(make_cohorts(full_training=True)["train"])
+    require({role for _,role in CASES}<={r["role"] for r in refs},"ENCODER_BENCHMARK_COVERAGE_HOLD")
     # No expected outputs, role labels, or test examples in the embedding index text.
     doc_vectors=embed([r["instruction"]+" "+json.dumps(r["input"],sort_keys=True,separators=(",",":")) for r in refs])
     query_vectors=embed([q for q,_ in CASES])

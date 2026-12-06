@@ -42,4 +42,8 @@ The output includes model.json, evaluation.json and a SHA-256 manifest. The data
 
 The authored 17-query demonstration compares existing lexical retrieval (2/17 top-1 intended roles) to the new concept index (17/17). Aliases were deliberately authored for the concepts: these are functionality checks, NOT independent test results, not proof of general language understanding, not a coverage claim for all 17 workforce identities. Actual dense embeddings, a private independently reviewed query set, live graph grounding and model integration remain separate gates. Do not interpret the improvement as a production accuracy estimate.
 
+## Deterministic calculation library
+
+`deterministic-calculations.mjs` contains unit-bound arithmetic for fulfillment, shortages, inventory, integer-paise trial balances, attendance, nominal axial stress and strain, squared spatial distance, capacity, cycle and takt time, utilization, risk scoring, sample disposition, maintenance intervals, moving averages, sample variance and equally spaced linear-trend projections. Statistical and forecast outputs are explicitly marked unvalidated; nominal stress is not a certified allowable. Input bounds, inconsistent quantities, zero denominators and numeric overflow fail closed. These research helpers do not grant action authority and are not yet a certification of production workflows.
+
 Run `npm run test:academy`; the evidence view derives the displayed counts from the versioned benchmark.

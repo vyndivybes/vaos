@@ -105,3 +105,37 @@ export function calculateMovingAverage({observations,unit:measure}){
  if(!Number.isFinite(value))fail('CALCULATION_OVERFLOW');
  return {value,unit:u,validatedPrediction:false};
 }
+
+/** Unbiased sample variance for observations in a single declared unit. */
+export function calculateSampleVariance({observations,unit:measure}){
+ const u=unit(measure);
+ if(!Array.isArray(observations)||observations.length<2||observations.length>1000)fail('CALCULATION_OBSERVATIONS_INVALID');
+ let mean=0,sumSquaredDeviation=0,count=0;
+ for(const [index,raw] of observations.entries()){
+  const value=finite(raw,`observation${index}`);count++;
+  const delta=value-mean;mean+=delta/count;
+  const secondDelta=value-mean;sumSquaredDeviation+=delta*secondDelta;
+  if(!Number.isFinite(mean)||!Number.isFinite(sumSquaredDeviation))fail('CALCULATION_OVERFLOW');
+ }
+ const value=sumSquaredDeviation/(count-1);
+ if(!Number.isFinite(value)||value<0)fail('CALCULATION_OVERFLOW');
+ return {value,unit:`${u}²`,sampleSize:count,validatedStatistic:false};
+}
+
+/** Linear trend projection for equally spaced observations; not a validated production forecast. */
+export function forecastLinearTrend({observations,horizon,unit:measure}){
+ const u=unit(measure);integer(horizon,'horizon',{min:1,max:10000});
+ if(!Array.isArray(observations)||observations.length<2||observations.length>1000)fail('CALCULATION_OBSERVATIONS_INVALID');
+ const values=observations.map((value,index)=>finite(value,`observation${index}`));
+ const count=values.length,meanX=(count-1)/2;let meanY=0;
+ values.forEach((value,index)=>{meanY+=(value-meanY)/(index+1);if(!Number.isFinite(meanY))fail('CALCULATION_OVERFLOW');});
+ let covariance=0,xVariance=0;
+ for(let index=0;index<count;index++){
+  const centeredX=index-meanX;covariance+=centeredX*(values[index]-meanY);xVariance+=centeredX*centeredX;
+  if(!Number.isFinite(covariance))fail('CALCULATION_OVERFLOW');
+ }
+ const slope=covariance/xVariance,intercept=meanY-slope*meanX;
+ const value=intercept+slope*(count-1+horizon);
+ if(!Number.isFinite(value))fail('CALCULATION_OVERFLOW');
+ return {value,unit:u,horizon,method:'ORDINARY_LEAST_SQUARES_TREND',validatedPrediction:false};
+}

@@ -6,7 +6,7 @@ import {
   calculateNominalAxialStress, calculateAxialStrain, calculateSquaredDistance3d,
   calculateParallelCapacity, calculateCycleTime, calculateTaktTime,
   calculateUtilization, calculateRiskExposure, assessQualitySample, isMaintenanceDue,
-  calculateMovingAverage,
+  calculateMovingAverage, calculateSampleVariance, forecastLinearTrend,
 } from './deterministic-calculations.mjs';
 
 test('deterministic calculators return unit-bound, auditable values for qualified examples',()=>{
@@ -28,6 +28,8 @@ test('deterministic calculators return unit-bound, auditable values for qualifie
   assert.deepEqual(assessQualitySample({sampleSize:80,rejected:3,allowedRejects:2}),{decision:'HOLD',accepted:77,actionAuthorized:false});
   assert.equal(isMaintenanceDue({currentRunHours:1200,lastServiceHours:1000,intervalHours:200}).due,true);
   assert.deepEqual(calculateMovingAverage({observations:[20,25,30],unit:'hours'}),{value:25,unit:'hours',validatedPrediction:false});
+  assert.deepEqual(calculateSampleVariance({observations:[2,4,6],unit:'mm'}),{value:4,unit:'mm²',sampleSize:3,validatedStatistic:false});
+  assert.deepEqual(forecastLinearTrend({observations:[3,5,7],horizon:2,unit:'units'}),{value:11,unit:'units',horizon:2,method:'ORDINARY_LEAST_SQUARES_TREND',validatedPrediction:false});
 });
 
 test('mathematical admission rejects missing, negative, inconsistent, non-finite and divide-by-zero inputs',()=>{
@@ -49,6 +51,11 @@ test('mathematical admission rejects missing, negative, inconsistent, non-finite
     ()=>assessQualitySample({sampleSize:10,rejected:-1,allowedRejects:1}),
     ()=>isMaintenanceDue({currentRunHours:9,lastServiceHours:10,intervalHours:1}),
     ()=>calculateMovingAverage({observations:[1,NaN],unit:'hours'}),
+    ()=>calculateSampleVariance({observations:[1],unit:'hours'}),
+    ()=>calculateSampleVariance({observations:[1,1e308,-1e308],unit:'hours'}),
+    ()=>forecastLinearTrend({observations:[1],horizon:1,unit:'units'}),
+    ()=>forecastLinearTrend({observations:[1,2],horizon:0,unit:'units'}),
+    ()=>forecastLinearTrend({observations:[1,2],horizon:1,unit:''}),
   ]) assert.throws(run);
   assert.throws(()=>calculateSquaredDistance3d({pointA:[0,0,0],pointB:[1,1,1],unit:'kg'}));
 });

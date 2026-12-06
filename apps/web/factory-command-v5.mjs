@@ -38,8 +38,10 @@ const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matc
 
 function renderKPIs(){
  const host=$('command-kpis');
- for(const k of FACTORY_COMMAND_V5_KPIS){
-  const card=el('article','command-kpi '+(k.accent==='red'?'red':''));
+ FACTORY_COMMAND_V5_KPIS.forEach((k,idx)=>{
+  const card=el('article','command-kpi spatial-kpi-card '+(k.accent==='red'?'red':''));
+  card.setAttribute('data-spatial-enter','');
+  card.style.setProperty('--stagger-index',String(idx));
   card.setAttribute('aria-label',k.title+': '+k.value+' '+k.unit+'; demonstration scenario only');
   const mark=el('span','kpi-icon');mark.append(icon(k.icon));
   const meta=el('div','kpi-meta'),title=el('div','kpi-title',k.title);
@@ -47,7 +49,7 @@ function renderKPIs(){
   value.append(el('small',null,' '+k.unit));
   meta.append(title,value,el('div','kpi-caption',k.sub+' · DEMO'));
   card.append(mark,meta);host.append(card);
- }
+ });
 }
 function renderDepartments(){
  const host=$('command-departments');

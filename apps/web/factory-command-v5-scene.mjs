@@ -262,11 +262,56 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   overlayPads.set(room.id,{mesh:pad,mat:padMat});
  }
  let lastOverlayMode='flow';
+ const xrayState=new WeakMap();
+ function applySpatialInspection(mode){
+  const isXray=mode==='xray';
+  const isCutaway=mode==='cutaway';
+  scene.traverse(obj=>{
+   if(!obj.isMesh||obj.userData?.overlayPad)return;
+   if(!xrayState.has(obj)){
+    const mat=obj.material;
+    xrayState.set(obj,{
+     visible:obj.visible,
+     wireframe:mat?.wireframe??false,
+     transparent:mat?.transparent??false,
+     opacity:mat?.opacity??1
+    });
+   }
+   const orig=xrayState.get(obj);
+   if(isXray){
+    obj.visible=orig.visible;
+    if(obj.material&&!Array.isArray(obj.material)){
+     obj.material.wireframe=true;
+     obj.material.transparent=true;
+     obj.material.opacity=Math.min(orig.opacity,.34);
+    }
+   }else if(isCutaway){
+    if(obj.material&&!Array.isArray(obj.material)){
+     obj.material.wireframe=orig.wireframe;
+     obj.material.transparent=orig.transparent;
+     obj.material.opacity=orig.opacity;
+    }
+    obj.visible=obj.position.y>1.75?false:orig.visible;
+   }else{
+    obj.visible=orig.visible;
+    if(obj.material&&!Array.isArray(obj.material)){
+     obj.material.wireframe=orig.wireframe;
+     obj.material.transparent=orig.transparent;
+     obj.material.opacity=orig.opacity;
+    }
+   }
+  });
+ }
  function setOverlayMode(mode,state={}){
   if(mode)lastOverlayMode=mode;
   const activeMode=lastOverlayMode;
+  applySpatialInspection(activeMode);
   let palette=null;
-  if(activeMode==='bottleneck'&&state.bottleneckStage){
+  if(activeMode==='xray'){
+   palette=Object.fromEntries(COMMAND_FACILITIES.map(f=>[f.id,0x38d9c8]));
+  }else if(activeMode==='cutaway'){
+   palette=Object.fromEntries(COMMAND_FACILITIES.map(f=>[f.id,f.color]));
+  }else if(activeMode==='bottleneck'&&state.bottleneckStage){
    const bottleneck=state.bottleneckStage;
    palette={[bottleneck]:0xff5a5f};
    const idx=COMMAND_MATERIAL_FLOW.indexOf(bottleneck);
@@ -280,8 +325,9 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
    palette=EHS_COLORS;
   }
   for(const [id,{mesh,mat}] of overlayPads){
+   mesh.userData.overlayPad=true;
    const tint=palette?.[id];
-   if(tint){mat.color.setHex(tint);mat.opacity=.28;mesh.visible=true}
+   if(tint){mat.color.setHex(tint);mat.opacity=activeMode==='xray'?.22:.28;mesh.visible=true}
    else{mat.opacity=0;mesh.visible=false}
   }
   drawRequested();

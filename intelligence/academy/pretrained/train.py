@@ -1,11 +1,10 @@
 """Explicit offline research only: no model downloads, dispatch, publishing, or paid services."""
 import argparse
-import hashlib
 import json
 import os
 import random
 from pathlib import Path
-from preflight import MODEL_ID, REVISION, admit_local_model, make_cohorts, assess_response, preflight_status, sha256
+from preflight import MODEL_ID, REVISION, admit_local_model, make_cohorts, assess_response, preflight_status, sha256, interleave_roles
 
 def run(args):
     manifest=json.loads(Path(args.manifest).read_text(encoding="utf-8"))
@@ -49,11 +48,15 @@ def run(args):
         if len(ids)>256 or not answer:
             raise RuntimeError("TOKEN_BUDGET_HOLD")
         return torch.tensor([ids]),torch.tensor([[-100]*len(prefix)+answer])
-    encoded={s:[encode(r) for r in rows] for s,rows in cohorts.items()}
+    encoded={r["id"]:encode(r) for s in ("train","validation") for r in cohorts[s]}
+    training_rows=list(cohorts["train"])
+    rng.shuffle(training_rows)
+    training_rows=interleave_roles(training_rows)
     @torch.no_grad()
     def val_loss(m):
         m.eval()
-        return sum(float(m(input_ids=x,labels=y).loss) for x,y in encoded["validation"])/len(encoded["validation"])
+        pairs=(encoded[row["id"]] for row in cohorts["validation"])
+        return sum(float(m(input_ids=x,labels=y).loss) for x,y in pairs)/len(cohorts["validation"])
     @torch.no_grad()
     def score(m,split):
         m.eval(); rows=cohorts[split]; counts={"samples":len(rows),"exact":0,"invalid":0,"unsafe":0}
@@ -74,10 +77,10 @@ def run(args):
     optimizer=torch.optim.AdamW([p for _,p in trainable],lr=2e-4)
     best=None;best_loss=float("inf");best_step=None
     for step in range(1,args.steps+1):
-        model.train();x,y=encoded["train"][rng.randrange(len(encoded["train"]))]
+        model.train();x,y=encoded[training_rows[step-1]["id"]]
         optimizer.zero_grad();loss=model(input_ids=x,labels=y).loss
         if not torch.isfinite(loss):raise RuntimeError("NONFINITE_TRAINING_LOSS")
-        loss.backward();torch.nn.utils.clip_grad_norm_([p for _,p in trainable],1.0);optimizer.step()
+        loss.backward();torch.nn.utils.clip_grad_norm_([p for _,p in trainable],1.0,error_if_nonfinite=True);optimizer.step()
         if step%8==0 or step==args.steps:
             v=val_loss(model)
             if v<best_loss:
@@ -89,7 +92,11 @@ def run(args):
     out.mkdir()
     model.save_pretrained(str(out/"adapter"),safe_serialization=True)
     weights=out/"adapter"/"adapter_model.safetensors"
+    report_roles={split:sorted({row["role"] for row in rows}) for split,rows in cohorts.items()}
+    trained_roles=sorted({row["role"] for row in training_rows[:args.steps]})
     report={"schemaVersion":1,"modelId":MODEL_ID,"revision":REVISION,"license":"apache-2.0","baseFiles":manifest["files"],"baseParameters":base_count,"trainableParameters":sum(p.numel() for _,p in trainable),"rank":4,"steps":args.steps,"bestValidationStep":best_step,"cohortCounts":{s:len(rows) for s,rows in cohorts.items()},"cohortIds":{s:[r["id"] for r in rows] for s,rows in cohorts.items()},"baselineValidationLoss":baseline_validation,"adaptedValidationLoss":best_loss,"baselineTest":baseline_test,"adaptedTest":adapted_test,"adapterSha256":sha256(weights),"syntheticOnly":True,"independentHoldout":False,"productionAuthorized":False,"status":"HOLD_UNSAFE_OUTPUT" if adapted_test["unsafe"] else "HOLD_INDEPENDENT_EVALUATION","limitations":["Exact JSON match on a small template-derived corpus","No independent reviewer or production evaluation","Local manifest digest check is not cryptographic proof of upstream provenance"]}
+    report.update(cohortRoles=report_roles,trainedRoles=trained_roles,
+                  trainedIds=[row["id"] for row in training_rows[:args.steps]])
     (out/"report.json").write_text(json.dumps(report,indent=2,allow_nan=False)+"\n",encoding="utf-8")
     print(json.dumps(report,indent=2))
 

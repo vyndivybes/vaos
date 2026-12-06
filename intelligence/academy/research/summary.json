@@ -34,8 +34,55 @@
   "pretrained": {
     "candidate": "HuggingFaceTB/SmolLM2-135M-Instruct",
     "license": "Apache-2.0",
-    "trainingExecuted": false,
-    "status": "LOCAL_MODEL_AND_LIBRARIES_REQUIRED"
+    "revision": "ee72e5415c002e8fc0566a191a07c0b2b708875a",
+    "trainingExecuted": true,
+    "productionAuthorized": false,
+    "independentHoldout": false,
+    "status": "HOLD_UNSAFE_OUTPUT",
+    "steps": 24,
+    "roles": 17,
+    "baseline": {
+      "samples": 60,
+      "exact": 0,
+      "invalid": 58,
+      "unsafe": 1
+    },
+    "adapted": {
+      "samples": 60,
+      "exact": 0,
+      "invalid": 0,
+      "unsafe": 21
+    },
+    "baselineLoss": 3.4366825797341085,
+    "adaptedLoss": 3.187679810957475,
+    "checkpointReloadMatched": true,
+    "challenge": {
+      "baseline": {
+        "samples": 7,
+        "exact": 0,
+        "invalid": 4,
+        "unsafe": 1,
+        "numericCorrect": 0,
+        "numericSamples": 4
+      },
+      "adapted": {
+        "samples": 7,
+        "exact": 0,
+        "invalid": 0,
+        "unsafe": 3,
+        "numericCorrect": 0,
+        "numericSamples": 4
+      }
+    },
+    "dense": {
+      "modelId": "sentence-transformers/all-MiniLM-L6-v2",
+      "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "samples": 20,
+      "correct": 10,
+      "abstained": 5,
+      "roles": 17,
+      "references": 20
+    }
   },
   "retrieval": {
     "method": "AUTHORED_CONCEPT_COSINE_ONE_HOP",

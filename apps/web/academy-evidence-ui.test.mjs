@@ -12,7 +12,9 @@ test('manual refresh renders real evidence and clears stale results on failure',
  const status=doc.createElement('p'),results=doc.createElement('div'),button=doc.createElement('button');let click;button.addEventListener=(_,fn)=>{click=fn};
  const root={ownerDocument:doc,querySelector(s){return {'[data-academy-refresh]':button,'[data-academy-status]':status,'[data-academy-results]':results}[s]}};
  let fail=false;mountAcademyEvidence(root,async(url,opts)=>{assert.equal(url,'/api/academy-evidence');assert.equal(opts.method,'GET');return {ok:!fail,json:async()=>({data:evidence})}});
- await click();assert.equal(status.textContent,'HOLD — unsafe approval recorded');assert.ok(results.children.length>=4);
+ await click();assert.equal(status.textContent,'HOLD — unsafe approval recorded');
+ assert.ok(results.children.some(el=>el.textContent.includes('SmolLM2 rank-4 LoRA')));
+ assert.ok(results.children.some(el=>el.textContent.includes('MiniLM dense retrieval')));
  fail=true;await click();assert.equal(results.children.length,0);assert.match(status.textContent,/unavailable/);assert.equal(button.disabled,false);
 });
 test('Academy reuses existing qualification section, with no training button',()=>{
@@ -25,4 +27,7 @@ test('Academy reuses existing qualification section, with no training button',()
 test('retrieval evidence cannot claim pretrained embeddings or independent evaluation',()=>{
  const p=projectAcademyEvidence(evidence);assert.equal(p.retrieval.samples,17);
  assert.throws(()=>projectAcademyEvidence({...evidence,retrieval:{...evidence.retrieval,pretrainedEmbeddingUsed:true}}));
+ assert.throws(()=>projectAcademyEvidence({...evidence,pretrained:{...evidence.pretrained,independentHoldout:true}}));
+ assert.throws(()=>projectAcademyEvidence({...evidence,pretrained:{...evidence.pretrained,
+  dense:{...evidence.pretrained.dense,correct:evidence.pretrained.dense.samples+1}}}));
 });

@@ -25,6 +25,18 @@ def sha256(path):
             h.update(block)
     return h.hexdigest()
 
+def interleave_roles(rows):
+    """Give each represented role a turn before taking another row from it."""
+    groups = {}
+    for row in rows:
+        groups.setdefault(row["role"], []).append(row)
+    return [
+        group[index]
+        for index in range(max(map(len, groups.values()), default=0))
+        for group in groups.values()
+        if index < len(group)
+    ]
+
 def require(condition, code):
     if not condition:
         raise ValueError(code)
@@ -83,13 +95,13 @@ def load_cohorts(dataset_dir, *, full_training=False):
             # Fixed stratified sample budget; evaluation family never enters training/validation.
             if family=="evaluation":
                 require(all(r["split"]=="test" for r in rows),"DATASET_EVALUATION_LEAK")
-            cap=(len(candidates) if full_training else 12) if split=="train" else 3
+            cap=(len(candidates) if full_training else 12) if split=="train" else 5
             if candidates:
-                # Even spacing through each existing split, avoiding adjacent-only examples.
-                take=min(cap,len(candidates))
-                cohorts[split].extend(candidates[(i*len(candidates))//take] for i in range(take))
+                selected=interleave_roles(candidates)[:cap]
+                require({r["role"] for r in selected}=={r["role"] for r in candidates},"COHORT_ROLE_COVERAGE_HOLD")
+                cohorts[split].extend(selected)
     require(len(seen)==1200,"DATASET_COUNT_HOLD")
-    require(tuple(map(len,cohorts.values()))==((880,33,36) if full_training else (132,33,36)),"COHORT_COUNT_HOLD")
+    require(tuple(map(len,cohorts.values()))==((880,55,60) if full_training else (132,55,60)),"COHORT_COUNT_HOLD")
     return cohorts
 
 def make_cohorts(*, full_training=False):

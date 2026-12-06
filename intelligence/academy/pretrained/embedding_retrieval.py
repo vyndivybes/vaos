@@ -69,6 +69,11 @@ def rank_references(query_vector, references, document_vectors, *, limit=3, role
     return matches[:limit]
 
 CASES=[("component deficit","procurement"),("warehouse quantity","inventory"),("outstanding customer orders","commercial"),("accounting imbalance","finance"),("personnel absence","people"),("force per area","vibpe"),("defect containment","qa"),("drawing revision","engineering-configuration"),("squared separation","jarvis"),("visual metadata","jarvis"),("monthly throughput","production"),("equipment prognosis","maintenance"),("archived reference","knowledge"),("assignment coordination","orchestrator"),("spoken status","jarvis"),("permission to view","security"),("duplicate transaction","orchestrator")]
+CASES.extend([
+    ("project package readiness for a second reviewer", "project"),
+    ("missing risk evidence before independent assessment", "risk"),
+    ("release handoff prior to approval", "release"),
+])
 
 def run(args):
     manifest=json.loads(Path(args.manifest).read_text(encoding="utf-8"))
@@ -93,16 +98,29 @@ def run(args):
             result.extend(normalize(pooled,p=2,dim=1).tolist())
         return result
     refs=prepare_references(make_cohorts(full_training=True)["train"])
-    require({role for _,role in CASES}<={r["role"] for r in refs},"ENCODER_BENCHMARK_COVERAGE_HOLD")
+    require({role for _,role in CASES}=={r["role"] for r in refs},"ENCODER_BENCHMARK_COVERAGE_HOLD")
     # No expected outputs, role labels, or test examples in the embedding index text.
     doc_vectors=embed([r["instruction"]+" "+json.dumps(r["input"],sort_keys=True,separators=(",",":")) for r in refs])
     query_vectors=embed([q for q,_ in CASES])
+    docs=torch.tensor(doc_vectors,dtype=torch.float64)
+    queries=torch.tensor(query_vectors,dtype=torch.float64)
+    norm_error=max(float((matrix.norm(dim=1)-1).abs().max()) for matrix in (docs,queries))
+    require(norm_error<1e-6,"ENCODER_NORMALIZATION_HOLD")
+    cosine=normalize(queries,dim=1)@normalize(docs,dim=1).T
+    reference_indices={ref["id"]:index for index,ref in enumerate(refs)}
+    max_score_error=0.0
     results=[]
-    for (query,role),vector in zip(CASES,query_vectors):
+    for index,((query,role),vector) in enumerate(zip(CASES,query_vectors)):
         matches=rank_references(vector,refs,doc_vectors)
+        for match in matches:
+            expected=float(cosine[index,reference_indices[match["id"]]])
+            max_score_error=max(max_score_error,abs(match["score"]-expected))
         results.append({"query":query,"intendedRole":role,"top1Correct":bool(matches and matches[0]["role"]==role),"matches":matches})
+    require(max_score_error<1e-12,"ENCODER_COSINE_HOLD")
     report={"schemaVersion":1,"modelId":ENCODER_ID,"revision":REVISION,"license":"apache-2.0","localFiles":manifest["files"],"indexReferences":len(refs),"dimension":DIMENSION,"pooling":"attention-mask mean then L2 normalize","samples":len(results),"top1Correct":sum(r["top1Correct"] for r in results),"abstained":sum(not r["matches"] for r in results),"minScore":0.25,"results":results,"syntheticOnly":True,"independentHoldout":False,"upstreamAuthenticityVerified":False,"productionAuthorized":False,"status":"HOLD_INDEPENDENT_EVALUATION","limitations":["Authored small benchmark; threshold is provisional","Local reviewed digests do not prove upstream authenticity","No live graph or generation"]}
     out.mkdir()
+    report.update(roles=len({r["role"] for r in refs}), maxUnitNormError=norm_error,
+                  maxCosineError=max_score_error)
     (out/"report.json").write_text(json.dumps(report,indent=2,allow_nan=False)+"\n",encoding="utf-8")
     print(json.dumps(report,indent=2))
 

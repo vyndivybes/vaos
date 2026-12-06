@@ -33,7 +33,17 @@ const limit = Number(process.env.VAOS_STAGE_TIMEOUT_MS ?? 180000);
 if (!Number.isSafeInteger(limit) || limit <= 0 || limit > 2147483647) throw Error('Invalid VAOS_STAGE_TIMEOUT_MS');
 const file = resolve(dir,'report.json');
 const lock = resolve(evidence,'runner.lock');
-closeSync(openSync(lock,'wx'));
+let lockFd;
+try {
+  lockFd = openSync(lock,'wx');
+} catch (error) {
+  if (error.code !== 'EEXIST') throw error;
+  console.error(`Checkpoint lock exists: ${lock}\nInspect it for owner details (legacy locks may be empty). Remove it only after confirming no checkpoint runner or stage processes are still active, then rerun the same command.`);
+  process.exit(1);
+}
+try {
+  writeFileSync(lockFd, JSON.stringify({pid:process.pid,sha,startedAt:new Date().toISOString()})+'\n');
+} finally { closeSync(lockFd); }
 let child, stopping;
 function killTree() {
   if (!child?.pid) return;

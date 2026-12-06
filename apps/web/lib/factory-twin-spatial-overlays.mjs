@@ -136,10 +136,14 @@ export function mountSankeyFlow(host, { strands = SANKEY_FLOW_STRANDS, onSelectS
       const rightPath = `M 435 ${105} C 505 ${105}, 520 ${yRight}, 600 ${yRight}`;
 
       g.append(
+        svgEl('path', { d: leftPath, fill: 'none', stroke: s.color, 'stroke-width': strokeW + 6, 'stroke-opacity': opacity * 0.16, 'stroke-linecap': 'round' }),
+        svgEl('path', { d: rightPath, fill: 'none', stroke: s.color, 'stroke-width': strokeW + 6, 'stroke-opacity': opacity * 0.16, 'stroke-linecap': 'round' }),
         svgEl('path', { d: leftPath, fill: 'none', stroke: s.color, 'stroke-width': strokeW, 'stroke-opacity': opacity, 'stroke-linecap': 'round' }),
         svgEl('path', { d: rightPath, fill: 'none', stroke: s.color, 'stroke-width': strokeW, 'stroke-opacity': opacity, 'stroke-linecap': 'round' }),
-        svgEl('text', { x: 150, y: yLeft + 4, 'text-anchor': 'end', fill: dimmed ? '#64748b' : '#e2e8f0', 'font-size': 11, 'font-weight': isSelected ? 700 : 500 }, s.source),
-        svgEl('text', { x: 610, y: yRight + 4, 'text-anchor': 'start', fill: dimmed ? '#64748b' : '#e2e8f0', 'font-size': 11, 'font-weight': isSelected ? 700 : 500 }, `${s.target} (${s.value})`)
+        svgEl('path', { d: leftPath, fill: 'none', stroke: '#ffffff', 'stroke-width': Math.max(2, strokeW * 0.25), 'stroke-opacity': dimmed ? 0.05 : 0.75, 'stroke-dasharray': '10 26', class: 'vaos-flow-pulse' }),
+        svgEl('path', { d: rightPath, fill: 'none', stroke: '#ffffff', 'stroke-width': Math.max(2, strokeW * 0.25), 'stroke-opacity': dimmed ? 0.05 : 0.75, 'stroke-dasharray': '10 26', class: 'vaos-flow-pulse' }),
+        svgEl('text', { x: 150, y: yLeft + 4, 'text-anchor': 'end', fill: dimmed ? '#64748b' : '#f1f5f9', 'font-size': 11, 'font-weight': isSelected ? 700 : 500 }, s.source),
+        svgEl('text', { x: 610, y: yRight + 4, 'text-anchor': 'start', fill: dimmed ? '#64748b' : '#f1f5f9', 'font-size': 11, 'font-weight': isSelected ? 700 : 500 }, `${s.target} (${s.value})`)
       );
 
       const toggle = () => {
@@ -272,16 +276,28 @@ export function mountAgvFleetMap(host, { units = AGV_FLEET_UNITS, onSelectUnit }
           d: u.path,
           fill: 'none',
           stroke: isHold ? '#f59e0b' : '#38bdf8',
+          'stroke-width': isSelected ? 9 : 6,
+          'stroke-opacity': 0.16,
+          'stroke-linecap': 'round',
+        }),
+        svgEl('path', {
+          d: u.path,
+          fill: 'none',
+          stroke: isHold ? '#f59e0b' : '#38bdf8',
           'stroke-width': isSelected ? 3.5 : 2.2,
-          'stroke-dasharray': isHold ? '6 4' : 'none',
-          'stroke-opacity': isSelected ? 1 : 0.78,
+          'stroke-dasharray': isHold ? '6 4' : '12 18',
+          'stroke-opacity': isSelected ? 1 : 0.88,
+          class: isHold ? 'vaos-agv-hold-path' : 'vaos-flow-pulse',
         }),
       );
       const pts = u.path.match(/(\d+)\s+(\d+)$/);
       const ex = pts ? Number(pts[1]) : 120;
       const ey = pts ? Number(pts[2]) : 75;
       if (isHold) {
-        g.append(svgEl('circle', { cx: ex, cy: ey, r: 14, fill: 'none', stroke: 'rgba(245,158,11,0.55)', 'stroke-dasharray': '3 3' }));
+        g.append(
+          svgEl('circle', { cx: ex, cy: ey, r: 16, fill: 'none', stroke: 'rgba(245,158,11,0.7)', 'stroke-width': 1.5, class: 'vaos-radar-ping' }),
+          svgEl('circle', { cx: ex, cy: ey, r: 12, fill: 'none', stroke: 'rgba(245,158,11,0.55)', 'stroke-dasharray': '3 3', class: 'vaos-reticle-spin' }),
+        );
       }
       g.append(
         svgEl('circle', { cx: ex, cy: ey, r: 7, fill: isHold ? '#f59e0b' : '#38d9c8', stroke: '#0f172a', 'stroke-width': 1.5 }),

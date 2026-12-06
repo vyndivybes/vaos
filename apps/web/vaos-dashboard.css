@@ -629,3 +629,9 @@ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-
 }
 
 @media screen {body[data-vaos-view="factory-command-v5"].command-immersive #command-stage {height:auto;min-height:0!important}}
+
+/* VAOS 3.0 Obsidian-Emerald Dashboard Surface Alignment (Zero Layout Overlap) */
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) {
+  background-color: #05080b;
+  color: #e6f1ee;
+}

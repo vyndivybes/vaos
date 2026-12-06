@@ -269,13 +269,15 @@ if (typeof window !== 'undefined' && typeof fetch === 'function') {
       $('v3-agent-status').textContent = `HOLD (HTTP ${ag.status}) · Showing 16 canonical roles in HOLD until authenticated`;
     }
 
-    // Neural Knowledge, Intelligent Academy, Market, Workforce
-    const [knw, acad, mkt, wf] = await Promise.all([
+    // Neural Knowledge, Intelligent Academy, Market, Workforce, SPARK Bridge
+    const [knw, acad, mkt, wf, spark] = await Promise.all([
       fetchValidatedJson('/api/neural-knowledge'),
       fetchValidatedJson('/api/intelligence-academy'),
       fetchValidatedJson('/api/market-public-intelligence'),
       fetchValidatedJson('/api/workforce-analytics'),
+      fetchValidatedJson('/api/spark-bridge'),
     ]);
+    if ($('v3-conn-spark')) $('v3-conn-spark').textContent = spark.ok ? `SPARK Desktop/Android Bridge · VERIFIED (${stamp})` : `SPARK Desktop/Android Bridge · HOLD (HTTP ${spark.status})`;
     if ($('v3-knw-status')) $('v3-knw-status').textContent = knw.ok ? `Validated /api/neural-knowledge (${Object.keys(knw.data).length} fields · ${stamp})` : `HOLD (HTTP ${knw.status})`;
     if ($('v3-conn-knw')) $('v3-conn-knw').textContent = knw.ok ? `Neural Knowledge & R2 Memory · VERIFIED (${stamp})` : `Neural Knowledge & R2 Memory · HOLD (HTTP ${knw.status})`;
     if ($('v3-acad-status')) $('v3-acad-status').textContent = acad.ok ? `Validated /api/intelligence-academy (${stamp})` : `HOLD (HTTP ${acad.status})`;

@@ -561,3 +561,23 @@ body[data-vaos-view="v3"] {
   .v3-boot-splash { display: none !important; }
   .v3-wave i { animation: none !important; }
 }
+
+/* Subtle Floating-Deck Glide In & Glide Away Motion */
+@keyframes v3DeckFloatIn {
+  0% { opacity: 0; transform: translateY(16px) scale(0.975); filter: blur(4px); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes v3DeckGlideAway {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-12px) scale(0.975); filter: blur(3px); }
+}
+.v3-view.is-active .v3-card,
+.v3-view.is-active .v3-panel,
+.v3-view.is-active .v3-line-card {
+  animation: v3DeckFloatIn 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.v3-view.is-leaving .v3-card,
+.v3-view.is-leaving .v3-panel,
+.v3-view.is-leaving .v3-line-card {
+  animation: v3DeckGlideAway 240ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}

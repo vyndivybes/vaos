@@ -244,12 +244,21 @@
           </div>
         </section>
 
-        <!-- 4. FINANCE (VYNDI OS BI + 36-MONTH PLAN) -->
+        <!-- 4. FINANCE (VYNDI OS BI + VEDM + 36-MONTH PLAN) -->
         <section id="view-finance" class="v3-view">
+          <div class="v3-kpi-grid">
+            <article class="v3-card v3-glass"><div class="v3-kpi-head"><span>FACTORY RUNNING</span><span class="v3-badge v3-badge-hold">DES SCENARIO</span></div><div class="v3-kpi-val">4 GLB Cells</div><div class="v3-kpi-sub">OT PLC Gateway · HOLD</div></article>
+            <article class="v3-card v3-glass"><div class="v3-kpi-head"><span>PLANNING STATUS</span><span class="v3-badge v3-badge-ok">APPROVED</span></div><div class="v3-kpi-val">300 / mo</div><div class="v3-kpi-sub">36-Month Startup Benchmark</div></article>
+            <article class="v3-card v3-glass"><div class="v3-kpi-head"><span>FORECASTING STATUS</span><span id="v3-fc-badge" class="v3-badge v3-badge-ok">ACTIVE</span></div><div class="v3-kpi-val">Conformal BI</div><div class="v3-kpi-sub">Market + Capacity Coupled</div></article>
+            <article class="v3-card v3-glass"><div class="v3-kpi-head"><span>VEDM BOM &amp; PROGRESS</span><span class="v3-badge v3-badge-ok">VEDM-REV-C</span></div><div class="v3-kpi-val">3 / 5 OKRs</div><div class="v3-kpi-sub">Frame &amp; Fork Spec Locked</div></article>
+          </div>
           <div class="v3-panel v3-glass" style="flex:1">
             <div class="v3-panel-head">
               <div><h2 class="v3-panel-title">VYNDI OS Enterprise BI &amp; 36-Month Startup Plan</h2><p id="v3-bi-status" class="v3-panel-sub">Querying /api/enterprise-bi with mandatory from/to reporting dates…</p></div>
-              <a href="/founder-console" class="v3-btn-sm" style="margin:0;text-decoration:none">Open Founder Console →</a>
+              <div class="v3-controls">
+                <a href="/founder-console" class="v3-btn-sm" style="margin:0;text-decoration:none">Founder Console →</a>
+                <a href="/visual-intelligence" class="v3-btn-sm" style="margin:0;text-decoration:none">Visual Analytics →</a>
+              </div>
             </div>
             <div id="v3-bi-body" class="v3-brief-item v3-brief-ok">Waiting for authenticated /api/enterprise-bi response body…</div>
           </div>
@@ -299,8 +308,9 @@
         <section id="view-gov" class="v3-view">
           <div class="v3-split" style="grid-template-columns:1fr 1fr">
             <div class="v3-panel v3-glass">
-              <h2 class="v3-panel-title">Live Connector Health &amp; Freshness</h2>
-              <div id="v3-conn-vyndi" class="v3-brief-item v3-brief-hold">VYNDI OS BI Bridge · <strong>CHECKING…</strong></div>
+              <h2 class="v3-panel-title">Live Bridges &amp; Connectors Matrix</h2>
+              <div id="v3-conn-vyndi" class="v3-brief-item v3-brief-hold">VYNDI OS Read Bridge · <strong>CHECKING…</strong></div>
+              <div id="v3-conn-spark" class="v3-brief-item v3-brief-hold">SPARK Desktop/Android Bridge · <strong>CHECKING…</strong></div>
               <div id="v3-conn-knw" class="v3-brief-item v3-brief-hold">Neural Knowledge &amp; R2 Memory · <strong>CHECKING…</strong></div>
               <div id="v3-conn-acad" class="v3-brief-item v3-brief-hold">Intelligent Academy Gate · <strong>CHECKING…</strong></div>
               <div class="v3-brief-item v3-brief-hold">Shop-Floor OT / OPC-UA Gateway · <strong>HOLD (UNCOMMISSIONED)</strong></div>

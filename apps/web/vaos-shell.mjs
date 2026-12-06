@@ -94,16 +94,17 @@ function filterWorkspaces() {
   let total = 0;
   for (const list of directory.querySelectorAll('ul')) {
     let visible = 0;
+    const isDiagnostic = list.dataset.diagnostic === 'true';
     for (const row of list.querySelectorAll('li:not(.vaos-workspace-group)')) {
       const haystack = (list.getAttribute('aria-label') + ' ' + row.textContent + ' ' + (row.dataset.keywords || '')).toLowerCase();
-      row.hidden = !((terms.length>0 || list.dataset.diagnostic!=='true' || showDiagnostics) && terms.every(term => haystack.includes(term)));
+      row.hidden = !((terms.length > 0 || showDiagnostics) && (isDiagnostic ? showDiagnostics : terms.length > 0) && terms.every(term => haystack.includes(term)));
       if (!row.hidden) visible++;
     }
     list.hidden = visible === 0;
     total += visible;
   }
-  status.textContent = !terms.length&&!showDiagnostics?'':total === 0 ? 'No matching tools' : total + (total === 1 ? ' tool' : ' tools');
-  intro.hidden=terms.length>0||showDiagnostics;
+  status.textContent = !terms.length && !showDiagnostics ? '' : total === 0 ? 'No matching tools' : total + (total === 1 ? ' tool' : ' tools');
+  intro.hidden = terms.length > 0 || showDiagnostics;
 }
 search.addEventListener('input', filterWorkspaces);
 menu.addEventListener('toggle', () => {

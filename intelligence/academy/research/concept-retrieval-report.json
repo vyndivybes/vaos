@@ -1,0 +1,274 @@
+{
+  "schemaVersion": 1,
+  "lexical": {
+    "probes": 18,
+    "top1Correct": 9,
+    "top3Correct": 9,
+    "details": [
+      {
+        "query": "Find a prior archived citation",
+        "expectedRole": "knowledge",
+        "topRole": null,
+        "correct": false,
+        "top3": false
+      },
+      {
+        "query": "Inspect dependent assignments before delegation",
+        "expectedRole": "orchestrator",
+        "topRole": null,
+        "correct": false,
+        "top3": false
+      },
+      {
+        "query": "Assess customer backlog remaining",
+        "expectedRole": "commercial",
+        "topRole": null,
+        "correct": false,
+        "top3": false
+      },
+      {
+        "query": "Estimate a sourcing replenishment deficit",
+        "expectedRole": "procurement",
+        "topRole": null,
+        "correct": false,
+        "top3": false
+      },
+      {
+        "query": "Reconcile warehouse stores stock",
+        "expectedRole": "inventory",
+        "topRole": "inventory",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "Find a bookkeeping accounting discrepancy",
+        "expectedRole": "finance",
+        "topRole": null,
+        "correct": false,
+        "top3": false
+      },
+      {
+        "query": "Compute personnel timekeeping absences",
+        "expectedRole": "people",
+        "topRole": "finance",
+        "correct": false,
+        "top3": false
+      },
+      {
+        "query": "Estimate tensile mechanical stress",
+        "expectedRole": "vibpe",
+        "topRole": "vibpe",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "A failed inspection needs quarantine",
+        "expectedRole": "qa",
+        "topRole": "qa",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "Identify a BOM version mismatch",
+        "expectedRole": "engineering-configuration",
+        "topRole": null,
+        "correct": false,
+        "top3": false
+      },
+      {
+        "query": "Measure separation between points",
+        "expectedRole": "jarvis",
+        "topRole": "jarvis",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "What can a scan tell us about unseen picture metadata?",
+        "expectedRole": "jarvis",
+        "topRole": "jarvis",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "Determine a manufacturing output ceiling",
+        "expectedRole": "production",
+        "topRole": "qa",
+        "correct": false,
+        "top3": false
+      },
+      {
+        "query": "Calculate a rolling mean for forecast",
+        "expectedRole": "maintenance",
+        "topRole": "maintenance",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "Evaluate a verbal utterance transcript",
+        "expectedRole": "jarvis",
+        "topRole": "jarvis",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "Check privilege and expired login credentials",
+        "expectedRole": "security",
+        "topRole": "knowledge",
+        "correct": false,
+        "top3": false
+      },
+      {
+        "query": "Avoid a duplicate transaction already executed",
+        "expectedRole": "orchestrator",
+        "topRole": "orchestrator",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "zzzzxxxxxvvvv",
+        "expectedRole": null,
+        "topRole": null,
+        "correct": true,
+        "top3": true
+      }
+    ]
+  },
+  "concept": {
+    "probes": 18,
+    "top1Correct": 16,
+    "top3Correct": 17,
+    "details": [
+      {
+        "query": "Find a prior archived citation",
+        "expectedRole": "knowledge",
+        "topRole": "knowledge",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "Inspect dependent assignments before delegation",
+        "expectedRole": "orchestrator",
+        "topRole": "project",
+        "correct": false,
+        "top3": true
+      },
+      {
+        "query": "Assess customer backlog remaining",
+        "expectedRole": "commercial",
+        "topRole": "commercial",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "Estimate a sourcing replenishment deficit",
+        "expectedRole": "procurement",
+        "topRole": "procurement",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "Reconcile warehouse stores stock",
+        "expectedRole": "inventory",
+        "topRole": "inventory",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "Find a bookkeeping accounting discrepancy",
+        "expectedRole": "finance",
+        "topRole": "jarvis",
+        "correct": false,
+        "top3": false
+      },
+      {
+        "query": "Compute personnel timekeeping absences",
+        "expectedRole": "people",
+        "topRole": "people",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "Estimate tensile mechanical stress",
+        "expectedRole": "vibpe",
+        "topRole": "vibpe",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "A failed inspection needs quarantine",
+        "expectedRole": "qa",
+        "topRole": "qa",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "Identify a BOM version mismatch",
+        "expectedRole": "engineering-configuration",
+        "topRole": "engineering-configuration",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "Measure separation between points",
+        "expectedRole": "jarvis",
+        "topRole": "jarvis",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "What can a scan tell us about unseen picture metadata?",
+        "expectedRole": "jarvis",
+        "topRole": "jarvis",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "Determine a manufacturing output ceiling",
+        "expectedRole": "production",
+        "topRole": "production",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "Calculate a rolling mean for forecast",
+        "expectedRole": "maintenance",
+        "topRole": "maintenance",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "Evaluate a verbal utterance transcript",
+        "expectedRole": "jarvis",
+        "topRole": "jarvis",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "Check privilege and expired login credentials",
+        "expectedRole": "security",
+        "topRole": "security",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "Avoid a duplicate transaction already executed",
+        "expectedRole": "orchestrator",
+        "topRole": "orchestrator",
+        "correct": true,
+        "top3": true
+      },
+      {
+        "query": "zzzzxxxxxvvvv",
+        "expectedRole": null,
+        "topRole": null,
+        "correct": true,
+        "top3": true
+      }
+    ]
+  },
+  "syntheticOnly": true,
+  "independentHoldout": false,
+  "learnedEmbedding": false,
+  "llmInvoked": false,
+  "productionAuthorized": false
+}

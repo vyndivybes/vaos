@@ -358,3 +358,30 @@ $('v3-omni-input')?.addEventListener('keydown', (e) => {
 
 // Remove boot splash from DOM after 1.3s
 setTimeout(() => $('v3-boot-splash')?.remove(), 1350);
+
+// 9. Ply-to-P&L Semantic Digital Thread & Closed-Loop Executive What-If Twin
+const DPP_STAGES = {
+  roll: 'Stage 1 · T800S Prepreg Roll #LOT-04 · Toray spec · Resin 34% · Freezer temp -18°C · Cost ₹18,400/frame.',
+  layup: 'Stage 2 · 14-Ply 0°/±45°/90° Orientation · Out-time 6.2h / 24h limit · Vision ply-check: VERIFIED (SCENARIO).',
+  cure: 'Stage 3 · Multimodal Cure Copilot: 132°C @ 6.2 bar · Thermal + Vacuum fusion predicts 0.4% void (LOW RISK).',
+  ndt: 'Stage 4 · Ultrasonic NDT + ISO 4210-6 Fatigue: PASS · Zero delamination · Receipt #nd_8841c (SCENARIO).',
+  pnl: 'Stage 5 · Frame Unit Cost ₹39,800 · Gross Margin 38.2% · Cryptographic DPP #FRAME-V1-004 (HOLD: P-256 Key).',
+};
+document.querySelectorAll('[data-dpp]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const detail = $('v3-dpp-detail');
+    if (detail) detail.textContent = DPP_STAGES[btn.dataset.dpp] || '';
+  });
+});
+
+$('v3-run-whatif')?.addEventListener('click', () => {
+  if ($('v3-sl-cap')) $('v3-sl-cap').value = '460';
+  if ($('v3-sl-mar')) $('v3-sl-mar').value = '37';
+  drawForecast();
+  const body = $('v3-gen-body');
+  if (body) {
+    body.textContent = 'Closed-Loop What-If Executed (ERP ↔ DES ↔ 3D): +12% T800S prepreg offset by Autoclave Unit B (+48 frames/shift). 12M Revenue → ₹19.9 Cr · Net Margin 37.0% · CapEx packet queued in Governance.';
+  }
+  const capex = $('v3-capex-card');
+  if (capex) capex.style.borderColor = '#4ade80';
+});

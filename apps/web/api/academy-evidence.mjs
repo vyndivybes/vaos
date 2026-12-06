@@ -1,6 +1,6 @@
 import {parseCookies,SESSION_COOKIE,verifySessionToken} from '../lib/auth.mjs';
 import {apiError} from '../lib/api-contracts.mjs';
-import evidence from '../academy-evidence.json' with {type:'json'};
+import evidence from '../../../intelligence/academy/research/summary.json' with {type:'json'};
 export function createAcademyEvidenceHandler({getSession=req=>verifySessionToken(parseCookies(req.headers?.cookie||'')[SESSION_COOKIE])}={}){
  return async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store');

@@ -338,8 +338,8 @@ export function createCloudflareApp({
 
 export default {
   async scheduled(_controller, env, ctx) {
-    // Dual-Loop Autonomous Intelligence Evolution Engine (piggybacks on existing 15-min 7,22,37,52 cron; ₹0 free-tier).
-    if (_controller?.cron === '7,22,37,52 * * * *') {
+    // Dual-Loop Autonomous Intelligence Evolution Engine (piggybacks on existing hourly 0 * * * * cron; 24 runs/day, ₹0 free-tier).
+    if (_controller?.cron === '0 * * * *') {
       const evoTask = (async () => {
         const engine = createEvolutionEngine({ r2Bucket: env?.VAOS_ARTIFACTS || null });
         await engine.restoreCheckpoint();

@@ -338,8 +338,8 @@ export function createCloudflareApp({
 
 export default {
   async scheduled(_controller, env, ctx) {
-    // Dual-Loop Autonomous Intelligence Evolution Engine (15-min cloud-native, R2-checkpointed, zero-cost).
-    if (_controller?.cron === '*/15 * * * *') {
+    // Dual-Loop Autonomous Intelligence Evolution Engine (piggybacks on existing 15-min 7,22,37,52 cron; ₹0 free-tier).
+    if (_controller?.cron === '7,22,37,52 * * * *') {
       const evoTask = (async () => {
         const engine = createEvolutionEngine({ r2Bucket: env?.VAOS_ARTIFACTS || null });
         await engine.restoreCheckpoint();
@@ -356,8 +356,6 @@ export default {
         }));
       })();
       if (ctx?.waitUntil) ctx.waitUntil(evoTask);
-      await evoTask;
-      return;
     }
     // Dedicated Windmill GET-only production health, with no code or business job dispatch.
     if(_controller?.cron === '*/5 * * * *') {

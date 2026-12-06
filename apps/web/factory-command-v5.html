@@ -136,6 +136,10 @@
        <p id="command-walk-info" role="status" hidden></p>
       </section>
       <aside id="command-bms-layers" class="command-bms-layers" aria-label="Twin layer stack"></aside>
+      <aside id="command-ai-rail" class="command-ai-rail" aria-label="JARVIS RI Plant Health and What-If Configurator">
+       <div id="command-ai-health"></div>
+       <div id="command-equip-config"></div>
+      </aside>
       <div class="command-scene-footer">
        <div id="command-focus" class="command-focus">Selected: Overview · Conceptual geometry</div>
        <div id="command-render-diagnostic" role="status" class="command-render-diagnostic">Preparing WebGL scene · Blueprint is available</div>
@@ -162,6 +166,11 @@
       <div class="command-panel-heading"><svg aria-hidden="true"><use href="#icon-layers"/></svg><div><h2 id="command-sankey-title">Mass &amp; Energy Alluvial Flow (Scenario)</h2><p>Interactive Sankey flow from material &amp; thermal inputs to curing and NCR hold. Click any strand to isolate.</p></div></div>
       <div id="command-sankey-host" class="command-sankey-host"></div>
       <p id="command-sankey-detail" class="command-sankey-detail" role="status">Click any flow strand to isolate its scenario path.</p>
+     </section>
+     <section class="command-panel command-agv-panel" aria-labelledby="command-agv-title">
+      <div class="command-panel-heading"><svg aria-hidden="true"><use href="#icon-truck"/></svg><div><h2 id="command-agv-title">Robodog AGV Hall Path Splines &amp; Exceptions (Scenario)</h2><p>Live production hall path splines with exception-first alerting. Click any AGV unit to inspect status or manual override readiness.</p></div></div>
+      <div id="command-agv-host" class="command-agv-host"></div>
+      <p id="command-agv-detail" class="command-sankey-detail" role="status">Click any AGV path or unit to inspect telemetry and exception codes.</p>
      </section>
     </section>
     <aside class="command-right" aria-label="Factory and JARVIS status">

@@ -229,3 +229,32 @@
 @media (max-width: 768px) {
   .command-bms-layers { position: static; width: 100%; margin-top: 8px; }
 }
+
+/* BMS AI Health Rail, What-If Configurator & Robodog AGV Map */
+.command-ai-rail {
+  position: absolute;
+  right: 14px;
+  top: 66px;
+  z-index: 6;
+  width: 236px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(8, 17, 29, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+.ai-health-gauge-wrap { display: flex; align-items: center; gap: 10px; }
+.ai-health-svg { width: 72px; height: 72px; flex-shrink: 0; }
+.ai-health-metrics { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #cbd5e1; }
+.ai-health-row.is-hold { color: #fbbf24; font-weight: 600; }
+.ai-health-note { font-size: 10.5px; color: #94a3b8; line-height: 1.35; }
+.command-agv-host { width: 100%; overflow-x: auto; }
+.vaos-agv-svg { width: 100%; max-height: 160px; display: block; }
+.vaos-agv-unit { cursor: pointer; outline: none; }
+@media (max-width: 960px) {
+  .command-ai-rail { position: static; width: 100%; margin-top: 8px; }
+}

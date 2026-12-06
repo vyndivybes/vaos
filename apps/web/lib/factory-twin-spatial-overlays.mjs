@@ -167,3 +167,144 @@ export function mountSankeyFlow(host, { strands = SANKEY_FLOW_STRANDS, onSelectS
     },
   };
 }
+
+export const EQUIPMENT_CATALOG = Object.freeze([
+  { id: 'autoclave-2', label: 'Autoclave Unit B', zone: 'Curing Bay', deltaThroughput: '+48 units/shift', powerKw: 62, status: 'SCENARIO' },
+  { id: 'cnc-trim-2', label: '5-Axis CNC Trimmer', zone: 'Finishing Wing', deltaThroughput: '+34 units/shift', powerKw: 28, status: 'SCENARIO' },
+  { id: 'agv-rover-3', label: 'Robodog AGV #03', zone: 'Spine Corridor', deltaThroughput: '-6 min transfer', powerKw: 4, status: 'SCENARIO' },
+]);
+
+export const AGV_FLEET_UNITS = Object.freeze([
+  { id: 'AGV-01', zone: 'Prepreg -> Layup', batteryPct: 86, state: 'ACTIVE', path: 'M 40 95 Q 150 35 280 80', alert: null },
+  { id: 'AGV-02', zone: 'Layup -> Autoclave', batteryPct: 64, state: 'ACTIVE', path: 'M 280 80 Q 390 120 510 65', alert: null },
+  { id: 'AGV-03', zone: 'Curing -> NCR Hold', batteryPct: 41, state: 'HOLD', path: 'M 510 65 Q 600 105 690 95', alert: 'PATH_HOLD_QUALITY_GATE' },
+]);
+
+export function mountAiHealthRail(host, { healthPct = 88, oeePct = 82, activeAlerts = 1 } = {}) {
+  if (!host) return { destroy() {} };
+  host.replaceChildren();
+  const clamped = Math.max(0, Math.min(100, Number(healthPct) || 0));
+  const r = 34;
+  const circ = 2 * Math.PI * r;
+  const offset = circ * (1 - clamped / 100);
+
+  const head = el('div', 'bms-stack-head');
+  head.append(el('span', 'bms-stack-title', 'JARVIS RI · PLANT HEALTH'));
+
+  const gaugeWrap = el('div', 'ai-health-gauge-wrap');
+  const svg = svgEl('svg', { viewBox: '0 0 88 88', class: 'ai-health-svg', role: 'img', 'aria-label': `Scenario Plant Health ${clamped} percent` });
+  svg.append(
+    svgEl('circle', { cx: 44, cy: 44, r, fill: 'none', stroke: 'rgba(148,163,184,0.18)', 'stroke-width': 7 }),
+    svgEl('circle', {
+      cx: 44, cy: 44, r, fill: 'none', stroke: '#38bdf8', 'stroke-width': 7,
+      'stroke-dasharray': circ.toFixed(1), 'stroke-dashoffset': offset.toFixed(1),
+      'stroke-linecap': 'round', transform: 'rotate(-90 44 44)',
+    }),
+    svgEl('text', { x: 44, y: 48, 'text-anchor': 'middle', fill: '#f8fafc', 'font-size': 16, 'font-weight': 700 }, `${clamped}%`),
+  );
+  const metrics = el('div', 'ai-health-metrics');
+  metrics.append(
+    el('div', 'ai-health-row', `OEE (Scenario): ${oeePct}%`),
+    el('div', 'ai-health-row is-hold', `Active Holds: ${activeAlerts}`),
+    el('div', 'ai-health-note', 'JARVIS RI: Autoclave queue is the primary shift bottleneck; preview Unit B in Configurator.'),
+  );
+  gaugeWrap.append(svg, metrics);
+  host.append(head, gaugeWrap);
+  return { destroy() { host.replaceChildren(); } };
+}
+
+export function mountEquipmentConfigurator(host, { catalog = EQUIPMENT_CATALOG, onPreviewAsset } = {}) {
+  if (!host) return { destroy() {} };
+  let activeId = null;
+
+  const render = () => {
+    host.replaceChildren();
+    const head = el('div', 'bms-stack-head');
+    head.append(el('span', 'bms-stack-title', 'WHAT-IF CONFIGURATOR'));
+    const list = el('div', 'bms-stack-list');
+    for (const item of catalog) {
+      const isSelected = activeId === item.id;
+      const btn = el('button', 'bms-layer-btn' + (isSelected ? ' is-active' : ''), '');
+      btn.type = 'button';
+      btn.dataset.asset = item.id;
+      btn.setAttribute('aria-pressed', String(isSelected));
+      btn.append(
+        el('span', 'bms-layer-label', item.label),
+        el('span', 'bms-layer-badge', item.deltaThroughput),
+      );
+      btn.addEventListener('click', () => {
+        activeId = isSelected ? null : item.id;
+        render();
+        onPreviewAsset?.(activeId ? item : null);
+      });
+      list.append(btn);
+    }
+    host.append(head, list);
+  };
+
+  render();
+  return { destroy() { host.replaceChildren(); } };
+}
+
+export function mountAgvFleetMap(host, { units = AGV_FLEET_UNITS, onSelectUnit } = {}) {
+  if (!host) return { destroy() {} };
+  let selectedId = null;
+
+  const render = () => {
+    host.replaceChildren();
+    const svg = svgEl('svg', {
+      viewBox: '0 0 740 150',
+      class: 'vaos-agv-svg',
+      role: 'img',
+      'aria-label': 'Robodog AGV production hall path splines and exception alerts',
+    });
+
+    svg.append(
+      svgEl('rect', { x: 8, y: 8, width: 724, height: 134, rx: 12, fill: 'rgba(8, 17, 29, 0.72)', stroke: 'rgba(56, 189, 248, 0.2)' }),
+    );
+
+    for (const u of units) {
+      const isHold = u.state === 'HOLD';
+      const isSelected = selectedId === u.id;
+      const g = svgEl('g', { class: 'vaos-agv-unit', 'data-agv': u.id, tabindex: 0, role: 'button', 'aria-label': `${u.id} ${u.zone} ${u.state}` });
+      g.append(
+        svgEl('path', {
+          d: u.path,
+          fill: 'none',
+          stroke: isHold ? '#f59e0b' : '#38bdf8',
+          'stroke-width': isSelected ? 3.5 : 2.2,
+          'stroke-dasharray': isHold ? '6 4' : 'none',
+          'stroke-opacity': isSelected ? 1 : 0.78,
+        }),
+      );
+      const pts = u.path.match(/(\d+)\s+(\d+)$/);
+      const ex = pts ? Number(pts[1]) : 120;
+      const ey = pts ? Number(pts[2]) : 75;
+      if (isHold) {
+        g.append(svgEl('circle', { cx: ex, cy: ey, r: 14, fill: 'none', stroke: 'rgba(245,158,11,0.55)', 'stroke-dasharray': '3 3' }));
+      }
+      g.append(
+        svgEl('circle', { cx: ex, cy: ey, r: 7, fill: isHold ? '#f59e0b' : '#38d9c8', stroke: '#0f172a', 'stroke-width': 1.5 }),
+        svgEl('text', { x: ex, y: ey - 12, 'text-anchor': 'middle', fill: isHold ? '#fde68a' : '#e2e8f0', 'font-size': 10, 'font-weight': 700 }, `${u.id} · ${u.batteryPct}%`),
+      );
+      const toggle = () => {
+        selectedId = selectedId === u.id ? null : u.id;
+        render();
+        onSelectUnit?.(selectedId ? u : null);
+      };
+      g.addEventListener('click', toggle);
+      g.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggle();
+        }
+      });
+      svg.append(g);
+    }
+
+    host.append(svg);
+  };
+
+  render();
+  return { destroy() { host.replaceChildren(); } };
+}

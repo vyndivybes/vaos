@@ -18,6 +18,9 @@ import {
 import {
  mountBmsLayerStack,
  mountSankeyFlow,
+ mountAiHealthRail,
+ mountEquipmentConfigurator,
+ mountAgvFleetMap,
 } from './lib/factory-twin-spatial-overlays.mjs';
 
 const $=id=>document.getElementById(id);
@@ -525,6 +528,25 @@ async function init(){
    detail.textContent=strand
     ? `${strand.source} -> ${strand.target}: ${strand.value} ${strand.unit} (${strand.status})`
     : 'Click any flow strand to isolate its scenario path.';
+  }
+ });
+ mountAiHealthRail($('command-ai-health'),{healthPct:88,oeePct:82,activeAlerts:1});
+ mountEquipmentConfigurator($('command-equip-config'),{
+  onPreviewAsset:asset=>{
+   const focus=$('command-focus');
+   if(!focus)return;
+   focus.textContent=asset
+    ? `Holographic Preview (SCENARIO): ${asset.label} · ${asset.zone} (${asset.deltaThroughput}, ${asset.powerKw} kW)`
+    : 'Selected: Overview · Conceptual geometry';
+  }
+ });
+ mountAgvFleetMap($('command-agv-host'),{
+  onSelectUnit:unit=>{
+   const detail=$('command-agv-detail');
+   if(!detail)return;
+   detail.textContent=unit
+    ? `${unit.id} · ${unit.zone} · Battery ${unit.batteryPct}% · State: ${unit.state}${unit.alert ? ' · Alert: ' + unit.alert : ' · Autonomous'}`
+    : 'Click any AGV path or unit to inspect telemetry and exception codes.';
   }
  });
  $('command-3d-mode')?.addEventListener('change',e=>{

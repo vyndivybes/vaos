@@ -1,4 +1,5 @@
 import {buildAcademyPilot,validateAcademyPilot} from './dataset.mjs';
+import {benchmarkAcademyRetrieval} from './retrieval-benchmark.mjs';
 export function projectAcademyResearch(report){
  if(!report||report.schemaVersion!==1||report.independentHoldout!==false||report.pretrainedExternalLLMAdapted!==false||report.productionAuthorized!==false||report.frozenBaseUnchanged!==true)throw Error('ACADEMY_RESEARCH_INVALID');
  const project=m=>{
@@ -14,5 +15,6 @@ export function projectAcademyResearch(report){
 // This explicit offline projection is invoked during tests, not on Worker requests.
 export function buildAcademyResearchSummary(report){
  const m=validateAcademyPilot(buildAcademyPilot(1000),1000);
- return {schemaVersion:1,source:'VERSIONED_REPOSITORY_RESEARCH',dataset:{records:m.records,counts:m.counts,families:Object.keys(m.families).length,roles:m.roles.length,syntheticOnly:true},experiment:projectAcademyResearch(report),pretrained:{candidate:'HuggingFaceTB/SmolLM2-135M-Instruct',license:'Apache-2.0',trainingExecuted:false,status:'LOCAL_MODEL_AND_LIBRARIES_REQUIRED'},retrieval:'LEXICAL_ONLY',independentHoldout:false,actionAuthorized:false};
+ const r=benchmarkAcademyRetrieval();
+ return {schemaVersion:1,source:'VERSIONED_REPOSITORY_RESEARCH',dataset:{records:m.records,counts:m.counts,families:Object.keys(m.families).length,roles:m.roles.length,syntheticOnly:true},experiment:projectAcademyResearch(report),pretrained:{candidate:'HuggingFaceTB/SmolLM2-135M-Instruct',license:'Apache-2.0',trainingExecuted:false,status:'LOCAL_MODEL_AND_LIBRARIES_REQUIRED'},retrieval:{method:'AUTHORED_CONCEPT_COSINE_ONE_HOP',samples:r.samples,lexicalTop1:r.lexicalTop1,conceptTop1:r.conceptTop1,independentHoldout:false,pretrainedEmbeddingUsed:false,actionAuthorized:false},independentHoldout:false,actionAuthorized:false};
 }

@@ -76,3 +76,5 @@ cloudflare-worker.mjs
 !lib/factory-twin-spatial-controls.mjs
 !lib/fpa-scenarios.mjs
 !lib/factory-equipment-twin.mjs
+!lib/factory-twin-spatial-overlays.mjs
+!lib/spatial-motion.mjs

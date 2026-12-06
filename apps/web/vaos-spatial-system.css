@@ -1,0 +1,360 @@
+/* Shared Spatial & Cinematic Design System (A02)
+ * Reusable across VAOS (native ESM/CSS) and SPARK (React/Vite/Tailwind).
+ * GPU-composited transforms/opacity only; full prefers-reduced-motion compliance.
+ */
+:root {
+  --spatial-bg-deep: #060e14;
+  --spatial-bg-canvas: #0b141a;
+  --spatial-glass-1: rgba(16, 29, 38, 0.74);
+  --spatial-glass-2: rgba(21, 37, 49, 0.84);
+  --spatial-glass-3: rgba(27, 48, 63, 0.92);
+  --spatial-rim-light: rgba(237, 246, 252, 0.14);
+  --spatial-rim-accent: rgba(56, 217, 200, 0.42);
+  --spatial-rim-gold: rgba(240, 184, 87, 0.46);
+  --spatial-rim-alert: rgba(224, 92, 114, 0.52);
+
+  --spatial-accent-teal: #38d9c8;
+  --spatial-accent-cyan: #56ccf2;
+  --spatial-accent-gold: #f0b857;
+  --spatial-accent-violet: #9d8ad0;
+  --spatial-accent-rose: #e05c72;
+  --spatial-accent-emerald: #34d399;
+
+  --spatial-blur-sm: blur(12px) saturate(130%);
+  --spatial-blur-md: blur(22px) saturate(145%);
+  --spatial-blur-lg: blur(32px) saturate(160%);
+
+  --spatial-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --spatial-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --spatial-dur-fast: 140ms;
+  --spatial-dur-std: 240ms;
+  --spatial-dur-cinematic: 520ms;
+  --spatial-stagger-step: 45ms;
+
+  --spatial-shadow-card: 0 14px 38px rgba(2, 8, 14, 0.48), inset 0 1px 0 var(--spatial-rim-light);
+  --spatial-shadow-dock: 0 22px 56px rgba(2, 8, 14, 0.64), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* Layered glass surfaces */
+.spatial-glass {
+  background: var(--spatial-glass-1);
+  backdrop-filter: var(--spatial-blur-md);
+  -webkit-backdrop-filter: var(--spatial-blur-md);
+  border: 1px solid var(--spatial-rim-light);
+  box-shadow: var(--spatial-shadow-card);
+}
+.spatial-glass--elevated {
+  background: var(--spatial-glass-2);
+  border-color: var(--spatial-rim-accent);
+  box-shadow: var(--spatial-shadow-dock);
+}
+
+/* Cinematic ambient lighting well */
+.spatial-light-well {
+  position: relative;
+  isolation: isolate;
+}
+.spatial-light-well::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(520px circle at var(--light-x, 50%) var(--light-y, 0%), rgba(56, 217, 200, 0.13), transparent 60%);
+}
+
+/* Page-entry & staggered panel emergence */
+@keyframes spatialEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes spatialMonetVeil {
+  0% { opacity: 0.92; filter: blur(18px) saturate(135%); transform: scale(1.06); }
+  100% { opacity: 0; filter: blur(0px) saturate(100%); transform: scale(1); }
+}
+
+[data-spatial-enter] {
+  animation: spatialEnter var(--spatial-dur-cinematic) var(--spatial-ease-out) both;
+  animation-delay: calc(var(--stagger-index, 0) * var(--spatial-stagger-step));
+}
+
+/* Interactive KPI cards */
+.spatial-kpi-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--spatial-glass-1);
+  border: 1px solid var(--spatial-rim-light);
+  box-shadow: var(--spatial-shadow-card);
+  transition: transform var(--spatial-dur-std) var(--spatial-ease-out),
+              border-color var(--spatial-dur-fast) var(--spatial-ease-out),
+              box-shadow var(--spatial-dur-std) var(--spatial-ease-out);
+  font-variant-numeric: tabular-nums;
+}
+.spatial-kpi-card:hover,
+.spatial-kpi-card:focus-within {
+  transform: translate3d(0, -3px, 0);
+  border-color: var(--spatial-rim-accent);
+}
+.spatial-kpi-card[data-status="hold"] {
+  border-color: var(--spatial-rim-gold);
+}
+.spatial-kpi-card[data-status="alert"] {
+  border-color: var(--spatial-rim-alert);
+}
+
+/* Contextual command dock */
+.spatial-command-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: var(--spatial-glass-3);
+  backdrop-filter: var(--spatial-blur-lg);
+  -webkit-backdrop-filter: var(--spatial-blur-lg);
+  border: 1px solid var(--spatial-rim-accent);
+  box-shadow: var(--spatial-shadow-dock);
+}
+.spatial-command-dock button,
+.spatial-command-dock a {
+  min-height: 44px;
+  border-radius: 10px;
+}
+
+/* Contextual expandable drawer */
+.spatial-drawer {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--spatial-glass-2);
+  border: 1px solid var(--spatial-rim-light);
+  transition: max-height var(--spatial-dur-std) var(--spatial-ease-out), opacity var(--spatial-dur-std) var(--spatial-ease-out);
+}
+.spatial-drawer[data-open="false"] {
+  max-height: 0;
+  opacity: 0;
+  border-color: transparent;
+  pointer-events: none;
+}
+.spatial-drawer[data-open="true"] {
+  max-height: 540px;
+  opacity: 1;
+}
+
+/* Accessibility & reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  [data-spatial-enter],
+  .spatial-kpi-card,
+  .spatial-drawer {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* BMS-style Twin Layer Stack & DHCS-style Sankey Flow */
+.command-bms-layers {
+  position: absolute;
+  left: 14px;
+  top: 66px;
+  z-index: 6;
+  width: 214px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(8, 17, 29, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+.bms-stack-head { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.bms-stack-title { font-size: 10px; letter-spacing: 0.14em; font-weight: 700; color: #7dd3fc; }
+.bms-stack-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.bms-tab-btn {
+  padding: 4px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.55);
+  color: #94a3b8;
+  font-size: 11px;
+  cursor: pointer;
+}
+.bms-tab-btn.is-active {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #f8fafc;
+}
+.bms-stack-list { display: flex; flex-direction: column; gap: 5px; }
+.bms-layer-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(15, 23, 42, 0.5);
+  color: #cbd5e1;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+.bms-layer-btn:hover, .bms-layer-btn.is-active {
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(14, 165, 233, 0.16);
+  color: #f8fafc;
+}
+.bms-layer-badge {
+  font-size: 9px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  font-weight: 700;
+}
+.command-sankey-host { width: 100%; overflow-x: auto; }
+.vaos-sankey-svg { width: 100%; max-height: 220px; display: block; }
+.vaos-sankey-strand { cursor: pointer; outline: none; }
+.vaos-sankey-strand:focus-visible path { stroke-opacity: 1; }
+.command-sankey-detail { margin: 8px 0 0; font-size: 12px; color: #94a3b8; }
+@media (max-width: 768px) {
+  .command-bms-layers { position: static; width: 100%; margin-top: 8px; }
+}
+
+/* BMS AI Health Rail, What-If Configurator & Robodog AGV Map */
+.command-ai-rail {
+  position: absolute;
+  right: 14px;
+  top: 66px;
+  z-index: 6;
+  width: 236px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(8, 17, 29, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+.ai-health-gauge-wrap { display: flex; align-items: center; gap: 10px; }
+.ai-health-svg { width: 72px; height: 72px; flex-shrink: 0; }
+.ai-health-metrics { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #cbd5e1; }
+.ai-health-row.is-hold { color: #fbbf24; font-weight: 600; }
+.ai-health-note { font-size: 10.5px; color: #94a3b8; line-height: 1.35; }
+.command-agv-host { width: 100%; overflow-x: auto; }
+.vaos-agv-svg { width: 100%; max-height: 160px; display: block; }
+.vaos-agv-unit { cursor: pointer; outline: none; }
+@media (max-width: 960px) {
+  .command-ai-rail { position: static; width: 100%; margin-top: 8px; }
+}
+
+/* Fuselab / Control AI / BMS Cinematic Motion & Luminous Glass Overrides */
+@keyframes vaosFlowPulse {
+  from { stroke-dashoffset: 72; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes vaosRadarPing {
+  0% { transform: scale(0.85); opacity: 0.9; }
+  70% { transform: scale(1.45); opacity: 0.12; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+@keyframes vaosReticleSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes vaosHudScan {
+  0% { transform: translateY(-100%); opacity: 0; }
+  15% { opacity: 0.32; }
+  85% { opacity: 0.24; }
+  100% { transform: translateY(420%); opacity: 0; }
+}
+
+.vaos-flow-pulse {
+  animation: vaosFlowPulse 2.4s linear infinite;
+}
+.vaos-radar-ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vaosRadarPing 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.vaos-reticle-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vaosReticleSpin 12s linear infinite;
+}
+
+/* Holographic Stage Framing & Ambient Scanline */
+body[data-vaos-view="factory-command-v5"] #command-stage {
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  box-shadow:
+    0 24px 64px rgba(2, 8, 23, 0.72),
+    inset 0 1px 0 rgba(125, 211, 252, 0.32),
+    0 0 42px rgba(14, 165, 233, 0.14);
+}
+body[data-vaos-view="factory-command-v5"] #command-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  height: 24%;
+  pointer-events: none;
+  z-index: 4;
+  background: linear-gradient(180deg, transparent, rgba(56, 189, 248, 0.12), rgba(129, 140, 248, 0.08), transparent);
+  animation: vaosHudScan 7.5s ease-in-out infinite;
+}
+
+/* Elevated Frosted Glass + Specular Top-Rim Lighting */
+body[data-vaos-view="factory-command-v5"] .command-bms-layers,
+body[data-vaos-view="factory-command-v5"] .command-ai-rail {
+  background: linear-gradient(165deg, rgba(11, 23, 42, 0.86), rgba(6, 13, 25, 0.92));
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  backdrop-filter: blur(22px) saturate(165%);
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(186, 230, 253, 0.36),
+    0 0 28px rgba(56, 189, 248, 0.12);
+}
+
+body[data-vaos-view="factory-command-v5"] .bms-layer-btn.is-active {
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.28), rgba(99, 102, 241, 0.18));
+  border-color: rgba(125, 211, 252, 0.78);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+body[data-vaos-view="factory-command-v5"] .spatial-kpi-card {
+  background: linear-gradient(155deg, rgba(12, 25, 44, 0.88), rgba(7, 15, 28, 0.92));
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  box-shadow: 0 10px 28px rgba(2, 8, 23, 0.45), inset 0 1px 0 rgba(125, 211, 252, 0.24);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 220ms ease;
+}
+body[data-vaos-view="factory-command-v5"] .spatial-kpi-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow: 0 16px 36px rgba(2, 8, 23, 0.62), 0 0 24px rgba(56, 189, 248, 0.18);
+}
+
+body[data-vaos-view="factory-command-v5"] .command-sankey-panel,
+body[data-vaos-view="factory-command-v5"] .command-agv-panel {
+  background: radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.1), rgba(8, 17, 29, 0.94));
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  box-shadow: 0 16px 40px rgba(2, 8, 23, 0.5), inset 0 1px 0 rgba(125, 211, 252, 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vaos-flow-pulse,
+  .vaos-radar-ping,
+  .vaos-reticle-spin,
+  body[data-vaos-view="factory-command-v5"] #command-stage::after {
+    animation: none !important;
+  }
+}

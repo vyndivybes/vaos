@@ -118,6 +118,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     }));
     const containers=new Map(sources);
     const groups=[],trimGroups=new Map();
+    const activePads=new Map();
+    let desActive=null;
     let trimState=null,trimElapsed=0,trimPlaying=true;
     let trimContainer=null;
     try {
@@ -153,23 +155,45 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
           trimGroups.set(clip,anim);
         }else{
           if(reducedMotion)anim.pause();
-          groups.push(anim);
+          groups.push({anim,id:asset.id});
         }
       }
     }
 
     host.dataset.trimClips=[...trimGroups.keys()].sort().join(',');
+    const desMaterial=material('modeled activity','#39eec7',0,.7,'#39eec7',.48);
+    function setDesFrame(frame){
+      const next=frame?new Set(frame.active):null;
+      for(const id of next??[]){
+        if(activePads.has(id))continue;
+        const asset=INDUSTRIAL_LAYOUT.find(p=>p.id===id);
+        if(!asset)continue;
+        const pad=box('modeled activity '+id,.72,.09,.22,asset.x,prepared.bounds[asset.assetId].max[1]+.32,asset.z,desMaterial);
+        pad.isPickable=false;
+        activePads.set(id,pad);
+      }
+      for(const [id,pad] of activePads)pad.setEnabled(!!next?.has(id));
+      for(const {anim,id} of groups){
+        if(next&&!next.has(id)){if(!desActive||desActive.has(id))anim.goToFrame(anim.from);anim.pause();}
+        else if(trimPlaying&&!reducedMotion)anim.play(true);
+      }
+      if(!!desActive?.has('MACHINING-1')!==!!next?.has('MACHINING-1')||!next||!desActive)trimElapsed=0;
+      desActive=next;
+      applyTrimMotion();
+    }
+    const desTrim={phase:'Machining',elapsed:0,running:true};
+    const currentTrim=()=>desActive?(desActive.has('MACHINING-1')?desTrim:null):trimState;
     function applyTrimMotion(){
       if(reducedMotion)return;
       for(const [clip,group] of trimGroups){
         const fps=group.targetedAnimations[0]?.animation.framePerSecond;
         if(!fps)continue;
         const duration=(group.to-group.from)/fps;
-        group.goToFrame(group.from+trimClipTime(trimState,clip,duration,trimElapsed)*fps);
+        group.goToFrame(group.from+trimClipTime(currentTrim(),clip,duration,trimElapsed)*fps);
       }
     }
     scene.onBeforeRenderObservable.add(()=>{
-      if(trimPlaying&&trimState?.running){
+      if(!reducedMotion&&trimPlaying&&currentTrim()?.running){
         trimElapsed+=Math.min(.05,engine.getDeltaTime()/1000);
         applyTrimMotion();
       }
@@ -235,7 +259,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       const anchor=new Vector3(asset.x,y,asset.z);
       return {label,line,anchor,end:anchor.add(new Vector3(...offset))};
     });
-    let selected='overview',cad=null,xr=null,disposed=false;
+    let selected='overview',cameraMode='overview',cad=null,xr=null,disposed=false;
     const xrExperience=navigator.xr ? WebXRDefaultExperience.CreateAsync(scene,{disableDefaultUI:true}).then(instance=>{
       if(disposed){instance.dispose();return null;}
       xr=instance;
@@ -250,7 +274,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     const point=(world)=>Vector3.Project(world,Matrix.IdentityReadOnly,scene.getTransformMatrix(),camera.viewport.toGlobal(engine.getRenderWidth(),engine.getRenderHeight()));
     function drawLabels(){
       const width=host.clientWidth,height=host.clientHeight;
-      layer.hidden=selected!=='overview'||width<680;
+      layer.hidden=cameraMode!=='overview'||width<680;
       if(layer.hidden)return;
       const sx=width/engine.getRenderWidth(),sy=height/engine.getRenderHeight();
       for(const item of labels){
@@ -266,22 +290,29 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       }
     }
     const overviewRadius=()=>Math.min(95,VIEW.radius*Math.max(1,1.10/(host.clientWidth/Math.max(1,host.clientHeight))));
-    function select(id,{walk=false,assetId,equipmentId,departmentName}={}){
+    function select(id,{walk=false,plan=false,assetId,equipmentId,departmentName}={}){
       selected=id;
       const room=roomData.get(id);
+      cameraMode=room?(walk?'walkthrough':'equipment'):plan?'plan':'overview';
+      host.dataset.cameraMode=cameraMode;
+      camera.lowerBetaLimit=plan ? .02 : .16;
+      camera.inertialAlphaOffset=camera.inertialBetaOffset=camera.inertialRadiusOffset=0;
+      camera.inertialPanningX=camera.inertialPanningY=0;
       overlay.setEnabled(!!room);
       if(room){
         const asset=assetId==='BRIDGE_CRANE'?{x:-9.2,z:-7.55}:
           cellSupport.find(p=>p.id===equipmentId)??INDUSTRIAL_TRANSFER_LINES.find(p=>p.id===equipmentId)??INDUSTRIAL_LAYOUT.find(p=>p.id===equipmentId)??INDUSTRIAL_LAYOUT.find(p=>p.assetId===assetId&&p.zoneId===id);
         const x=asset?.x??room.x,z=asset?.z??room.z;
         camera.setTarget(new Vector3(x,1.05,z));
-        camera.alpha=VIEW.alpha;camera.beta=walk?1.28:.82;camera.radius=walk?10:18;
+        camera.alpha=walk?(z>0?-Math.PI/2:Math.PI/2):VIEW.alpha;
+        camera.beta=walk?1.505:.82;camera.radius=walk?8:18;
         overlay.position.set(x,.035,z);overlay.scaling.set(room.w,1,room.d);
-        focus.textContent=(departmentName??room.name)+' · Scenario layout';
+        focus.textContent=(departmentName??room.name)+(walk?' · Eye-level concept view':' · Scenario layout');
       }else{
         camera.setTarget(new Vector3(0,1,0));
         Object.assign(camera,VIEW,{radius:overviewRadius()});
-        focus.textContent='Factory overview · 44 × 28 m scenario';
+        if(plan){camera.alpha=Math.PI/2;camera.beta=.02;}
+        focus.textContent=(plan?'Overhead concept view':'Factory overview')+' · 44 × 28 m scenario';
       }
       for(const node of fallback.querySelectorAll('[data-room]'))node.classList.toggle('is-selected',node.dataset.room===id);
     }
@@ -342,16 +373,18 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         }
       },
       reset:()=>select('overview'),
+      showPlan:()=>select('overview',{plan:true}),
+      setDesFrame,
       setTrimMotion(motion) {
-        trimState=motion;trimElapsed=0;
+        trimState=motion;
         host.dataset.trimPhase=motion?.phase??'Idle';
-        if(trimPlaying)applyTrimMotion();
+        if(!desActive){trimElapsed=0;if(trimPlaying)applyTrimMotion();}
       },
       setPlaying(next) {
         trimPlaying=next;
-        for(const group of groups){
-          if(next&&!reducedMotion)group.play(true);
-          else group.pause();
+        for(const {anim,id} of groups){
+          if(next&&!reducedMotion&&(!desActive||desActive.has(id)))anim.play(true);
+          else anim.pause();
         }
       },
       setQuality(quality) {

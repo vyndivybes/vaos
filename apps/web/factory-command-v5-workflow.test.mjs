@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {buildEnhancedScenarioParams} from './factory-twin-enhanced-scenario.mjs';
 import engine from './factory-twin-enhanced-des.mjs';
+import {buildDesMotionFrames,DES_MOTION_ASSETS} from './factory-command-v5-des-motion.mjs';
+import {INDUSTRIAL_LAYOUT} from './factory-twin-industrial-layout.mjs';
 
 const nominal='NOMINAL_300_CONSTRAINED', stress='QUALITY_STRESS_300_CONSTRAINED';
 
@@ -13,6 +15,7 @@ test('workflow projects seeded enhanced DES evidence onto existing workcells',as
   const e=module.runManufacturingWorkflow(scenario);
   const r=engine.runEventDrivenSimulation({...buildEnhancedScenarioParams(scenario),recordEvents:true});
   assert.equal(e.status,'SCENARIO_ONLY');
+  for(const id of Object.keys(DES_MOTION_ASSETS))assert.ok(e.motionFrames.some(f=>f.active.includes(id)),id);
   assert.equal(e.conserved,true);
   assert.deepEqual(e.assembly.map(s=>s.id),['ASSEMBLY-1','ASSEMBLY-2','ASSEMBLY-3','ASSEMBLY-4']);
   for(const row of [...e.stages,...e.assembly]){
@@ -32,4 +35,18 @@ test('workflow projects seeded enhanced DES evidence onto existing workcells',as
   assert.equal(e.dispatch.sampled>0,scenario===stress);
  }
  assert.throws(()=>module.runManufacturingWorkflow('OTHER'),/Unknown enhanced scenario/);
+});
+
+test('DES motion follows mapped transitions, coalesces ties and stops at the horizon',()=>{
+ for(const [id,assetId] of Object.entries(DES_MOTION_ASSETS))assert.equal(INDUSTRIAL_LAYOUT.find(p=>p.id===id)?.assetId,assetId);
+ const a='PLY_CUTTING-1',b='MACHINING-1';
+ const events=[[1,'STAGE_START',a],[1,'STAGE_START',b],[2,'STAGE_PAUSE',a],[3,'MACHINE_FAILURE',b],
+  [4,'REPAIR_COMPLETE',b],[5,'STAGE_RESUME',a],[5,'STAGE_RESUME',b],[6,'STAGE_COMPLETE',a],
+  [7,'STAGE_START','ASSEMBLY-1'],[12,'STAGE_COMPLETE',b]]
+  .map(([timeMin,kind,equipmentId])=>Object.freeze({timeMin,kind,equipmentId}));
+ const frames=buildDesMotionFrames(Object.freeze(events),10);
+ assert.deepEqual(frames.map(({timeMin,active})=>[timeMin,active]),
+  [[0,[]],[1,[a,b]],[2,[b]],[3,[]],[4,[]],[5,[a,b]],[6,[b]],[10,[]]]);
+ assert.equal(frames.at(-1).ended,true);
+ assert.deepEqual(buildDesMotionFrames(events,10),frames);
 });

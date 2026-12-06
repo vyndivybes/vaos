@@ -113,6 +113,7 @@
         <button type="button" id="command-retry-render" title="Reinitialize WebGL when 3D is unavailable"><svg><use href="#icon-rotate"/></svg> Retry 3D</button>
         <button type="button" id="command-camera-reset" title="Reset camera to overview"><svg><use href="#icon-rotate"/></svg> Reset view</button>
         <button type="button" id="command-walk-toggle" aria-pressed="false">Walkthrough</button>
+        <button type="button" id="command-camera-plan" disabled>Overhead view</button>
         <a href="#command-facilities-title" class="command-facilities-link">Facilities</a>
         <label for="command-3d-mode">Mode</label>
         <select id="command-3d-mode" aria-label="3D visualization mode">
@@ -147,6 +148,7 @@
        <div id="command-render-diagnostic" role="status" class="command-render-diagnostic">Preparing WebGL scene · Blueprint is available</div>
       </div>
      </div>
+   <section id="command-motion-controls" class="command-panel" aria-label="Simulated machinery motion" hidden></section>
    <details class="command-photo-panel" aria-labelledby="command-equipment-photos-title">
     <summary id="command-equipment-photos-title">Equipment &amp; material references</summary>
     <div id="command-equipment-photos" class="command-photo-rail" aria-label="Manufacturer and credited equipment photographs"></div>

@@ -61,7 +61,9 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #b7f
 .command-stage-head{position:absolute;top:12px;left:13px;right:13px;z-index:6;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;pointer-events:none}
 .command-stage-caption{max-width:56%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 9px;border:1px solid #237aaf;background:rgba(0,20,38,.81);border-radius:8px;font-size:.65rem;color:#9edbf4}
 .command-stage-caption strong{color:#edfcff}.command-stage-caption>span:last-child{font-size:.57rem;color:#ffcf9c}.command-led{height:7px;width:7px;background:#ffd180;border-radius:50%;box-shadow:0 0 7px #e3a64d}
-.command-stage-controls{pointer-events:auto;display:flex;align-items:center;gap:5px;padding:4px;border:1px solid #226091;border-radius:9px;background:rgba(5,26,46,.87)}
+.command-stage-controls{pointer-events:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;min-width:0;align-items:center;gap:5px;padding:4px;border:1px solid #226091;border-radius:9px;background:rgba(5,26,46,.87)}
+#command-motion-controls label{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+#command-motion-controls input{flex:1 1 12rem;min-width:0}
 .command-stage-controls button,.command-stage-controls select,.command-facilities-link{color:#c5f4ff;font-size:.64rem;border:1px solid #215d8c;background:#0b345a;border-radius:6px;padding:6px 8px;white-space:nowrap}
 .command-stage-controls button{display:flex;align-items:center;gap:4px}.command-stage-controls button svg{width:14px!important;height:14px!important}.command-stage-controls label{color:#9dcbde;font-size:.62rem;margin-left:4px}
 

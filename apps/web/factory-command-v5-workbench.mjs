@@ -47,7 +47,7 @@ export function compareFacilityPlacement(id,x,z){
  return {baseline:distance(false),alternative:distance(true)};
 }
 
-export function setupCommandWorkbench({selectFacility,getScene=()=>null}){
+export function setupCommandWorkbench({selectFacility,getScene=()=>null,onWorkflowReplay}){
  const $=id=>document.getElementById(id);
  const addOption=(select,value,label)=>select.add(new Option(label,value));
  const getSaved=key=>{try{return JSON.parse(localStorage.getItem(key))??{}}catch{return {}}};
@@ -234,7 +234,7 @@ export function setupCommandWorkbench({selectFacility,getScene=()=>null}){
  // Waves 1–4 Industrial Engineering & Commissioning Workbench Controls
  const desForm=$('command-des-form'),desResult=$('command-des-result');
  const workflow=$('command-manufacturing-workflow');
- if(workflow)setupManufacturingWorkflow(workflow,selectFacility);
+ if(workflow)setupManufacturingWorkflow(workflow,selectFacility,onWorkflowReplay,$('command-motion-controls'));
  if(desForm&&desResult){
   const evidence=document.createElement('section');
   evidence.className='ft-panel';

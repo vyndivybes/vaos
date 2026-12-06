@@ -420,11 +420,13 @@ async function authenticate(){
  const session=await response.json();
  if(session.authenticated!==true)throw new Error('AUTH_REQUIRED');
 }
+let workflowFrame=null;
 async function restartScene(){
  if(sceneStarting||disposed)return;
  sceneStarting=true;
  const btn=$('command-retry-render');
  btn.disabled=true;
+ $('command-camera-plan').disabled=true;
  try{
   scene?.dispose();scene=null;
   $('command-fallback').classList.add('ft-screen-fallback');
@@ -447,6 +449,8 @@ async function restartScene(){
   }
   scene.setPlaying(!paused);
   scene.setTrimMotion?.(trimMotion);
+  scene.setDesFrame(workflowFrame);
+  $('command-camera-plan').disabled=false;
   scene.setQuality($('command-quality').value);
   scene.setOverlayMode?.($('command-3d-mode')?.value||'flow',overlayState);
   scene.setLightingMode?.($('command-3d-light')?.value||'day');
@@ -475,7 +479,12 @@ async function init(){
  $('command-auth').hidden=true;$('command-main').hidden=false;
  renderKPIs();renderDepartments();renderFacilities();renderEquipmentPhotos($('command-equipment-photos'),inspectEquipment);setupEquipmentInspector();renderBottom();renderAI();setTime();
  const focusWorkcell=id=>{selectFacility(id);$('command-stage').scrollIntoView()};
- setupCommandWorkbench({selectFacility:focusWorkcell,getScene:()=>scene});
+ setupCommandWorkbench({selectFacility:focusWorkcell,getScene:()=>scene,onWorkflowReplay:state=>{
+  workflowFrame=state?.frame??null;scene?.setDesFrame(workflowFrame);
+ }});
+ $('command-camera-plan').onclick=()=>{
+  $('command-camera-reset').click();scene?.showPlan();
+ };
  const stopOperations=setupFactoryOperations($('command-operations-lab'),{focusWorkcell});
  const stopFactoryJarvis=setupFactoryJarvis(document);
  const stopReferenceSimulation=mountReferenceFactorySimulation($('command-reference-simulation'),{onTrimMotion:motion=>{trimMotion=motion;scene?.setTrimMotion?.(motion)}});

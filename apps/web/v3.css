@@ -248,3 +248,82 @@ html, body {
 @media (max-width: 1100px) {
   .v3-aerion-grid { grid-template-columns: 1fr; overflow-y: auto; }
 }
+
+/* 3D Window-Hinge Fold Inwards (Page Open) & Fold Outwards (Page Exit) */
+.v3-stage { perspective: 1400px; }
+
+@keyframes v3FoldInLeft {
+  0% { opacity: 0; transform: perspective(1200px) rotateY(52deg) translateX(-18px) scale(0.95); }
+  100% { opacity: 1; transform: perspective(1200px) rotateY(0deg) translateX(0) scale(1); }
+}
+@keyframes v3FoldOutLeft {
+  0% { opacity: 1; transform: perspective(1200px) rotateY(0deg) translateX(0) scale(1); }
+  100% { opacity: 0; transform: perspective(1200px) rotateY(-58deg) translateX(-24px) scale(0.92); }
+}
+@keyframes v3FoldInRight {
+  0% { opacity: 0; transform: perspective(1200px) rotateY(-52deg) translateX(18px) scale(0.95); }
+  100% { opacity: 1; transform: perspective(1200px) rotateY(0deg) translateX(0) scale(1); }
+}
+@keyframes v3FoldOutRight {
+  0% { opacity: 1; transform: perspective(1200px) rotateY(0deg) translateX(0) scale(1); }
+  100% { opacity: 0; transform: perspective(1200px) rotateY(58deg) translateX(24px) scale(0.92); }
+}
+@keyframes v3FoldInBottom {
+  0% { opacity: 0; transform: perspective(1200px) rotateX(36deg) translateY(20px) scale(0.95); }
+  100% { opacity: 1; transform: perspective(1200px) rotateX(0deg) translateY(0) scale(1); }
+}
+@keyframes v3FoldOutBottom {
+  0% { opacity: 1; transform: perspective(1200px) rotateX(0deg) translateY(0) scale(1); }
+  100% { opacity: 0; transform: perspective(1200px) rotateX(-38deg) translateY(22px) scale(0.92); }
+}
+
+/* Override whole-view blur so individual hinged glass windows shine */
+.v3-view.is-active { animation: none; }
+.v3-view.is-leaving { display: flex; pointer-events: none; }
+
+/* Left-hinged cards */
+.v3-view.is-active .v3-aerion-col:first-child .v3-card,
+.v3-view.is-active .v3-split > :first-child {
+  transform-origin: left center;
+  animation: v3FoldInLeft 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.v3-view.is-leaving .v3-aerion-col:first-child .v3-card,
+.v3-view.is-leaving .v3-split > :first-child {
+  transform-origin: left center;
+  animation: v3FoldOutLeft 280ms cubic-bezier(0.55, 0, 0.75, 0.25) both;
+}
+
+/* Right-hinged cards */
+.v3-view.is-active .v3-aerion-col:last-child .v3-panel,
+.v3-view.is-active .v3-split > :last-child {
+  transform-origin: right center;
+  animation: v3FoldInRight 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.v3-view.is-leaving .v3-aerion-col:last-child .v3-panel,
+.v3-view.is-leaving .v3-split > :last-child {
+  transform-origin: right center;
+  animation: v3FoldOutRight 280ms cubic-bezier(0.55, 0, 0.75, 0.25) both;
+}
+
+/* Center / Bottom-hinged cards & generic panels */
+.v3-view.is-active .v3-aerion-center > *,
+.v3-view.is-active .v3-kpi-grid .v3-card,
+.v3-view.is-active > .v3-panel {
+  transform-origin: bottom center;
+  animation: v3FoldInBottom 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.v3-view.is-leaving .v3-aerion-center > *,
+.v3-view.is-leaving .v3-kpi-grid .v3-card,
+.v3-view.is-leaving > .v3-panel {
+  transform-origin: bottom center;
+  animation: v3FoldOutBottom 280ms cubic-bezier(0.55, 0, 0.75, 0.25) both;
+}
+
+/* Staggered window opening cadence */
+.v3-view.is-active .v3-aerion-col > :nth-child(2) { animation-delay: 75ms; }
+.v3-view.is-active .v3-aerion-col > :nth-child(3) { animation-delay: 150ms; }
+.v3-view.is-active .v3-aerion-center > :nth-child(2) { animation-delay: 110ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .v3-view.is-active *, .v3-view.is-leaving * { animation: none !important; }
+}

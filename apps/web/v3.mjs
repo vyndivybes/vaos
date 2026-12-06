@@ -12,9 +12,28 @@ const sEl = (tag, attrs = {}, text = null) => {
   return n;
 };
 
+let switching = false;
 const switchView = (id) => {
-  document.querySelectorAll('.v3-view').forEach((p) => p.classList.toggle('is-active', p.id === `view-${id}`));
+  const target = document.getElementById(`view-${id}`);
+  const current = document.querySelector('.v3-view.is-active');
+  if (!target || target === current || switching) return;
+
   document.querySelectorAll('[data-nav]').forEach((b) => b.classList.toggle('is-active', b.dataset.nav === id));
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (!current || reduced) {
+    document.querySelectorAll('.v3-view').forEach((p) => p.classList.remove('is-active', 'is-leaving'));
+    target.classList.add('is-active');
+    return;
+  }
+
+  switching = true;
+  current.classList.remove('is-active');
+  current.classList.add('is-leaving');
+  setTimeout(() => {
+    current.classList.remove('is-leaving');
+    target.classList.add('is-active');
+    switching = false;
+  }, 290);
 };
 
 document.querySelectorAll('[data-nav]').forEach((btn) => {

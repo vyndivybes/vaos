@@ -155,6 +155,16 @@
     <button type="button" data-academy-refresh>Read research evidence</button>
     <p class="g3-state" data-academy-status role="status" aria-live="polite">Research evidence not yet loaded.</p>
     <div data-academy-results></div>
+      <h3>Read persisted mission ownership</h3>
+      <p class="g3-subheading">Founder-authenticated, same-origin read only. This verifies the persisted work-package owner; it does not route work or authorize actions.</p>
+      <form data-academy-scope-form>
+       <label for="academy-mission-id">Mission ID</label>
+       <input id="academy-mission-id" data-academy-mission-id name="missionId" autocomplete="off" required maxlength="96" pattern="[A-Za-z0-9][A-Za-z0-9._:-]{3,95}">
+       <label for="academy-work-package-id">Work-package ID</label>
+       <input id="academy-work-package-id" data-academy-work-package-id name="workPackageId" autocomplete="off" required maxlength="160" pattern="[A-Za-z0-9][A-Za-z0-9._:-]{0,159}">
+       <button type="submit">Verify persisted owner</button>
+      </form>
+      <p class="g3-state" data-academy-workflow-status role="status" aria-live="polite">No workflow ownership checked.</p>
    </details>
   </section>
   <p class="g3-state"><strong>Release gate: HOLD.</strong> No production optimization, autonomous business mutations, engineering approval, independent G2b recovery or G3.1F forecast certification is granted by this display.</p>

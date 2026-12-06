@@ -1,3 +1,5 @@
+import {readVerifiedWorkflowContext,routeHybridRequest} from '../../intelligence/academy/hybrid-retrieval.mjs';
+
 // Explicit read-only research view inside the existing qualification panel.
 export function projectAcademyEvidence(data){
  if(data?.schemaVersion!==1||data.source!=='VERSIONED_REPOSITORY_RESEARCH'||data.actionAuthorized!==false||data.independentHoldout!==false||data.experiment?.productionAuthorized!==false||data.experiment?.independentHoldout!==false||data.experiment?.pretrainedLLMAdapted!==false||data.dataset?.syntheticOnly!==true)throw Error('ACADEMY_EVIDENCE_INVALID');
@@ -58,6 +60,7 @@ export function projectAcademyEvidence(data){
 export function mountAcademyEvidence(root,fetchImpl=globalThis.fetch){
  if(!root)return;
  const refresh=root.querySelector('[data-academy-refresh]'),status=root.querySelector('[data-academy-status]'),results=root.querySelector('[data-academy-results]');
+ const scopeForm=root.querySelector('[data-academy-scope-form]'),missionInput=root.querySelector('[data-academy-mission-id]'),packageInput=root.querySelector('[data-academy-work-package-id]'),scopeStatus=root.querySelector('[data-academy-workflow-status]');
  let pending=false;
  const add=(parent,tag,text,cls)=>{const el=root.ownerDocument.createElement(tag);if(cls)el.className=cls;el.textContent=text;parent.append(el);return el;};
  async function load(){
@@ -108,5 +111,23 @@ export function mountAcademyEvidence(root,fetchImpl=globalThis.fetch){
   finally{pending=false;refresh.disabled=false;}
  }
  refresh.addEventListener('click',load);
+ if(scopeForm&&missionInput&&packageInput&&scopeStatus){
+  let scopePending=false;
+  scopeForm.addEventListener('submit',async event=>{
+   event.preventDefault();if(scopePending)return;scopePending=true;scopeStatus.textContent='Checking authenticated persisted workflow ownership…';
+   const missionId=missionInput.value.trim(),workPackageId=packageInput.value.trim();
+   try{
+    const context=await readVerifiedWorkflowContext({missionId,workPackageId,fetchImpl});
+    if(context.status!=='VERIFIED'){
+     scopeStatus.textContent=`HOLD: ${context.reason||context.status}. No role was guessed.`;return;
+    }
+    const result=routeHybridRequest({missionId,workPackageId,verifiedContext:context,rankings:[]});
+    scopeStatus.textContent=result.status==='VERIFIED_OWNER_CONTEXT'
+     ? `Verified persisted owner: ${result.role}. This confirms ownership only; no action or dispatch is authorized.`
+     : 'HOLD: workflow scope could not be verified. No role was guessed.';
+   }catch{scopeStatus.textContent='HOLD: workflow scope is unavailable. No role was guessed.';}
+   finally{scopePending=false;}
+  });
+ }
 }
 if(typeof document!=='undefined')mountAcademyEvidence(document.querySelector('#academy-research-panel'));

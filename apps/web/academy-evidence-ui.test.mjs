@@ -43,3 +43,19 @@ test('hybrid shadow metrics are visible and failed gates remain HOLD',async()=>{
  assert.ok(results.children.some(el=>el.textContent.includes('3 frozen-shadow false acceptances')));
  assert.throws(()=>projectAcademyEvidence({...evidence,hybridCommissioning:{...evidence.hybridCommissioning,productionAuthorized:true}}));
 });
+
+test('Academy workflow lookup shows only persisted owner context and stays read-only',async()=>{
+ const doc={createElement(tag){return {tag,children:[],textContent:'',append(x){this.children.push(x)},setAttribute(k,v){this[k]=v},replaceChildren(){this.children=[]}}}};
+ const form=doc.createElement('form'),mission=doc.createElement('input'),workPackage=doc.createElement('input'),status=doc.createElement('p'),refresh=doc.createElement('button'),results=doc.createElement('div'),researchStatus=doc.createElement('p');
+ mission.value='academy-synthetic-001';workPackage.value='academy-scope-probe';let submit;refresh.addEventListener=()=>{};
+ form.addEventListener=(event,fn)=>{assert.equal(event,'submit');submit=fn};
+ const root={ownerDocument:doc,querySelector(s){return {'[data-academy-refresh]':refresh,'[data-academy-status]':researchStatus,'[data-academy-results]':results,
+  '[data-academy-scope-form]':form,'[data-academy-mission-id]':mission,'[data-academy-work-package-id]':workPackage,
+  '[data-academy-workflow-status]':status}[s]}};
+ const calls=[];mountAcademyEvidence(root,async(url,opts)=>{calls.push([url,opts]);return {ok:true,status:200,json:async()=>({data:{status:'VERIFIED',verifiedRoles:['risk'],actionAuthorized:false}})}});
+ let prevented=false;await submit({preventDefault(){prevented=true}});
+ assert.equal(prevented,true);assert.equal(calls.length,1);
+ assert.equal(calls[0][0],'/api/missions?missionId=academy-synthetic-001&view=academy-scope&workPackageId=academy-scope-probe');
+ assert.equal(calls[0][1].credentials,'same-origin');assert.equal(calls[0][1].method,'GET');
+ assert.match(status.textContent,/Verified persisted owner: risk/);assert.match(status.textContent,/no action or dispatch is authorized/);
+});

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {projectAcademyEvidence,mountAcademyEvidence} from './academy-evidence-ui.mjs';
-const evidence=JSON.parse(readFileSync(new URL('./academy-evidence.json',import.meta.url)));
+const evidence=JSON.parse(readFileSync(new URL('../../intelligence/academy/research/summary.json',import.meta.url)));
 test('read-only Academy UI projects measured counts and refuses unsupported authority',()=>{
  const p=projectAcademyEvidence(evidence);assert.equal(p.adapted.correct,79);assert.equal(p.status,'HOLD — unsafe approval recorded');
  for(const bad of [{...evidence,actionAuthorized:true},{...evidence,dataset:{...evidence.dataset,records:1}},{...evidence,pretrained:{trainingExecuted:true}}])assert.throws(()=>projectAcademyEvidence(bad));

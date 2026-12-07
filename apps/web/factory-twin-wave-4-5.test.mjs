@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { createFactoryTelemetryIngestHandler } from './api/factory-telemetry-ingest.mjs';
 import { createFactoryDppSignHandler } from './api/factory-dpp-sign.mjs';
-import { REQUIRED_RELEASE_EVIDENCE_KEYS, verifySignedProductPassport } from './factory-twin-verifiable-dpp.mjs';
+import { generatePassportSigningKeyPair, REQUIRED_RELEASE_EVIDENCE_KEYS, verifySignedProductPassport } from './factory-twin-verifiable-dpp.mjs';
 import { extractOfflineGlbGeometry } from './factory-twin-metric-cad.mjs';
 import { resolveOperationsThreadRecord } from './factory-command-v5-operations.mjs';
 

@@ -364,7 +364,7 @@ html, body {
   z-index: 10;
   pointer-events: none;
 }
-.v3-rail, .v3-header, .v3-card, .v3-panel, .v3-waypoints, .v3-omni {
+.v3-rail, .v3-header, .v3-card, .v3-panel, .v3-waypoints, .v3-omni, .v3-line-card {
   pointer-events: auto;
 }
 .v3-focal-reticle {
@@ -402,7 +402,7 @@ html, body {
 .v3-part-btn { cursor: pointer; color: #e2e8f0; border: 1px solid rgba(74, 222, 128, 0.25); }
 .v3-mini-chart { width: 100%; height: 100%; max-height: 92px; display: block; }
 @media (max-width: 1100px) {
-  .v3-twin-grid { grid-template-columns: 1fr; overflow-y: auto; }
+  .v3-twin-grid { grid-template-columns: 1fr; grid-auto-rows: max-content; height: auto; overflow-y: auto; }
 }
 
 /* 3D Machine Turntable Modal */

@@ -1,3 +1,5 @@
+import {makeFactoryBiProjection,projectFactorySalesEvidence} from './factory-command-v5-business-bi.mjs';
+import {normalizeApprovedProjection} from './vyndi-enterprise-dashboard.mjs';
 // Read-only V3 projections. Validate the server envelope; never infer revenue,
 // autonomous execution or learning from an HTTP success.
 const count = value => Number.isSafeInteger(value) && value >= 0;
@@ -12,17 +14,26 @@ function registryRows(rows, field, ids) {
   }
   return ids.map(id => byId.get(id));
 }
-export function summarizeV3EnterpriseBi(envelope, period, ids) {
-  const p = envelope?.data;
-  if (p?.schemaVersion !== 'VYNDI_ENTERPRISE_BI_V1' || p.readOnly !== true ||
-    p.scope !== 'all' || !period || p.period?.from !== period.from || p.period?.to !== period.to) return null;
-  const rows = registryRows(p.departments, 'employeeId', ids);
-  if (!rows) return null;
-  const observed = rows.filter(x => x.status === 'OBSERVED').length;
-  const report = p.businessPlanComparison;
-  const planActual = report?.status === 'CLOSED_PERIOD_COMPARISON' && count(report.planUnits) && count(report.actualUnits)
-    ? {planUnits:report.planUnits, actualUnits:report.actualUnits} : null;
-  return {observed, unavailable:rows.length-observed, period:{...period}, planActual};
+export function summarizeV3EnterpriseBi(envelope,period,ids,{now=Date.now()}={}) {
+  const source=makeFactoryBiProjection(envelope,{now});
+  if(!source.observedAt||source.status==='STALE'||!period||source.period.from!==period.from||
+     source.period.to!==period.to||!Array.isArray(ids)||ids.length!==source.expectedFamilies||
+     new Set(ids).size!==ids.length||source.domains.some(d=>!ids.includes(d.employeeId)))return null;
+  const sales=projectFactorySalesEvidence(envelope,period,{now});
+  const planActual=sales.status==='OBSERVED'?{month:sales.month,planUnits:sales.plannedUnits,
+    closedSalesUnits:sales.closedSalesUnits,varianceUnits:sales.varianceUnits}:null;
+  let plan=null,planRevision=null;
+  const approved=normalizeApprovedProjection(envelope?.data?.approvedOperatingProjection);
+  if(approved&&Date.parse(approved.approvedAt)<=Date.parse(source.observedAt)){
+    const months=approved.scenarios.find(s=>s.scenario===approved.approvedScenario)?.months;
+    if(months?.every(m=>count(m.units))){
+      const closed=new Map(approved.closedDemand.filter(m=>m.month<source.observedAt.slice(0,7)&&count(m.units)&&m.closeId.trim()).map(m=>[m.month,m.units]));
+      plan=months.map(m=>({month:m.month,planUnits:m.units,closedSalesUnits:closed.get(m.month)??null}));
+      planRevision=approved.revision;
+    }
+  }
+  return {observed:source.observedFamilies,unavailable:source.expectedFamilies-source.observedFamilies,
+    period:{...period},observedAt:source.observedAt,planActual,plan,planRevision};
 }
 export function summarizeV3AgentExchange(envelope, ids) {
   const p=envelope?.data;

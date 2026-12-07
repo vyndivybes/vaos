@@ -18,7 +18,7 @@
     <img src="/assets/vayu-shastr-3d-logo.png" alt="" class="v3-boot-logo" />
     <div class="v3-boot-text">VĀYÚ SHASTR · INITIALIZING VAOS 3.0</div>
   </div>
-  <div id="v3-3d-host" class="v3-3d-host" aria-label="Live 3D Factory Twin"></div>
+  <div id="v3-3d-host" class="v3-3d-host" aria-label="Factory concept model"><svg id="v3-scene-fallback" viewBox="-16 -9 32 18" role="img" aria-label="Canonical concept floor plan"></svg></div>
   <div class="v3-shell">
     <aside class="v3-rail" aria-label="VAOS 3.0 Rail">
       <a class="v3-logo v3-glass" href="/workspace" title="Vāyú Shastr · VAOS">
@@ -97,6 +97,8 @@
                   <button type="button" data-focus-zone="autoclave" class="v3-wp v3-wp-hold">WP2 · Autoclave</button>
                   <button type="button" data-focus-zone="cnc" class="v3-wp">WP3 · CNC Trim</button>
                   <button type="button" data-focus-zone="overview" class="v3-wp">WP4 · Overview</button>
+          <span id="v3-scene-focus" class="v3-scene-focus">Factory concept overview</span>
+          <span id="v3-scene-diagnostic" class="v3-scene-diagnostic" role="status">Preparing canonical concept renderer</span>
                 </div>
               </div>
 
@@ -167,17 +169,17 @@
           </div>
         </section>
 
-        <!-- 3. FACTORY TWIN (CARBON BICYCLE CORE + 4 BLENDER GLBS) -->
+        <!-- 3. FACTORY TWIN (canonical concept renderer and scenario evidence) -->
         <section id="view-twin" class="v3-view">
           <div class="v3-twin-grid">
             <div class="v3-aerion-col">
               <button type="button" data-part="frame" class="v3-line-card v3-line-blue v3-glass is-selected">
-                <div class="v3-kpi-head"><span>LINE / 01</span><span class="v3-badge v3-badge-ok">GLB</span></div>
+                <div class="v3-kpi-head"><span>LINE / 01</span><span class="v3-badge v3-badge-hold">CANDIDATE</span></div>
                 <strong>Prepreg Cutting</strong>
                 <small>vaos-prepreg-cutter.glb</small>
               </button>
               <button type="button" data-part="fork" class="v3-line-card v3-line-green v3-glass">
-                <div class="v3-kpi-head"><span>LINE / 02</span><span class="v3-badge v3-badge-ok">GLB</span></div>
+                <div class="v3-kpi-head"><span>LINE / 02</span><span class="v3-badge v3-badge-hold">CANDIDATE</span></div>
                 <strong>Carbon Fork Press</strong>
                 <small>vaos-fork-press.glb</small>
               </button>
@@ -187,7 +189,7 @@
                 <small>vaos-autoclave-representative.glb</small>
               </button>
               <button type="button" data-part="full" class="v3-line-card v3-line-orange v3-glass">
-                <div class="v3-kpi-head"><span>LINE / 04</span><span class="v3-badge v3-badge-ok">GLB</span></div>
+                <div class="v3-kpi-head"><span>LINE / 04</span><span class="v3-badge v3-badge-hold">CANDIDATE</span></div>
                 <strong>5-Axis CNC Trim</strong>
                 <small>vaos-cnc-trimmer.glb</small>
               </button>
@@ -197,19 +199,19 @@
               <div class="v3-panel-head">
                 <div>
                   <h2 class="v3-panel-title">CARBON BICYCLE CORE · 300/MO DESIGN BENCHMARK</h2>
-                  <p id="v3-bike-spec" class="v3-panel-sub">Selected: Main Frame (SCENARIO · 4 Blender PBR GLBs mounted in 3D scene)</p>
+                  <p id="v3-bike-spec" class="v3-panel-sub">Selected: Main Frame · schematic only; candidate GLBs not commissioned</p>
                 </div>
                 <div class="v3-controls">
-                  <button type="button" data-mode="flow" class="v3-pill is-active twin-mode-btn">Flow</button>
-                  <button type="button" data-mode="xray" class="v3-pill twin-mode-btn">X-Ray BIM</button>
-                  <button type="button" data-mode="cutaway" class="v3-pill twin-mode-btn">Cutaway</button>
-                  <button type="button" id="v3-open-modal" class="v3-btn-sm" style="margin:0">3D Modal</button>
+                  <button type="button" data-mode="flow" aria-pressed="true" class="v3-pill is-active twin-mode-btn">Flow</button>
+                  <button type="button" data-mode="blueprint" aria-pressed="false" class="v3-pill twin-mode-btn">Overhead</button>
+                  <button type="button" data-mode="ehs" aria-pressed="false" class="v3-pill twin-mode-btn">Clean &amp; EHS</button>
+                  <button type="button" id="v3-open-modal" class="v3-btn-sm" style="margin:0">Focus curing cell</button>
                   <a href="/factory-command-v5" class="v3-btn-sm" style="margin:0;text-decoration:none">Twin V5</a>
                   <a href="/factory-twin" class="v3-btn-sm" style="margin:0;text-decoration:none">Commissioning</a>
                   <a href="/engineering-viewer" class="v3-btn-sm" style="margin:0;text-decoration:none">CAD</a>
                 </div>
               </div>
-              <svg id="v3-twin-svg" viewBox="0 0 760 340" class="v3-svg"></svg>
+              <svg id="v3-twin-svg" viewBox="0 0 760 340" class="v3-svg" role="img" aria-label="Illustrative bicycle component schematic"></svg>
               <div class="v3-lp-strip">
                 <button type="button" data-part="frame" class="v3-lp-pill v3-glass v3-part-btn"><span>Main Frame</span><strong>790g</strong></button>
                 <button type="button" data-part="fork" class="v3-lp-pill v3-glass v3-part-btn"><span>Carbon Fork</span><strong>345g</strong></button>
@@ -220,32 +222,12 @@
 
             <div class="v3-aerion-col">
               <div class="v3-panel v3-glass" style="flex:1">
-                <div class="v3-kpi-head"><span>EQUIPMENT METRICS</span><span style="color:#4ade80">Scenario vs Target</span></div>
-                <svg viewBox="0 0 260 88" class="v3-mini-chart" aria-label="Equipment metrics">
-                  <rect x="14" y="28" width="24" height="54" fill="rgba(249,115,22,0.45)"/><rect x="14" y="26" width="24" height="3" fill="#f97316"/>
-                  <rect x="46" y="40" width="24" height="42" fill="rgba(74,222,128,0.45)"/><rect x="46" y="38" width="24" height="3" fill="#4ade80"/>
-                  <rect x="92" y="14" width="24" height="68" fill="rgba(249,115,22,0.45)"/><rect x="92" y="12" width="24" height="3" fill="#f97316"/>
-                  <rect x="124" y="22" width="24" height="60" fill="rgba(74,222,128,0.45)"/><rect x="124" y="20" width="24" height="3" fill="#4ade80"/>
-                  <rect x="170" y="18" width="24" height="64" fill="rgba(249,115,22,0.45)"/><rect x="170" y="16" width="24" height="3" fill="#f97316"/>
-                  <rect x="202" y="52" width="24" height="30" fill="rgba(249,115,22,0.7)"/><rect x="202" y="50" width="24" height="3" fill="#fb923c"/>
-                </svg>
+                <div class="v3-kpi-head"><span>DES THROUGHPUT</span><span class="v3-badge v3-badge-hold">SCENARIO</span></div>
+                <div id="v3-scenario-evidence" class="v3-scenario-evidence"></div>
+                <a href="/factory-command-v5" class="v3-btn-sm">Open DES replay, equipment and utilities</a>
               </div>
-              <div class="v3-panel v3-glass" style="flex:1">
-                <div class="v3-kpi-head"><span>STATION UTILIZATION</span><span style="color:#38bdf8">4 GLB Cells</span></div>
-                <svg viewBox="0 0 260 76" class="v3-mini-chart" aria-label="Station utilization">
-                  <rect x="20" y="22" width="36" height="44" rx="4" fill="rgba(56,189,248,0.45)"/><rect x="20" y="12" width="36" height="10" rx="2" fill="#4ade80"/>
-                  <rect x="80" y="16" width="36" height="50" rx="4" fill="rgba(56,189,248,0.45)"/><rect x="80" y="8" width="36" height="8" rx="2" fill="#4ade80"/>
-                  <rect x="140" y="36" width="36" height="30" rx="4" fill="rgba(249,115,22,0.55)"/><rect x="140" y="24" width="36" height="12" rx="2" fill="#f97316"/>
-                  <rect x="200" y="20" width="36" height="46" rx="4" fill="rgba(56,189,248,0.45)"/><rect x="200" y="10" width="36" height="10" rx="2" fill="#4ade80"/>
-                </svg>
-              </div>
-              <div class="v3-panel v3-glass" style="flex:1">
-                <div class="v3-kpi-head"><span>OEE OVER TIME</span><span style="color:#4ade80">SCENARIO</span></div>
-                <svg viewBox="0 0 260 76" class="v3-mini-chart" aria-label="OEE over time">
-                  <path d="M10 56 Q55 34 95 44 T175 26 T250 18" fill="none" stroke="#4ade80" stroke-width="2.2"/>
-                  <path d="M10 64 Q55 52 95 58 T175 40 T250 34" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="4 3"/>
-                </svg>
-              </div>
+              <div class="v3-panel v3-glass"><div class="v3-kpi-head"><span>STATION UTILIZATION</span><span class="v3-badge v3-badge-hold">HOLD</span></div><p class="v3-panel-sub">No physical machine or shift telemetry verified.</p></div>
+              <div class="v3-panel v3-glass"><div class="v3-kpi-head"><span>OEE</span><span class="v3-badge v3-badge-hold">HOLD</span></div><p class="v3-panel-sub">Requires qualified availability, performance and quality measurements.</p></div>
             </div>
           </div>
         </section>
@@ -376,27 +358,5 @@
     </div>
   </div>
 
-  <dialog id="v3-machine-modal" class="v3-modal v3-glass" aria-label="3D Machine Preview">
-    <div class="v3-panel-head">
-      <div>
-        <h2 class="v3-panel-title">AUTOCLAVE Z-8X · 3D PBR PREVIEW</h2>
-        <p class="v3-panel-sub">Asset: /assets/vaos-autoclave-representative.glb · Blender 5.3</p>
-      </div>
-      <button type="button" id="v3-close-modal" class="v3-pill">✕ Close</button>
-    </div>
-    <div class="v3-modal-stage" style="margin:12px 0">
-      <svg viewBox="0 0 360 140" style="width:100%;max-width:340px" aria-label="Autoclave 3D wireframe">
-        <ellipse cx="180" cy="112" rx="120" ry="20" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-dasharray="4 4"/>
-        <rect x="85" y="36" width="190" height="68" rx="34" fill="rgba(248,250,252,0.12)" stroke="#e2e8f0" stroke-width="2.2"/>
-        <ellipse cx="275" cy="70" rx="18" ry="34" fill="rgba(74,222,128,0.22)" stroke="#4ade80" stroke-width="2"/>
-        <text x="180" y="74" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">132°C · 6.2 BAR (SCENARIO)</text>
-      </svg>
-    </div>
-    <div class="v3-panel-head" style="font-size:11px;color:#94a3b8">
-      <span>06:00 AM</span>
-      <input id="v3-modal-time" type="range" min="6" max="14" value="10" style="flex:1;margin:0 12px" />
-      <span id="v3-modal-time-val" style="color:#4ade80;font-weight:700">10:00 AM</span>
-    </div>
-  </dialog>
 </body>
 </html>

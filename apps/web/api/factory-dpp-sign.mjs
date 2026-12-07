@@ -1,7 +1,9 @@
 import { parseCookies, SESSION_COOKIE, verifySessionToken } from '../lib/auth.mjs';
 import { apiError } from '../lib/api-contracts.mjs';
+import {isFactoryThreadRead} from '../../../packages/contracts/factory-digital-thread.mjs';
 import { simulateCfrpCureCycle } from '../factory-twin-cure-physics.mjs';
 import {
+  REQUIRED_RELEASE_EVIDENCE_KEYS,
   generatePassportSigningKeyPair,
   issueSignedProductPassport,
 } from '../factory-twin-verifiable-dpp.mjs';
@@ -133,6 +135,9 @@ export function createFactoryDppSignHandler({
     let releaseEvidence = {};
     try {
       const projection = await readThread(req.env, req.signal, { mode, serial: rawSerial });
+      if (projection && (!isFactoryThreadRead(projection,{mode,kind:'serial',id:rawSerial}) || projection.truncated || projection.frames.length>1)) {
+        return res.status(422).json(apiError('DPP_SOURCE_IDENTITY_MISMATCH','Invalid or ambiguous canonical source projection'));
+      }
       if (projection && Array.isArray(projection.frames) && projection.frames.length > 0) {
         const f = projection.frames.find(frame => frame?.serial === rawSerial);
         if (!f || (mode === 'VERIFIED_LIVE' && (projection.sourceMode !== 'VERIFIED_LIVE' || projection.authority !== 'VYNDI_OS' || f.sourceMode !== 'VERIFIED_LIVE'))) {
@@ -141,7 +146,7 @@ export function createFactoryDppSignHandler({
         frameRecord = {
           serial: f.serial || rawSerial,
           workOrder: f.workOrder,
-          model: f.model || f.modelName || 'Road',
+          model: f.model || f.modelName || (mode==='SCENARIO'?'Road':null),
           lotId: f.lotId,
           physicalFactoryVerified: Boolean(f.physicalFactoryVerified),
           frameQuality: f.frameQuality,
@@ -174,6 +179,13 @@ export function createFactoryDppSignHandler({
       return res.status(404).json(apiError('FRAME_NOT_FOUND', 'Frame serial not found in selected source mode'));
     }
 
+    if(mode==='VERIFIED_LIVE'&&(
+      !frameRecord.model||
+      REQUIRED_RELEASE_EVIDENCE_KEYS.some(k=>typeof releaseEvidence[k]!=='string'||releaseEvidence[k].trim().length<4||releaseEvidence[k].length>160)||
+      !/^[a-f0-9]{64}$/i.test(releaseEvidence.cureControllerTraceHash??'')
+    )){
+      return res.status(409).json(apiError('DPP_RELEASE_EVIDENCE_INCOMPLETE','Complete canonical release evidence and cure trace digest required; no live passport issued'));
+    }
     let signingMaterial = await resolveCommissionedDppSigningKey(req.env);
     if (!signingMaterial) {
       if (keyPairProvider) {

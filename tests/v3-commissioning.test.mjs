@@ -147,3 +147,33 @@ test('v3.mjs gates protected API calls behind authentication, uses /api/google-w
   assert.ok(!authed.fetched.includes('/api/neural-knowledge'), 'Bare /api/neural-knowledge without ?source=registry must never be fetched');
   assert.ok(!authed.fetched.includes('/api/spark-bridge'), 'Device-token POST-only /api/spark-bridge must never be GET-fetched');
 });
+
+
+test('V3 routes free-text drafts to the canonical composer without incompatible inference or scripted answers', () => {
+  const src = fs.readFileSync(new URL('../apps/web/v3.mjs', import.meta.url), 'utf8');
+  const voice = fs.readFileSync(new URL('../apps/web/main-voice.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /fetch\(['"]\/api\/founder-chat['"]/);
+  assert.doesNotMatch(src, /JARVIS Cognitive Synthesis for|Verified response received\./);
+  assert.equal((src.match(/\$\('v3-omni-input'\)\?\.addEventListener\('keydown'/g) || []).length, 1);
+  assert.match(src, /saveV3JarvisDraft\(/);
+  assert.match(voice, /consumeV3JarvisDraft\(/);
+  assert.doesNotMatch(src, /Closed-Loop What-If Executed|Simulation packet queued in Governance/);
+});
+
+test('V3 draft handoff is bounded, single-use, founder-only and expires; never dispatches a request', async () => {
+  const {saveV3JarvisDraft, consumeV3JarvisDraft} = await import('../apps/web/v3-jarvis-handoff.mjs');
+  const map = new Map();
+  const storage = {setItem: (key, value) => map.set(key, value), getItem: key => map.get(key) ?? null, removeItem: key => map.delete(key)};
+  const now = 100000;
+  assert.equal(saveV3JarvisDraft(storage, 'Show the approved production plan', now), true);
+  assert.equal(consumeV3JarvisDraft(storage, {isFounder: true, now: now + 10}), 'Show the approved production plan');
+  assert.equal(consumeV3JarvisDraft(storage, {isFounder: true, now: now + 11}), null);
+  assert.equal(saveV3JarvisDraft(storage, 'Do not transfer to another identity', now), true);
+  assert.equal(consumeV3JarvisDraft(storage, {isFounder: false, now}), null);
+  assert.equal(consumeV3JarvisDraft(storage, {isFounder: true, now}), null);
+  assert.equal(saveV3JarvisDraft(storage, 'Expired question', now), true);
+  assert.equal(consumeV3JarvisDraft(storage, {isFounder: true, now: now + 120001}), null);
+  assert.equal(saveV3JarvisDraft(storage, 'x'.repeat(301), now), false);
+  assert.equal(saveV3JarvisDraft(storage, 'bad\nquestion', now), false);
+  assert.equal(saveV3JarvisDraft({setItem(){throw Error('unavailable')}}, 'Valid question', now), false);
+});

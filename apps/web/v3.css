@@ -713,3 +713,18 @@ body[data-vaos-view="v3"] {
 .v3-scenario-table-wrap{overflow:auto;max-height:40vh;overscroll-behavior:contain}
 #v3-executive-output{font-size:13px;line-height:1.55;overflow-wrap:anywhere}
 #v3-executive-status{color:#a7f3d0;font-size:12px}
+
+/* Evidence workbench: local, identity-scoped, responsive and keyboard accessible. */
+#v3-ply-thread{margin-top:16px;min-width:0}
+.v3-thread-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:10px;align-items:end;margin:12px 0}
+.v3-thread-form label,.v3-thread-detail label{display:grid;gap:4px;min-width:0;color:#b6c8c5;font-size:12px}
+#v3-ply-thread :is(input,select,textarea,button){font:inherit;min-width:0;max-width:100%;min-height:36px;padding:7px;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:#102027;color:#edf6f4}
+#v3-ply-thread :is(input,select,textarea):not(button){width:100%}
+#v3-ply-thread :is(input,select,textarea,button):focus-visible{outline:2px solid #4ade80;outline-offset:2px}
+.v3-thread-detail{font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.v3-thread-detail details{margin-top:12px;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px}
+.v3-thread-detail details>summary{cursor:pointer;font-weight:600;color:#a7f3d0}
+.v3-thread-detail details label{margin-top:8px}
+.v3-thread-detail textarea{resize:vertical;margin:8px 0}
+.v3-thread-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 12px}
+.v3-thread-facts dt{color:#a1b8b4}.v3-thread-facts dd{margin:0;font-variant-numeric:tabular-nums}

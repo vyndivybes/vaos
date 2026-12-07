@@ -315,15 +315,17 @@
                 <span id="v3-capex-review">No calculated scenario. Any investment remains unapproved.</span>
                 <div><button type="button" id="v3-sim-approve-btn" class="v3-btn-sm">Open local scenario review</button></div>
               </div>
-              <h2 class="v3-panel-title" style="margin-top:10px">Ply-to-P&amp;L Semantic Digital Thread · FRAME-V1-004</h2>
-              <p id="v3-dpp-detail" class="v3-panel-sub">Click any lineage stage to trace carbon roll lot to unit margin model &amp; DPP receipt (SCENARIO).</p>
-              <div class="v3-lp-strip" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">
-                <button type="button" data-dpp="roll" class="v3-lp-pill v3-glass v3-part-btn"><span>1. T800S Roll</span><strong>LOT-04</strong></button>
-                <button type="button" data-dpp="layup" class="v3-lp-pill v3-glass v3-part-btn"><span>2. 14-Ply Stack</span><strong>6.2h Out</strong></button>
-                <button type="button" data-dpp="cure" class="v3-lp-pill v3-glass v3-part-btn"><span>3. Cure Copilot</span><strong>132°C</strong></button>
-                <button type="button" data-dpp="ndt" class="v3-lp-pill v3-glass v3-part-btn"><span>4. NDT &amp; ISO</span><strong>0.4% Void</strong></button>
-                <button type="button" data-dpp="pnl" class="v3-lp-pill v3-glass v3-part-btn"><span>5. Margin Model</span><strong>38.2%</strong></button>
-              </div>
+              <section id="v3-ply-thread" aria-labelledby="v3-ply-title">
+                <h2 id="v3-ply-title" class="v3-panel-title">Ply-to-P&amp;L · source-linked digital thread</h2>
+                <form data-thread-form class="v3-thread-form">
+                  <label>Source<select name="mode"><option value="VERIFIED_LIVE">VYNDI source record</option><option value="SCENARIO">Practice record</option></select></label>
+                  <label>Trace by<select name="kind"><option value="serial">Frame serial</option><option value="lot">Prepreg lot</option><option value="batch">Cure batch</option></select></label>
+                  <label>Identity<input name="identity" type="text" maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,63}" required placeholder="Frame, lot or batch ID"></label>
+                  <button type="submit" class="v3-btn-sm">Trace records</button>
+                </form>
+                <p data-thread-status role="status" class="v3-panel-sub">Founder session required · no record loaded.</p>
+                <div data-thread-output></div>
+              </section>
             </div>
           </div>
         </section>

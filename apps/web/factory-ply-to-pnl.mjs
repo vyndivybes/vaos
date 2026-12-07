@@ -2,7 +2,7 @@
  * Metadata hashes are declared references, not verified media bytes.
  * No live process limit, material qualification, inference or action authority.
  */
-import {isFactoryThreadRead} from '../../packages/contracts/factory-digital-thread.mjs';
+import {queryVerifiedFactoryThread} from './factory-twin-vyndi-thread.mjs';
 const authority=Object.freeze({productionWriteAuthorized:false,releaseAuthorized:false,actuationAuthorized:false,complianceCertified:false,actualFinancialsVerified:false});
 const hold=reason=>({status:'HOLD',reason,...authority});
 const bounded=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
@@ -11,7 +11,12 @@ const id=v=>typeof v==='string'&&/^[A-Z0-9][A-Z0-9_-]{0,63}$/.test(v);
 const round=v=>Math.round(v*10000)/10000;
 export function projectPlyThread(projection,selector){
  if(!selector||!['serial','lot','batch'].includes(selector.kind)||!['SCENARIO','VERIFIED_LIVE'].includes(selector.mode)||!id(selector.id)||
- !isFactoryThreadRead(projection,selector)||!projection.frames.length||new Set(projection.frames.map(f=>f.serial)).size!==projection.frames.length)return hold('THREAD_SOURCE_INVALID');
+ !projection||projection.schemaVersion!==1||projection.sourceMode!==selector.mode||
+ projection.authority!==(selector.mode==='SCENARIO'?'VAOS_SCENARIO':'VYNDI_OS')||projection.productionWriteAuthorized!==false||
+ typeof projection.truncated!=='boolean'||!Array.isArray(projection.frames)||projection.frames.length>100||
+ projection.frames.some(f=>!id(f?.serial)||!id(f.lotId)||!text(f.stage)||f.sourceMode!==selector.mode||
+ (selector.kind==='serial'?f.serial!==selector.id:selector.kind==='lot'?f.lotId!==selector.id:f.cureBatch!==selector.id)||
+ (selector.mode==='SCENARIO'?f.physicalFactoryVerified!==false:f.physicalFactoryVerified!==true||!text(f.sourceReceipt)))||!projection.frames.length||new Set(projection.frames.map(f=>f.serial)).size!==projection.frames.length)return hold('THREAD_SOURCE_INVALID');
  const frames=projection.frames.map(f=>({
   serial:text(f.serial),lotId:text(f.lotId),sourceMode:f.sourceMode,sourceReceipt:text(f.sourceReceipt),
   model:text(f.model),workOrder:text(f.workOrder),plyKit:text(f.plyKit),mouldId:text(f.mouldId),cureBatch:text(f.cureBatch),stage:text(f.stage),
@@ -53,4 +58,11 @@ export function calculateSerialEconomics(frame,cost){
  return {status:'SCENARIO',serial:frame.serial,unitCostInr,sellingPriceInr:cost.sellingPriceInr,contributionInr:round(cost.sellingPriceInr-unitCostInr),
  grossMarginPct:cost.sellingPriceInr>0?round((cost.sellingPriceInr-unitCostInr)/cost.sellingPriceInr*100):null,...authority,
  notice:'Explicit direct-cost assumptions only; excludes unallocated overhead, taxes and ledger reconciliation. Not posted COGS or actual margin.'};
+}
+
+export async function readPlyThread(selector,{fetcher=fetch}={}){
+ const result=await queryVerifiedFactoryThread({...selector,fetcher});
+ if(!['SCENARIO','OBSERVED'].includes(result.status))return hold(result.reason??'THREAD_UNAVAILABLE');
+ return projectPlyThread({schemaVersion:1,sourceMode:selector.mode,authority:result.authority,
+  productionWriteAuthorized:result.productionWriteAuthorized,truncated:result.truncated,frames:result.frames},selector);
 }

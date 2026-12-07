@@ -680,3 +680,12 @@ body[data-vaos-view="v3"] {
   .v3-edge-active, .v3-edge-active-cyan, .v3-node-halo { animation: none !important; }
   .v3-drill-chip:hover { transform: none; }
 }
+
+/* Approved plan table stays within the accepted glass panel. */
+.v3-approved-plan{min-height:0;max-height:46vh;overflow:auto;overscroll-behavior:contain;padding:8px 10px;border:1px solid var(--v3-line,rgba(255,255,255,.12));border-radius:10px;font-size:12px}
+.v3-approved-plan p{margin:4px 0 12px;color:var(--v3-muted)}
+.v3-approved-plan-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap}
+.v3-approved-plan-table :is(th,td){padding:8px 12px;border-bottom:1px solid var(--v3-line,rgba(255,255,255,.12));text-align:right}
+.v3-approved-plan-table :is(th,td):first-child{text-align:left}
+.v3-approved-plan-table th{position:sticky;top:0;background:var(--v3-panel,#10221d);color:var(--v3-muted);font-weight:600}
+.v3-approved-plan:focus-visible{outline:2px solid var(--v3-accent,#4ade80);outline-offset:2px}

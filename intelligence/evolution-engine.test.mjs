@@ -150,3 +150,90 @@ test('Gymnasium Factory Twin RL env runs deterministic scheduling episode with p
   assert.ok(stepRes.reward > 0);
   assert.equal(stepRes.observation.qaBacklog, 3);
 });
+
+
+test('Unwired scheduled cycle checkpoints HOLD without counting empty work as completed', async () => {
+  const r2=makeR2Mock(),engine=createEvolutionEngine({r2Bucket:r2});
+  const result=await engine.runScheduledCycle({ownerId:'unwired'});
+  assert.equal(result.status,'HOLD_NO_LEARNING_INPUT');
+  assert.equal(engine.getDashboardTelemetry().cyclesCompleted,0);
+  assert.equal(engine.getDashboardTelemetry().schedulerTicks,1);
+  assert.equal(engine.getDashboardTelemetry().cyclesWithoutWork,1);
+  assert.equal(result.checkpointSaved,true);
+});
+
+test('Scheduled training generator cannot insert holdout or exceed remaining quota', async () => {
+  const r2=makeR2Mock(),engine=createEvolutionEngine({r2Bucket:r2,dailyQuotaLimit:1});
+  const invalid=await engine.runScheduledCycle({ownerId:'bad-holdout',sampleGenerator:()=>[sample({id:'forbidden-holdout'})]});
+  assert.equal(invalid.status,'HOLD_INVALID_TRAINING_BATCH');
+  assert.equal(engine.getDashboardTelemetry().holdoutCount,0);
+  const oversize=await engine.runScheduledCycle({ownerId:'oversize',sampleGenerator:()=>[
+    sample({id:'t1',split:'train',scenario:'A'}),
+    sample({id:'t2',split:'train',scenario:'B'})
+  ]});
+  assert.equal(oversize.status,'HOLD_INVALID_TRAINING_BATCH');
+  assert.equal(engine.getDashboardTelemetry().samplesAccepted,0);
+  assert.equal(engine.getDashboardTelemetry().quotaUsedToday,0);
+});
+
+test('Approved synthetic training references survive restart and never become holdout evidence', async () => {
+  const {runAcademyStagingCycle}=await import('./academy/evolution-staging.mjs');
+  const {nextAcademyTrainingBatch}=await import('./academy/evolution-training-source.mjs');
+  const {EVOLUTION_ROLES}=await import('./evolution-engine.mjs');
+  const r2=makeR2Mock();
+  const first=await runAcademyStagingCycle({r2Bucket:r2,ownerId:'stage-1'});
+  assert.equal(first.status,'TRAINING_DATA_STAGED');
+  assert.equal(first.cycle.targetRole,'jarvis');
+  assert.equal(first.checkpoint.trainCount,8);
+  assert.equal(first.checkpoint.holdoutCount,0);
+  assert.equal(first.checkpoint.state.cyclesWithAcceptedSamples,1);
+  assert.equal(first.checkpoint.state.examinationCycles,0);
+  assert.equal(first.checkpoint.profiles.jarvis.competencyLevel,'L1');
+  assert.equal(first.checkpoint.profiles.jarvis.executionAuthorityLevel,'L1');
+  assert.equal(first.checkpoint.syntheticTrainingFixtureIds.length,8);
+  const reloaded=createEvolutionEngine({r2Bucket:r2});
+  assert.equal(await reloaded.restoreCheckpoint(),true);
+  const restored=reloaded.getTrainingSamples({role:'jarvis'});
+  assert.equal(restored.length,8);
+  assert.ok(restored.every(x=>x.split==='train'&&x.classification==='SYNTHETIC'));
+  assert.equal(reloaded.getDashboardTelemetry().holdoutCount,0);
+  const next=nextAcademyTrainingBatch({role:'jarvis',knownIds:restored.map(x=>x.id),limit:8});
+  assert.equal(next.length,8);
+  assert.ok(next.every(x=>!restored.some(y=>y.id===x.id)));
+  const second=await runAcademyStagingCycle({r2Bucket:r2,ownerId:'stage-2'});
+  assert.equal(second.cycle.targetRole,EVOLUTION_ROLES[1]);
+  assert.equal(second.checkpoint.trainCount,16);
+  assert.equal(second.checkpoint.state.samplesAccepted,16);
+  assert.equal(second.checkpoint.cycleHistory.length,2);
+  assert.ok(Object.values(second.checkpoint.profiles).every(x=>x.externalWriteAuthorized===false&&x.physicalOtAuthorized===false));
+  const missing=await runAcademyStagingCycle({r2Bucket:null,ownerId:'missing'});
+  assert.equal(missing.status,'HOLD_R2_UNAVAILABLE');
+  assert.equal(missing.checkpointSaved,false);
+});
+
+test('Original Academy train-only corpus covers all 17 roles, excludes validation and test data', async () => {
+  const {buildAcademyPilot}=await import('./academy/dataset.mjs');
+  const {nextAcademyTrainingBatch,academyTrainingFixture}=await import('./academy/evolution-training-source.mjs');
+  const {EVOLUTION_ROLES}=await import('./evolution-engine.mjs');
+  const ids=new Set();
+  for(const role of EVOLUTION_ROLES){
+    const known=[];
+    for(let page=0;page<100;page++){
+      const batch=nextAcademyTrainingBatch({role,knownIds:known,limit:8});
+      if(!batch.length)break;
+      for(const row of batch){
+        assert.equal(row.role,role);
+        assert.equal(row.split,'train');
+        assert.equal(row.classification,'SYNTHETIC');
+        assert.ok(!ids.has(row.id));
+        assert.equal(academyTrainingFixture(row.id).scenario,row.scenario);
+        ids.add(row.id);known.push(row.id);
+      }
+    }
+    assert.ok(known.length>0,role);
+  }
+  assert.equal(ids.size,880);
+  for(const row of buildAcademyPilot().filter(x=>x.split!=='train')){
+    assert.equal(academyTrainingFixture('academy-pilot-v1:'+row.id),null);
+  }
+});

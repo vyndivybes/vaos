@@ -75,11 +75,11 @@
               </article>
 
               <article class="v3-card v3-glass" data-kpi-card tabindex="0" role="button" aria-expanded="false">
-                <div class="v3-kpi-head"><span>DESIGN BENCHMARK · CARBON PLANT</span><span class="v3-badge v3-badge-ok">APPROVED PLAN</span></div>
+                <div class="v3-kpi-head"><span>DESIGN BENCHMARK · CARBON PLANT</span><span class="v3-badge v3-badge-hold">DESIGN TARGET</span></div>
                 <div class="v3-tele-row"><span>Monthly Design Target</span><strong style="color:#4ade80">300 bicycles/mo</strong></div>
-                <div class="v3-tele-row"><span>Scenario Margin</span><strong id="v3-kpi-mar" style="color:#38bdf8">36.0%</strong></div>
-                <div class="v3-tele-row"><span>Illustrative Monthly Units</span><strong id="v3-val-cap-mirror">300 / mo</strong></div>
-                <div class="v3-card-detail">Approved 36-month startup plan benchmark: 300 saleable carbon bicycles/month.</div>
+                <div class="v3-tele-row"><span>Scenario cash difference</span><strong id="v3-kpi-mar">Not run</strong></div>
+                <div class="v3-tele-row"><span>Scenario modeled sales</span><strong id="v3-val-cap-mirror">Not run</strong></div>
+                <div class="v3-card-detail">300 saleable carbon bicycles/month design benchmark; actual production remains unverified.</div>
               </article>
 
               <article class="v3-card v3-glass" data-kpi-card tabindex="0" role="button" aria-expanded="false">
@@ -104,16 +104,11 @@
 
               <div class="v3-panel v3-glass v3-control-dock">
                 <div class="v3-panel-head">
-                  <h2 class="v3-panel-title">ILLUSTRATIVE SCENARIO (300 BICYCLES/MO BENCHMARK)</h2>
-                  <div class="v3-controls">
-                    <label>Monthly Units <input id="v3-sl-cap" type="range" min="150" max="600" value="300" /> <strong id="v3-val-cap">300</strong></label>
-                    <label>Scenario Margin <input id="v3-sl-mar" type="range" min="25" max="48" value="36" /> <strong id="v3-val-mar">36%</strong></label>
-                  </div>
+                  <h2 class="v3-panel-title">ERP · DES · CASH SCENARIO</h2>
                 </div>
                 <div class="v3-panel-head" style="font-size:12px;color:#94a3b8">
-                  <span>Scenario Annual Units: <strong id="v3-proj-units" style="color:#4ade80">3,600 / yr</strong></span>
-                  <span>Status: <strong style="color:#fdba74">PREVIEW ONLY · NOT DES</strong></span>
-                  <button type="button" id="v3-open-scenario" class="v3-btn-sm" style="margin:0">Scenario Preview</button>
+                  <span id="v3-executive-summary" role="status">No scenario calculated.</span>
+                  <button type="button" id="v3-open-scenario" class="v3-btn-sm" style="margin:0">Configure &amp; run</button>
                   <a href="/factory-command-v5" class="v3-btn-sm" style="margin:0;text-decoration:none">Full Factory Twin V5 →</a>
                 </div>
               </div>
@@ -122,9 +117,9 @@
             <div class="v3-aerion-col">
               <div class="v3-panel v3-glass" style="flex:1">
                 <div class="v3-panel-head">
-                  <div><h2 class="v3-panel-title">36-MONTH RAMP TRAJECTORY</h2><p class="v3-panel-sub">Scenario curve · 300 saleable bicycles/mo target</p></div>
+                  <div><h2 class="v3-panel-title">FORWARD CASH COMPARISON</h2><p class="v3-panel-sub">Local scenario only · baseline versus Unit B + prepreg price change</p></div>
                 </div>
-                <svg id="v3-forecast-svg" viewBox="0 0 700 200" class="v3-svg"></svg>
+                <svg id="v3-forecast-svg" viewBox="0 0 700 200" class="v3-svg" role="img" aria-label="Scenario cash comparison"></svg>
               </div>
 
               <div class="v3-panel v3-glass" style="flex:1">
@@ -317,8 +312,8 @@
               </div>
               <div id="v3-capex-card" class="v3-brief-item v3-brief-hold">
                 <strong>2. Simulation Scenario Approval (SIMULATION ONLY)</strong><br />
-                300 bicycles/mo design target · Illustrative controls only; no DES run or physical actuation.
-                <div><button type="button" id="v3-sim-approve-btn" class="v3-btn-sm">Mark Preview (local only)</button></div>
+                <span id="v3-capex-review">No calculated scenario. Any investment remains unapproved.</span>
+                <div><button type="button" id="v3-sim-approve-btn" class="v3-btn-sm">Open local scenario review</button></div>
               </div>
               <h2 class="v3-panel-title" style="margin-top:10px">Ply-to-P&amp;L Semantic Digital Thread · FRAME-V1-004</h2>
               <p id="v3-dpp-detail" class="v3-panel-sub">Click any lineage stage to trace carbon roll lot to unit margin model &amp; DPP receipt (SCENARIO).</p>
@@ -337,12 +332,12 @@
       <footer class="v3-omni-wrap">
         <div id="v3-gen-card" class="v3-gen-card v3-glass" hidden>
           <div class="v3-panel-head">
-            <span class="v3-omni-tag">ILLUSTRATIVE WHAT-IF · NOT AI OUTPUT</span>
+            <span class="v3-omni-tag">DES WHAT-IF · LOCAL SCENARIO</span>
             <button type="button" id="v3-gen-close" class="v3-pill" style="padding:2px 8px;font-size:10px">✕</button>
           </div>
           <p id="v3-gen-body" class="v3-panel-sub" style="color:#e2e8f0;margin:6px 0"></p>
           <div class="v3-controls">
-            <button type="button" id="v3-run-whatif" class="v3-btn-sm" style="margin:0">Preview Sample Slider Values</button>
+            <button type="button" id="v3-run-whatif" class="v3-btn-sm" style="margin:0">Configure &amp; run scenario</button>
             <button type="button" data-nav="twin" class="v3-btn-sm" style="margin:0">Focus 3D Twin</button>
             <button type="button" data-nav="gov" class="v3-btn-sm" style="margin:0">Open Ply-to-P&amp;L DPP</button>
           </div>
@@ -358,5 +353,25 @@
     </div>
   </div>
 
+<dialog id="v3-executive-dialog" class="v3-glass v3-executive-dialog" aria-labelledby="v3-executive-title">
+  <div class="v3-panel-head"><h2 id="v3-executive-title">Executive what-if · constrained DES &amp; cash</h2><button type="button" data-close-scenario class="v3-pill">Close</button></div>
+  <p class="v3-panel-sub">Compare the reference autoclave with a hypothetical second autoclave and operator plus a prepreg price change. No purchase, OT actuation or model inference.</p>
+  <form id="v3-executive-form" class="v3-executive-form">
+    <label>Demand basis<select name="demandMode"><option value="approved">Current approved VYNDI forward plan</option><option value="manual">Manual constant demand (36 months)</option></select></label>
+    <label>Manual units/month<input type="number" name="manualUnits" min="0" max="600" step="1" value="300" disabled></label>
+    <label>Cash selling price / bicycle (₹)<input type="number" name="priceInr" min="0" max="1000000000" step="any" required></label>
+    <label>Prepreg purchase / planned start (₹)<input type="number" name="prepregPerStartInr" min="0" max="1000000000" step="any" required></label>
+    <label>Other kit purchase / planned start (₹)<input type="number" name="otherPerStartInr" min="0" max="1000000000" step="any" required></label>
+    <label>Other cash cost / sale (₹)<input type="number" name="perSaleInr" min="0" max="1000000000" step="any" required></label>
+    <label>Baseline monthly cash overhead (₹)<input type="number" name="fixedMonthlyInr" min="0" max="1000000000" step="any" required></label>
+    <label>Opening scenario cash (₹)<input type="number" name="openingCashInr" min="-1000000000000" max="1000000000000" step="any" required></label>
+    <label>Unit B initial capital cost (₹)<input type="number" name="unitBCapexInr" min="0" max="1000000000" step="any" required></label>
+    <label>Unit B added monthly cash cost (₹)<input type="number" name="unitBMonthlyInr" min="0" max="1000000000" step="any" required></label>
+    <label>Variant prepreg price change (%)<input type="number" name="prepregChangePct" min="-100" max="500" step="any" value="12" required></label>
+    <button name="runScenario" type="submit" class="v3-btn-sm">Run paired DES comparison</button>
+  </form>
+  <p id="v3-executive-status" role="status" aria-live="polite">Enter cost assumptions; unknown is not zero.</p>
+  <section id="v3-executive-output" aria-label="Calculated scenario results"></section>
+</dialog>
 </body>
 </html>

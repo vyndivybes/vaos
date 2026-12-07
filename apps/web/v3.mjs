@@ -11,6 +11,7 @@
  */
 import {V3_FACTORY_WAYPOINTS,projectV3FactoryScenario} from './v3-spatial-evidence.mjs';
 import {COMMAND_FACILITIES} from './factory-command-v5-facilities.mjs';
+import {mountV3ExecutiveScenario} from './v3-executive-scenario-ui.mjs';
 import { saveV3JarvisDraft } from './v3-jarvis-handoff.mjs';
 import { summarizeV3EnterpriseBi, summarizeV3AgentExchange, summarizeV3Academy } from './v3-evidence.mjs';
 
@@ -69,35 +70,32 @@ window.addEventListener('hashchange', () => {
   if (h && document.getElementById(`view-${h}`)) switchView(h);
 });
 
-// 1. 300 Saleable Bicycles/Month Scenario Simulator (explicitly SIMULATION ONLY)
-function drawForecast() {
-  const monthly = Number($('v3-sl-cap')?.value || 300);
-  const mar = Number($('v3-sl-mar')?.value || 36);
-  if ($('v3-val-cap')) $('v3-val-cap').textContent = String(monthly);
-  if ($('v3-val-cap-mirror')) $('v3-val-cap-mirror').textContent = `${monthly} / mo`;
-  if ($('v3-val-mar')) $('v3-val-mar').textContent = `${mar}%`;
-  if ($('v3-kpi-mar')) $('v3-kpi-mar').textContent = `${mar.toFixed(1)}%`;
-  if ($('v3-proj-units')) $('v3-proj-units').textContent = `${(monthly * 12).toLocaleString()} / yr`;
-
-  const svg = $('v3-forecast-svg');
-  if (!svg) return;
-  svg.replaceChildren();
-  const pts = [];
-  for (let i = 0; i <= 11; i++) {
-    const x = 30 + i * 58;
-    const y = Math.max(18, Math.min(182, 178 - ((monthly - 100) / 520) * (35 + i * 11) - (mar - 20) * 1.1));
-    pts.push([x, y]);
-  }
-  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1].toFixed(1)}`).join(' ');
-  svg.append(
-    sEl('path', { d: `${d} L 668 188 L 30 188 Z`, fill: 'rgba(74, 222, 128, 0.14)' }),
-    sEl('path', { d, fill: 'none', stroke: '#4ade80', 'stroke-width': 3, 'stroke-linecap': 'round' }),
-    sEl('path', { d, fill: 'none', stroke: '#ffffff', 'stroke-width': 1.5, 'stroke-dasharray': '10 26', class: 'v3-flow' }),
-  );
+// 1. Source-linked scenario calculation; unknown inputs and output stay unknown.
+const scenarioMoney=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0});
+function renderExecutiveResult(result=null){
+ const summary=$('v3-executive-summary'),svg=$('v3-forecast-svg'),review=$('v3-capex-review');
+ const last=result?.months?.at(-1);
+ if(summary)summary.textContent=last?result.months.length+' months · '+result.simulationRuns+' DES runs · local scenario':'No scenario calculated.';
+ if($('v3-kpi-mar'))$('v3-kpi-mar').textContent=last?scenarioMoney.format(last.cashDelta):'Not run';
+ if($('v3-val-cap-mirror'))$('v3-val-cap-mirror').textContent=last?last.variant.sold+' / '+last.demand+' units (last month)':'Not run';
+ if(review)review.textContent=last?'Local review · Unit B initial cost '+scenarioMoney.format(result.economics.unitBCapexInr)+' · final cash difference '+scenarioMoney.format(last.cashDelta)+' · not submitted or approved.':'No calculated scenario. Any investment remains unapproved.';
+ if(!svg)return;
+ svg.replaceChildren();
+ if(!last){svg.append(sEl('text',{x:350,y:100,'text-anchor':'middle',fill:'#94a3b8','font-size':14},'Run a scenario to calculate cash paths'));return}
+ const values=result.months.flatMap(m=>[m.baseline.closingCash,m.variant.closingCash]);
+ const lo=Math.min(0,...values),hi=Math.max(0,...values),span=hi-lo||1;
+ const px=i=>48+i*600/Math.max(1,result.months.length-1),py=v=>160-(v-lo)*126/span;
+ svg.append(sEl('line',{x1:48,y1:py(0),x2:648,y2:py(0),stroke:'#94a3b8','stroke-dasharray':'4 4'}));
+ for(const [key,color] of [['baseline','#38bdf8'],['variant','#4ade80']]){
+  const d=result.months.map((m,i)=>(i?'L':'M')+px(i)+' '+py(m[key].closingCash)).join(' ');
+  svg.append(sEl('path',{d,fill:'none',stroke:color,'stroke-width':3}));
+  if(result.months.length===1)svg.append(sEl('circle',{cx:px(0),cy:py(last[key].closingCash),r:4,fill:color}));
+ }
+ svg.append(sEl('text',{x:48,y:15,fill:'#38bdf8','font-size':12},'Baseline'),sEl('text',{x:150,y:15,fill:'#4ade80','font-size':12},'Unit B + prepreg change'),sEl('text',{x:48,y:188,fill:'#94a3b8','font-size':11},result.months[0].month),sEl('text',{x:648,y:188,'text-anchor':'end',fill:'#94a3b8','font-size':11},last.month),sEl('text',{x:42,y:34,'text-anchor':'end',fill:'#94a3b8','font-size':9},(hi/100000).toFixed(1)+'L'),sEl('text',{x:42,y:160,'text-anchor':'end',fill:'#94a3b8','font-size':9},(lo/100000).toFixed(1)+'L'));
 }
-$('v3-sl-cap')?.addEventListener('input', drawForecast);
-$('v3-sl-mar')?.addEventListener('input', drawForecast);
-drawForecast();
+const executiveScenario=mountV3ExecutiveScenario({dialog:$('v3-executive-dialog'),form:$('v3-executive-form'),status:$('v3-executive-status'),output:$('v3-executive-output'),onResult:renderExecutiveResult,onInvalidate:()=>renderExecutiveResult()});
+renderExecutiveResult();
+for(const id of ['v3-open-scenario','v3-run-whatif','v3-sim-approve-btn'])$(id)?.addEventListener('click',()=>executiveScenario?.open());
 
 // 2. Canonical 16 Digital Employees + JARVIS Constellation
 let fleetNodes = [
@@ -477,11 +475,6 @@ $('v3-omni-input')?.addEventListener('keydown', (e) => {
   window.location.assign('/workspace');
 });
 
-$('v3-sim-approve-btn')?.addEventListener('click', (e) => {
-  e.currentTarget.textContent = 'Preview noted (this page only; not saved or approved)';
-  e.currentTarget.disabled = true;
-});
-
 // 5. Validated Response-Body Hydration (Never HTTP 200 Alone)
 async function fetchValidatedJson(url) {
   try {
@@ -537,6 +530,7 @@ if (typeof window !== 'undefined' && typeof fetch === 'function') {
     if ($('v3-bi-body')) $('v3-bi-body').textContent = summary ? summary.observed + '/16 observed primary ledgers. ' +
       (summary.planActual ? summary.planActual.month + ' approved demand: ' + summary.planActual.planUnits + ' units; closed sales: ' + summary.planActual.closedSalesUnits + ' units; variance: ' + summary.planActual.varianceUnits + '.' : 'Comparable approved demand and closed sales unavailable.') +
       ' No revenue or forecast inferred.' : 'No authoritative source projection. Open Enterprise BI for detailed evidence.';
+    executiveScenario?.setSource(v3FounderAuthenticated?summary:null);
     const planHost=$('v3-approved-plan');
     const planBadge=$('v3-plan-badge');
     if(planBadge){
@@ -641,15 +635,6 @@ $('v3-gen-close')?.addEventListener('click', () => {
   if ($('v3-gen-card')) $('v3-gen-card').hidden = true;
 });
 
-$('v3-open-scenario')?.addEventListener('click', () => {
-  const card = $('v3-gen-card');
-  const body = $('v3-gen-body');
-  if (card && body) {
-    body.textContent = 'Illustrative scenario controls only. No AI analysis, simulation run, or governance submission has occurred.';
-    card.hidden = false;
-  }
-});
-
 // Ply-to-P&L Semantic Digital Thread & Multimodal Cure Copilot (SCENARIO)
 const DPP_STAGES = {
   roll: 'Stage 1 · T800S Prepreg Roll #LOT-04 · Toray spec · Resin 34% · Freezer temp -18°C (SCENARIO MODEL).',
@@ -663,17 +648,6 @@ document.querySelectorAll('[data-dpp]').forEach((btn) => {
     const detail = $('v3-dpp-detail');
     if (detail) detail.textContent = DPP_STAGES[btn.dataset.dpp] || '';
   });
-});
-
-// Local illustrative slider preview — not an ERP/DES execution.
-$('v3-run-whatif')?.addEventListener('click', () => {
-  if ($('v3-sl-cap')) $('v3-sl-cap').value = '460';
-  if ($('v3-sl-mar')) $('v3-sl-mar').value = '37';
-  drawForecast();
-  const body = $('v3-gen-body');
-  if (body) {
-    body.textContent = 'Illustrative slider values: 460 units/month and 37% margin. Not a qualified DES result, forecast, business approval, or governance submission.';
-  }
 });
 
 $('v3-open-modal')?.addEventListener('click',()=>{selectSpatialZone('curing');switchView('command')});

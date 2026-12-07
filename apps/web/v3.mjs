@@ -486,8 +486,38 @@ if (typeof window !== 'undefined' && typeof fetch === 'function') {
     if ($('v3-rev-detail')) $('v3-rev-detail').textContent = summary ? summary.unavailable + ' sources unavailable or uncommissioned. Not revenue, profit or AI execution.' : 'No financial actuals inferred.';
     if ($('v3-bi-status')) $('v3-bi-status').textContent = summary ? 'Source period ' + period.from + ' to ' + period.to : 'HOLD · BI source contract unavailable (HTTP ' + bi.status + ')';
     if ($('v3-bi-body')) $('v3-bi-body').textContent = summary ? summary.observed + '/16 observed primary ledgers. ' +
-      (summary.planActual ? 'Closed-period approved plan: ' + summary.planActual.planUnits + ' units; actual: ' + summary.planActual.actualUnits + ' units.' : 'Comparable approved plan and closed actuals unavailable.') +
+      (summary.planActual ? summary.planActual.month + ' approved demand: ' + summary.planActual.planUnits + ' units; closed sales: ' + summary.planActual.closedSalesUnits + ' units; variance: ' + summary.planActual.varianceUnits + '.' : 'Comparable approved demand and closed sales unavailable.') +
       ' No revenue or forecast inferred.' : 'No authoritative source projection. Open Enterprise BI for detailed evidence.';
+    const planHost=$('v3-approved-plan');
+    const planBadge=$('v3-plan-badge');
+    if(planBadge){
+      planBadge.textContent=summary?.plan?'APPROVED REV '+summary.planRevision:'HOLD';
+      planBadge.className='v3-badge '+(summary?.plan?'v3-badge-ok':'v3-badge-hold');
+    }
+    if(planHost){
+      planHost.replaceChildren();
+      const note=document.createElement('p');
+      note.textContent=summary?.plan?'Approved demand revision '+summary.planRevision+' · source observed '+summary.observedAt+'. Closed sales are not physical factory output; unknown is not zero.':'HOLD · approved 36-month plan unavailable or stale.';
+      planHost.append(note);
+      if(summary?.plan){
+        const table=document.createElement('table');
+        table.className='v3-approved-plan-table';
+        const head=document.createElement('thead'),header=document.createElement('tr');
+        for(const name of ['Month','Approved demand','Closed sales','Variance']){
+          const th=document.createElement('th');th.scope='col';th.textContent=name;header.append(th);
+        }
+        head.append(header);table.append(head);
+        const body=document.createElement('tbody');
+        for(const row of summary.plan){
+          const tr=document.createElement('tr');
+          for(const value of [row.month,row.planUnits,row.closedSalesUnits,row.closedSalesUnits===null?null:row.closedSalesUnits-row.planUnits]){
+            const td=document.createElement('td');td.textContent=value===null?'—':String(value);tr.append(td);
+          }
+          body.append(tr);
+        }
+        table.append(body);planHost.append(table);
+      }
+    }
     if ($('v3-conn-vyndi')) $('v3-conn-vyndi').textContent = summary ? 'VYNDI OS BI · ' + summary.observed + '/16 primary ledgers observed' : 'VYNDI OS BI Bridge · HOLD';
 
     // The default endpoint returns the daily archive, not live agent execution.

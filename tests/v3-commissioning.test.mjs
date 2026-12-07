@@ -79,7 +79,7 @@ async function runV3HydrationWithSession(sessionBody) {
       querySelector: () => null,
       querySelectorAll: () => [],
       createElementNS: () => ({ setAttribute() {}, append() {}, addEventListener() {} }),
-      createElement: () => ({ style: {}, append() {} }),
+      createElement: () => ({ style: {}, append() {}, setAttribute() {} }),
     };
     globalThis.setTimeout = () => 0;
     globalThis.fetch = async (url) => {

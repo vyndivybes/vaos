@@ -128,6 +128,46 @@ export function mountAcademyEvidence(root,fetchImpl=globalThis.fetch){
    finally{scopePending=false;}
   });
  }
+ const liveBtn=root.querySelector('[data-academy-live-refresh]'),liveStatus=root.querySelector('[data-academy-live-status]');
+ if(liveBtn&&liveStatus){
+  let livePending=false;
+  liveBtn.addEventListener('click',async()=>{
+   if(livePending)return;livePending=true;liveBtn.disabled=true;liveStatus.textContent='Reading live evolution & R2 telemetry…';
+   try{
+    const snap=await fetchLiveAcademyStatus(fetchImpl,{role:'jarvis'});
+    if(snap.status!=='READONLY_LIVE_SNAPSHOT'){liveStatus.textContent='Live telemetry unavailable (sign-in required).';return;}
+    const evo=snap.academy?.evolutionTelemetry||{},mem=snap.memory?.runtime||{};
+    liveStatus.textContent=`Engine: ${evo.engineStatus||'IDLE'} · Cycles: ${evo.cyclesCompleted??0} · R2 durable: ${mem.r2PersistenceEnabled?'ACTIVE':'INACTIVE'} · Golden cases: ${snap.academy?.goldenCaseCount??0} · Founder corrections: ${snap.memory?.founderCorrectionsCount??0}`;
+   }catch{liveStatus.textContent='Live telemetry unavailable.';}
+   finally{livePending=false;liveBtn.disabled=false;}
+  });
+ }
+ const corrForm=root.querySelector('[data-academy-correction-form]'),corrRole=root.querySelector('[data-academy-correction-role]'),corrNote=root.querySelector('[data-academy-correction-note]'),corrStatus=root.querySelector('[data-academy-correction-status]');
+ if(corrForm&&corrRole&&corrNote&&corrStatus){
+  let corrPending=false;
+  corrForm.addEventListener('submit',async event=>{
+   event.preventDefault();if(corrPending)return;corrPending=true;corrStatus.textContent='Recording founder correction to R2 durable memory…';
+   try{
+    const response=await fetchImpl('/api/durable-memory',{
+     method:'POST',credentials:'same-origin',cache:'no-store',
+     headers:{'Content-Type':'application/json',Accept:'application/json'},
+     body:JSON.stringify({
+      agentId:corrRole.value||'jarvis',
+      tier:'episodic',
+      modality:'text',
+      content:corrNote.value.trim(),
+      provenance:{sourceAuthority:'founder-console-ui',sourceRevision:'v1'},
+      founderCorrection:true,
+     }),
+    });
+    if(!response?.ok){corrStatus.textContent='HOLD: unable to record correction (sign-in or valid input required).';return;}
+    const saved=(await response.json())?.data;
+    corrNote.value='';
+    corrStatus.textContent=`Recorded founder correction (${saved?.memoryId||'saved'}) for ${saved?.agentId||corrRole.value}. No external action authorized.`;
+   }catch{corrStatus.textContent='HOLD: unable to record correction.';}
+   finally{corrPending=false;}
+  });
+ }
 }
 export async function fetchLiveAcademyStatus(fetchImpl=globalThis.fetch,{role='jarvis',query='',zone=''}={}){
  if(typeof fetchImpl!=='function')return Object.freeze({status:'UNAVAILABLE',actionAuthorized:false});

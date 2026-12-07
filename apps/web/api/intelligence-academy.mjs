@@ -11,6 +11,7 @@ import {
 } from '../../../intelligence/academy/hybrid-retrieval-v2.mjs';
 import { createDurableMemoryStore } from '../../../platform/memory/durable-memory-store.mjs';
 import { createSemanticSpatialOntology } from '../../../platform/ontology/semantic-spatial-ontology.mjs';
+import { createEvolutionEngine } from '../../../intelligence/evolution-engine.mjs';
 
 const FOUNDER = 'shyamsundhar1982@gmail.com';
 
@@ -48,6 +49,9 @@ export function createIntelligenceAcademyHandler({
         const routingPreview = query
           ? await router.routeWithMemoryAndOntology({ tenantId, query, zone })
           : null;
+        const evolutionEngine = createEvolutionEngine({ r2Bucket: req?.env?.VAOS_ARTIFACTS || null });
+        await evolutionEngine.restoreCheckpoint();
+        const evolutionTelemetry = evolutionEngine.getDashboardTelemetry();
 
         return res.status(200).json({
           data: {
@@ -58,6 +62,7 @@ export function createIntelligenceAcademyHandler({
             goldenCaseCount: cases.length,
             latestQualification,
             routingPreview,
+            evolutionTelemetry,
             externalWriteAuthorized: false,
             physicalOtAuthorized: false,
           },

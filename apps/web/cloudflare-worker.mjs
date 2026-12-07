@@ -80,6 +80,7 @@ import jarvisLearningReview from './api/jarvis-learning-review.mjs';
 import academyEvidence from './api/academy-evidence.mjs';
 import durableMemory from './api/durable-memory.mjs';
 import intelligenceAcademy from './api/intelligence-academy.mjs';
+import { createEvolutionEngine } from '../../intelligence/evolution-engine.mjs';
 import agentExchange from './api/agent-exchange.mjs';
 import agUiExchange from './api/ag-ui-exchange.mjs';
 import {runScheduledAgentExchange} from '../../platform/execution/jarvis-agent-exchange.mjs';
@@ -337,6 +338,25 @@ export function createCloudflareApp({
 
 export default {
   async scheduled(_controller, env, ctx) {
+    // Dual-Loop Autonomous Intelligence Evolution Engine (piggybacks on existing hourly 0 * * * * cron; 24 runs/day, ₹0 free-tier).
+    if (_controller?.cron === '0 * * * *') {
+      const evoTask = (async () => {
+        const engine = createEvolutionEngine({ r2Bucket: env?.VAOS_ARTIFACTS || null });
+        await engine.restoreCheckpoint();
+        const res = await engine.runScheduledCycle({
+          ownerId: `cron-${_controller.scheduledTime || Date.now()}`,
+          providerAvailable: true,
+        });
+        console.log('VAOS_EVOLUTION_CYCLE', JSON.stringify({
+          status: res.status,
+          cyclesCompleted: res.checkpoint?.state?.cyclesCompleted ?? 0,
+          r2PersistenceActive: Boolean(env?.VAOS_ARTIFACTS),
+          externalWriteAuthorized: false,
+          physicalOtAuthorized: false,
+        }));
+      })();
+      if (ctx?.waitUntil) ctx.waitUntil(evoTask);
+    }
     // Dedicated Windmill GET-only production health, with no code or business job dispatch.
     if(_controller?.cron === '*/5 * * * *') {
       const task=runWindmillProviderHealth({env,scheduledTime:_controller.scheduledTime})

@@ -165,6 +165,31 @@
        <button type="submit">Verify persisted owner</button>
       </form>
       <p class="g3-state" data-academy-workflow-status role="status" aria-live="polite">No workflow ownership checked.</p>
+      <h3>Live evolution &amp; founder corrections</h3>
+      <p class="g3-subheading">Founder-authenticated R2 durable memory &amp; hourly evolution telemetry. Recording a correction adds a real review episode; no external action is authorized.</p>
+      <button type="button" data-academy-live-refresh>Load live evolution status</button>
+      <p class="g3-state" data-academy-live-status role="status" aria-live="polite">Live telemetry not yet loaded.</p>
+      <form data-academy-correction-form>
+       <label for="academy-correction-role">Target role</label>
+       <select id="academy-correction-role" data-academy-correction-role name="agentId">
+        <option value="jarvis">jarvis</option>
+        <option value="finance">finance</option>
+        <option value="qa">qa</option>
+        <option value="security">security</option>
+        <option value="procurement">procurement</option>
+        <option value="commercial">commercial</option>
+        <option value="inventory">inventory</option>
+        <option value="project">project</option>
+        <option value="risk">risk</option>
+        <option value="release">release</option>
+        <option value="knowledge">knowledge</option>
+        <option value="orchestrator">orchestrator</option>
+       </select>
+       <label for="academy-correction-note">Founder correction (saved to R2 durable memory)</label>
+       <input id="academy-correction-note" data-academy-correction-note name="content" autocomplete="off" required minlength="5" maxlength="500" placeholder="State the verified rule or correction for this role">
+       <button type="submit">Record founder correction</button>
+      </form>
+      <p class="g3-state" data-academy-correction-status role="status" aria-live="polite">No founder correction submitted.</p>
    </details>
   </section>
   <p class="g3-state"><strong>Release gate: HOLD.</strong> No production optimization, autonomous business mutations, engineering approval, independent G2b recovery or G3.1F forecast certification is granted by this display.</p>

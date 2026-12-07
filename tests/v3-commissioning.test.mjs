@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { VAOS_WORKFORCE_AGENT_IDS } from '../platform/runtime/vaos-eight-operating-model.mjs';
 import {
   CANONICAL_DIGITAL_EMPLOYEES,
   buildEnterpriseBiUrl,
@@ -11,10 +12,25 @@ test('Defect 1: buildEnterpriseBiUrl includes mandatory from and to ISO dates', 
   assert.match(url, /^\/api\/enterprise-bi\?from=\d{4}-\d{2}-\d{2}&to=2026-12-07$/);
 });
 
-test('Defect 8: CANONICAL_DIGITAL_EMPLOYEES lists all 16 canonical digital employees', () => {
-  assert.equal(CANONICAL_DIGITAL_EMPLOYEES.length, 16);
-  assert.ok(CANONICAL_DIGITAL_EMPLOYEES.includes('orchestrator'));
-  assert.ok(CANONICAL_DIGITAL_EMPLOYEES.includes('commercial'));
+test('Defect 8: V3 workforce identities exactly match the authoritative VAOS registry', () => {
+  assert.deepEqual([...CANONICAL_DIGITAL_EMPLOYEES].sort(), [...VAOS_WORKFORCE_AGENT_IDS].sort());
+});
+
+test('V3 handoff graph uses canonical workforce identities at both ends', () => {
+  const src = fs.readFileSync(new URL('../apps/web/v3.mjs', import.meta.url), 'utf8');
+  const block = src.match(/const AGENT_HANDOFFS = \{([\s\S]*?)\n\};/)?.[1];
+  assert.ok(block, 'handoff graph must exist');
+  const allowed = new Set(VAOS_WORKFORCE_AGENT_IDS.map(id => id.toUpperCase()));
+  const keys = new Set();
+  for (const match of block.matchAll(/^\s*(?:'([^']+)'|([A-Z-]+)):\s*\[([^\]]*)\]/gm)) {
+    const key = match[1] || match[2];
+    keys.add(key);
+    assert.ok(allowed.has(key), 'Noncanonical handoff owner: ' + key);
+    for (const target of match[3].matchAll(/'([^']+)'/g)) {
+      assert.ok(allowed.has(target[1]), 'Noncanonical handoff target: ' + target[1]);
+    }
+  }
+  assert.deepEqual([...keys].sort(), [...allowed].sort());
 });
 
 test('Defects 2, 7, 9, 11, 12: v3.html has zero hardcoded revenue, zero iframes, 300/mo benchmark, Academy, and separated approvals', () => {

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { VAOS_WORKFORCE_AGENT_IDS } from '../platform/runtime/vaos-eight-operating-model.mjs';
 import {
   CANONICAL_DIGITAL_EMPLOYEES,
   buildEnterpriseBiUrl,
@@ -11,10 +12,25 @@ test('Defect 1: buildEnterpriseBiUrl includes mandatory from and to ISO dates', 
   assert.match(url, /^\/api\/enterprise-bi\?from=\d{4}-\d{2}-\d{2}&to=2026-12-07$/);
 });
 
-test('Defect 8: CANONICAL_DIGITAL_EMPLOYEES lists all 16 canonical digital employees', () => {
-  assert.equal(CANONICAL_DIGITAL_EMPLOYEES.length, 16);
-  assert.ok(CANONICAL_DIGITAL_EMPLOYEES.includes('orchestrator'));
-  assert.ok(CANONICAL_DIGITAL_EMPLOYEES.includes('commercial'));
+test('Defect 8: V3 workforce identities exactly match the authoritative VAOS registry', () => {
+  assert.deepEqual([...CANONICAL_DIGITAL_EMPLOYEES].sort(), [...VAOS_WORKFORCE_AGENT_IDS].sort());
+});
+
+test('V3 handoff graph uses canonical workforce identities at both ends', () => {
+  const src = fs.readFileSync(new URL('../apps/web/v3.mjs', import.meta.url), 'utf8');
+  const block = src.match(/const AGENT_HANDOFFS = \{([\s\S]*?)\n\};/)?.[1];
+  assert.ok(block, 'handoff graph must exist');
+  const allowed = new Set(VAOS_WORKFORCE_AGENT_IDS.map(id => id.toUpperCase()));
+  const keys = new Set();
+  for (const match of block.matchAll(/^\s*(?:'([^']+)'|([A-Z-]+)):\s*\[([^\]]*)\]/gm)) {
+    const key = match[1] || match[2];
+    keys.add(key);
+    assert.ok(allowed.has(key), 'Noncanonical handoff owner: ' + key);
+    for (const target of match[3].matchAll(/'([^']+)'/g)) {
+      assert.ok(allowed.has(target[1]), 'Noncanonical handoff target: ' + target[1]);
+    }
+  }
+  assert.deepEqual([...keys].sort(), [...allowed].sort());
 });
 
 test('Defects 2, 7, 9, 11, 12: v3.html has zero hardcoded revenue, zero iframes, 300/mo benchmark, Academy, and separated approvals', () => {
@@ -130,4 +146,83 @@ test('v3.mjs gates protected API calls behind authentication, uses /api/google-w
   assert.ok(authed.fetched.includes('/api/neural-knowledge?source=registry'), 'Expected /api/neural-knowledge?source=registry to be fetched when authenticated');
   assert.ok(!authed.fetched.includes('/api/neural-knowledge'), 'Bare /api/neural-knowledge without ?source=registry must never be fetched');
   assert.ok(!authed.fetched.includes('/api/spark-bridge'), 'Device-token POST-only /api/spark-bridge must never be GET-fetched');
+});
+
+
+test('V3 routes free-text drafts to the canonical composer without incompatible inference or scripted answers', () => {
+  const src = fs.readFileSync(new URL('../apps/web/v3.mjs', import.meta.url), 'utf8');
+  const voice = fs.readFileSync(new URL('../apps/web/main-voice.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /fetch\(['"]\/api\/founder-chat['"]/);
+  assert.doesNotMatch(src, /JARVIS Cognitive Synthesis for|Verified response received\./);
+  assert.equal((src.match(/\$\('v3-omni-input'\)\?\.addEventListener\('keydown'/g) || []).length, 1);
+  assert.match(src, /saveV3JarvisDraft\(/);
+  assert.match(voice, /consumeV3JarvisDraft\(/);
+  assert.doesNotMatch(src, /Closed-Loop What-If Executed|Simulation packet queued in Governance/);
+});
+
+test('V3 draft handoff is bounded, single-use, founder-only and expires; never dispatches a request', async () => {
+  const {saveV3JarvisDraft, consumeV3JarvisDraft} = await import('../apps/web/v3-jarvis-handoff.mjs');
+  const map = new Map();
+  const storage = {setItem: (key, value) => map.set(key, value), getItem: key => map.get(key) ?? null, removeItem: key => map.delete(key)};
+  const now = 100000;
+  assert.equal(saveV3JarvisDraft(storage, 'Show the approved production plan', now), true);
+  assert.equal(consumeV3JarvisDraft(storage, {isFounder: true, now: now + 10}), 'Show the approved production plan');
+  assert.equal(consumeV3JarvisDraft(storage, {isFounder: true, now: now + 11}), null);
+  assert.equal(saveV3JarvisDraft(storage, 'Do not transfer to another identity', now), true);
+  assert.equal(consumeV3JarvisDraft(storage, {isFounder: false, now}), null);
+  assert.equal(consumeV3JarvisDraft(storage, {isFounder: true, now}), null);
+  assert.equal(saveV3JarvisDraft(storage, 'Expired question', now), true);
+  assert.equal(consumeV3JarvisDraft(storage, {isFounder: true, now: now + 120001}), null);
+  assert.equal(saveV3JarvisDraft(storage, 'x'.repeat(301), now), false);
+  assert.equal(saveV3JarvisDraft(storage, 'bad\nquestion', now), false);
+  assert.equal(saveV3JarvisDraft({setItem(){throw Error('unavailable')}}, 'Valid question', now), false);
+});
+
+
+test('V3 BI projection rejects generic success, mismatched periods and invalid department identities', async () => {
+  const {summarizeV3EnterpriseBi} = await import('../apps/web/v3-evidence.mjs');
+  const ids = VAOS_WORKFORCE_AGENT_IDS;
+  const period = {from:'2026-09-08',to:'2026-12-07'};
+  const valid = {schemaVersion:'VYNDI_ENTERPRISE_BI_V1',readOnly:true,scope:'all',period,
+    departments:ids.map((employeeId,i)=>({employeeId,status:i===0?'OBSERVED':'UNAVAILABLE'}))};
+  assert.equal(summarizeV3EnterpriseBi({data:{}},period,ids),null);
+  assert.equal(summarizeV3EnterpriseBi({data:{...valid,period:{...period,to:'2026-12-06'}}},period,ids),null);
+  assert.equal(summarizeV3EnterpriseBi({data:{...valid,departments:[...valid.departments,{employeeId:ids[0],status:'OBSERVED'}]}},period,ids),null);
+  assert.equal(summarizeV3EnterpriseBi({data:{...valid,departments:[{employeeId:'invented',status:'OBSERVED'}]}},period,ids),null);
+  const summary=summarizeV3EnterpriseBi({data:valid},period,ids);
+  assert.equal(summary.observed,1);
+  assert.equal(summary.unavailable,15);
+  assert.equal(summary.planActual,null);
+  assert.equal(summarizeV3EnterpriseBi({data:{...valid,businessPlanComparison:{status:'CLOSED_PERIOD_COMPARISON',planUnits:0,actualUnits:0}}},period,ids).planActual.actualUnits,0);
+  assert.equal(summarizeV3EnterpriseBi({data:{...valid,businessPlanComparison:{status:'CLOSED_PERIOD_COMPARISON',planUnits:10,actualUnits:null}}},period,ids).planActual,null);
+});
+
+test('V3 agent exchange accepts only exact authoritative registry and labels archived observation', async () => {
+  const {summarizeV3AgentExchange} = await import('../apps/web/v3-evidence.mjs');
+  const ids=VAOS_WORKFORCE_AGENT_IDS;
+  const report={schemaVersion:'VAOS_AGENT_EXCHANGE_V1',readOnly:true,productionWriteAuthorized:false,
+    period:{kind:'daily'},agents:ids.map(id=>({id,status:'HOLD',jarvisReceipt:'ARCHIVED_FOR_REVIEW'}))};
+  assert.equal(summarizeV3AgentExchange({data:report},ids).observed,0);
+  assert.equal(summarizeV3AgentExchange({data:report},ids).kind,'daily');
+  assert.equal(summarizeV3AgentExchange({data:{...report,agents:report.agents.slice(1)}},ids),null);
+  assert.equal(summarizeV3AgentExchange({data:{...report,productionWriteAuthorized:true}},ids),null);
+  assert.equal(summarizeV3AgentExchange({data:{...report,agents:report.agents.map((x,i)=>i?x:{...x,id:ids[1]})}},ids),null);
+});
+
+test('V3 Academy telemetry distinguishes recorded scheduler cycles from examinations and learning', async () => {
+  const {summarizeV3Academy} = await import('../apps/web/v3-evidence.mjs');
+  const telemetry={schemaVersion:'vaos.evolution-engine.v1',cyclesCompleted:14,samplesGenerated:0,samplesAccepted:0,
+    trainCount:0,holdoutCount:0,lastRunAt:'2026-12-07T12:00:57.338Z',engineStatus:'IDLE',
+    profiles:{jarvis:{competencyLevel:'L1',executionAuthorityLevel:'L1',examHistory:[],remedialCyclesCompleted:0}}};
+  const packet={data:{schemaVersion:'vaos.intelligence-academy.v1',externalWriteAuthorized:false,
+    physicalOtAuthorized:false,evolutionTelemetry:{...telemetry,externalWriteAuthorized:false,physicalOtAuthorized:false}}};
+  const summary=summarizeV3Academy(packet);
+  assert.equal(summary.cycles,14);
+  assert.equal(summary.exams,0);
+  assert.equal(summary.accepted,0);
+  assert.equal(summary.competency,'L1');
+  assert.equal(summary.learningStatus,'NO_LEARNING_EVIDENCE');
+  assert.equal(summarizeV3Academy({data:{} }),null);
+  assert.equal(summarizeV3Academy({data:{...packet.data,externalWriteAuthorized:true}}),null);
+  assert.equal(summarizeV3Academy({data:{...packet.data,evolutionTelemetry:{...packet.data.evolutionTelemetry,samplesAccepted:-1}}}),null);
 });

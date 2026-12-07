@@ -1,15 +1,17 @@
 /**
- * VAOS 3.0 — Commissioned Spatial AI Business & Industrial OS (/v3)
- * Resolves all 15 audited source defects:
+ * VAOS 3.0 — Spatial AI Business & Industrial OS (/v3)
+ * Commissioning candidate; operational claims require qualified evidence:
  * - Mandatory from/to dates on /api/enterprise-bi
  * - Zero hardcoded financial claims; honest OBSERVED / SCENARIO / HOLD badges
- * - Governed JARVIS /api/founder-chat integration
+ * - Draft handoff to the canonical governed JARVIS workspace
  * - Canonical 16 Digital Employees + JARVIS
  * - Validated response-body hydration for Knowledge, Academy, Market, and Workforce
  * - Separated Business Approvals vs. Simulation Scenario Approvals
  * - Approved 300 saleable bicycles/month design benchmark
  */
 import { mountCommandScene } from './factory-command-v5-scene.mjs';
+import { saveV3JarvisDraft } from './v3-jarvis-handoff.mjs';
+import { summarizeV3EnterpriseBi, summarizeV3AgentExchange, summarizeV3Academy } from './v3-evidence.mjs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
@@ -21,8 +23,8 @@ const sEl = (tag, attrs = {}, text = null) => {
 };
 
 export const CANONICAL_DIGITAL_EMPLOYEES = Object.freeze([
-  'orchestrator', 'project', 'vibpe', 'risk', 'knowledge', 'release', 'qa', 'commercial',
-  'finance', 'procurement', 'manufacturing', 'supply-chain', 'compliance', 'security', 'marketing', 'support',
+  'orchestrator', 'project', 'vibpe', 'qa', 'risk', 'security', 'knowledge', 'release',
+  'commercial', 'procurement', 'inventory', 'production', 'maintenance', 'finance', 'people', 'engineering-configuration',
 ]);
 
 export function buildEnterpriseBiUrl(now = new Date()) {
@@ -114,12 +116,12 @@ let fleetNodes = [
 let heldOnly = false;
 const AGENT_HANDOFFS = {
   ORCHESTRATOR: ['PROJECT', 'PRODUCTION', 'FINANCE', 'SECURITY'],
-  PROJECT: ['ENGINEERING', 'PROCUREMENT', 'PRODUCTION'],
+  PROJECT: ['ENGINEERING-CONFIGURATION', 'PROCUREMENT', 'PRODUCTION'],
   VIBPE: ['MAINTENANCE', 'PRODUCTION', 'QA'],
   QA: ['RELEASE', 'KNOWLEDGE', 'RISK'],
   RISK: ['ORCHESTRATOR', 'SECURITY', 'FINANCE'],
   SECURITY: ['RELEASE', 'RISK', 'KNOWLEDGE'],
-  KNOWLEDGE: ['ENGINEERING', 'QA', 'SECURITY'],
+  KNOWLEDGE: ['ENGINEERING-CONFIGURATION', 'QA', 'SECURITY'],
   RELEASE: ['COMMERCIAL', 'ORCHESTRATOR'],
   COMMERCIAL: ['FINANCE', 'PROJECT'],
   PROCUREMENT: ['INVENTORY', 'FINANCE'],
@@ -128,7 +130,7 @@ const AGENT_HANDOFFS = {
   MAINTENANCE: ['PRODUCTION', 'VIBPE'],
   FINANCE: ['COMMERCIAL', 'RISK', 'ORCHESTRATOR'],
   PEOPLE: ['PROJECT', 'PRODUCTION'],
-  ENGINEERING: ['VIBPE', 'PRODUCTION', 'KNOWLEDGE'],
+  'ENGINEERING-CONFIGURATION': ['VIBPE', 'PRODUCTION', 'KNOWLEDGE'],
 };
 
 const AGENT_WORKSPACES = {
@@ -139,7 +141,7 @@ const AGENT_WORKSPACES = {
   QA: [['Factory Twin V5', '/factory-command-v5'], ['Supervision', '/agent-supervision']],
   COMMERCIAL: [['Market Intel', '/market-intelligence'], ['Visual BI', '/visual-intelligence']],
   PEOPLE: [['Workforce', '/workforce-analytics'], ['Skills', '/skills']],
-  ENGINEERING: [['Factory Twin V5', '/factory-command-v5'], ['Neural Knowledge', '/neural-knowledge']],
+  'ENGINEERING-CONFIGURATION': [['Factory Twin V5', '/factory-command-v5'], ['Neural Knowledge', '/neural-knowledge']],
 };
 
 let selectedAgentId = null;
@@ -396,51 +398,49 @@ document.querySelectorAll('[data-focus-zone]').forEach((btn) => {
   });
 });
 
-// 4. Governed JARVIS Omnibar -> / Quick-Jump or /api/founder-chat (Zero Hardcoded Synthesis)
+// 4. Quick navigation or a founder-only unsent draft for the canonical composer.
+let v3FounderAuthenticated = false;
 const QUICK_JUMPS = { '/command': 'command', '/agents': 'agents', '/twin': 'twin', '/bi': 'finance', '/finance': 'finance', '/academy': 'knowledge', '/knowledge': 'knowledge', '/market': 'market', '/spark': 'gov', '/gov': 'gov' };
-$('v3-omni-input')?.addEventListener('keydown', async (e) => {
-  if (e.key !== 'Enter') return;
+$('v3-omni-input')?.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  e.preventDefault();
   const text = e.currentTarget.value.trim();
   if (!text) return;
-  e.currentTarget.value = '';
   const replyEl = $('v3-omni-reply');
   const cmd = text.toLowerCase();
   if (QUICK_JUMPS[cmd]) {
     switchView(QUICK_JUMPS[cmd]);
-    if (replyEl) replyEl.textContent = `Jumped → ${QUICK_JUMPS[cmd].toUpperCase()}`;
+    e.currentTarget.value = '';
+    if (replyEl) replyEl.textContent = 'Jumped → ' + QUICK_JUMPS[cmd].toUpperCase();
     return;
   }
-  if (replyEl) replyEl.textContent = 'Querying governed /api/founder-chat…';
-  try {
-    const res = await fetch('/api/founder-chat', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ message: text, agentId: 'orchestrator' }),
-    });
-    if (!res.ok) {
-      if (replyEl) replyEl.textContent = `Governed chat requires sign-in (HTTP ${res.status})`;
-      return;
-    }
-    const data = await res.json();
-    const out = data?.reply?.text || data?.data?.reply?.text || data?.message || 'Verified response received.';
-    if (replyEl) replyEl.textContent = String(out).slice(0, 120);
-  } catch {
-    if (replyEl) replyEl.textContent = 'Governed /api/founder-chat unreachable.';
+  if (!v3FounderAuthenticated) {
+    if (replyEl) replyEl.textContent = 'Founder sign-in required. Open the authenticated workspace.';
+    return;
   }
+  let saved = false;
+  try { saved = saveV3JarvisDraft(window.sessionStorage, text); } catch {}
+  if (!saved) {
+    if (replyEl) replyEl.textContent = 'Draft not transferred. Enter 5–300 characters or use the workspace directly.';
+    return;
+  }
+  if (replyEl) replyEl.textContent = 'Opening governed JARVIS. Review and press Send; no question has been sent.';
+  window.location.assign('/workspace');
 });
 
 $('v3-sim-approve-btn')?.addEventListener('click', (e) => {
-  e.currentTarget.textContent = '✓ Simulation Bookmark Saved (NO BUSINESS/OT EFFECT)';
+  e.currentTarget.textContent = 'Preview noted (this page only; not saved or approved)';
   e.currentTarget.disabled = true;
 });
 
 // 5. Validated Response-Body Hydration (Never HTTP 200 Alone)
 async function fetchValidatedJson(url) {
-  const res = await fetch(url, { credentials: 'include' });
-  if (!res.ok) return { ok: false, status: res.status, data: null };
-  const data = await res.json().catch(() => null);
-  return { ok: Boolean(data && typeof data === 'object'), status: res.status, data };
+  try {
+    const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+    if (!res.ok) return { ok: false, status: res.status, data: null };
+    const data = await res.json().catch(() => null);
+    return { ok: Boolean(data && typeof data === 'object' && !Array.isArray(data)), status: res.status, data };
+  } catch { return { ok: false, status: 0, data: null }; }
 }
 
 if (typeof window !== 'undefined' && typeof fetch === 'function') {
@@ -448,6 +448,8 @@ if (typeof window !== 'undefined' && typeof fetch === 'function') {
     const stamp = new Date().toLocaleTimeString();
     const sess = await fetchValidatedJson('/api/session');
     const authed = Boolean(sess.ok && (sess.data?.authenticated || sess.data?.data?.authenticated));
+    const email = sess.data?.email ?? sess.data?.data?.email;
+    v3FounderAuthenticated = authed && typeof email === 'string' && email.toLowerCase() === 'shyamsundhar1982@gmail.com';
     if ($('v3-session-badge')) {
       $('v3-session-badge').textContent = authed ? `SESSION · AUTHENTICATED` : `SESSION · UNAUTHENTICATED`;
       $('v3-session-badge').className = `v3-badge ${authed ? 'v3-badge-ok' : 'v3-badge-hold'}`;
@@ -469,42 +471,38 @@ if (typeof window !== 'undefined' && typeof fetch === 'function') {
       return;
     }
 
-    // Enterprise BI with mandatory from/to dates
-    const bi = await fetchValidatedJson(buildEnterpriseBiUrl());
-    if (bi.ok) {
-      const p = bi.data?.data || bi.data;
-      if ($('v3-kpi-rev')) $('v3-kpi-rev').textContent = String(p?.revenueRunRate || p?.revenue || 'VERIFIED');
-      if ($('v3-rev-badge')) { $('v3-rev-badge').textContent = 'OBSERVED'; $('v3-rev-badge').className = 'v3-badge v3-badge-ok'; }
-      if ($('v3-bi-status')) $('v3-bi-status').textContent = `Validated /api/enterprise-bi body · Checked ${stamp}`;
-      if ($('v3-bi-body')) $('v3-bi-body').textContent = `Source: ${p?.source || 'VYNDI OS'} · Keys: ${Object.keys(p || {}).slice(0, 6).join(', ')}`;
-      if ($('v3-conn-vyndi')) $('v3-conn-vyndi').textContent = `VYNDI OS BI Bridge · VERIFIED (${stamp})`;
-    } else {
-      if ($('v3-bi-status')) $('v3-bi-status').textContent = `HOLD (HTTP ${bi.status}) · Sign in at /login for verified VYNDI OS BI`;
-      if ($('v3-conn-vyndi')) $('v3-conn-vyndi').textContent = `VYNDI OS BI Bridge · HOLD (HTTP ${bi.status})`;
+    // Signed departmental aggregates; no revenue field is defined by this contract.
+    const biUrl = buildEnterpriseBiUrl();
+    const query = new URLSearchParams(biUrl.split('?')[1]);
+    const period = {from:query.get('from'),to:query.get('to')};
+    const bi = await fetchValidatedJson(biUrl);
+    const summary = bi.ok ? summarizeV3EnterpriseBi(bi.data,period,CANONICAL_DIGITAL_EMPLOYEES) : null;
+    if ($('v3-kpi-rev')) $('v3-kpi-rev').textContent = summary ? summary.observed + '/16' : 'Not observed';
+    if ($('v3-rev-badge')) {
+      $('v3-rev-badge').textContent = summary?.observed===16 ? 'OBSERVED' : 'HOLD / PARTIAL';
+      $('v3-rev-badge').className = 'v3-badge ' + (summary?.observed===16 ? 'v3-badge-ok' : 'v3-badge-hold');
     }
+    if ($('v3-rev-sub')) $('v3-rev-sub').textContent = summary ? 'Responding primary source ledgers' : 'Authoritative response unavailable';
+    if ($('v3-rev-detail')) $('v3-rev-detail').textContent = summary ? summary.unavailable + ' sources unavailable or uncommissioned. Not revenue, profit or AI execution.' : 'No financial actuals inferred.';
+    if ($('v3-bi-status')) $('v3-bi-status').textContent = summary ? 'Source period ' + period.from + ' to ' + period.to : 'HOLD · BI source contract unavailable (HTTP ' + bi.status + ')';
+    if ($('v3-bi-body')) $('v3-bi-body').textContent = summary ? summary.observed + '/16 observed primary ledgers. ' +
+      (summary.planActual ? 'Closed-period approved plan: ' + summary.planActual.planUnits + ' units; actual: ' + summary.planActual.actualUnits + ' units.' : 'Comparable approved plan and closed actuals unavailable.') +
+      ' No revenue or forecast inferred.' : 'No authoritative source projection. Open Enterprise BI for detailed evidence.';
+    if ($('v3-conn-vyndi')) $('v3-conn-vyndi').textContent = summary ? 'VYNDI OS BI · ' + summary.observed + '/16 primary ledgers observed' : 'VYNDI OS BI Bridge · HOLD';
 
-    // Agent Exchange (16 Digital Employees)
+    // The default endpoint returns the daily archive, not live agent execution.
     const ag = await fetchValidatedJson('/api/agent-exchange');
-    const agList = Array.isArray(ag.data?.agents) ? ag.data.agents : Array.isArray(ag.data?.data?.agents) ? ag.data.data.agents : [];
-    if (ag.ok && agList.length) {
-      fleetNodes = [
-        fleetNodes[0],
-        ...agList.slice(0, 16).map((item, i) => {
-          const ang = (i / Math.min(16, agList.length)) * Math.PI * 2 - Math.PI / 2;
-          return {
-            id: String(item.id || `EMP-${i + 1}`).toUpperCase(),
-            x: Math.round(360 + Math.cos(ang) * 155),
-            y: Math.round(180 + Math.sin(ang) * 120),
-            r: 9,
-            status: String(item.status || 'HOLD').toUpperCase(),
-            receipt: String(item.jarvisReceipt || item.provenance || 'UNVERIFIED'),
-          };
-        }),
-      ];
+    const exchange = ag.ok ? summarizeV3AgentExchange(ag.data,CANONICAL_DIGITAL_EMPLOYEES) : null;
+    if (exchange) {
+      const byId = new Map(exchange.agents.map(item=>[item.id.toUpperCase(),item]));
+      fleetNodes = fleetNodes.map(node=>{
+        const item=byId.get(node.id);
+        return item ? {...node,status:item.status,receipt:item.receipt} : node;
+      });
       drawAgents();
-      if ($('v3-agent-status')) $('v3-agent-status').textContent = `Validated ${agList.length} live agents from /api/agent-exchange (${stamp})`;
+      if ($('v3-agent-status')) $('v3-agent-status').textContent = exchange.kind + ' observation · ' + exchange.observed + '/16 sources observed · generated ' + (exchange.generatedAt||'time unavailable') + ' · not agent execution';
     } else if ($('v3-agent-status')) {
-      $('v3-agent-status').textContent = `HOLD (HTTP ${ag.status}) · Showing 16 canonical roles in HOLD until authenticated`;
+      $('v3-agent-status').textContent = 'HOLD · workforce evidence invalid or unavailable (HTTP ' + ag.status + ')';
     }
 
     // Neural Knowledge, Intelligent Academy, Market, Workforce, R2 Memory, GWS & Slack
@@ -519,14 +517,23 @@ if (typeof window !== 'undefined' && typeof fetch === 'function') {
       fetchValidatedJson('/api/slack-agent-status'),
     ]);
     if ($('v3-conn-spark')) $('v3-conn-spark').textContent = 'SPARK Desktop/Android Bridge · DEVICE-TOKEN ONLY (POST /api/spark-bridge)';
-    if ($('v3-conn-mem')) $('v3-conn-mem').textContent = mem.ok ? `R2 Durable Memory & Supabase · VERIFIED (${stamp})` : `R2 Durable Memory & Supabase · HOLD (HTTP ${mem.status})`;
-    if ($('v3-conn-gws')) $('v3-conn-gws').textContent = (gws.ok || slack.ok) ? `Google Workspace & Slack · VERIFIED (${stamp})` : `Google Workspace & Slack · HOLD (GWS ${gws.status} / Slack ${slack.status})`;
-    if ($('v3-knw-status')) $('v3-knw-status').textContent = knw.ok ? `Validated /api/neural-knowledge (${Object.keys(knw.data).length} fields · ${stamp})` : `HOLD (HTTP ${knw.status})`;
-    if ($('v3-conn-knw')) $('v3-conn-knw').textContent = knw.ok ? `Neural Knowledge & R2 Memory · VERIFIED (${stamp})` : `Neural Knowledge & R2 Memory · HOLD (HTTP ${knw.status})`;
-    if ($('v3-acad-status')) $('v3-acad-status').textContent = acad.ok ? `Validated /api/intelligence-academy (${stamp})` : `HOLD (HTTP ${acad.status})`;
-    if ($('v3-conn-acad')) $('v3-conn-acad').textContent = acad.ok ? `Intelligent Academy Gate · VERIFIED (${stamp})` : `Intelligent Academy Gate · HOLD (HTTP ${acad.status})`;
-    if ($('v3-mkt-status')) $('v3-mkt-status').textContent = mkt.ok ? `Validated /api/market-public-intelligence (${stamp})` : `HOLD (HTTP ${mkt.status})`;
-    if ($('v3-wf-status')) $('v3-wf-status').textContent = wf.ok ? `Validated /api/workforce-analytics (${stamp})` : `HOLD (HTTP ${wf.status})`;
+    // Endpoint availability is not independent integration qualification.
+    const received = result => result.ok ? 'RESPONSE RECEIVED · qualification not verified' : 'HOLD (HTTP ' + result.status + ')';
+    if ($('v3-conn-mem')) $('v3-conn-mem').textContent = 'R2 / Supabase memory · ' + received(mem);
+    if ($('v3-conn-gws')) $('v3-conn-gws').textContent = 'Google Workspace: ' + received(gws) + ' · Slack: ' + received(slack);
+    if ($('v3-knw-status')) $('v3-knw-status').textContent = received(knw);
+    if ($('v3-conn-knw')) $('v3-conn-knw').textContent = 'Neural Knowledge · ' + received(knw);
+    const academy = acad.ok ? summarizeV3Academy(acad.data) : null;
+    if ($('v3-acad-status')) $('v3-acad-status').textContent = academy ? 'Recorded telemetry · last cycle ' + (academy.lastRunAt || 'not recorded') : 'HOLD · telemetry invalid or unavailable (HTTP ' + acad.status + ')';
+    if ($('v3-acad-body')) $('v3-acad-body').textContent = academy ?
+      academy.cycles + ' recorded cycles · ' + academy.generated + ' generated / ' + academy.accepted + ' accepted samples · ' +
+      academy.trainCount + ' train / ' + academy.holdoutCount + ' holdout cases · ' + academy.exams + ' recorded Jarvis exams · ' +
+      academy.remediation + ' remediations · competency ' + academy.competency + ' / authority ' + academy.authority + '. ' +
+      (academy.learningStatus==='NO_LEARNING_EVIDENCE' ? 'No examination or remediation evidence; scheduler cycles do not prove learning.' : 'Evaluation/remediation recorded; independent improvement not established.')
+      : 'No Academy telemetry verified.';
+    if ($('v3-conn-acad')) $('v3-conn-acad').textContent = academy ? 'Academy · ' + academy.learningStatus : 'Academy · HOLD';
+    if ($('v3-mkt-status')) $('v3-mkt-status').textContent = received(mkt);
+    if ($('v3-wf-status')) $('v3-wf-status').textContent = received(wf);
   })();
 }
 
@@ -555,13 +562,11 @@ $('v3-gen-close')?.addEventListener('click', () => {
   if ($('v3-gen-card')) $('v3-gen-card').hidden = true;
 });
 
-$('v3-omni-input')?.addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter') return;
-  const q = e.currentTarget.value.trim();
+$('v3-open-scenario')?.addEventListener('click', () => {
   const card = $('v3-gen-card');
   const body = $('v3-gen-body');
-  if (card && body && q) {
-    body.textContent = `JARVIS Cognitive Synthesis for "${q}": Autoclave Z-8X cure queue (18m) is the primary bottleneck; Scenario B adds +48 frames/shift toward the 300/mo benchmark (SIMULATION ONLY).`;
+  if (card && body) {
+    body.textContent = 'Illustrative scenario controls only. No AI analysis, simulation run, or governance submission has occurred.';
     card.hidden = false;
   }
 });
@@ -581,17 +586,15 @@ document.querySelectorAll('[data-dpp]').forEach((btn) => {
   });
 });
 
-// Closed-Loop Executive What-If Twin (ERP <-> DES <-> 3D, SIMULATION ONLY)
+// Local illustrative slider preview — not an ERP/DES execution.
 $('v3-run-whatif')?.addEventListener('click', () => {
   if ($('v3-sl-cap')) $('v3-sl-cap').value = '460';
   if ($('v3-sl-mar')) $('v3-sl-mar').value = '37';
   drawForecast();
   const body = $('v3-gen-body');
   if (body) {
-    body.textContent = 'Closed-Loop What-If Executed (ERP ↔ DES ↔ 3D · SIMULATION ONLY): +12% T800S prepreg offset by Autoclave Unit B (+48 frames/shift). Scenario Margin 37.0% · Simulation packet queued in Governance.';
+    body.textContent = 'Illustrative slider values: 460 units/month and 37% margin. Not a qualified DES result, forecast, business approval, or governance submission.';
   }
-  const capex = $('v3-capex-card');
-  if (capex) capex.style.borderColor = '#4ade80';
 });
 
 const machineModal = $('v3-machine-modal');

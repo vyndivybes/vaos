@@ -179,22 +179,33 @@ test('V3 draft handoff is bounded, single-use, founder-only and expires; never d
 });
 
 
-test('V3 BI projection rejects generic success, mismatched periods and invalid department identities', async () => {
+test('V3 BI uses the canonical primary ledger and approved 36-month projection contracts', async () => {
   const {summarizeV3EnterpriseBi} = await import('../apps/web/v3-evidence.mjs');
+  const {VYNDI_BI_DOMAINS} = await import('../apps/web/factory-command-v5-business-bi.mjs');
   const ids = VAOS_WORKFORCE_AGENT_IDS;
   const period = {from:'2026-09-08',to:'2026-12-07'};
-  const valid = {schemaVersion:'VYNDI_ENTERPRISE_BI_V1',readOnly:true,scope:'all',period,
-    departments:ids.map((employeeId,i)=>({employeeId,status:i===0?'OBSERVED':'UNAVAILABLE'}))};
-  assert.equal(summarizeV3EnterpriseBi({data:{}},period,ids),null);
-  assert.equal(summarizeV3EnterpriseBi({data:{...valid,period:{...period,to:'2026-12-06'}}},period,ids),null);
-  assert.equal(summarizeV3EnterpriseBi({data:{...valid,departments:[...valid.departments,{employeeId:ids[0],status:'OBSERVED'}]}},period,ids),null);
-  assert.equal(summarizeV3EnterpriseBi({data:{...valid,departments:[{employeeId:'invented',status:'OBSERVED'}]}},period,ids),null);
-  const summary=summarizeV3EnterpriseBi({data:valid},period,ids);
+  const observedAt='2026-12-07T14:00:00Z',now=Date.parse(observedAt);
+  const sourceTable=VYNDI_BI_DOMAINS.find(d=>d.employeeId===ids[0]).primaryTable;
+  const sources=[{sourceTable,status:'OBSERVED',periodEventCount:0,currentSourceCount:0,currentAttentionCount:0,undatedCount:0,excludedTrainingCount:0,unclassifiedOriginCount:0,records:[],statusDistribution:[]}];
+  const months=Array.from({length:36},(_,i)=>({month:new Date(Date.UTC(2026,8+i,1)).toISOString().slice(0,7),planMonth:i+1,units:i}));
+  const approvedOperatingProjection={schemaVersion:'VYNDI_APPROVED_OPERATING_PROJECTION_V1',readOnly:true,status:'MODELED_APPROVED_PLAN',revision:2,planId:'test-only',approvedAt:'2026-09-01T00:00:00Z',horizonMonths:36,horizonStart:'2026-09',approvedScenario:'base',scenarios:['base','delayed','stress'].map(scenario=>({scenario,months})),closedDemandStatus:'OBSERVED',closedDemand:[{month:'2026-11',units:0,closeId:'test-close',revision:3}]};
+  const valid = {schemaVersion:'VYNDI_ENTERPRISE_BI_V1',readOnly:true,scope:'all',period,observedAt,departments:[{employeeId:ids[0],status:'OBSERVED',sources}],approvedOperatingProjection};
+  const summarize=data=>summarizeV3EnterpriseBi({data},period,ids,{now});
+  assert.equal(summarize({}),null);
+  assert.equal(summarize({...valid,period:{...period,to:'2026-12-06'}}),null);
+  assert.equal(summarize({...valid,departments:[...valid.departments,...valid.departments]}),null);
+  assert.equal(summarize({...valid,departments:[{employeeId:'invented',status:'OBSERVED',sources}]}),null);
+  const summary=summarize(valid);
   assert.equal(summary.observed,1);
   assert.equal(summary.unavailable,15);
-  assert.equal(summary.planActual,null);
-  assert.equal(summarizeV3EnterpriseBi({data:{...valid,businessPlanComparison:{status:'CLOSED_PERIOD_COMPARISON',planUnits:0,actualUnits:0}}},period,ids).planActual.actualUnits,0);
-  assert.equal(summarizeV3EnterpriseBi({data:{...valid,businessPlanComparison:{status:'CLOSED_PERIOD_COMPARISON',planUnits:10,actualUnits:null}}},period,ids).planActual,null);
+  assert.deepEqual(summary.planActual,{month:'2026-11',planUnits:2,closedSalesUnits:0,varianceUnits:-2});
+  assert.equal(summary.plan.length,36);
+  assert.equal(summary.plan[2].closedSalesUnits,0);
+  assert.equal(summary.plan[3].closedSalesUnits,null);
+  assert.equal(summary.planRevision,2);
+  assert.equal(summarize({...valid,departments:[{employeeId:ids[0],status:'OBSERVED',sources:[]}]}).observed,0);
+  assert.equal(summarize({...valid,approvedOperatingProjection:null,businessPlanComparison:{status:'CLOSED_PERIOD_COMPARISON',planUnits:0,actualUnits:0}}).planActual,null);
+  assert.equal(summarizeV3EnterpriseBi({data:valid},period,ids,{now:now+16*60000}),null);
 });
 
 test('V3 agent exchange accepts only exact authoritative registry and labels archived observation', async () => {

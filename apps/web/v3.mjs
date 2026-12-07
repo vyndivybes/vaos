@@ -247,6 +247,22 @@ if (typeof window !== 'undefined' && typeof fetch === 'function') {
       $('v3-session-badge').className = `v3-badge ${authed ? 'v3-badge-ok' : 'v3-badge-hold'}`;
     }
 
+    if (!authed) {
+      if ($('v3-bi-status')) $('v3-bi-status').textContent = 'HOLD (HTTP 401) · Sign in at /login for verified VYNDI OS BI';
+      if ($('v3-conn-vyndi')) $('v3-conn-vyndi').textContent = 'VYNDI OS BI Bridge · HOLD (HTTP 401)';
+      if ($('v3-agent-status')) $('v3-agent-status').textContent = 'HOLD (HTTP 401) · Showing 16 canonical roles in HOLD until authenticated';
+      if ($('v3-conn-spark')) $('v3-conn-spark').textContent = 'SPARK Desktop/Android Bridge · HOLD (HTTP 401)';
+      if ($('v3-conn-mem')) $('v3-conn-mem').textContent = 'R2 Durable Memory & Supabase · HOLD (HTTP 401)';
+      if ($('v3-conn-gws')) $('v3-conn-gws').textContent = 'Google Workspace & Slack · HOLD (GWS 401 / Slack 401)';
+      if ($('v3-knw-status')) $('v3-knw-status').textContent = 'HOLD (HTTP 401)';
+      if ($('v3-conn-knw')) $('v3-conn-knw').textContent = 'Neural Knowledge & R2 Memory · HOLD (HTTP 401)';
+      if ($('v3-acad-status')) $('v3-acad-status').textContent = 'HOLD (HTTP 401)';
+      if ($('v3-conn-acad')) $('v3-conn-acad').textContent = 'Intelligent Academy Gate · HOLD (HTTP 401)';
+      if ($('v3-mkt-status')) $('v3-mkt-status').textContent = 'HOLD (HTTP 401)';
+      if ($('v3-wf-status')) $('v3-wf-status').textContent = 'HOLD (HTTP 401)';
+      return;
+    }
+
     // Enterprise BI with mandatory from/to dates
     const bi = await fetchValidatedJson(buildEnterpriseBiUrl());
     if (bi.ok) {
@@ -285,18 +301,18 @@ if (typeof window !== 'undefined' && typeof fetch === 'function') {
       $('v3-agent-status').textContent = `HOLD (HTTP ${ag.status}) · Showing 16 canonical roles in HOLD until authenticated`;
     }
 
-    // Neural Knowledge, Intelligent Academy, Market, Workforce, SPARK, R2 Memory, GWS & Slack
-    const [knw, acad, mkt, wf, spark, mem, gws, slack] = await Promise.all([
-      fetchValidatedJson('/api/neural-knowledge'),
+    // Neural Knowledge, Intelligent Academy, Market, Workforce, R2 Memory, GWS & Slack
+    // (/api/spark-bridge is strictly device-token POST-only, so browsers do not GET it)
+    const [knw, acad, mkt, wf, mem, gws, slack] = await Promise.all([
+      fetchValidatedJson('/api/neural-knowledge?source=registry'),
       fetchValidatedJson('/api/intelligence-academy'),
       fetchValidatedJson('/api/market-public-intelligence'),
       fetchValidatedJson('/api/workforce-analytics'),
-      fetchValidatedJson('/api/spark-bridge'),
       fetchValidatedJson('/api/durable-memory'),
-      fetchValidatedJson('/api/google-workspace'),
+      fetchValidatedJson('/api/google-workspace/status'),
       fetchValidatedJson('/api/slack-agent-status'),
     ]);
-    if ($('v3-conn-spark')) $('v3-conn-spark').textContent = spark.ok ? `SPARK Desktop/Android Bridge · VERIFIED (${stamp})` : `SPARK Desktop/Android Bridge · HOLD (HTTP ${spark.status})`;
+    if ($('v3-conn-spark')) $('v3-conn-spark').textContent = 'SPARK Desktop/Android Bridge · DEVICE-TOKEN ONLY (POST /api/spark-bridge)';
     if ($('v3-conn-mem')) $('v3-conn-mem').textContent = mem.ok ? `R2 Durable Memory & Supabase · VERIFIED (${stamp})` : `R2 Durable Memory & Supabase · HOLD (HTTP ${mem.status})`;
     if ($('v3-conn-gws')) $('v3-conn-gws').textContent = (gws.ok || slack.ok) ? `Google Workspace & Slack · VERIFIED (${stamp})` : `Google Workspace & Slack · HOLD (GWS ${gws.status} / Slack ${slack.status})`;
     if ($('v3-knw-status')) $('v3-knw-status').textContent = knw.ok ? `Validated /api/neural-knowledge (${Object.keys(knw.data).length} fields · ${stamp})` : `HOLD (HTTP ${knw.status})`;

@@ -252,7 +252,24 @@ function jsonError(status, code, message) {
 }
 
 function uncachedWorkspaceAsset(path, response) {
-  const isWorkspaceHtml = ['/workspace', '/workspace.html', '/skills', '/skills.html', '/mission-status', '/mission-status.html', '/founder-console.html', '/workforce-analytics.html', '/prelaunch-workspace.html', '/engineering-viewer.html', '/visual-command.html', '/visual-intelligence.html', '/market-intelligence.html', '/neural-knowledge.html', '/spatial-command.html', '/agent-exchange.html', '/jarvis-l5-sandbox.html'].includes(path);
+  const isWorkspaceHtml = [
+    '/v3', '/v3/', '/v3/index.html',
+    '/factory-command-v5', '/factory-command-v5.html',
+    '/workspace', '/workspace.html',
+    '/skills', '/skills.html',
+    '/mission-status', '/mission-status.html',
+    '/agent-supervision', '/agent-supervision.html',
+    '/founder-console', '/founder-console.html',
+    '/workforce-analytics', '/workforce-analytics.html',
+    '/prelaunch-workspace.html', '/engineering-viewer.html',
+    '/visual-command.html',
+    '/visual-intelligence', '/visual-intelligence.html',
+    '/market-intelligence.html',
+    '/neural-knowledge', '/neural-knowledge.html',
+    '/spatial-command', '/spatial-command.html',
+    '/agent-exchange', '/agent-exchange.html',
+    '/jarvis-l5-sandbox.html',
+  ].includes(path);
   const isExecutableModule = path.endsWith('.mjs') || path.endsWith('.js');
   const isWorkspaceStylesheet = path.endsWith('.css');
   if (!isWorkspaceHtml && !isExecutableModule && !isWorkspaceStylesheet) return response;

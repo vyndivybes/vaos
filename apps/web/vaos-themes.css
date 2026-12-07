@@ -1,6 +1,5 @@
 /* VAOS Design System — Generated CSS Custom Properties */
 /* Do not edit directly — modify tokens in packages/design-system/tokens/ */
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 
 @font-face {
   font-family: 'Manrope';
@@ -840,7 +839,7 @@
   --color-canvas-DEFAULT: #05080b;
   --color-canvas-elevated: #0d171d;
   --color-canvas-sunken: #030608;
-  --color-surface-DEFAULT: rgba(12, 22, 28, 0.84);
+  --color-surface-DEFAULT: rgba(11, 21, 26, 0.88);
   --color-surface-hover: rgba(16, 31, 38, 0.90);
   --color-surface-active: rgba(21, 40, 48, 0.94);
   --color-surface-glass: rgba(11, 20, 25, 0.82);
@@ -911,9 +910,9 @@
   --shadow-glass-DEFAULT: 0 8px 32px 0 rgb(0 0 0 / 0.18), inset 0 1px 0 0 rgb(255 255 255 / 0.12), inset 0 -1px 0 0 rgb(0 0 0 / 0.05);
   --shadow-glass-hover: 0 12px 40px 0 rgb(0 0 0 / 0.22), inset 0 1px 0 0 rgb(255 255 255 / 0.15), inset 0 -1px 0 0 rgb(0 0 0 / 0.08);
   --shadow-glass-pressed: 0 4px 16px 0 rgb(0 0 0 / 0.2), inset 0 1px 0 0 rgb(255 255 255 / 0.1), inset 0 -1px 0 0 rgb(0 0 0 / 0.1);
-  --shadow-glow-sm: 0 0 12px 0 rgb(125 211 252 / 0.25);
-  --shadow-glow-md: 0 0 24px 0 rgb(125 211 252 / 0.35);
-  --shadow-glow-lg: 0 0 48px 0 rgb(125 211 252 / 0.45);
+  --shadow-glow-sm: 0 0 12px 0 rgb(74 222 128 / 0.25);
+  --shadow-glow-md: 0 0 24px 0 rgb(74 222 128 / 0.35);
+  --shadow-glow-lg: 0 0 48px 0 rgb(74 222 128 / 0.45);
   --blur-glass: blur(40px) saturate(180%);
   --blur-glassStrong: blur(64px) saturate(200%);
   --blur-glassSubtle: blur(20px) saturate(150%);
@@ -924,7 +923,7 @@
   --effect-parallax: 0.15;
   --effect-specular: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 50%, rgba(255,255,255,0.04) 100%);
   --effect-glassHighlight: linear-gradient(180deg, rgba(255,255,255,0.1) 0%, transparent 40%);
-  --effect-grid: repeating-linear-gradient(0deg, rgba(125,211,252,0.02) 0 1px, transparent 1px 80px), repeating-linear-gradient(90deg, rgba(125,211,252,0.02) 0 1px, transparent 1px 80px);
+  --effect-grid: repeating-linear-gradient(0deg, rgba(74,222,128,0.024) 0 1px, transparent 1px 80px), repeating-linear-gradient(90deg, rgba(74,222,128,0.024) 0 1px, transparent 1px 80px);
   --effect-vignette: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.3) 100%);
   --u-canvas: var(--color-canvas-DEFAULT);
   --u-surface: var(--color-surface-DEFAULT);
@@ -1203,7 +1202,7 @@ body > #vaos-visual-preferences { position: fixed; inset: auto 12px 12px auto; }
   }
 }
 
-/* VAOS 3.0 Obsidian-Emerald Spatial OS Architecture (All 25 Canonical Pages) */
+/* VAOS 3.0 Obsidian-Emerald Spatial OS Architecture (All Canonical Pages) */
 :root {
   --bg: #05080b;
   --bg-elevated: rgba(12, 22, 28, 0.86);
@@ -1244,42 +1243,24 @@ body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) :is(code, kbd, 
 
 /* Official 3D Vāyú Shastr Emblem Badge in Shared Spatial Dock */
 .v3-shell-logo-badge {
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
-  border-radius: 11px;
   display: inline-grid;
   place-items: center;
-  background: radial-gradient(circle at 35% 30%, rgba(74, 222, 128, 0.22), rgba(7, 15, 20, 0.94));
-  border: 1px solid rgba(74, 222, 128, 0.38);
-  box-shadow: 0 0 18px rgba(74, 222, 128, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 9px;
   overflow: hidden;
+  border: 1px solid rgba(74, 222, 128, 0.28);
+  background: rgba(10, 18, 22, 0.88);
 }
 .v3-shell-logo-badge img {
-  width: 30px;
-  height: 30px;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 0 6px rgba(74, 222, 128, 0.35));
+  display: block;
 }
 
-/* Floating Frosted Obsidian-Emerald Spatial Rail (Desktop ≥1200px) */
-@media screen and (min-width: 1200px) {
-  body.vaos-shell[data-workbench-v2="standard"][data-command-rail] {
-    padding-inline-start: calc(var(--shell-rail-width, 205px) + 18px) !important;
-  }
-  body.vaos-shell[data-workbench-v2="standard"][data-command-rail] [data-vaos-header][data-vaos-ready] {
-    inset: 10px auto 10px 10px !important;
-    height: calc(100dvh - 20px) !important;
-    border-radius: 18px !important;
-    border: 1px solid rgba(74, 222, 128, 0.26) !important;
-    background: linear-gradient(175deg, rgba(12, 24, 29, 0.92), rgba(5, 9, 13, 0.96)) !important;
-    backdrop-filter: blur(24px) saturate(170%) !important;
-    -webkit-backdrop-filter: blur(24px) saturate(170%) !important;
-    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-  }
-}
-
-/* Spatial Rail Pills & Active Neon-Emerald Indicators */
+/* Spatial Rail Pills & Active Neon-Emerald Indicators (layout owned by vaos-universal-theme.css / vaos-shell.css) */
 html body.vaos-shell [data-vaos-header] .vaos-primary-nav :is(a, summary),
 html body[data-workbench-v2="factory"] .command-nav .vaos-primary-nav :is(a, summary) {
   border-radius: 11px !important;
@@ -1465,4 +1446,23 @@ body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) :is(
   border: 1px solid rgba(74, 222, 128, 0.22) !important;
   border-radius: 12px !important;
   padding: 6px 8px !important;
+}
+
+/* Align Spatial Glass theme specificity with VAOS 3.0 Obsidian-Emerald tokens */
+html[data-theme="spatial-glass"],
+html[data-theme="spatial-glass"] body {
+  --bg: #05080b;
+  --surface: rgba(12, 22, 28, 0.86);
+  --surface-2: rgba(7, 13, 18, 0.92);
+  --border: rgba(74, 222, 128, 0.24);
+  --accent: #4ade80;
+  --accent-2: #38bdf8;
+  --primary: #4ade80;
+  background-color: #05080b;
+  background-image:
+    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(34, 197, 94, 0.14), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 88% 95%, rgba(56, 189, 248, 0.09), transparent 60%),
+    linear-gradient(rgba(74, 222, 128, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(74, 222, 128, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
 }

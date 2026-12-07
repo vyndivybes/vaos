@@ -15,6 +15,6 @@ body.vaos-shell.va-premium.workspace-body[data-jarvis-home] #control-shell .cont
 body.vaos-shell.va-premium.founder-body .founder-shell {
   /* The workspace theme sets an important background shorthand. */
   background-image:
-    radial-gradient(ellipse at 72% 2%, #eaf4ff 0%, transparent 58%),
-    radial-gradient(ellipse at 100% 22%, #f0edfb 0%, transparent 53%) !important;
+    radial-gradient(ellipse at 72% 2%, #effaf5 0%, transparent 58%),
+    radial-gradient(ellipse at 100% 22%, #f0f8f5 0%, transparent 53%) !important;
 }

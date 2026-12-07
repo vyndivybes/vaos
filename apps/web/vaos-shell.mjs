@@ -377,15 +377,19 @@ function bindV3BrandEmblem(){
   if(existingImg){
    existingImg.src=logoSrc;
    existingImg.alt="";
+   existingImg.setAttribute('width','32');
+   existingImg.setAttribute('height','32');
   }else{
    mark.textContent="";
    const img=document.createElement('img');
    img.src=logoSrc;
    img.alt="";
+   img.setAttribute('width','32');
+   img.setAttribute('height','32');
    mark.append(img);
   }
  }else{
-  const brand=header?.querySelector('.header-brand,.va-app-brand,.brand,.vc-brand,.av-home,.command-brand');
+  const brand=header?.querySelector('.header-brand,.va-app-brand,.brand,.vc-brand,.av-home,.command-brand,.sp-brand');
   if(brand&&!brand.querySelector('.v3-shell-logo-badge')){
    const badge=document.createElement('span');
    badge.className='v3-shell-logo-badge';
@@ -393,8 +397,15 @@ function bindV3BrandEmblem(){
    const img=document.createElement('img');
    img.src=logoSrc;
    img.alt="";
+   img.setAttribute('width','32');
+   img.setAttribute('height','32');
    badge.append(img);
-   brand.prepend(badge);
+   const legacyImg=brand.querySelector('img');
+   if(legacyImg){
+    legacyImg.replaceWith(badge);
+   }else{
+    brand.prepend(badge);
+   }
   }
  }
 }

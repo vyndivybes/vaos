@@ -112,3 +112,5 @@ body.vaos-shell[data-vaos-view="visual-intelligence"] .av-focus-grid{display:gri
 @media(max-width:850px){.av-shell{display:block}.av-tabs{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px}.av-dashboard-card,.av-dashboard-card[data-span='wide'],.av-dashboard-card[data-span='narrow']{grid-column:span 12}}
 @media(max-width:650px){.av-tabs,.av-dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.av-focus-button{min-height:44px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.av-dashboard-kpi,.av-dashboard-card,.av-tabs button,.av-focus-button{transition:none}}
+
+/* Analytics spatial workbench — one chart at a time; restrained, interruptible motion. */

@@ -312,6 +312,271 @@ body > #vaos-visual-preferences { position: fixed; inset: auto 12px 12px auto; }
     animation: none !important;
   }
 }
+
+/* VAOS 3.0 Obsidian-Emerald Spatial OS Architecture (All Canonical Pages) */
+:root {
+  --bg: #05080b;
+  --bg-elevated: rgba(12, 22, 28, 0.86);
+  --surface: rgba(12, 22, 28, 0.86);
+  --surface-2: rgba(7, 13, 18, 0.92);
+  --border: rgba(74, 222, 128, 0.24);
+  --text: #ecfdf5;
+  --muted: #94a3b8;
+  --accent: #4ade80;
+  --accent-2: #38bdf8;
+  --warn: #f97316;
+}
+
+@keyframes v3DeckFloatIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) {
+  background-color: #05080b !important;
+  background-image:
+    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(34, 197, 94, 0.14), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 88% 95%, rgba(56, 189, 248, 0.08), transparent 60%),
+    linear-gradient(rgba(74, 222, 128, 0.026) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(74, 222, 128, 0.026) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 42px 42px, 42px 42px !important;
+  color: #ecfdf5 !important;
+  font-family: 'Plus Jakarta Sans', Manrope, system-ui, -apple-system, sans-serif !important;
+}
+
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) :is(h1, h2, h3, .header-brand strong, .brand strong) {
+  font-family: 'Space Grotesk', Manrope, system-ui, sans-serif;
+}
+
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) :is(code, kbd, pre, .mono) {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* Official 3D Vāyú Shastr Emblem Badge in Shared Spatial Dock */
+.v3-shell-logo-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid rgba(74, 222, 128, 0.28);
+  background: rgba(10, 18, 22, 0.88);
+}
+.v3-shell-logo-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Spatial Rail Pills & Active Neon-Emerald Indicators (layout owned by vaos-universal-theme.css / vaos-shell.css) */
+html body.vaos-shell [data-vaos-header] .vaos-primary-nav :is(a, summary),
+html body[data-workbench-v2="factory"] .command-nav .vaos-primary-nav :is(a, summary) {
+  border-radius: 11px !important;
+  border: 1px solid rgba(74, 222, 128, 0.08) !important;
+  background: rgba(9, 17, 22, 0.45) !important;
+  color: #cbd5e1 !important;
+  font-weight: 500;
+}
+html body.vaos-shell [data-vaos-header] .vaos-primary-nav :is(a:hover, summary:hover),
+html body[data-workbench-v2="factory"] .command-nav .vaos-primary-nav :is(a:hover, summary:hover) {
+  border-color: rgba(74, 222, 128, 0.34) !important;
+  background: rgba(74, 222, 128, 0.10) !important;
+  color: #ecfdf5 !important;
+}
+html body.vaos-shell [data-vaos-header] .vaos-primary-nav a[aria-current="page"],
+html body.vaos-shell [data-vaos-header] .vaos-primary-nav a[data-active-domain="true"],
+html body[data-workbench-v2="factory"] .command-nav .vaos-primary-nav a[aria-current="page"],
+html body[data-workbench-v2="factory"] .command-nav .vaos-primary-nav a[data-active-domain="true"] {
+  background: linear-gradient(95deg, rgba(74, 222, 128, 0.22), rgba(56, 189, 248, 0.08)) !important;
+  border-color: rgba(74, 222, 128, 0.48) !important;
+  color: #4ade80 !important;
+  box-shadow: inset 3px 0 0 #4ade80, 0 0 18px rgba(74, 222, 128, 0.14) !important;
+  font-weight: 600;
+}
+
+/* Floating Top Workbench Pill Bar & Breadcrumb */
+body[data-workbench-v2="standard"] .workbench-v2-tools,
+body .command-v2-toolbar {
+  padding: 10px 14px !important;
+  margin-bottom: 14px !important;
+  border: 1px solid rgba(74, 222, 128, 0.22) !important;
+  border-radius: 14px !important;
+  background: linear-gradient(145deg, rgba(12, 23, 28, 0.86), rgba(7, 13, 18, 0.92)) !important;
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.workbench-v2-breadcrumb,
+.command-v2-eyebrow {
+  color: #4ade80 !important;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: 0.12em;
+}
+.workbench-v2-tools :is(button, select, a),
+.command-v2-actions button,
+.command-v2-knowledge-tabs button,
+.command-v2-chart-tabs button {
+  border-radius: 10px !important;
+  border-color: rgba(74, 222, 128, 0.24) !important;
+  background: rgba(8, 16, 20, 0.88) !important;
+  color: #ecfdf5 !important;
+}
+.workbench-v2-tools :is(button:hover, a:hover),
+.command-v2-actions button:hover,
+.command-v2-knowledge-tabs button:hover {
+  border-color: rgba(74, 222, 128, 0.50) !important;
+  background: rgba(74, 222, 128, 0.14) !important;
+  color: #4ade80 !important;
+}
+.command-v2-knowledge-tabs button[aria-pressed="true"],
+.command-v2-chart-tabs button[aria-pressed="true"] {
+  background: linear-gradient(135deg, rgba(74, 222, 128, 0.22), rgba(56, 189, 248, 0.10)) !important;
+  border-color: #4ade80 !important;
+  color: #4ade80 !important;
+  box-shadow: 0 0 16px rgba(74, 222, 128, 0.16);
+}
+
+/* Universal Specialist Page Obsidian-Emerald Glass Panels, Cards & Tables */
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) :is(
+  [data-workbench-heading],
+  .hero,
+  .agent-command-hero,
+  .agent-metric,
+  .agent-roster-card,
+  .founder-panel,
+  .wa-panel,
+  .wa-subpanel,
+  .mission-lookup,
+  .mission-report,
+  .av-panel,
+  .av-import,
+  .av-evidence,
+  .vc-command,
+  .vc-stage,
+  .sp-panel,
+  .sp-stat,
+  .sp-sheet-workspace,
+  .sp-graph-stage,
+  .sp-graph-inspector,
+  .ft-card,
+  .ft-view,
+  .panel,
+  .card,
+  .source-rail,
+  .graph-panel,
+  .inspector,
+  .summary-strip,
+  .universe-panel,
+  .skill-card,
+  .tenant-card,
+  .vi-card,
+  .vi-panel,
+  .mi-card,
+  .mi-panel,
+  .ee-card,
+  .canary-panel,
+  .drill-panel,
+  .sandbox-panel
+) {
+  background: linear-gradient(155deg, rgba(13, 25, 30, 0.88), rgba(7, 13, 18, 0.94)) !important;
+  border: 1px solid rgba(74, 222, 128, 0.22) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body[data-workbench-v2="standard"] main > :is(section, article, details) {
+    animation: v3DeckFloatIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+/* Primary Action Buttons in Neon Emerald */
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) :is(
+  button[type="submit"],
+  .primary,
+  .primary-button,
+  .va-button--primary,
+  .vc-primary,
+  .av-primary,
+  .sp-primary,
+  .primary-action,
+  .universe-primary,
+  .launch-cta,
+  #load-graph,
+  #vaos-voice-ask
+) {
+  background: linear-gradient(135deg, #4ade80, #22c55e) !important;
+  border-color: #4ade80 !important;
+  color: #04130a !important;
+  font-weight: 700 !important;
+  box-shadow: 0 0 18px rgba(74, 222, 128, 0.24) !important;
+}
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) :is(
+  button[type="submit"],
+  .primary,
+  .primary-button,
+  .va-button--primary,
+  .vc-primary,
+  .av-primary,
+  .sp-primary,
+  #load-graph,
+  #vaos-voice-ask
+):hover:not(:disabled) {
+  background: linear-gradient(135deg, #86efac, #4ade80) !important;
+}
+
+/* Inputs, Selects & Search Fields Across Specialist Workspaces */
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea
+) {
+  background-color: rgba(6, 12, 16, 0.90) !important;
+  border-color: rgba(74, 222, 128, 0.24) !important;
+  color: #ecfdf5 !important;
+  border-radius: 10px;
+}
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea
+):focus-visible {
+  border-color: #4ade80 !important;
+  outline: 2px solid #4ade80 !important;
+  outline-offset: 2px;
+}
+
+/* Compact Visual Preferences Pod in Spatial Rail */
+#vaos-visual-preferences {
+  background: rgba(7, 14, 18, 0.88) !important;
+  border: 1px solid rgba(74, 222, 128, 0.22) !important;
+  border-radius: 12px !important;
+  padding: 6px 8px !important;
+}
+
+/* Align Spatial Glass theme specificity with VAOS 3.0 Obsidian-Emerald tokens */
+html[data-theme="spatial-glass"],
+html[data-theme="spatial-glass"] body {
+  --bg: #05080b;
+  --surface: rgba(12, 22, 28, 0.86);
+  --surface-2: rgba(7, 13, 18, 0.92);
+  --border: rgba(74, 222, 128, 0.24);
+  --accent: #4ade80;
+  --accent-2: #38bdf8;
+  --primary: #4ade80;
+  background-color: #05080b;
+  background-image:
+    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(34, 197, 94, 0.14), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 88% 95%, rgba(56, 189, 248, 0.09), transparent 60%),
+    linear-gradient(rgba(74, 222, 128, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(74, 222, 128, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+}
 `;
 }
 

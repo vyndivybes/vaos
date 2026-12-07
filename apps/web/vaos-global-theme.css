@@ -9,17 +9,17 @@
 }
 :root{
  color-scheme:dark;
- --vaos-bg:#050a14;
- --vaos-surface:rgba(11,20,34,.78);
- --vaos-panel:rgba(15,29,50,.72);
- --vaos-elevated:rgba(22,40,66,.86);
- --vaos-line:rgba(128,231,245,.16);
- --vaos-ink:#edf6fc;
- --vaos-muted:#9eb6c7;
- --vaos-accent:#80e7f5;
- --vaos-accent-hover:#a6f0fa;
- --vaos-gold:#f59e0b;
- --vaos-focus:#f0ce98;
+ --vaos-bg:#05080b;
+ --vaos-surface:rgba(11,21,26,.86);
+ --vaos-panel:rgba(14,27,33,.84);
+ --vaos-elevated:rgba(18,34,41,.90);
+ --vaos-line:rgba(74,222,128,.22);
+ --vaos-ink:#ecfdf5;
+ --vaos-muted:#94a3b8;
+ --vaos-accent:#4ade80;
+ --vaos-accent-hover:#86efac;
+ --vaos-gold:#f97316;
+ --vaos-focus:#4ade80;
  --vaos-radius:14px;
  --vaos-control-radius:8px;
  --vaos-control-min:44px;
@@ -28,15 +28,15 @@
  --vaos-interaction-quick:140ms;
  --vaos-interaction-standard:220ms;
  --vaos-motion-ease:cubic-bezier(.22,1,.36,1);
- --vaos-shadow:0 16px 40px rgba(2,6,14,.55),inset 0 1px 0 rgba(255,255,255,.05);
- --vaos-font:Manrope,'Segoe UI',system-ui,sans-serif
+ --vaos-shadow:0 18px 44px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.07);
+ --vaos-font:'Plus Jakarta Sans',Manrope,'Segoe UI',system-ui,sans-serif
 }
 body{
  font-family:var(--vaos-font);
  color:var(--vaos-ink);
  background:
-  radial-gradient(ellipse at 68% -18%,rgba(128,231,245,.12) 0,transparent 52%),
-  radial-gradient(circle at 18% 82%,rgba(245,158,11,.06) 0,transparent 42%),
+  radial-gradient(ellipse at 68% -18%,rgba(74,222,128,.12) 0,transparent 52%),
+  radial-gradient(circle at 18% 82%,rgba(56,189,248,.07) 0,transparent 42%),
   var(--vaos-bg);
  -webkit-font-smoothing:antialiased;
  text-rendering:optimizeLegibility
@@ -85,19 +85,19 @@ body.va-premium{
 }
 /* Global immersive glass surface layer across all VAOS workspaces */
 body.vaos-shell{
- --shell-canvas:#050a14;
- --shell-surface:rgba(11,20,34,.78);
- --shell-raised:rgba(15,29,50,.74);
- --shell-line:rgba(128,231,245,.16);
- --shell-text:#edf6fc;
- --shell-muted:#9eb6c7;
- --shell-accent:#80e7f5;
- --shell-accent-bg:rgba(128,231,245,.12);
+ --shell-canvas:#05080b;
+ --shell-surface:rgba(11,21,26,.86);
+ --shell-raised:rgba(15,29,35,.88);
+ --shell-line:rgba(74,222,128,.22);
+ --shell-text:#ecfdf5;
+ --shell-muted:#94a3b8;
+ --shell-accent:#4ade80;
+ --shell-accent-bg:rgba(74,222,128,.14);
  background:
-  radial-gradient(ellipse at 68% -18%,rgba(128,231,245,.12) 0,transparent 52%),
-  radial-gradient(circle at 18% 82%,rgba(245,158,11,.06) 0,transparent 42%),
-  #050a14!important;
- color:#edf6fc!important
+  radial-gradient(ellipse at 68% -18%,rgba(74,222,128,.12) 0,transparent 52%),
+  radial-gradient(circle at 18% 82%,rgba(56,189,248,.07) 0,transparent 42%),
+  #05080b!important;
+ color:#ecfdf5!important
 }
 :is(.vc-stage-heading,.av-panel-head){
  background:linear-gradient(110deg,var(--vaos-elevated),var(--vaos-surface));
@@ -168,25 +168,25 @@ body::before{
 
 /* Approved cinematic shell: decorative optical depth, never transform information. */
 body.vaos-shell{
- background-image:radial-gradient(ellipse at 72% 0%,#17354b 0,transparent 48%),radial-gradient(ellipse at 12% 85%,#182b35 0,transparent 48%)!important;
- background-color:#050a14!important;
+ background-image:radial-gradient(ellipse at 72% 0%,rgba(22,101,52,.28) 0,transparent 48%),radial-gradient(ellipse at 12% 85%,rgba(14,74,92,.22) 0,transparent 48%)!important;
+ background-color:#05080b!important;
 }
 body.vaos-shell :is(.vc-stage,.av-panel,.panel,.card,.founder-panel,.va-panel){
- background-image:linear-gradient(135deg,rgba(180,225,245,.055),transparent 42%,rgba(76,148,168,.045));
- border-color:rgba(154,211,230,.23);
- box-shadow:0 12px 36px #02060e66,inset 0 1px 0 #d8f5ff20;
+ background-image:linear-gradient(135deg,rgba(74,222,128,.05),transparent 42%,rgba(56,189,248,.035));
+ border-color:rgba(74,222,128,.22);
+ box-shadow:0 14px 38px #02060880,inset 0 1px 0 rgba(255,255,255,.07);
 }
 body.vaos-shell [data-vaos-header]{
- background-image:linear-gradient(115deg,#d9f5ff0d,transparent 40%,#70d7e00a);
- border-bottom:1px solid #9bd9eb30;
+ background-image:linear-gradient(115deg,rgba(74,222,128,.06),transparent 40%,rgba(56,189,248,.04));
+ border-bottom:1px solid rgba(74,222,128,.24);
 }
 body.vaos-shell::after{
  content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;
- background:radial-gradient(ellipse at 70% 12%,#7bcde31a,transparent 55%),linear-gradient(125deg,transparent 35%,#b8e6f009 49%,transparent 63%);
+ background:radial-gradient(ellipse at 70% 12%,rgba(74,222,128,.09),transparent 55%),linear-gradient(125deg,transparent 35%,rgba(134,239,172,.035) 49%,transparent 63%);
  transform:translate3d(var(--scene-x,0px),var(--scene-y,0px),0) scale(1.08);
 }
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
- body.vaos-shell :is(.vc-stage,.av-panel,.panel,.card,.founder-panel,.va-panel):hover{border-color:#9bd9eb55}
+ body.vaos-shell :is(.vc-stage,.av-panel,.panel,.card,.founder-panel,.va-panel):hover{border-color:rgba(74,222,128,.45)}
 }
 @media (max-width:760px),(prefers-reduced-motion:reduce),(hover:none){
  body.vaos-shell::after{transform:none}

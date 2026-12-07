@@ -1,0 +1,133 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {
+  CANONICAL_DIGITAL_EMPLOYEES,
+  buildEnterpriseBiUrl,
+} from '../apps/web/v3.mjs';
+
+test('Defect 1: buildEnterpriseBiUrl includes mandatory from and to ISO dates', () => {
+  const url = buildEnterpriseBiUrl(new Date('2026-12-07T00:00:00Z'));
+  assert.match(url, /^\/api\/enterprise-bi\?from=\d{4}-\d{2}-\d{2}&to=2026-12-07$/);
+});
+
+test('Defect 8: CANONICAL_DIGITAL_EMPLOYEES lists all 16 canonical digital employees', () => {
+  assert.equal(CANONICAL_DIGITAL_EMPLOYEES.length, 16);
+  assert.ok(CANONICAL_DIGITAL_EMPLOYEES.includes('orchestrator'));
+  assert.ok(CANONICAL_DIGITAL_EMPLOYEES.includes('commercial'));
+});
+
+test('Defects 2, 7, 9, 11, 12: v3.html has zero hardcoded revenue, zero iframes, 300/mo benchmark, Academy, and separated approvals', () => {
+  const html = fs.readFileSync(new URL('../apps/web/v3/index.html', import.meta.url), 'utf8');
+  assert.ok(!html.includes('14.8 Cr'), 'Hardcoded financial claim must be removed');
+  assert.ok(!html.includes('<iframe'), 'Obsolete iframe handler must be removed');
+  assert.ok(!html.includes('workspace-classic'), 'Stale workspace-classic reference must be removed');
+  assert.ok(html.includes('300 bicycles/mo'), 'Approved 300 saleable bicycles/month benchmark must be present');
+  assert.ok(html.includes('Intelligent Academy'), 'Intelligent Academy integration must be present');
+  assert.ok(html.includes('Business Approvals') && html.includes('Simulation Scenario Approval'), 'Business and simulation approvals must be separated');
+});
+
+async function runV3HydrationWithSession(sessionBody) {
+  const fetched = [];
+  const elements = new Map();
+  const getEl = (id) => {
+    if (id === 'v3-3d-host') return null;
+    if (!elements.has(id)) {
+      elements.set(id, {
+        textContent: '',
+        className: '',
+        value: '',
+        disabled: false,
+        style: {},
+        addEventListener() {},
+        replaceChildren() {},
+        append() {},
+      });
+    }
+    return elements.get(id);
+  };
+
+  const origWindow = globalThis.window;
+  const origDocument = globalThis.document;
+  const origFetch = globalThis.fetch;
+  const origSetTimeout = globalThis.setTimeout;
+
+  try {
+    globalThis.window = {
+      location: { hash: '' },
+      addEventListener() {},
+      matchMedia: () => ({ matches: false }),
+    };
+    globalThis.document = {
+      getElementById: getEl,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      createElementNS: () => ({ setAttribute() {}, append() {}, addEventListener() {} }),
+      createElement: () => ({ style: {}, append() {} }),
+    };
+    globalThis.setTimeout = () => 0;
+    globalThis.fetch = async (url) => {
+      const urlStr = String(url);
+      fetched.push(urlStr);
+      if (urlStr === '/api/session') {
+        return { ok: true, status: 200, json: async () => sessionBody };
+      }
+      return { ok: true, status: 200, json: async () => ({ ok: true, data: {} }) };
+    };
+
+    const modUrl = new URL(`../apps/web/v3.mjs?testCase=${Date.now()}-${Math.random()}`, import.meta.url);
+    await import(modUrl.href);
+    await new Promise((resolve) => origSetTimeout(resolve, 25));
+  } finally {
+    globalThis.window = origWindow;
+    globalThis.document = origDocument;
+    globalThis.fetch = origFetch;
+    globalThis.setTimeout = origSetTimeout;
+  }
+
+  return { fetched, elements };
+}
+
+test('v3.mjs gates protected API calls behind authentication, uses /api/google-workspace/status, and never GETs /api/spark-bridge', async () => {
+  const src = fs.readFileSync(new URL('../apps/web/v3.mjs', import.meta.url), 'utf8');
+
+  // Static contract checks
+  assert.match(src, /fetchValidatedJson\(\s*['"]\/api\/google-workspace\/status['"]\s*\)/);
+  assert.doesNotMatch(src, /['"]\/api\/google-workspace['"]/);
+  assert.doesNotMatch(src, /fetchValidatedJson\(\s*['"]\/api\/spark-bridge['"]\s*\)/);
+
+  const sessionIdx = src.indexOf("fetchValidatedJson('/api/session')");
+  const guardMatch = src.match(/if\s*\(\s*!authed\s*\)\s*\{[\s\S]*?\breturn\s*;/);
+  assert.ok(sessionIdx !== -1, 'v3.mjs must check /api/session first');
+  assert.ok(guardMatch && guardMatch.index > sessionIdx, 'v3.mjs must gate protected calls behind if (!authed) { ... return; }');
+
+  const afterGuard = src.slice(guardMatch.index + guardMatch[0].length);
+  for (const protectedCall of [
+    'buildEnterpriseBiUrl()',
+    "'/api/agent-exchange'",
+    "'/api/neural-knowledge?source=registry'",
+    "'/api/intelligence-academy'",
+    "'/api/market-public-intelligence'",
+    "'/api/workforce-analytics'",
+    "'/api/durable-memory'",
+    "'/api/google-workspace/status'",
+    "'/api/slack-agent-status'",
+  ]) {
+    assert.ok(afterGuard.includes(protectedCall), `Protected call ${protectedCall} must execute only after !authed guard`);
+    assert.ok(!src.slice(0, guardMatch.index).includes(protectedCall), `Protected call ${protectedCall} must not appear before !authed guard`);
+  }
+
+  // Behavioral check 1: unauthenticated session only fetches /api/session and leaves UI in HOLD
+  const unauthed = await runV3HydrationWithSession({ authenticated: false });
+  assert.deepEqual(unauthed.fetched, ['/api/session']);
+  assert.match(unauthed.elements.get('v3-bi-status').textContent, /HOLD \(HTTP 401\)/);
+  assert.match(unauthed.elements.get('v3-conn-gws').textContent, /HOLD \(GWS 401/);
+
+  // Behavioral check 2: authenticated session calls /api/google-workspace/status and /api/neural-knowledge?source=registry, never bare /api/google-workspace or /api/neural-knowledge, never /api/spark-bridge
+  const authed = await runV3HydrationWithSession({ authenticated: true });
+  assert.ok(authed.fetched.includes('/api/google-workspace/status'), 'Expected /api/google-workspace/status to be fetched when authenticated');
+  assert.ok(!authed.fetched.includes('/api/google-workspace'), 'Bare /api/google-workspace must never be fetched');
+  assert.ok(authed.fetched.includes('/api/neural-knowledge?source=registry'), 'Expected /api/neural-knowledge?source=registry to be fetched when authenticated');
+  assert.ok(!authed.fetched.includes('/api/neural-knowledge'), 'Bare /api/neural-knowledge without ?source=registry must never be fetched');
+  assert.ok(!authed.fetched.includes('/api/spark-bridge'), 'Device-token POST-only /api/spark-bridge must never be GET-fetched');
+});

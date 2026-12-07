@@ -1,3 +1,4 @@
+import {utilityTopology,UTILITY_OVERLAY_GROUPS,UTILITY_COLORS} from './factory-command-v5-utility-model.mjs';
 import { loadTrimAsset, trimClipTime } from './factory-command-v5-trim-asset.mjs';
 import {buildFactoryCellSupport} from './factory-command-v5-cell-support.mjs';
 import {buildFactoryLogistics} from './factory-command-v5-logistics.mjs';
@@ -226,6 +227,17 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       const p=byEquipment.get(id);
       return new Vector3(p.x,.048,p.z);
     });
+    // Conceptual dependency lines, not physical cable/pipe routes or certified clearance.
+    const utilityMeshes=[];
+    for(const group of UTILITY_OVERLAY_GROUPS){
+      for(const edge of utilityTopology(3,group)){
+        const from=byEquipment.get(edge.fromEquipmentId),to=byEquipment.get(edge.toEquipmentId);
+        const lines=[[new Vector3(from.x,3.65,from.z),new Vector3(to.x,3.65,to.z),new Vector3(to.x,2.8,to.z)]];
+        const mesh=CreateLineSystem('concept utility '+group+' '+edge.toEquipmentId,{lines},scene);
+        mesh.color=hex(UTILITY_COLORS[group]);mesh.alpha=.8;mesh.isPickable=false;mesh.setEnabled(false);
+        utilityMeshes.push({edge,mesh});
+      }
+    }
     const frameRoute=lineRoute(['KITTING-1','FRAME_LAYUP-3','FRAME_MOULDING-1','AUTOCLAVE-1']);
     const forkRoute=lineRoute(['KITTING-1','FORK_LAYUP-2','FORK_MOULDING-1','AUTOCLAVE-1']);
     const routeMesh=CreateLineSystem('Established production route',{lines:[route]},scene);
@@ -394,6 +406,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         routeMesh.setEnabled(mode==='flow');
         branches.setEnabled(mode==='flow');
         blueprint.setEnabled(mode==='blueprint');
+        for(const {edge,mesh} of utilityMeshes)mesh.setEnabled(mode==='utility-'+edge.group&&edge.phase<=(context.utilityPhase??1));
         const colors={bottleneck:'#ffb04e',quality:'#f482a7',ehs:'#73e5bb'};
         const active=mode==='bottleneck'?[context.bottleneckStage]:mode==='quality'?
           context.heldStages??[]:mode==='ehs'?['prepreg-storage','prepreg-laser','paint-booth','curing']:[];

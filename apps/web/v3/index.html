@@ -102,7 +102,7 @@
 
               <div class="v3-panel v3-glass v3-control-dock">
                 <div class="v3-panel-head">
-                  <h2 class="v3-panel-title">SCENARIO SIMULATOR (300 BICYCLES/MO BENCHMARK)</h2>
+                  <h2 class="v3-panel-title">ILLUSTRATIVE SCENARIO (300 BICYCLES/MO BENCHMARK)</h2>
                   <div class="v3-controls">
                     <label>Monthly Units <input id="v3-sl-cap" type="range" min="150" max="600" value="300" /> <strong id="v3-val-cap">300</strong></label>
                     <label>Scenario Margin <input id="v3-sl-mar" type="range" min="25" max="48" value="36" /> <strong id="v3-val-mar">36%</strong></label>
@@ -110,7 +110,8 @@
                 </div>
                 <div class="v3-panel-head" style="font-size:12px;color:#94a3b8">
                   <span>Scenario Annual Units: <strong id="v3-proj-units" style="color:#4ade80">3,600 / yr</strong></span>
-                  <span>Status: <strong style="color:#fdba74">SIMULATION ONLY</strong></span>
+                  <span>Status: <strong style="color:#fdba74">PREVIEW ONLY · NOT DES</strong></span>
+                  <button type="button" id="v3-open-scenario" class="v3-btn-sm" style="margin:0">Scenario Preview</button>
                   <a href="/factory-command-v5" class="v3-btn-sm" style="margin:0;text-decoration:none">Full Factory Twin V5 →</a>
                 </div>
               </div>
@@ -333,8 +334,8 @@
               </div>
               <div id="v3-capex-card" class="v3-brief-item v3-brief-hold">
                 <strong>2. Simulation Scenario Approval (SIMULATION ONLY)</strong><br />
-                300 bicycles/mo carbon factory DES scenario · Zero physical actuation.
-                <div><button type="button" id="v3-sim-approve-btn" class="v3-btn-sm">Record Simulation Bookmark</button></div>
+                300 bicycles/mo design target · Illustrative controls only; no DES run or physical actuation.
+                <div><button type="button" id="v3-sim-approve-btn" class="v3-btn-sm">Mark Preview (local only)</button></div>
               </div>
               <h2 class="v3-panel-title" style="margin-top:10px">Ply-to-P&amp;L Semantic Digital Thread · FRAME-V1-004</h2>
               <p id="v3-dpp-detail" class="v3-panel-sub">Click any lineage stage to trace carbon roll lot to unit margin model &amp; DPP receipt (SCENARIO).</p>
@@ -353,12 +354,12 @@
       <footer class="v3-omni-wrap">
         <div id="v3-gen-card" class="v3-gen-card v3-glass" hidden>
           <div class="v3-panel-head">
-            <span class="v3-omni-tag">JARVIS GENERATIVE INSIGHT · SCENARIO</span>
+            <span class="v3-omni-tag">ILLUSTRATIVE WHAT-IF · NOT AI OUTPUT</span>
             <button type="button" id="v3-gen-close" class="v3-pill" style="padding:2px 8px;font-size:10px">✕</button>
           </div>
           <p id="v3-gen-body" class="v3-panel-sub" style="color:#e2e8f0;margin:6px 0"></p>
           <div class="v3-controls">
-            <button type="button" id="v3-run-whatif" class="v3-btn-sm" style="margin:0">Run Closed-Loop What-If (+12% Prepreg + Unit B)</button>
+            <button type="button" id="v3-run-whatif" class="v3-btn-sm" style="margin:0">Preview Sample Slider Values</button>
             <button type="button" data-nav="twin" class="v3-btn-sm" style="margin:0">Focus 3D Twin</button>
             <button type="button" data-nav="gov" class="v3-btn-sm" style="margin:0">Open Ply-to-P&amp;L DPP</button>
           </div>
@@ -367,8 +368,8 @@
           <div class="v3-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
           <div class="v3-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
           <span class="v3-omni-tag">JARVIS</span>
-          <input id="v3-omni-input" class="v3-omni-input" type="text" placeholder="Ask governed JARVIS (/api/founder-chat)…" />
-          <span id="v3-omni-reply" class="v3-omni-reply"></span>
+          <input id="v3-omni-input" class="v3-omni-input" type="text" maxlength="300" placeholder="Draft for governed JARVIS · Enter to open workspace…" />
+          <span id="v3-omni-reply" class="v3-omni-reply" role="status" aria-live="polite"></span>
         </div>
       </footer>
     </div>

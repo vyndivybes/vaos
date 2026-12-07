@@ -581,3 +581,102 @@ body[data-vaos-view="v3"] {
 .v3-view.is-leaving .v3-line-card {
   animation: v3DeckGlideAway 240ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
+
+/* Drilled-Down Agent Topology Connections & Subtle Flow Effects */
+@keyframes v3EdgeFlow {
+  to { stroke-dashoffset: -40; }
+}
+@keyframes v3HaloPulse {
+  0%, 100% { transform: scale(1); opacity: 0.72; }
+  50% { transform: scale(1.16); opacity: 0.35; }
+}
+.v3-edge-spoke {
+  transition: opacity 200ms ease, stroke-width 200ms ease;
+}
+.v3-edge-peer {
+  stroke: rgba(56, 189, 248, 0.16);
+  stroke-width: 1.1;
+  stroke-dasharray: 4 6;
+  transition: opacity 220ms ease, stroke 220ms ease, stroke-width 220ms ease;
+}
+.v3-edge-active {
+  stroke: #4ade80 !important;
+  stroke-width: 2.2 !important;
+  stroke-dasharray: 6 14 !important;
+  opacity: 0.95 !important;
+  filter: drop-shadow(0 0 6px rgba(74, 222, 128, 0.55));
+  animation: v3EdgeFlow 1.6s linear infinite;
+}
+.v3-edge-active-cyan {
+  stroke: #38bdf8 !important;
+  stroke-width: 2 !important;
+  stroke-dasharray: 6 14 !important;
+  opacity: 0.92 !important;
+  filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.5));
+  animation: v3EdgeFlow 1.9s linear infinite;
+}
+.v3-edge-dim { opacity: 0.12 !important; }
+.v3-node-group { transition: opacity 200ms ease; }
+.v3-node-dim { opacity: 0.26; }
+.v3-node-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: v3HaloPulse 2.4s ease-in-out infinite;
+}
+.v3-drill-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.v3-drill-section {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(74, 222, 128, 0.16);
+}
+.v3-drill-label {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  margin-bottom: 6px;
+}
+.v3-drill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.v3-drill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(74, 222, 128, 0.28);
+  background: rgba(8, 16, 20, 0.88);
+  color: #ecfdf5;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+}
+.v3-drill-chip:hover {
+  border-color: #4ade80;
+  background: rgba(74, 222, 128, 0.16);
+  color: #4ade80;
+  transform: translateY(-1px);
+}
+.v3-drill-chip--cyan {
+  border-color: rgba(56, 189, 248, 0.32);
+}
+.v3-drill-chip--cyan:hover {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .v3-edge-active, .v3-edge-active-cyan, .v3-node-halo { animation: none !important; }
+  .v3-drill-chip:hover { transform: none; }
+}

@@ -112,27 +112,233 @@ let fleetNodes = [
   }),
 ];
 let heldOnly = false;
+const AGENT_HANDOFFS = {
+  ORCHESTRATOR: ['PROJECT', 'PRODUCTION', 'FINANCE', 'SECURITY'],
+  PROJECT: ['ENGINEERING', 'PROCUREMENT', 'PRODUCTION'],
+  VIBPE: ['MAINTENANCE', 'PRODUCTION', 'QA'],
+  QA: ['RELEASE', 'KNOWLEDGE', 'RISK'],
+  RISK: ['ORCHESTRATOR', 'SECURITY', 'FINANCE'],
+  SECURITY: ['RELEASE', 'RISK', 'KNOWLEDGE'],
+  KNOWLEDGE: ['ENGINEERING', 'QA', 'SECURITY'],
+  RELEASE: ['COMMERCIAL', 'ORCHESTRATOR'],
+  COMMERCIAL: ['FINANCE', 'PROJECT'],
+  PROCUREMENT: ['INVENTORY', 'FINANCE'],
+  INVENTORY: ['PRODUCTION', 'PROCUREMENT'],
+  PRODUCTION: ['QA', 'MAINTENANCE', 'RELEASE'],
+  MAINTENANCE: ['PRODUCTION', 'VIBPE'],
+  FINANCE: ['COMMERCIAL', 'RISK', 'ORCHESTRATOR'],
+  PEOPLE: ['PROJECT', 'PRODUCTION'],
+  ENGINEERING: ['VIBPE', 'PRODUCTION', 'KNOWLEDGE'],
+};
+
+const AGENT_WORKSPACES = {
+  ORCHESTRATOR: [['Supervision', '/agent-supervision'], ['Missions', '/mission-status']],
+  PRODUCTION: [['Factory Twin V5', '/factory-command-v5'], ['Missions', '/mission-status']],
+  FINANCE: [['Founder Console', '/founder-console'], ['Visual BI', '/visual-intelligence']],
+  KNOWLEDGE: [['Neural Knowledge', '/neural-knowledge'], ['Spatial', '/spatial-command']],
+  QA: [['Factory Twin V5', '/factory-command-v5'], ['Supervision', '/agent-supervision']],
+  COMMERCIAL: [['Market Intel', '/market-intelligence'], ['Visual BI', '/visual-intelligence']],
+  PEOPLE: [['Workforce', '/workforce-analytics'], ['Skills', '/skills']],
+  ENGINEERING: [['Factory Twin V5', '/factory-command-v5'], ['Neural Knowledge', '/neural-knowledge']],
+};
+
+let selectedAgentId = null;
+
+function renderAgentDrawer(agent) {
+  const drawer = $('v3-agent-drawer');
+  if (!drawer) return;
+  drawer.replaceChildren();
+  if (!agent || agent.id === 'JARVIS') {
+    const p = document.createElement('p');
+    p.style.margin = '0';
+    p.textContent = agent?.id === 'JARVIS'
+      ? `JARVIS · Hub Coordinator · Status: ${agent.status} · Click any of the 16 digital employees to inspect upstream inputs, downstream handoffs, and specialist workspaces.`
+      : 'Select any digital employee node to trace upstream inputs, downstream handoffs, verified receipt provenance, and specialist workspaces.';
+    drawer.append(p);
+    return;
+  }
+
+  const head = document.createElement('div');
+  head.className = 'v3-drill-head';
+  const title = document.createElement('strong');
+  title.style.color = '#ecfdf5';
+  title.textContent = `${agent.id} · ${agent.status}`;
+  const resetBtn = document.createElement('button');
+  resetBtn.type = 'button';
+  resetBtn.className = 'v3-drill-chip';
+  resetBtn.textContent = 'Reset Focus';
+  resetBtn.addEventListener('click', () => {
+    selectedAgentId = null;
+    drawAgents();
+    renderAgentDrawer(null);
+  });
+  head.append(title, resetBtn);
+
+  const meta = document.createElement('div');
+  meta.style.cssText = 'font-size:11px;color:#94a3b8;';
+  meta.textContent = `Receipt: ${agent.receipt}`;
+  drawer.append(head, meta);
+
+  const downstream = AGENT_HANDOFFS[agent.id] || [];
+  const upstream = Object.entries(AGENT_HANDOFFS)
+    .filter(([, targets]) => targets.includes(agent.id))
+    .map(([src]) => src);
+
+  const addChipGroup = (labelText, ids, isDownstream) => {
+    const sec = document.createElement('div');
+    sec.className = 'v3-drill-section';
+    const lbl = document.createElement('div');
+    lbl.className = 'v3-drill-label';
+    lbl.textContent = labelText;
+    const list = document.createElement('div');
+    list.className = 'v3-drill-list';
+    if (!ids.length) {
+      const empty = document.createElement('span');
+      empty.style.cssText = 'font-size:11px;color:#64748b;';
+      empty.textContent = 'None';
+      list.append(empty);
+    } else {
+      ids.forEach((targetId) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isDownstream ? 'v3-drill-chip' : 'v3-drill-chip v3-drill-chip--cyan';
+        btn.textContent = isDownstream ? `→ ${targetId}` : `← ${targetId}`;
+        btn.addEventListener('click', () => {
+          const found = fleetNodes.find((n) => n.id === targetId);
+          if (found) {
+            selectedAgentId = found.id;
+            drawAgents();
+            renderAgentDrawer(found);
+          }
+        });
+        list.append(btn);
+      });
+    }
+    sec.append(lbl, list);
+    drawer.append(sec);
+  };
+
+  addChipGroup('Upstream Inputs', upstream, false);
+  addChipGroup('Downstream Handoffs', downstream, true);
+
+  const links = AGENT_WORKSPACES[agent.id] || [['Supervision', '/agent-supervision'], ['Exchange', '/agent-exchange']];
+  const wsSec = document.createElement('div');
+  wsSec.className = 'v3-drill-section';
+  const wsLbl = document.createElement('div');
+  wsLbl.className = 'v3-drill-label';
+  wsLbl.textContent = 'Drilled-Down Workspaces';
+  const wsList = document.createElement('div');
+  wsList.className = 'v3-drill-list';
+  links.forEach(([label, href]) => {
+    const a = document.createElement('a');
+    a.href = href;
+    a.className = 'v3-drill-chip v3-drill-chip--cyan';
+    a.textContent = `${label} →`;
+    wsList.append(a);
+  });
+  wsSec.append(wsLbl, wsList);
+  drawer.append(wsSec);
+}
+
 function drawAgents() {
   const svg = $('v3-agent-svg');
   if (!svg) return;
   svg.replaceChildren();
   const vis = heldOnly ? fleetNodes.filter((a) => a.status !== 'OBSERVED' || a.id === 'JARVIS') : fleetNodes;
+  const visMap = new Map(vis.map((a) => [a.id, a]));
   const core = fleetNodes[0];
+  const focusId = selectedAgentId && visMap.has(selectedAgentId) ? selectedAgentId : null;
+  const focusOut = focusId ? new Set(AGENT_HANDOFFS[focusId] || []) : new Set();
+  const focusIn = focusId
+    ? new Set(Object.entries(AGENT_HANDOFFS).filter(([, t]) => t.includes(focusId)).map(([s]) => s))
+    : new Set();
+
+  // Layer 1: Subtle Peer-to-Peer Handoff Curves
+  Object.entries(AGENT_HANDOFFS).forEach(([srcId, targets]) => {
+    const src = visMap.get(srcId);
+    if (!src) return;
+    targets.forEach((dstId) => {
+      const dst = visMap.get(dstId);
+      if (!dst) return;
+      const mx = (src.x + dst.x) / 2;
+      const my = (src.y + dst.y) / 2;
+      const cx = (mx + core.x) / 2;
+      const cy = (my + core.y) / 2;
+      const d = `M ${src.x} ${src.y} Q ${cx} ${cy} ${dst.x} ${dst.y}`;
+      const isOut = focusId === srcId;
+      const isIn = focusId === dstId;
+      const cls = isOut ? 'v3-edge-peer v3-edge-active' : isIn ? 'v3-edge-peer v3-edge-active-cyan' : focusId ? 'v3-edge-peer v3-edge-dim' : 'v3-edge-peer';
+      svg.append(sEl('path', { d, fill: 'none', class: cls }));
+    });
+  });
+
+  // Layer 2: JARVIS Hub Spokes
   vis.forEach((a) => {
     if (a.id !== core.id) {
       const mx = (core.x + a.x) / 2;
       const d = `M ${core.x} ${core.y} C ${mx} ${core.y}, ${mx} ${a.y}, ${a.x} ${a.y}`;
-      svg.append(sEl('path', { d, fill: 'none', stroke: a.status === 'OBSERVED' ? 'rgba(74,222,128,0.42)' : 'rgba(249,115,22,0.45)', 'stroke-width': 1.6 }));
+      const isFocused = focusId === a.id;
+      const cls = isFocused ? 'v3-edge-spoke v3-edge-active' : focusId ? 'v3-edge-spoke v3-edge-dim' : 'v3-edge-spoke';
+      svg.append(sEl('path', {
+        d,
+        fill: 'none',
+        stroke: a.status === 'OBSERVED' ? 'rgba(74,222,128,0.38)' : 'rgba(249,115,22,0.42)',
+        'stroke-width': isFocused ? 2.2 : 1.5,
+        class: cls,
+      }));
     }
   });
+
+  // Layer 3: Agent Nodes & Radial Outward Labels
   vis.forEach((a) => {
-    const g = sEl('g', { style: 'cursor:pointer', tabindex: '0', role: 'button', 'aria-label': `${a.id} ${a.status}` });
+    const isSelected = focusId === a.id;
+    const isRelated = !focusId || a.id === 'JARVIS' || isSelected || focusOut.has(a.id) || focusIn.has(a.id);
+    const g = sEl('g', {
+      style: 'cursor:pointer',
+      tabindex: '0',
+      role: 'button',
+      class: isRelated ? 'v3-node-group' : 'v3-node-group v3-node-dim',
+      'aria-label': `${a.id} ${a.status}`,
+      'aria-pressed': String(isSelected),
+    });
+
+    if (isSelected) {
+      g.append(sEl('circle', {
+        cx: a.x, cy: a.y, r: a.r + 7,
+        fill: 'none', stroke: '#4ade80', 'stroke-width': 1.5, class: 'v3-node-halo',
+      }));
+    }
+
+    const dx = a.x - core.x;
+    const dy = a.y - core.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const lx = a.id === 'JARVIS' ? a.x : Math.round(a.x + (dx / dist) * (a.r + 14));
+    const ly = a.id === 'JARVIS' ? a.y + a.r + 13 : Math.round(a.y + (dy / dist) * (a.r + 14)) + 3;
+    const anchor = a.id === 'JARVIS' ? 'middle' : dx > 25 ? 'start' : dx < -25 ? 'end' : 'middle';
+
     g.append(
-      sEl('circle', { cx: a.x, cy: a.y, r: a.r, fill: a.id === 'JARVIS' ? '#38bdf8' : a.status === 'OBSERVED' ? '#4ade80' : '#f97316', stroke: '#05080b', 'stroke-width': 1.5 }),
-      sEl('text', { x: a.x, y: a.y + a.r + 12, 'text-anchor': 'middle', fill: '#e2e8f0', 'font-size': 9 }, a.id.slice(0, 12)),
+      sEl('circle', {
+        cx: a.x, cy: a.y, r: a.r,
+        fill: a.id === 'JARVIS' ? '#38bdf8' : a.status === 'OBSERVED' ? '#4ade80' : '#f97316',
+        stroke: isSelected ? '#ecfdf5' : '#05080b',
+        'stroke-width': isSelected ? 2 : 1.5,
+      }),
+      sEl('text', {
+        x: lx, y: ly, 'text-anchor': anchor, fill: isSelected ? '#4ade80' : '#e2e8f0', 'font-size': 9, 'font-weight': isSelected ? '700' : '500',
+      }, a.id.slice(0, 12)),
     );
-    g.addEventListener('click', () => {
-      if ($('v3-agent-drawer')) $('v3-agent-drawer').textContent = `${a.id} · Status: ${a.status} · Receipt: ${a.receipt}`;
+
+    const activate = () => {
+      selectedAgentId = a.id === 'JARVIS' || selectedAgentId === a.id ? null : a.id;
+      drawAgents();
+      renderAgentDrawer(selectedAgentId ? a : a.id === 'JARVIS' ? a : null);
+    };
+    g.addEventListener('click', activate);
+    g.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        activate();
+      }
     });
     svg.append(g);
   });

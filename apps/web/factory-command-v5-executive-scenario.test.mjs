@@ -17,7 +17,7 @@ test('Unit B adds a distinct autoclave and operator without changing base stage 
  assert.throws(()=>buildExecutiveDesParams(-1,123,false),/DEMAND/);
 });
 test('Cash scenario counts material spend on planned kit purchases, caps cash sales at demand, charges capex once',()=>{
- const cash=calculateExecutiveCash({demand:30,grossStarts:32,saleable:35,openingCash:4000000,economics,unitB:true,firstMonth:true});
+ const cash=calculateExecutiveCash({demand:30,grossStarts:32,saleable:32,openingCash:4000000,economics,unitB:true,firstMonth:true});
  assert.equal(cash.sold,30);assert.equal(cash.revenue,2400000);
  assert.equal(cash.materialSpend,32*(16800+10000));assert.equal(cash.variableSpend,150000);
  assert.equal(cash.fixedSpend,550000);assert.equal(cash.capex,1200000);

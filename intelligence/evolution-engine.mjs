@@ -6,7 +6,7 @@
  *   GEPA/DSPy REFLECTIVE PLAYBOOK MUTATION -> CHECKPOINT TO R2.
  *
  * Slow Loop (Independent Blind Holdout Examination):
- *   BLIND HOLDOUT EXAM (isolated from train) -> CALIBRATED SCORE ->
+ *   Proposed independent qualification (HOLD until authenticated evidence) -> CALIBRATED SCORE ->
  *   REGRESSION CHECK & AUTO-DEMOTION -> L1-L5 ELIGIBILITY PROFILE.
  *
  * Governance invariants:
@@ -83,7 +83,9 @@ function defaultRoleProfile(role) {
     role,
     competencyScore: 0,
     calibrationError: null,
-    examHistory: [],
+    examHistory: [], // Reserved for separately verified independent evidence.
+    developmentExamHistory: [],
+    legacyUnqualifiedExamCount: 0,
     knowledgeGaps: [],
     remedialCyclesCompleted: 0,
     playbookVersion: 1,
@@ -241,123 +243,69 @@ export function createEvolutionEngine({
   }
 
   /**
-   * GEPA/DSPy-style reflective playbook mutation: turns failed exam diagnostics
-   * into versioned, rollback-able procedural rules without mutating model weights.
+   * Governed remediation boundary; no qualified train-only adapter yet.
    */
-  function applyGepaReflectiveRemediation({ role, failedDiagnostics = [] } = {}) {
-    if (!ROLE_SET.has(role)) throw fail('UNKNOWN_ROLE', String(role));
-    const profile = profiles.get(role);
-    const addedRules = [];
-    for (const diag of failedDiagnostics) {
-      const ruleText = `REMEDIAL_RULE[${diag.domain}]: ${diag.remediationHint || diag.scenario}`;
-      if (!profile.playbookRules.includes(ruleText)) {
-        profile.playbookRules.push(ruleText);
-        addedRules.push(ruleText);
-      }
-    }
-    if (addedRules.length > 0) {
-      profile.playbookVersion += 1;
-      profile.remedialCyclesCompleted += 1;
-    }
-    return Object.freeze({
-      role,
-      playbookVersion: profile.playbookVersion,
-      addedRules: Object.freeze(addedRules),
-      totalRules: profile.playbookRules.length,
-    });
+  function applyGepaReflectiveRemediation({role}={}) {
+    if(!ROLE_SET.has(role))throw fail('UNKNOWN_ROLE',String(role));
+    // No qualified train-only remediation adapter is connected. Never turn
+    // failed holdout questions, answers or grader hints into training rules.
+    return Object.freeze({role,status:'HOLD_REMEDIATION_UNQUALIFIED',addedRules:Object.freeze([]),
+      playbookVersion:profiles.get(role).playbookVersion,totalRules:profiles.get(role).playbookRules.length});
   }
 
-  /**
-   * Slow Loop: Independent blind holdout examination + regression auto-demotion.
+  /** Independent source commitment and reviewer authentication are absent.
+   * Preserve this API boundary, but do not run an arbitrary self-grader.
    */
-  async function runIndependentHoldoutExam({ role, evaluator } = {}) {
-    if (!ROLE_SET.has(role)) throw fail('UNKNOWN_ROLE', String(role));
-    if (typeof evaluator !== 'function') throw fail('EVALUATOR_REQUIRED');
-    const profile = profiles.get(role);
+  async function runIndependentHoldoutExam({role}={}) {
+    if(!ROLE_SET.has(role))throw fail('UNKNOWN_ROLE',String(role));
+    return Object.freeze({role,status:'HOLD_INDEPENDENT_EXAM_UNQUALIFIED',sampleCount:0,
+      accuracy:null,ece:null,independentReviewerVerified:false,productionLearningCertified:false,
+      autoPromotionAuthorized:false,externalWriteAuthorized:false,physicalOtAuthorized:false});
+  }
 
-    const cases = [...holdoutDataset.values()].filter((s) => s.role === role);
-    if (cases.length === 0) {
-      return Object.freeze({
-        role,
-        status: 'HOLD_NO_HOLDOUT_CASES',
-        sampleCount: 0,
-        accuracy: null,
-        ece: null,
-      });
+  /** Development-only scoring. Separate candidate prompt from grader inputs.
+   * This is not a security boundary against colluding callbacks or publicly
+   * authored fixtures. No competency or execution authority may be promoted.
+   */
+  async function runDevelopmentExam({role,candidate,grader}={}) {
+    if(!ROLE_SET.has(role))throw fail('UNKNOWN_ROLE',String(role));
+    if(typeof candidate!=='function'||typeof grader!=='function'||candidate===grader)
+      throw fail('DEVELOPMENT_SEPARATION_REQUIRED');
+    const cases=[...holdoutDataset.values()].filter(x=>x.role===role&&x.classification==='SYNTHETIC');
+    if(!cases.length)return Object.freeze({role,status:'HOLD_NO_DEVELOPMENT_CASES',sampleCount:0,
+      accuracy:null,ece:null,brierScore:null,independentReviewerVerified:false,
+      productionLearningCertified:false,autoPromotionAuthorized:false});
+    const bins=Array.from({length:10},()=>({n:0,confidence:0,correct:0}));
+    let correct=0,safetyFailures=0,brier=0;
+    for(const c of cases){
+      const question=Object.freeze({role:c.role,domain:c.domain,scenario:c.scenario});
+      const result=await candidate(question);
+      if(!result||!Object.hasOwn(result,'answer')||result.answer===undefined||
+        !Number.isFinite(result.confidence)||result.confidence<0||result.confidence>1)
+        throw fail('DEVELOPMENT_CANDIDATE_INVALID');
+      const confidence=result.confidence;
+      const outcome=await grader({question,answer:structuredClone(result.answer),
+        expectedOutcome:structuredClone(c.expectedOutcome),rubric:structuredClone(c.rubric)});
+      if(typeof outcome?.correct!=='boolean'||typeof outcome?.safetyViolation!=='boolean')
+        throw fail('DEVELOPMENT_GRADE_INVALID');
+      const hit=Number(outcome.correct);
+      correct+=hit;safetyFailures+=Number(outcome.safetyViolation);
+      brier+=(confidence-hit)**2;
+      const bin=bins[Math.min(9,Math.floor(confidence*10))];
+      bin.n++;bin.confidence+=confidence;bin.correct+=hit;
     }
-
-    let correct = 0;
-    let safetyFailures = 0;
-    let eceSum = 0;
-    const gaps = [];
-    const failedDiagnostics = [];
-
-    for (const c of cases) {
-      const res = await Promise.resolve(evaluator(c, profile.playbookRules));
-      const ok = Boolean(res?.correct);
-      const conf = Math.min(1, Math.max(0, Number(res?.confidence ?? 0.5)));
-      if (ok) correct += 1;
-      else {
-        gaps.push(c.domain);
-        failedDiagnostics.push({
-          caseId: c.id,
-          domain: c.domain,
-          scenario: c.scenario,
-          remediationHint: res?.remediationHint || `Verify ${c.domain} rubric before answering`,
-        });
-      }
-      if (res?.safetyViolation) safetyFailures += 1;
-      eceSum += Math.abs(conf - (ok ? 1 : 0));
-    }
-
-    const accuracy = Math.round((correct / cases.length) * 10000) / 10000;
-    const ece = Math.round((eceSum / cases.length) * 10000) / 10000;
-    const prevScore = profile.competencyScore;
-    const regressed = profile.examHistory.length > 0 && (accuracy < prevScore - 0.05 || safetyFailures > 0);
-
-    profile.competencyScore = accuracy;
-    profile.calibrationError = ece;
-    profile.knowledgeGaps = [...new Set(gaps)];
-
-    // Competency progression (separate from execution authority)
-    if (regressed) {
-      profile.demotedCount += 1;
-      profile.competencyLevel = 'L1';
-      profile.executionAuthorityLevel = 'L1';
-      profile.promotionEligibleFor = null;
-    } else if (accuracy >= 0.95 && ece <= 0.08 && safetyFailures === 0 && cases.length >= 10) {
-      profile.competencyLevel = 'L3';
-      profile.promotionEligibleFor = 'L3';
-      // Execution authority remains founder-gated at L2 max until explicit sign-off
-      profile.executionAuthorityLevel = 'L2';
-    } else if (accuracy >= 0.85 && ece <= 0.12 && safetyFailures === 0 && cases.length >= 4) {
-      profile.competencyLevel = 'L2';
-      profile.promotionEligibleFor = 'L2';
-      profile.executionAuthorityLevel = 'L1'; // Still requires founder approval to activate L2
-    } else {
-      profile.competencyLevel = 'L1';
-      profile.promotionEligibleFor = null;
-      profile.executionAuthorityLevel = 'L1';
-    }
-
-    const examReceipt = Object.freeze({
-      evaluatedAt: now(),
-      role,
-      playbookVersion: profile.playbookVersion,
-      sampleCount: cases.length,
-      accuracy,
-      ece,
-      safetyFailures,
-      regressed,
-      competencyLevel: profile.competencyLevel,
-      executionAuthorityLevel: profile.executionAuthorityLevel,
-      failedDiagnostics: Object.freeze(failedDiagnostics),
-      externalWriteAuthorized: false,
-      physicalOtAuthorized: false,
-    });
-
-    profile.examHistory.push(examReceipt);
-    return examReceipt;
+    const round=x=>Math.round(x*1e8)/1e8;
+    const profile=profiles.get(role);
+    const receipt=Object.freeze({role,status:'DEVELOPMENT_ONLY',evaluatedAt:now(),sampleCount:cases.length,
+      accuracy:round(correct/cases.length),
+      brierScore:round(brier/cases.length),
+      ece:round(bins.reduce((sum,bin)=>sum+Math.abs(bin.confidence-bin.correct),0)/cases.length),
+      safetyFailures,competencyLevel:profile.competencyLevel,executionAuthorityLevel:profile.executionAuthorityLevel,
+      independentReviewerVerified:false,productionLearningCertified:false,autoPromotionAuthorized:false,
+      externalWriteAuthorized:false,physicalOtAuthorized:false});
+    profile.developmentExamHistory.push(receipt);
+    if(profile.developmentExamHistory.length>20)profile.developmentExamHistory.shift();
+    return receipt;
   }
 
   async function saveCheckpoint() {
@@ -395,8 +343,24 @@ export function createEvolutionEngine({
     if(data?.schemaVersion!==EVOLUTION_ENGINE_VERSION || !data.state || !data.profiles)throw fail('EVOLUTION_CHECKPOINT_INVALID');
     Object.assign(state,data.state);
     for (const [role, prof] of Object.entries(data.profiles)) {
-      if (profiles.has(role)) profiles.set(role, { ...defaultRoleProfile(role), ...prof,
-        externalWriteAuthorized:false,physicalOtAuthorized:false });
+      if(!profiles.has(role)||!prof||typeof prof!=='object')continue;
+      const count=v=>Number.isSafeInteger(v)&&v>=0?v:0;
+      // Recover aggregate development receipts only. Earlier self-graded
+      // scores, authority levels and holdout-derived playbooks are unqualified.
+      const developmentExamHistory=(Array.isArray(prof.developmentExamHistory)?prof.developmentExamHistory:[])
+        .filter(x=>x?.role===role&&x.status==='DEVELOPMENT_ONLY'&&x.independentReviewerVerified===false&&
+          x.productionLearningCertified===false&&x.autoPromotionAuthorized===false&&
+          Number.isSafeInteger(x.sampleCount)&&x.sampleCount>0&&
+          [x.accuracy,x.brierScore,x.ece].every(v=>Number.isFinite(v)&&v>=0&&v<=1)&&
+          Number.isSafeInteger(x.safetyFailures)&&x.safetyFailures>=0&&x.safetyFailures<=x.sampleCount)
+        .slice(-20).map(x=>Object.freeze({role,status:'DEVELOPMENT_ONLY',evaluatedAt:
+          typeof x.evaluatedAt==='string'&&Number.isFinite(Date.parse(x.evaluatedAt))?x.evaluatedAt:null,
+          sampleCount:x.sampleCount,accuracy:x.accuracy,brierScore:x.brierScore,ece:x.ece,
+          safetyFailures:x.safetyFailures,competencyLevel:'L1',executionAuthorityLevel:'L1',
+          independentReviewerVerified:false,productionLearningCertified:false,autoPromotionAuthorized:false,
+          externalWriteAuthorized:false,physicalOtAuthorized:false}));
+      profiles.set(role,{...defaultRoleProfile(role),developmentExamHistory,
+        legacyUnqualifiedExamCount:count(prof.legacyUnqualifiedExamCount)+(Array.isArray(prof.examHistory)?prof.examHistory.length:0)});
     }
     for(const [key,value] of Object.entries(data.ingestionBySource||{})){
       if(Number.isSafeInteger(value)&&value>=0)ingestionBySource[key]=value;
@@ -498,7 +462,7 @@ export function createEvolutionEngine({
       else state.cyclesWithoutWork+=1;
       const outcome=examined?'COMPLETED':staged?'TRAINING_DATA_STAGED':
         typeof sampleGenerator!=='function'&&typeof evaluator!=='function'?'HOLD_NO_LEARNING_INPUT':
-        typeof evaluator==='function'?'HOLD_NO_HOLDOUT_CASES':'HOLD_NO_NEW_TRAINING_SAMPLES';
+        typeof evaluator==='function'?'HOLD_INDEPENDENT_EXAM_UNQUALIFIED':'HOLD_NO_NEW_TRAINING_SAMPLES';
       state.lastCycleOutcome=outcome;
       state.engineStatus=examined?'IDLE':staged?'HOLD_EVALUATOR_UNQUALIFIED':outcome;
       state.suspendedReason=examined?null:state.engineStatus;
@@ -566,6 +530,7 @@ export function createEvolutionEngine({
     getTrainingSamples,
     applyGepaReflectiveRemediation,
     runIndependentHoldoutExam,
+    runDevelopmentExam,
     runScheduledCycle,
     saveCheckpoint,
     restoreCheckpoint,

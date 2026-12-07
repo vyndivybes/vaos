@@ -1,4 +1,5 @@
 import { loadTrimAsset, trimClipTime } from './factory-command-v5-trim-asset.mjs';
+import {desAnimationDirective} from './factory-command-v5-des-motion.mjs';
 import {buildFactoryCellSupport} from './factory-command-v5-cell-support.mjs';
 import {buildFactoryLogistics} from './factory-command-v5-logistics.mjs';
 import {
@@ -119,7 +120,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     const containers=new Map(sources);
     const groups=[],trimGroups=new Map();
     const activePads=new Map();
-    let desActive=null;
+    let desActive=null,desFrame=null;
     let trimState=null,trimElapsed=0,trimPlaying=true;
     let trimContainer=null;
     try {
@@ -162,8 +163,19 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
 
     host.dataset.trimClips=[...trimGroups.keys()].sort().join(',');
     const desMaterial=material('modeled activity','#39eec7',0,.7,'#39eec7',.48);
+    function applyDesAnimations(){
+      for(const {anim,id} of groups){
+        const directive=desAnimationDirective(id,desFrame,{playing:trimPlaying,reducedMotion});
+        if(directive==='PLAY')anim.play(true);
+        else {
+          anim.pause();
+          if(directive==='RESET')anim.goToFrame(anim.from);
+        }
+      }
+    }
     function setDesFrame(frame){
       const next=frame?new Set(frame.active):null;
+      desFrame=frame;
       for(const id of next??[]){
         if(activePads.has(id))continue;
         const asset=INDUSTRIAL_LAYOUT.find(p=>p.id===id);
@@ -173,10 +185,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         activePads.set(id,pad);
       }
       for(const [id,pad] of activePads)pad.setEnabled(!!next?.has(id));
-      for(const {anim,id} of groups){
-        if(next&&!next.has(id)){if(!desActive||desActive.has(id))anim.goToFrame(anim.from);anim.pause();}
-        else if(trimPlaying&&!reducedMotion)anim.play(true);
-      }
+      applyDesAnimations();
       if(!!desActive?.has('MACHINING-1')!==!!next?.has('MACHINING-1')||!next||!desActive)trimElapsed=0;
       desActive=next;
       applyTrimMotion();
@@ -382,10 +391,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       },
       setPlaying(next) {
         trimPlaying=next;
-        for(const {anim,id} of groups){
-          if(next&&!reducedMotion&&(!desActive||desActive.has(id)))anim.play(true);
-          else anim.pause();
-        }
+        applyDesAnimations();
       },
       setQuality(quality) {
         if(graphics.select(quality))resize();

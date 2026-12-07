@@ -18,9 +18,9 @@ export function mountGalacticScene(host,{entry=false,quiet=false}={}){
  float fb(vec2 p){float n=0.,a=.5;for(int i=0;i<4;i++){n+=a*noise(p);p=p*2.12+7.;a*=.5;}return n;}
  float stars(vec2 q,float scale){vec2 v=q*scale,i=floor(v),f=fract(v)-.5;float h=hash(i);return step(.976,h)*(1.-smoothstep(.015,.12,length(f)));}
  void main(){vec2 uv=(gl_FragCoord.xy-.5*res)/res.y;vec2 p=uv+mouse*.08;float zoom=1.+arrival*.55;p/=zoom;
- vec3 col=vec3(.008,.016,.045);float cloud=fb(p*4.+vec2(time*.012,0));float band=exp(-pow((p.y+p.x*.36)*3.,2.));col+=vec3(.12,.19,.43)*pow(cloud,2.)*band+vec3(.28,.07,.22)*pow(fb(p*5.-3.),3.)*band;
- col+=vec3(.65,.82,1.)*stars(p+mouse*.07,38.);col+=vec3(.38,.67,1.)*stars(p+mouse*.22,65.);col+=vec3(1.,.92,.8)*stars(p+mouse*.45,19.);
- vec2 planet=p-vec2(-.58,-.53);float d=length(planet)-.51;float rim=exp(-abs(d)*42.);col+=vec3(.16,.48,.9)*rim;col=mix(col,vec3(.007,.014,.038)+vec3(.07,.15,.31)*max(0.,planet.y+.18),1.-smoothstep(-.006,.008,d));
+ vec3 col=vec3(.016,.026,.035);float cloud=fb(p*4.+vec2(time*.012,0));float band=exp(-pow((p.y+p.x*.36)*3.,2.));col+=vec3(.04,.24,.15)*pow(cloud,2.)*band+vec3(.03,.16,.22)*pow(fb(p*5.-3.),3.)*band;
+ col+=vec3(.62,.96,.78)*stars(p+mouse*.07,38.);col+=vec3(.38,.84,.92)*stars(p+mouse*.22,65.);col+=vec3(.88,.98,.92)*stars(p+mouse*.45,19.);
+ vec2 planet=p-vec2(-.58,-.53);float d=length(planet)-.51;float rim=exp(-abs(d)*42.);col+=vec3(.12,.68,.40)*rim;col=mix(col,vec3(.012,.022,.028)+vec3(.03,.16,.11)*max(0.,planet.y+.18),1.-smoothstep(-.006,.008,d));
  col*=1.-quiet*.52;col*=1.-.25*min(1.,length(uv));gl_FragColor=vec4(col,1.);}`;
  const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){gl.deleteShader(s);throw Error('GALACTIC_SHADER');}return s;};
  let program,v,f,buffer;try{v=shader(gl.VERTEX_SHADER,vs);f=shader(gl.FRAGMENT_SHADER,fs);program=gl.createProgram();gl.attachShader(program,v);gl.attachShader(program,f);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('GALACTIC_LINK');buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.useProgram(program);const p=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,2,gl.FLOAT,false,0,0);}catch{if(program)gl.deleteProgram(program);if(v)gl.deleteShader(v);if(f)gl.deleteShader(f);return;}

@@ -367,6 +367,39 @@ function bindKnowledgeStudioV2(){
 bindCommandRoomV2();
 bindKnowledgeStudioV2();
 
+function bindV3BrandEmblem(){
+ if(!page||page==='login'||page==='index')return;
+ const logoSrc="/assets/vayu-shastr-3d-logo.png";
+ const mark=header?.querySelector('.brand-mark,.header-emblem,.va-app-emblem');
+ if(mark){
+  mark.classList.add('v3-shell-logo-badge');
+  const existingImg=mark.querySelector('img');
+  if(existingImg){
+   existingImg.src=logoSrc;
+   existingImg.alt="";
+  }else{
+   mark.textContent="";
+   const img=document.createElement('img');
+   img.src=logoSrc;
+   img.alt="";
+   mark.append(img);
+  }
+ }else{
+  const brand=header?.querySelector('.header-brand,.va-app-brand,.brand,.vc-brand,.av-home,.command-brand');
+  if(brand&&!brand.querySelector('.v3-shell-logo-badge')){
+   const badge=document.createElement('span');
+   badge.className='v3-shell-logo-badge';
+   badge.setAttribute('aria-hidden','true');
+   const img=document.createElement('img');
+   img.src=logoSrc;
+   img.alt="";
+   badge.append(img);
+   brand.prepend(badge);
+  }
+ }
+}
+bindV3BrandEmblem();
+
 /* Universal Command Shell V2: navigation is a presentation-only projection. */
 function bindUniversalWorkbenchV2(){
  if(!page||page==='workspace'||!header)return;

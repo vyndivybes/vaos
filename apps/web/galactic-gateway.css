@@ -1,29 +1,29 @@
-/* Reference synthesis: editorial hierarchy, masked entrance, compact floating navigation, optical surfaces. */
+/* Reference synthesis: VAOS 3.0 Obsidian-Emerald Spatial OS atmosphere, masked entrance, floating glass surfaces. */
 [data-galactic-canvas]{display:block;position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
-body[data-galactic]{isolation:isolate;background:#050a19!important}
+body[data-galactic]{isolation:isolate;background:#05080b!important}
 body[data-galactic]::before,body[data-galactic]::after{pointer-events:none}
-body.cinematic-login[data-galactic]{color:#eaf3ff;background:#050a19!important}
+body.cinematic-login[data-galactic]{color:#ecfdf5;background:#05080b!important}
 body.cinematic-login .cinematic-layout{position:relative;grid-template-columns:minmax(0,1.25fr) minmax(320px,.8fr);gap:clamp(24px,7vw,100px);overflow:visible}
 body.cinematic-login .cinematic-scene{aspect-ratio:auto;min-height:280px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:18px;text-align:left}
 body.cinematic-login .cinematic-scene__volume,body.cinematic-login .cinematic-scene__grid{display:none}
-.galactic-kicker{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#a5c9ef;font-weight:650}
-.galactic-title{display:block;font-size:clamp(56px,8vw,116px);font-weight:750;letter-spacing:-.075em;line-height:.93;color:#eaf3ff}
+.galactic-kicker{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#4ade80;font-weight:650}
+.galactic-title{display:block;font-size:clamp(56px,8vw,116px);font-weight:750;letter-spacing:-.075em;line-height:.93;color:#ecfdf5}
 .galactic-title span{display:block;overflow:hidden;padding-bottom:.08em}
 .galactic-title b{display:block;font-weight:inherit;animation:galactic-rise .85s cubic-bezier(.22,1,.36,1) both}
-.galactic-title span:nth-child(2) b{animation-delay:.12s;color:#a9c7ff}
-.galactic-subtitle{max-width:32ch;font-size:15px;line-height:1.6;color:#b7c8e0}
-body.cinematic-login .access-console{color-scheme:dark;background:linear-gradient(145deg,rgba(42,64,104,.65),rgba(9,16,36,.87));border:1px solid rgba(179,214,255,.34);border-radius:24px;color:#edf5ff;backdrop-filter:blur(24px) saturate(145%);box-shadow:0 38px 100px #0009,inset 0 1px 0 #ffffff35;animation:galactic-arrive .7s cubic-bezier(.22,1,.36,1) both}
+.galactic-title span:nth-child(2) b{animation-delay:.12s;color:#4ade80}
+.galactic-subtitle{max-width:32ch;font-size:15px;line-height:1.6;color:#94a3b8}
+body.cinematic-login .access-console{color-scheme:dark;background:linear-gradient(145deg,rgba(14,28,33,.78),rgba(6,12,16,.92));border:1px solid rgba(74,222,128,.28);border-radius:24px;color:#ecfdf5;backdrop-filter:blur(24px) saturate(160%);box-shadow:0 38px 100px #000a,inset 0 1px 0 rgba(255,255,255,.10);animation:galactic-arrive .7s cubic-bezier(.22,1,.36,1) both}
 body.cinematic-login .access-console h1{font-size:clamp(32px,3.2vw,48px);letter-spacing:-.055em}
-body.cinematic-login .access-console__intro,body.cinematic-login .login-status,body.cinematic-login .cinematic-legal{color:#bfd0e7}
-body.cinematic-login .cinematic-form input:not([type=checkbox]){background:#071020c9;border:1px solid #7894c45c;color:#f0f7ff;border-radius:10px}
-body.cinematic-login .text-button{color:#a9d6ff}
-body.cinematic-login .cinematic-authorize{background:#b7d7ff;color:#07162e;border-radius:999px}
-body.cinematic-login .cinematic-authorize:hover:not(:disabled){background:#d8ebff}
-body.cinematic-login .login-status[data-state=error]{color:#ffb4b4}
-body.cinematic-login .cinematic-form :focus-visible{outline:2px solid #a9d6ff}
+body.cinematic-login .access-console__intro,body.cinematic-login .login-status,body.cinematic-login .cinematic-legal{color:#94a3b8}
+body.cinematic-login .cinematic-form input:not([type=checkbox]){background:rgba(5,10,14,.86);border:1px solid rgba(74,222,128,.26);color:#ecfdf5;border-radius:10px}
+body.cinematic-login .text-button{color:#4ade80}
+body.cinematic-login .cinematic-authorize{background:#4ade80;color:#04130a;border-radius:999px;font-weight:700}
+body.cinematic-login .cinematic-authorize:hover:not(:disabled){background:#86efac}
+body.cinematic-login .login-status[data-state=error]{color:#fda4af}
+body.cinematic-login .cinematic-form :focus-visible{outline:2px solid #4ade80}
 body[data-galactic=workspace] :is(h1,h2){letter-spacing:-.035em}
-body[data-galactic=workspace] .vaos-primary-nav a{border-radius:999px}
-body[data-galactic=workspace] [data-vaos-header]{backdrop-filter:blur(18px);border-bottom:1px solid #a9c7ff29}
+body[data-galactic=workspace] .vaos-primary-nav a{border-radius:12px}
+body[data-galactic=workspace] [data-vaos-header]{backdrop-filter:blur(22px) saturate(165%);border-bottom:1px solid rgba(74,222,128,.22)}
 body[data-galactic=workspace] :is(.vc-stage,.av-panel,.panel,.card,.founder-panel){font-variant-numeric:tabular-nums}
 body[data-galactic-arrival] main{animation:galactic-arrive .65s cubic-bezier(.22,1,.36,1) both}
 @keyframes galactic-rise{from{transform:translateY(105%);opacity:.2}to{transform:translateY(0);opacity:1}}
@@ -33,6 +33,6 @@ body[data-galactic-arrival] main{animation:galactic-arrive .65s cubic-bezier(.22
 @media(forced-colors:active){[data-galactic-canvas]{display:none}}
 
 /* Static local fallback is visible when WebGL is unavailable or lost. */
-body[data-galactic]:not([data-galactic-renderer="webgl"]){background:radial-gradient(ellipse at 18% 68%,#142c53 0%,transparent 48%),radial-gradient(ellipse at 78% 12%,#223449 0%,transparent 45%),#050a19!important}
-body[data-galactic]:not([data-galactic-renderer="webgl"])::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 16% 22%,#e1f3ffb0 0 1px,transparent 2px),radial-gradient(circle at 72% 63%,#bfd9ff99 0 1px,transparent 2px);background-size:193px 157px,281px 239px;pointer-events:none;opacity:.6}
+body[data-galactic]:not([data-galactic-renderer="webgl"]){background:radial-gradient(ellipse at 18% 68%,rgba(16,64,44,.42) 0%,transparent 48%),radial-gradient(ellipse at 78% 12%,rgba(14,48,56,.36) 0%,transparent 45%),#05080b!important}
+body[data-galactic]:not([data-galactic-renderer="webgl"])::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 16% 22%,rgba(167,243,208,.65) 0 1px,transparent 2px),radial-gradient(circle at 72% 63%,rgba(125,211,252,.55) 0 1px,transparent 2px);background-size:193px 157px,281px 239px;pointer-events:none;opacity:.55}
 @media(forced-colors:active){body[data-galactic]::before{display:none}}

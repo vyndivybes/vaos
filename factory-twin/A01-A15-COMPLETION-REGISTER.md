@@ -138,3 +138,23 @@ Order asks delegate independent categories + build all remaining A01-A07 + full 
 
 ### Regression + integration (Order 06 D preserved)
 Existing auth/governance/JARVIS/VYNDI OS bridge/AI workforce/backend untouched; corrected sim composes with existing scenario wiring; read-only; no live PLC/OT. All applicable regression executed. **No unrelated commits.**
+
+---
+
+## Addendum 2026-12-07 — Issue #777 handover integration (bundle verified, PR #780)
+
+**Source:** local Git bundle `antigravity-v3-qualification-p3-spec.bundle`, sha256 `53516cc90b62c94b257eff6e01bc20edc49732774effad5682881c96313e4223`.
+**Commit:** `3b63b2cd` · **Parent:** `37d87b73` (= `origin/takeover/executive-des-economics`).
+**Branch:** `spatial/v3-qualification-p3-spec` (pushed, tracking origin).
+**PR:** #780 (DRAFT, base `takeover/executive-des-economics`, 2 files / +52 / -2), links #768 and #777.
+
+**Verification actually executed (not self-reported):**
+- `git bundle verify`: OK — single ref, required parent `37d87b73`, parent confirmed identical to the real `takeover/executive-des-economics` tip. Bundle is not orphaned or forged.
+- Imported into isolated worktree `vaos-ag-p3`; `git status` clean apart from the `node_modules` symlink; no existing local work overwritten.
+- Diff vs parent: only `apps/web/v3.css` (+2/-2) and the new `docs/PRODUCT_TWIN_VISUAL_SPEC_777.md` (50 lines). No renderer/engine/data change.
+- `v3.css`: 247/247 braces balanced; `.v3-line-card` added to the pointer-events group; mobile `.v3-twin-grid` set to `grid-auto-rows: max-content; height: auto`.
+- Test suites actually run: `tests/v3-commissioning.test.mjs` 11/11; `factory-command-v5-spatial` 3/3; `spatial-command-model` 5/5; `spatial-command-shell` 4/4; `spatial-three` 5/5; `spatial-vivid` 5/5; `vaos-track3-spatial-tenants` 3/3. **36/36 pass, 0 fail.**
+
+**Discrepancy (reported, not smoothed over):** the handover claims "19/19 focused tests". No 19-test suite exists and no test reads `v3.css`, so that figure is not reproducible. The measured focused set is 36/36 across seven files. Recorded as a reporting defect in PR #780.
+
+**Unchanged status:** NOT merged, NOT deployed, NOT commissioned. No procurement, no machine actuation, no certification. Physical release HOLD stands. This is a draft for review only.

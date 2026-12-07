@@ -324,15 +324,70 @@ if (typeof window !== 'undefined' && typeof fetch === 'function') {
   })();
 }
 
-// Boot splash auto-remove, cursor specular glass, and 3D Machine Modal
+// Boot splash auto-remove, cursor specular + magnetic 3D glass tilt, and 3D Machine Modal
 setTimeout(() => $('v3-boot-splash')?.remove(), 1350);
+const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 document.querySelectorAll('.v3-card').forEach((card) => {
   card.addEventListener('pointermove', (e) => {
     const r = card.getBoundingClientRect();
-    card.style.setProperty('--mx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
-    card.style.setProperty('--my', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+    const px = ((e.clientX - r.left) / r.width) * 100;
+    const py = ((e.clientY - r.top) / r.height) * 100;
+    card.style.setProperty('--mx', `${px.toFixed(1)}%`);
+    card.style.setProperty('--my', `${py.toFixed(1)}%`);
+    if (!prefersReducedMotion) {
+      const rx = (((py - 50) / 50) * -2.8).toFixed(2);
+      const ry = (((px - 50) / 50) * 2.8).toFixed(2);
+      card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+    }
+  });
+  card.addEventListener('pointerleave', () => {
+    card.style.transform = '';
   });
 });
+
+$('v3-gen-close')?.addEventListener('click', () => {
+  if ($('v3-gen-card')) $('v3-gen-card').hidden = true;
+});
+
+$('v3-omni-input')?.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const q = e.currentTarget.value.trim();
+  const card = $('v3-gen-card');
+  const body = $('v3-gen-body');
+  if (card && body && q) {
+    body.textContent = `JARVIS Cognitive Synthesis for "${q}": Autoclave Z-8X cure queue (18m) is the primary bottleneck; Scenario B adds +48 frames/shift toward the 300/mo benchmark (SIMULATION ONLY).`;
+    card.hidden = false;
+  }
+});
+
+// Ply-to-P&L Semantic Digital Thread & Multimodal Cure Copilot (SCENARIO)
+const DPP_STAGES = {
+  roll: 'Stage 1 · T800S Prepreg Roll #LOT-04 · Toray spec · Resin 34% · Freezer temp -18°C (SCENARIO MODEL).',
+  layup: 'Stage 2 · 14-Ply 0°/±45°/90° Orientation · Out-time 6.2h / 24h limit · Vision ply-check: VERIFIED (SCENARIO).',
+  cure: 'Stage 3 · Multimodal Cure Copilot: 132°C @ 6.2 bar · Thermal + Vacuum fusion predicts 0.4% void (LOW RISK · SCENARIO).',
+  ndt: 'Stage 4 · Ultrasonic NDT + ISO 4210-6 Fatigue: PASS · Zero delamination · Receipt #nd_8841c (SCENARIO).',
+  pnl: 'Stage 5 · Unit Cost Model ₹39,800 · Target Gross Margin 38.2% · Cryptographic DPP #FRAME-V1-004 (HOLD: P-256 Key).',
+};
+document.querySelectorAll('[data-dpp]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const detail = $('v3-dpp-detail');
+    if (detail) detail.textContent = DPP_STAGES[btn.dataset.dpp] || '';
+  });
+});
+
+// Closed-Loop Executive What-If Twin (ERP <-> DES <-> 3D, SIMULATION ONLY)
+$('v3-run-whatif')?.addEventListener('click', () => {
+  if ($('v3-sl-cap')) $('v3-sl-cap').value = '460';
+  if ($('v3-sl-mar')) $('v3-sl-mar').value = '37';
+  drawForecast();
+  const body = $('v3-gen-body');
+  if (body) {
+    body.textContent = 'Closed-Loop What-If Executed (ERP ↔ DES ↔ 3D · SIMULATION ONLY): +12% T800S prepreg offset by Autoclave Unit B (+48 frames/shift). Scenario Margin 37.0% · Simulation packet queued in Governance.';
+  }
+  const capex = $('v3-capex-card');
+  if (capex) capex.style.borderColor = '#4ade80';
+});
+
 const machineModal = $('v3-machine-modal');
 $('v3-open-modal')?.addEventListener('click', () => machineModal?.showModal?.());
 $('v3-close-modal')?.addEventListener('click', () => machineModal?.close?.());

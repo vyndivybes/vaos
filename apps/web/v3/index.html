@@ -331,10 +331,19 @@
                 <strong>1. Business Approvals (Live Governed Queue)</strong><br />
                 <span id="v3-biz-approval">Sign in at /login to review real business approvals via /api/founder-inbox.</span>
               </div>
-              <div class="v3-brief-item v3-brief-hold">
+              <div id="v3-capex-card" class="v3-brief-item v3-brief-hold">
                 <strong>2. Simulation Scenario Approval (SIMULATION ONLY)</strong><br />
                 300 bicycles/mo carbon factory DES scenario · Zero physical actuation.
                 <div><button type="button" id="v3-sim-approve-btn" class="v3-btn-sm">Record Simulation Bookmark</button></div>
+              </div>
+              <h2 class="v3-panel-title" style="margin-top:10px">Ply-to-P&amp;L Semantic Digital Thread · FRAME-V1-004</h2>
+              <p id="v3-dpp-detail" class="v3-panel-sub">Click any lineage stage to trace carbon roll lot to unit margin model &amp; DPP receipt (SCENARIO).</p>
+              <div class="v3-lp-strip" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">
+                <button type="button" data-dpp="roll" class="v3-lp-pill v3-glass v3-part-btn"><span>1. T800S Roll</span><strong>LOT-04</strong></button>
+                <button type="button" data-dpp="layup" class="v3-lp-pill v3-glass v3-part-btn"><span>2. 14-Ply Stack</span><strong>6.2h Out</strong></button>
+                <button type="button" data-dpp="cure" class="v3-lp-pill v3-glass v3-part-btn"><span>3. Cure Copilot</span><strong>132°C</strong></button>
+                <button type="button" data-dpp="ndt" class="v3-lp-pill v3-glass v3-part-btn"><span>4. NDT &amp; ISO</span><strong>0.4% Void</strong></button>
+                <button type="button" data-dpp="pnl" class="v3-lp-pill v3-glass v3-part-btn"><span>5. Margin Model</span><strong>38.2%</strong></button>
               </div>
             </div>
           </div>
@@ -342,7 +351,20 @@
       </main>
 
       <footer class="v3-omni-wrap">
+        <div id="v3-gen-card" class="v3-gen-card v3-glass" hidden>
+          <div class="v3-panel-head">
+            <span class="v3-omni-tag">JARVIS GENERATIVE INSIGHT · SCENARIO</span>
+            <button type="button" id="v3-gen-close" class="v3-pill" style="padding:2px 8px;font-size:10px">✕</button>
+          </div>
+          <p id="v3-gen-body" class="v3-panel-sub" style="color:#e2e8f0;margin:6px 0"></p>
+          <div class="v3-controls">
+            <button type="button" id="v3-run-whatif" class="v3-btn-sm" style="margin:0">Run Closed-Loop What-If (+12% Prepreg + Unit B)</button>
+            <button type="button" data-nav="twin" class="v3-btn-sm" style="margin:0">Focus 3D Twin</button>
+            <button type="button" data-nav="gov" class="v3-btn-sm" style="margin:0">Open Ply-to-P&amp;L DPP</button>
+          </div>
+        </div>
         <div class="v3-omni v3-glass">
+          <div class="v3-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
           <div class="v3-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
           <span class="v3-omni-tag">JARVIS</span>
           <input id="v3-omni-input" class="v3-omni-input" type="text" placeholder="Ask governed JARVIS (/api/founder-chat)…" />

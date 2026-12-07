@@ -377,7 +377,13 @@ function drawTwin() {
     sEl('path', { d: 'M 485 112 L 545 215', fill: 'none', stroke: isSolid('fork') ? '#4ade80' : ghost, 'stroke-width': isSolid('fork') ? 7 : 3 }),
   );
 }
-document.querySelectorAll('[data-part]').forEach((b) => b.addEventListener('click', () => { activePart = b.dataset.part; drawTwin(); }));
+document.querySelectorAll('[data-part]').forEach(b=>b.addEventListener('click',()=>{
+ activePart=b.dataset.part;drawTwin();
+ const labels={frame:'Main frame',fork:'Carbon fork',rear:'Rear stay',full:'Full bicycle'};
+ const note=$('v3-bike-spec');if(note)note.textContent='Selected: '+(labels[activePart]??'Component')+' · schematic only; engineering mass and release unverified';
+ for(const node of document.querySelectorAll('[data-part]')){const on=node.dataset.part===activePart;node.classList.toggle('is-selected',on);node.setAttribute('aria-pressed',String(on))}
+ const zone=b.dataset.equipmentZone;if(zone)selectSpatialZone(zone);
+}));
 drawTwin();
 
 const host3d=$('v3-3d-host');
@@ -391,7 +397,7 @@ function selectSpatialZone(zone){
  for(const node of fallback?.querySelectorAll('[data-room]')??[])node.classList.toggle('is-selected',node.dataset.room===zone);
 }
 function applySpatialMode(mode){
- if(!['flow','blueprint','bottleneck'].includes(mode))return;
+ if(!['flow','blueprint','ehs'].includes(mode))return;
  pendingMode=mode;
  spatialScene?.setOverlayMode(mode);
  if(mode==='blueprint')spatialScene?.showPlan();
@@ -407,8 +413,8 @@ if(host3d){
   fb.classList.add('ft-screen-fallback');
   for(const room of COMMAND_FACILITIES){
    const g=sEl('g',{'data-room':room.id});
-   g.append(sEl('rect',{x:room.x-room.w/2,z:0,y:room.z-room.d/2,width:room.w,height:room.d,rx:.25}));
-   g.append(sEl('text',{x:room.x,y:room.z,'text-anchor':'middle'},room.shortName??room.name));
+   g.append(sEl('rect',{x:room.x-room.w/2,y:room.z-room.d/2,width:room.w,height:room.d,rx:.25}));
+   g.append(sEl('text',{x:room.x,y:room.z,'text-anchor':'middle'},room.label??room.name));
    fb.append(g);
   }
   import('./factory-command-v5-babylon.mjs').then(({mountCommandScene})=>mountCommandScene({

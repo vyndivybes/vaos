@@ -21,8 +21,8 @@ const sEl = (tag, attrs = {}, text = null) => {
 };
 
 export const CANONICAL_DIGITAL_EMPLOYEES = Object.freeze([
-  'orchestrator', 'project', 'vibpe', 'risk', 'knowledge', 'release', 'qa', 'commercial',
-  'finance', 'procurement', 'manufacturing', 'supply-chain', 'compliance', 'security', 'marketing', 'support',
+  'orchestrator', 'project', 'vibpe', 'qa', 'risk', 'security', 'knowledge', 'release',
+  'commercial', 'procurement', 'inventory', 'production', 'maintenance', 'finance', 'people', 'engineering-configuration',
 ]);
 
 export function buildEnterpriseBiUrl(now = new Date()) {
@@ -114,12 +114,12 @@ let fleetNodes = [
 let heldOnly = false;
 const AGENT_HANDOFFS = {
   ORCHESTRATOR: ['PROJECT', 'PRODUCTION', 'FINANCE', 'SECURITY'],
-  PROJECT: ['ENGINEERING', 'PROCUREMENT', 'PRODUCTION'],
+  PROJECT: ['ENGINEERING-CONFIGURATION', 'PROCUREMENT', 'PRODUCTION'],
   VIBPE: ['MAINTENANCE', 'PRODUCTION', 'QA'],
   QA: ['RELEASE', 'KNOWLEDGE', 'RISK'],
   RISK: ['ORCHESTRATOR', 'SECURITY', 'FINANCE'],
   SECURITY: ['RELEASE', 'RISK', 'KNOWLEDGE'],
-  KNOWLEDGE: ['ENGINEERING', 'QA', 'SECURITY'],
+  KNOWLEDGE: ['ENGINEERING-CONFIGURATION', 'QA', 'SECURITY'],
   RELEASE: ['COMMERCIAL', 'ORCHESTRATOR'],
   COMMERCIAL: ['FINANCE', 'PROJECT'],
   PROCUREMENT: ['INVENTORY', 'FINANCE'],
@@ -128,7 +128,7 @@ const AGENT_HANDOFFS = {
   MAINTENANCE: ['PRODUCTION', 'VIBPE'],
   FINANCE: ['COMMERCIAL', 'RISK', 'ORCHESTRATOR'],
   PEOPLE: ['PROJECT', 'PRODUCTION'],
-  ENGINEERING: ['VIBPE', 'PRODUCTION', 'KNOWLEDGE'],
+  'ENGINEERING-CONFIGURATION': ['VIBPE', 'PRODUCTION', 'KNOWLEDGE'],
 };
 
 const AGENT_WORKSPACES = {
@@ -139,7 +139,7 @@ const AGENT_WORKSPACES = {
   QA: [['Factory Twin V5', '/factory-command-v5'], ['Supervision', '/agent-supervision']],
   COMMERCIAL: [['Market Intel', '/market-intelligence'], ['Visual BI', '/visual-intelligence']],
   PEOPLE: [['Workforce', '/workforce-analytics'], ['Skills', '/skills']],
-  ENGINEERING: [['Factory Twin V5', '/factory-command-v5'], ['Neural Knowledge', '/neural-knowledge']],
+  'ENGINEERING-CONFIGURATION': [['Factory Twin V5', '/factory-command-v5'], ['Neural Knowledge', '/neural-knowledge']],
 };
 
 let selectedAgentId = null;

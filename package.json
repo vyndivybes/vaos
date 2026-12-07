@@ -56,7 +56,8 @@
     "test:visual-theme": "node packages/design-system/build/tokens-to-css.mjs && node --test apps/web/visual-theme.test.mjs apps/web/vaos-universal-theme.test.mjs",
     "test:intelligence-academy": "node --test platform/memory/durable-memory-store.test.mjs platform/memory/live-runtime-adapters.test.mjs intelligence/intelligence-academy.test.mjs intelligence/academy/hybrid-retrieval-v2.test.mjs intelligence/vaos-cognitive-bridge.test.mjs intelligence/evolution-engine.test.mjs apps/web/api/intelligence-academy.test.mjs",
     "test:academy": "node --test intelligence/academy/dataset.test.mjs intelligence/academy/role-router.test.mjs intelligence/academy/research-summary.test.mjs apps/web/api/academy-evidence.test.mjs apps/web/academy-evidence-ui.test.mjs intelligence/academy/graph-retrieval.test.mjs intelligence/academy/deterministic-calculations.test.mjs intelligence/academy/hybrid-retrieval.test.mjs && npm run test:intelligence-academy",
-    "academy:benchmark": "node intelligence/academy/benchmark.mjs"
+    "academy:benchmark": "node intelligence/academy/benchmark.mjs",
+    "test:composite-laminate": "node --test packages/composite-laminate/test/laminate.test.mjs && node packages/composite-laminate/evidence/run-fixtures.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.17",

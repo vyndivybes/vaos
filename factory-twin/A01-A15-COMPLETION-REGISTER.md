@@ -158,3 +158,29 @@ Existing auth/governance/JARVIS/VYNDI OS bridge/AI workforce/backend untouched; 
 **Discrepancy (reported, not smoothed over):** the handover claims "19/19 focused tests". No 19-test suite exists and no test reads `v3.css`, so that figure is not reproducible. The measured focused set is 36/36 across seven files. Recorded as a reporting defect in PR #780.
 
 **Unchanged status:** NOT merged, NOT deployed, NOT commissioned. No procurement, no machine actuation, no certification. Physical release HOLD stands. This is a draft for review only.
+
+---
+
+## Addendum 2026-12-07 — Issue #777 Antigravity Assignment 02 (bundle verified, PR #781)
+
+**Source:** local Git bundle `antigravity-assignment-02.bundle`, sha256 `13e80737176b0dd062f253b0a0a3155435ba487970020c51e5c287b98fd414b8`.
+**Commits:** `3b63b2cd` (Assignment 01) + `1e817c1d` (Assignment 02) · **Parent:** `37d87b73` (= `origin/takeover/executive-des-economics`).
+**Branch:** `spatial/v3-qualification-p3-spec-02` (pushed, tracking origin).
+**PR:** #781 (DRAFT, base `takeover/executive-des-economics`, 4 files / +170 / -2), links #768 and #777.
+
+**Verification actually executed (not self-reported):**
+- `git bundle verify`: OK — head `1e817c1d`, required parent `37d87b73` confirmed identical to the real `takeover/executive-des-economics` tip.
+- Imported into isolated worktree `vaos-ag-p3-02`; `git status` clean apart from `node_modules` symlink; no existing local work overwritten.
+- Diff vs parent: `apps/web/equipment-qualification-prototype.mjs` (+90), `apps/web/equipment-qualification-prototype.test.mjs` (+28), `apps/web/v3.css` (+2/-2), `docs/PRODUCT_TWIN_VISUAL_SPEC_777.md` (+50). Net +170/-2.
+- `v3.css`: 247/247 braces balanced; `.v3-line-card` added to pointer-events group; mobile `.v3-twin-grid` set to `grid-auto-rows: max-content; height: auto`.
+- New test suite: `equipment-qualification-prototype.test.mjs` **2/2 pass** (GLB header/version/provenance; DES event → animation state mapping).
+- Focused v3/spatial suites: **38/38 pass** (36 pre-existing + 2 new):
+  - factory-command-v5-spatial 3/3, spatial-command-model 5/5, spatial-command-shell 4/4
+  - spatial-three 5/5, spatial-vivid 5/5, vaos-track3-spatial-tenants 3/3
+  - v3-commissioning 11/11, equipment-qualification-prototype 2/2
+
+**Discrepancy (reported, not smoothed over):** the handover claims "21/21 focused tests". The actual measured focused set is 38/38 across eight files. No 21-test suite exists. Recorded as a reporting defect in PR #781.
+
+**Prototype scope:** `buildForkPressQualificationPrototype()` returns a minimal glTF 2.0 binary with 3 nodes (root, frame, upper platen), 2 PBR materials (industrial steel, safety amber), 5 named animation states with empty channels/samplers (placeholder for future clip data). All extras marked `provenance: 'PROTOTYPE_REFERENCE_ONLY'`, `productionAuthorized: false`. Not production geometry, not certified, not OEM.
+
+**Unchanged status:** NOT merged, NOT deployed, NOT commissioned. No procurement, no machine actuation, no certification. Physical release HOLD stands. This is a draft for review only.

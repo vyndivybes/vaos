@@ -3,13 +3,14 @@
  * Resolves all 15 audited source defects:
  * - Mandatory from/to dates on /api/enterprise-bi
  * - Zero hardcoded financial claims; honest OBSERVED / SCENARIO / HOLD badges
- * - Governed JARVIS /api/founder-chat integration
+ * - Draft handoff to the canonical governed JARVIS workspace
  * - Canonical 16 Digital Employees + JARVIS
  * - Validated response-body hydration for Knowledge, Academy, Market, and Workforce
  * - Separated Business Approvals vs. Simulation Scenario Approvals
  * - Approved 300 saleable bicycles/month design benchmark
  */
 import { mountCommandScene } from './factory-command-v5-scene.mjs';
+import { saveV3JarvisDraft } from './v3-jarvis-handoff.mjs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
@@ -396,42 +397,38 @@ document.querySelectorAll('[data-focus-zone]').forEach((btn) => {
   });
 });
 
-// 4. Governed JARVIS Omnibar -> / Quick-Jump or /api/founder-chat (Zero Hardcoded Synthesis)
+// 4. Quick navigation or a founder-only unsent draft for the canonical composer.
+let v3FounderAuthenticated = false;
 const QUICK_JUMPS = { '/command': 'command', '/agents': 'agents', '/twin': 'twin', '/bi': 'finance', '/finance': 'finance', '/academy': 'knowledge', '/knowledge': 'knowledge', '/market': 'market', '/spark': 'gov', '/gov': 'gov' };
-$('v3-omni-input')?.addEventListener('keydown', async (e) => {
-  if (e.key !== 'Enter') return;
+$('v3-omni-input')?.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  e.preventDefault();
   const text = e.currentTarget.value.trim();
   if (!text) return;
-  e.currentTarget.value = '';
   const replyEl = $('v3-omni-reply');
   const cmd = text.toLowerCase();
   if (QUICK_JUMPS[cmd]) {
     switchView(QUICK_JUMPS[cmd]);
-    if (replyEl) replyEl.textContent = `Jumped → ${QUICK_JUMPS[cmd].toUpperCase()}`;
+    e.currentTarget.value = '';
+    if (replyEl) replyEl.textContent = 'Jumped → ' + QUICK_JUMPS[cmd].toUpperCase();
     return;
   }
-  if (replyEl) replyEl.textContent = 'Querying governed /api/founder-chat…';
-  try {
-    const res = await fetch('/api/founder-chat', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ message: text, agentId: 'orchestrator' }),
-    });
-    if (!res.ok) {
-      if (replyEl) replyEl.textContent = `Governed chat requires sign-in (HTTP ${res.status})`;
-      return;
-    }
-    const data = await res.json();
-    const out = data?.reply?.text || data?.data?.reply?.text || data?.message || 'Verified response received.';
-    if (replyEl) replyEl.textContent = String(out).slice(0, 120);
-  } catch {
-    if (replyEl) replyEl.textContent = 'Governed /api/founder-chat unreachable.';
+  if (!v3FounderAuthenticated) {
+    if (replyEl) replyEl.textContent = 'Founder sign-in required. Open the authenticated workspace.';
+    return;
   }
+  let saved = false;
+  try { saved = saveV3JarvisDraft(window.sessionStorage, text); } catch {}
+  if (!saved) {
+    if (replyEl) replyEl.textContent = 'Draft not transferred. Enter 5–300 characters or use the workspace directly.';
+    return;
+  }
+  if (replyEl) replyEl.textContent = 'Opening governed JARVIS. Review and press Send; no question has been sent.';
+  window.location.assign('/workspace');
 });
 
 $('v3-sim-approve-btn')?.addEventListener('click', (e) => {
-  e.currentTarget.textContent = '✓ Simulation Bookmark Saved (NO BUSINESS/OT EFFECT)';
+  e.currentTarget.textContent = 'Preview noted (this page only; not saved or approved)';
   e.currentTarget.disabled = true;
 });
 
@@ -448,6 +445,8 @@ if (typeof window !== 'undefined' && typeof fetch === 'function') {
     const stamp = new Date().toLocaleTimeString();
     const sess = await fetchValidatedJson('/api/session');
     const authed = Boolean(sess.ok && (sess.data?.authenticated || sess.data?.data?.authenticated));
+    const email = sess.data?.email ?? sess.data?.data?.email;
+    v3FounderAuthenticated = authed && typeof email === 'string' && email.toLowerCase() === 'shyamsundhar1982@gmail.com';
     if ($('v3-session-badge')) {
       $('v3-session-badge').textContent = authed ? `SESSION · AUTHENTICATED` : `SESSION · UNAUTHENTICATED`;
       $('v3-session-badge').className = `v3-badge ${authed ? 'v3-badge-ok' : 'v3-badge-hold'}`;
@@ -555,13 +554,11 @@ $('v3-gen-close')?.addEventListener('click', () => {
   if ($('v3-gen-card')) $('v3-gen-card').hidden = true;
 });
 
-$('v3-omni-input')?.addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter') return;
-  const q = e.currentTarget.value.trim();
+$('v3-open-scenario')?.addEventListener('click', () => {
   const card = $('v3-gen-card');
   const body = $('v3-gen-body');
-  if (card && body && q) {
-    body.textContent = `JARVIS Cognitive Synthesis for "${q}": Autoclave Z-8X cure queue (18m) is the primary bottleneck; Scenario B adds +48 frames/shift toward the 300/mo benchmark (SIMULATION ONLY).`;
+  if (card && body) {
+    body.textContent = 'Illustrative scenario controls only. No AI analysis, simulation run, or governance submission has occurred.';
     card.hidden = false;
   }
 });
@@ -581,17 +578,15 @@ document.querySelectorAll('[data-dpp]').forEach((btn) => {
   });
 });
 
-// Closed-Loop Executive What-If Twin (ERP <-> DES <-> 3D, SIMULATION ONLY)
+// Local illustrative slider preview — not an ERP/DES execution.
 $('v3-run-whatif')?.addEventListener('click', () => {
   if ($('v3-sl-cap')) $('v3-sl-cap').value = '460';
   if ($('v3-sl-mar')) $('v3-sl-mar').value = '37';
   drawForecast();
   const body = $('v3-gen-body');
   if (body) {
-    body.textContent = 'Closed-Loop What-If Executed (ERP ↔ DES ↔ 3D · SIMULATION ONLY): +12% T800S prepreg offset by Autoclave Unit B (+48 frames/shift). Scenario Margin 37.0% · Simulation packet queued in Governance.';
+    body.textContent = 'Illustrative slider values: 460 units/month and 37% margin. Not a qualified DES result, forecast, business approval, or governance submission.';
   }
-  const capex = $('v3-capex-card');
-  if (capex) capex.style.borderColor = '#4ade80';
 });
 
 const machineModal = $('v3-machine-modal');

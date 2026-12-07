@@ -177,3 +177,52 @@ test('V3 draft handoff is bounded, single-use, founder-only and expires; never d
   assert.equal(saveV3JarvisDraft(storage, 'bad\nquestion', now), false);
   assert.equal(saveV3JarvisDraft({setItem(){throw Error('unavailable')}}, 'Valid question', now), false);
 });
+
+
+test('V3 BI projection rejects generic success, mismatched periods and invalid department identities', async () => {
+  const {summarizeV3EnterpriseBi} = await import('../apps/web/v3-evidence.mjs');
+  const ids = VAOS_WORKFORCE_AGENT_IDS;
+  const period = {from:'2026-09-08',to:'2026-12-07'};
+  const valid = {schemaVersion:'VYNDI_ENTERPRISE_BI_V1',readOnly:true,scope:'all',period,
+    departments:ids.map((employeeId,i)=>({employeeId,status:i===0?'OBSERVED':'UNAVAILABLE'}))};
+  assert.equal(summarizeV3EnterpriseBi({data:{}},period,ids),null);
+  assert.equal(summarizeV3EnterpriseBi({data:{...valid,period:{...period,to:'2026-12-06'}}},period,ids),null);
+  assert.equal(summarizeV3EnterpriseBi({data:{...valid,departments:[...valid.departments,{employeeId:ids[0],status:'OBSERVED'}]}},period,ids),null);
+  assert.equal(summarizeV3EnterpriseBi({data:{...valid,departments:[{employeeId:'invented',status:'OBSERVED'}]}},period,ids),null);
+  const summary=summarizeV3EnterpriseBi({data:valid},period,ids);
+  assert.equal(summary.observed,1);
+  assert.equal(summary.unavailable,15);
+  assert.equal(summary.planActual,null);
+  assert.equal(summarizeV3EnterpriseBi({data:{...valid,businessPlanComparison:{status:'CLOSED_PERIOD_COMPARISON',planUnits:0,actualUnits:0}}},period,ids).planActual.actualUnits,0);
+  assert.equal(summarizeV3EnterpriseBi({data:{...valid,businessPlanComparison:{status:'CLOSED_PERIOD_COMPARISON',planUnits:10,actualUnits:null}}},period,ids).planActual,null);
+});
+
+test('V3 agent exchange accepts only exact authoritative registry and labels archived observation', async () => {
+  const {summarizeV3AgentExchange} = await import('../apps/web/v3-evidence.mjs');
+  const ids=VAOS_WORKFORCE_AGENT_IDS;
+  const report={schemaVersion:'VAOS_AGENT_EXCHANGE_V1',readOnly:true,productionWriteAuthorized:false,
+    period:{kind:'daily'},agents:ids.map(id=>({id,status:'HOLD',jarvisReceipt:'ARCHIVED_FOR_REVIEW'}))};
+  assert.equal(summarizeV3AgentExchange({data:report},ids).observed,0);
+  assert.equal(summarizeV3AgentExchange({data:report},ids).kind,'daily');
+  assert.equal(summarizeV3AgentExchange({data:{...report,agents:report.agents.slice(1)}},ids),null);
+  assert.equal(summarizeV3AgentExchange({data:{...report,productionWriteAuthorized:true}},ids),null);
+  assert.equal(summarizeV3AgentExchange({data:{...report,agents:report.agents.map((x,i)=>i?x:{...x,id:ids[1]})}},ids),null);
+});
+
+test('V3 Academy telemetry distinguishes recorded scheduler cycles from examinations and learning', async () => {
+  const {summarizeV3Academy} = await import('../apps/web/v3-evidence.mjs');
+  const telemetry={schemaVersion:'vaos.evolution-engine.v1',cyclesCompleted:14,samplesGenerated:0,samplesAccepted:0,
+    trainCount:0,holdoutCount:0,lastRunAt:'2026-12-07T12:00:57.338Z',engineStatus:'IDLE',
+    profiles:{jarvis:{competencyLevel:'L1',executionAuthorityLevel:'L1',examHistory:[],remedialCyclesCompleted:0}}};
+  const packet={data:{schemaVersion:'vaos.intelligence-academy.v1',externalWriteAuthorized:false,
+    physicalOtAuthorized:false,evolutionTelemetry:{...telemetry,externalWriteAuthorized:false,physicalOtAuthorized:false}}};
+  const summary=summarizeV3Academy(packet);
+  assert.equal(summary.cycles,14);
+  assert.equal(summary.exams,0);
+  assert.equal(summary.accepted,0);
+  assert.equal(summary.competency,'L1');
+  assert.equal(summary.learningStatus,'NO_LEARNING_EVIDENCE');
+  assert.equal(summarizeV3Academy({data:{} }),null);
+  assert.equal(summarizeV3Academy({data:{...packet.data,externalWriteAuthorized:true}}),null);
+  assert.equal(summarizeV3Academy({data:{...packet.data,evolutionTelemetry:{...packet.data.evolutionTelemetry,samplesAccepted:-1}}}),null);
+});

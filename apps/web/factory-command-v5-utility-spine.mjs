@@ -100,8 +100,8 @@ export function mountUtilitySpine(host) {
   planNote.setAttribute('role','status');
   let plan=null,currentPhase=1;
   const inputs=new Map();
-  const calculator=el('details');calculator.append(el('summary','Electrical energy estimate · scenario inputs only'));
-  const form=el('form');
+  const calculator=el('details',undefined,'spine-calculator');calculator.append(el('summary','Electrical energy estimate · scenario inputs only'));
+  const form=el('form',undefined,'spine-load-form');
   const field=(label,type,min,max,step)=>{
     const wrap=el('label',label+' '),control=el(type==='select'?'select':'input');
     if(type!=='select'){control.type=type;control.min=String(min);control.max=String(max);control.step=String(step);}

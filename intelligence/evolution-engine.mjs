@@ -1,7 +1,7 @@
 /**
  * VAOS Dual-Loop Autonomous Intelligence Evolution Engine.
  *
- * Fast Loop (15-min Worker cron, cloud-native, R2-checkpointed):
+ * Fast Loop (hourly Worker cron, cloud-native, R2-checkpointed):
  *   DISCOVER GAP -> BOUNDED BATCH -> VALIDATE / DEDUP / QUARANTINE ->
  *   GEPA/DSPy REFLECTIVE PLAYBOOK MUTATION -> CHECKPOINT TO R2.
  *
@@ -17,6 +17,8 @@
  */
 
 import { VAOS_WORKFORCE_AGENT_IDS } from '../platform/runtime/vaos-eight-operating-model.mjs';
+import { academyTrainingFixture, isAcademyTrainingFixture } from './academy/evolution-training-source.mjs';
+import { createHash } from 'node:crypto';
 
 export const EVOLUTION_ENGINE_VERSION = 'vaos.evolution-engine.v1';
 
@@ -48,14 +50,8 @@ function fail(code, detail = '') {
   return err;
 }
 
-function simpleHash(str) {
-  let h = 2166136261;
-  const s = String(str || '');
-  for (let i = 0; i < s.length; i += 1) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return (h >>> 0).toString(16).padStart(8, '0');
+function sampleHash(sample) {
+  return createHash('sha256').update(JSON.stringify([sample.role,sample.domain,sample.scenario])).digest('hex');
 }
 
 function validateSample(sample) {
@@ -112,8 +108,11 @@ export function createEvolutionEngine({
   const trainDataset = new Map(); // id -> sample
   const holdoutDataset = new Map(); // id -> sample (strictly isolated from train)
   const seenHashes = new Set();
+  const seenIds = new Set();
   const quarantine = [];
-  const ingestionBySource = {};
+  const ingestionBySource = Object.create(null);
+  let unrestoredTrainingCount = 0;
+  let unrestoredHoldoutCount = 0;
   const cycleHistory = [];
 
   let state = {
@@ -128,6 +127,11 @@ export function createEvolutionEngine({
     samplesQuarantined: 0,
     samplesDeduplicated: 0,
     cyclesCompleted: 0,
+    schedulerTicks: 0,
+    cyclesWithAcceptedSamples: 0,
+    examinationCycles: 0,
+    cyclesWithoutWork: 0,
+    lastCycleOutcome: null,
   };
 
   let activeLease = null; // { ownerId, expiresAtMs }
@@ -197,8 +201,8 @@ export function createEvolutionEngine({
         continue;
       }
 
-      const contentHash = simpleHash(`${sample.role}|${sample.domain}|${sample.scenario}`);
-      if (seenHashes.has(contentHash)) {
+      const contentHash = sampleHash(sample);
+      if (seenHashes.has(contentHash) || seenIds.has(sample.id)) {
         // Contamination & deduplication guard: never allow holdout scenario into train or vice versa
         state.samplesDeduplicated += 1;
         deduplicated += 1;
@@ -206,6 +210,7 @@ export function createEvolutionEngine({
       }
 
       seenHashes.add(contentHash);
+      seenIds.add(sample.id);
       const frozen = Object.freeze({ ...sample, contentHash, ingestedAt: now() });
       if (sample.split === 'holdout') {
         holdoutDataset.set(sample.id, frozen);
@@ -362,9 +367,16 @@ export function createEvolutionEngine({
       state: { ...state },
       ingestionBySource: { ...ingestionBySource },
       profiles: Object.fromEntries([...profiles.entries()]),
-      quarantineCount: quarantine.length,
+      quarantineCount: state.samplesQuarantined,
       trainCount: trainDataset.size,
       holdoutCount: holdoutDataset.size,
+      unrestoredTrainingCount,
+      unrestoredHoldoutCount,
+      // Persist immutable references to original public synthetic train fixtures;
+      // never copy holdout examples or arbitrary enterprise records into this snapshot.
+      syntheticTrainingFixtureIds: [...trainDataset.values()].filter(isAcademyTrainingFixture).map(x=>x.id),
+      seenHashes: [...seenHashes],
+      seenIds: [...seenIds].filter(id=>trainDataset.has(id)&&isAcademyTrainingFixture(trainDataset.get(id))),
       cycleHistory: cycleHistory.slice(-20),
     };
     if (r2Bucket && typeof r2Bucket.put === 'function') {
@@ -380,17 +392,37 @@ export function createEvolutionEngine({
     const obj = await r2Bucket.get(CHECKPOINT_KEY);
     if (!obj) return false;
     const data = JSON.parse(await obj.text());
-    if (data?.state) Object.assign(state, data.state);
-    if (data?.profiles) {
-      for (const [role, prof] of Object.entries(data.profiles)) {
-        if (profiles.has(role)) profiles.set(role, { ...defaultRoleProfile(role), ...prof });
-      }
+    if(data?.schemaVersion!==EVOLUTION_ENGINE_VERSION || !data.state || !data.profiles)throw fail('EVOLUTION_CHECKPOINT_INVALID');
+    Object.assign(state,data.state);
+    for (const [role, prof] of Object.entries(data.profiles)) {
+      if (profiles.has(role)) profiles.set(role, { ...defaultRoleProfile(role), ...prof,
+        externalWriteAuthorized:false,physicalOtAuthorized:false });
     }
+    for(const [key,value] of Object.entries(data.ingestionBySource||{})){
+      if(Number.isSafeInteger(value)&&value>=0)ingestionBySource[key]=value;
+    }
+    if(Array.isArray(data.cycleHistory))cycleHistory.splice(0,cycleHistory.length,...data.cycleHistory.slice(-20));
+    for(const hash of Array.isArray(data.seenHashes)?data.seenHashes:[]){
+      if(typeof hash==='string'&&/^[a-f0-9]{64}$/.test(hash))seenHashes.add(hash);
+    }
+    let restored=0;
+    for(const id of new Set(Array.isArray(data.syntheticTrainingFixtureIds)?data.syntheticTrainingFixtureIds:[])){
+      const sample=academyTrainingFixture(id);
+      if(!sample)throw fail('EVOLUTION_TRAINING_REF_INVALID');
+      const contentHash=sampleHash(sample);
+      trainDataset.set(sample.id,Object.freeze({...sample,contentHash,ingestedAt:data.savedAt}));
+      seenHashes.add(contentHash);seenIds.add(sample.id);restored++;
+    }
+    // Legacy or non-fixture training data and all independent holdouts require
+    // separately qualified sources. Report missing evidence rather than invent it.
+    const nonnegative=value=>Number.isSafeInteger(value)&&value>=0?value:0;
+    unrestoredTrainingCount=nonnegative(data.unrestoredTrainingCount)+Math.max(0,nonnegative(data.trainCount)-restored);
+    unrestoredHoldoutCount=nonnegative(data.unrestoredHoldoutCount)+nonnegative(data.holdoutCount);
     return true;
   }
 
   /**
-   * Fast Loop: Quota-aware 15-minute scheduled cycle with lease lock,
+   * Fast Loop: Quota-aware hourly scheduled cycle with lease lock,
    * provider-outage suspension, remedial learning, and R2 checkpointing.
    */
   async function runScheduledCycle({
@@ -408,6 +440,10 @@ export function createEvolutionEngine({
     }
 
     try {
+      if(!ROLE_SET.has(targetRole))throw fail('UNKNOWN_ROLE',String(targetRole));
+      state.schedulerTicks += 1;
+      state.lastRunAt = now();
+      state.nextRunAt = new Date(nowMs() + 60 * 60 * 1000).toISOString();
       if (!providerAvailable) {
         state.engineStatus = 'SUSPENDED_PROVIDER_OUTAGE';
         state.suspendedReason = 'PROVIDER_UNAVAILABLE';
@@ -424,15 +460,22 @@ export function createEvolutionEngine({
 
       state.engineStatus = 'RUNNING';
       state.suspendedReason = null;
-      state.lastRunAt = now();
-      state.nextRunAt = new Date(nowMs() + 60 * 60 * 1000).toISOString();
 
       let ingestStats = { accepted: 0, quarantined: 0, deduplicated: 0 };
       if (typeof sampleGenerator === 'function') {
         const profile = profiles.get(targetRole);
-        const batch = await Promise.resolve(sampleGenerator({ role: targetRole, gaps: profile.knowledgeGaps }));
+        const remainingQuota=dailyQuotaLimit-state.quotaUsedToday;
+        const batch = await Promise.resolve(sampleGenerator({ role: targetRole, gaps: profile.knowledgeGaps, remainingQuota }));
+        if(!Array.isArray(batch)||batch.length>remainingQuota||batch.some(x=>x?.split!=='train'||x.role!==targetRole)){
+          state.engineStatus='HOLD_INVALID_TRAINING_BATCH';
+          state.suspendedReason='TRAIN_ONLY_ROLE_AND_QUOTA_REQUIRED';
+          state.lastCycleOutcome=state.engineStatus;
+          state.cyclesWithoutWork+=1;
+          const cp=await saveCheckpoint();
+          return Object.freeze({status:state.engineStatus,checkpointSaved:true,checkpoint:cp});
+        }
         ingestStats = ingestSamples(batch);
-        state.quotaUsedToday += Math.max(1, Array.isArray(batch) ? batch.length : 0);
+        state.quotaUsedToday += batch.length;
       }
 
       let exam = null;
@@ -447,11 +490,23 @@ export function createEvolutionEngine({
         }
       }
 
-      state.cyclesCompleted += 1;
-      state.engineStatus = 'IDLE';
+      const examined=Number.isSafeInteger(exam?.sampleCount)&&exam.sampleCount>0;
+      const staged=ingestStats.accepted>0;
+      if(staged)state.cyclesWithAcceptedSamples+=1;
+      if(examined)state.examinationCycles+=1;
+      if(staged||examined)state.cyclesCompleted+=1;
+      else state.cyclesWithoutWork+=1;
+      const outcome=examined?'COMPLETED':staged?'TRAINING_DATA_STAGED':
+        typeof sampleGenerator!=='function'&&typeof evaluator!=='function'?'HOLD_NO_LEARNING_INPUT':
+        typeof evaluator==='function'?'HOLD_NO_HOLDOUT_CASES':'HOLD_NO_NEW_TRAINING_SAMPLES';
+      state.lastCycleOutcome=outcome;
+      state.engineStatus=examined?'IDLE':staged?'HOLD_EVALUATOR_UNQUALIFIED':outcome;
+      state.suspendedReason=examined?null:state.engineStatus;
 
       const cycleRecord = Object.freeze({
         cycleNumber: state.cyclesCompleted,
+        schedulerTick: state.schedulerTicks,
+        outcome,
         ranAt: state.lastRunAt,
         targetRole,
         ingestStats,
@@ -462,7 +517,7 @@ export function createEvolutionEngine({
 
       const cp = await saveCheckpoint();
       return Object.freeze({
-        status: 'COMPLETED',
+        status: outcome,
         cycle: cycleRecord,
         exam,
         remediation,
@@ -492,6 +547,12 @@ export function createEvolutionEngine({
       ingestionBySource: Object.freeze({ ...ingestionBySource }),
       r2PersistenceActive: Boolean(r2Bucket && typeof r2Bucket.put === 'function'),
       cyclesCompleted: state.cyclesCompleted,
+      schedulerTicks:state.schedulerTicks,
+      cyclesWithAcceptedSamples:state.cyclesWithAcceptedSamples,
+      examinationCycles:state.examinationCycles,
+      cyclesWithoutWork:state.cyclesWithoutWork,
+      lastCycleOutcome:state.lastCycleOutcome,
+      unrestoredTrainingCount,unrestoredHoldoutCount,
       profiles: Object.freeze(
         Object.fromEntries([...profiles.entries()].map(([k, v]) => [k, Object.freeze({ ...v })]))
       ),

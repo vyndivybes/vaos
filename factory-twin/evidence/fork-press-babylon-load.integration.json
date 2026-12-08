@@ -1,0 +1,165 @@
+{
+  "asset": "apps/web/assets/vaos-fork-press.glb",
+  "engine": "Babylon.js 9.38.1 (NullEngine headless load)",
+  "byteLength": 67284,
+  "gltfVersion": "2.0",
+  "meshCount": 19,
+  "loadedMeshCount": 19,
+  "totalVertices": 1464,
+  "materialCount": 3,
+  "materials": [
+    "VAOS_Dark_Steel",
+    "VAOS_Safety_Amber",
+    "VAOS_Industrial_Steel"
+  ],
+  "animationGroupCount": 5,
+  "animations": [
+    {
+      "name": "CylinderRodAction",
+      "channelCount": 1,
+      "samplerCount": 1,
+      "channels": [
+        {
+          "node": "CylinderRod",
+          "path": "translation",
+          "inputKeys": 48,
+          "interpolation": "LINEAR"
+        }
+      ],
+      "hasMotion": true
+    },
+    {
+      "name": "Fork_Prong_LAction",
+      "channelCount": 1,
+      "samplerCount": 1,
+      "channels": [
+        {
+          "node": "Fork_Prong_L",
+          "path": "rotation",
+          "inputKeys": 48,
+          "interpolation": "LINEAR"
+        }
+      ],
+      "hasMotion": true
+    },
+    {
+      "name": "Fork_Prong_RAction",
+      "channelCount": 1,
+      "samplerCount": 1,
+      "channels": [
+        {
+          "node": "Fork_Prong_R",
+          "path": "rotation",
+          "inputKeys": 48,
+          "interpolation": "LINEAR"
+        }
+      ],
+      "hasMotion": true
+    },
+    {
+      "name": "PressRamAction",
+      "channelCount": 1,
+      "samplerCount": 1,
+      "channels": [
+        {
+          "node": "PressRam",
+          "path": "translation",
+          "inputKeys": 48,
+          "interpolation": "LINEAR"
+        }
+      ],
+      "hasMotion": true
+    },
+    {
+      "name": "UpperPlatenAction",
+      "channelCount": 1,
+      "samplerCount": 1,
+      "channels": [
+        {
+          "node": "UpperPlaten",
+          "path": "translation",
+          "inputKeys": 48,
+          "interpolation": "LINEAR"
+        }
+      ],
+      "hasMotion": true
+    }
+  ],
+  "loadedAnimationGroups": [
+    {
+      "name": "CylinderRodAction",
+      "targets": [
+        "CylinderRod"
+      ],
+      "totalKeys": 0
+    },
+    {
+      "name": "Fork_Prong_LAction",
+      "targets": [
+        "Fork_Prong_L"
+      ],
+      "totalKeys": 0
+    },
+    {
+      "name": "Fork_Prong_RAction",
+      "targets": [
+        "Fork_Prong_R"
+      ],
+      "totalKeys": 0
+    },
+    {
+      "name": "PressRamAction",
+      "targets": [
+        "PressRam"
+      ],
+      "totalKeys": 0
+    },
+    {
+      "name": "UpperPlatenAction",
+      "targets": [
+        "UpperPlaten"
+      ],
+      "totalKeys": 0
+    }
+  ],
+  "namedMovingComponents": [
+    "CylinderRod",
+    "Fork_Prong_L",
+    "Fork_Prong_R",
+    "PressRam",
+    "UpperPlaten"
+  ],
+  "sceneNodeNames": [
+    "Base",
+    "Bolts_Row0",
+    "Bolts_Row1",
+    "Bolts_Row2",
+    "Bolts_Row3",
+    "ControlPanel",
+    "ControlPanel_Light",
+    "CylinderRod",
+    "Fork_Crossbar",
+    "Fork_Prong_L",
+    "Fork_Prong_R",
+    "ForkPress_Frame",
+    "ForkPress_Spindle_Housing",
+    "HydraulicCylinder",
+    "LowerPlaten",
+    "PressRam",
+    "RamColumn",
+    "SafetyGuard",
+    "UpperPlaten"
+  ],
+  "animationTargets": [
+    "CylinderRod",
+    "Fork_Prong_L",
+    "Fork_Prong_R",
+    "PressRam",
+    "UpperPlaten"
+  ],
+  "bufferByteLength": 50352,
+  "hasMeshes": true,
+  "hasAnimationChannels": true,
+  "pass": true,
+  "note": "Headless Babylon.js load of the real Blender-generated GLB. Not production-authorized; no actuation."
+}

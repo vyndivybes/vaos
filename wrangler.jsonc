@@ -12,7 +12,8 @@
   "services": [
     {
       "binding": "VYNDI",
-      "service": "vyndios"
+      "service": "vyndios",
+      "remote": true
     }
   ],
   "vars": {

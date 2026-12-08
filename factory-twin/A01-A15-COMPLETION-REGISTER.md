@@ -281,3 +281,16 @@ Status deltas (honest; PARTIAL/HOLD preserved where evidence does not close the 
 - **Product twin (D):** viewer state model wired to real rendering (`apps/web/product-twin.html`: Three.js synthetic-reference geometry, solid/wireframe/transparent/sectional, ply overlays, CLT via injected PR #779 engine, NO_APPROVED_SOLVER_DATA gate) + real-engine integration tests. Babylon runtime canvas on V5 page remains auth-gated (401 fail-closed shell under worker; no bypass). PARTIAL.
 - **A02/A04/A05/A06/A09–A14:** unchanged PARTIAL as recorded above; no status inflation.
 - **A15 Qualification:** regression in integration tree: test:factory-twin **245/245**, composite-laminate 18/18 + fixtures 6/6, equipment prototype 12/12, lint 1160 files clean. Browser: worker-backed (`wrangler dev`) engineering-viewer canvas visible; V5/twin canvases auth-gated HOLD. Physical release **HOLD / NOT READY** stands.
+
+---
+
+## Addendum 2026-12-08 — EXECUTION ORDERS 08C/08D/08E (integration branch)
+
+**Branch:** `factory-twin/order08-integration` (consolidated draft PR #782 vs `factory-twin/a01-a15`; head after 08E assets `736c9d8a` + auth gitignore `e6741088`). Not merged, not deployed. Physical release **HOLD**. ₹0.
+
+- **A03 Facility:** canonical 44×28 m geometry + placement validator + transport model (9 legs, fleet sizing). SCENARIO planning geometry; survey HOLD unchanged.
+- **A08 DES:** loss decomposition (316→274 median = 27 horizon-WIP + 14 scrap), preferred case AVAIL85/G330/moulds5-3 qualified (n=100 p50 312 P=1.0; downtime-stress 311; 9h contingency 311), DES v2 finite buffers + transporter reservations + controlled release (caps-off identical to frozen v1; frozen SHA preserved). Baseline 316/75% retained unchanged. Operational acceptance still NOT granted (scenario-only, uncalibrated).
+- **A02/A07 Assets:** real GLBs now 6 files / 5 categories (fork-press #781, CNC trim, autoclave, layup table via FreeCAD, laser cutter gantry-animated, paint booth door-animated) — all RECONSTRUCTED_NOT_OEM. 14 categories procedural-preserved. Inventory `order08c-machinery-inventory.json`.
+- **Product twin (D):** Three.js viewer wired to state model + real PR #779 CLT (browser-computed), BOM panel (browser-safe data module), reference cure panel. Babylon V5 canvas authenticated evidence: canvas visible 906×547 desktop / 374×353 mobile @55–61 fps (founder-authorized session, 2026-12-08); data APIs 503 fail-closed to local SCENARIO mode.
+- **BI (P4/P5):** Production Intelligence panel integrated into factory-command-v5 (planned/simulated/actual lanes; actual + finance explicitly UNAVAILABLE — no signed statement pack or sourced 36-month figures exist in searched sources; scorecard gate cited). OEE proxy labelled SCENARIO_PROXY_NOT_MEASURED.
+- **A15:** test:factory-twin **251/251** (frozen set preserved + additions), CLT 18/18 + fixtures 6/6, lint 1165 clean. Authenticated visual qualification PASS (see above); remaining HOLDs: physical release, merge/deployment founder decisions, full-library completion (14 procedural categories), measured OEE/financial actuals (no sourced data).

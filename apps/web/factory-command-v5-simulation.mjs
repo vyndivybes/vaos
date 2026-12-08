@@ -6,6 +6,22 @@ export const REFERENCE_FACTORY_PROFILE=Object.freeze({
  equipment:PROPOSED_EQUIPMENT
 });
 
+export const TRIM_REFERENCE_PHASES=Object.freeze([
+ {until:4,name:'Idle',clip:null},
+ {until:10,name:'Positioning',clip:'TABLE_SLIDE'},
+ {until:26,name:'Machining',clip:'SPINDLE_SPIN'},
+ {until:32,name:'Unloading',clip:'TABLE_SLIDE'}
+]);
+
+export function readTrimReferenceMotion(elapsedSeconds){
+ if(!Number.isFinite(elapsedSeconds)||elapsedSeconds<0)return null;
+ const elapsed=elapsedSeconds%TRIM_REFERENCE_PHASES.at(-1).until;
+ const index=TRIM_REFERENCE_PHASES.findIndex(phase=>elapsed<phase.until);
+ const phase=TRIM_REFERENCE_PHASES[index];
+ const start=TRIM_REFERENCE_PHASES[index-1]?.until??0;
+ return {phase:phase.name,clip:phase.clip,progress:(elapsed-start)/(phase.until-start),elapsed:elapsed-start};
+}
+
 const PHASES=Object.freeze([
  {until:.12,name:'Loading',from:0,to:0},
  {until:.45,name:'Ramp',from:0,to:1},
@@ -17,6 +33,10 @@ export function readReferenceFactorySample(id,elapsedSeconds,now=Date.now()){
  const packet=makeSyntheticTelemetry(id,now);
  if(!packet||!Number.isFinite(elapsedSeconds)||elapsedSeconds<0)return null;
  const sequence=Math.floor(elapsedSeconds)+1;
+ if(id==='TRIM-01'){
+  const motion=readTrimReferenceMotion(elapsedSeconds);
+  return {...packet,sequence,phase:motion.phase};
+ }
  if(id!==REFERENCE_FACTORY_PROFILE.pilot)return {...packet,sequence,phase:'Reference sample'};
  const cycleSeconds=Math.floor(elapsedSeconds)%REFERENCE_FACTORY_PROFILE.cycleSeconds;
  const fraction=cycleSeconds/REFERENCE_FACTORY_PROFILE.cycleSeconds;
@@ -32,7 +52,7 @@ export function readReferenceFactorySample(id,elapsedSeconds,now=Date.now()){
  }};
 }
 
-export function mountReferenceFactorySimulation(root){
+export function mountReferenceFactorySimulation(root,{onTrimMotion=()=>{}}={}){
  const equipment=root.querySelector('#command-sim-equipment');
  const run=root.querySelector('#command-sim-run');
  const output=root.querySelector('#command-sim-readings');
@@ -45,6 +65,7 @@ export function mountReferenceFactorySimulation(root){
  function render(){
   const seconds=elapsed+(timer===null?0:(performance.now()-started)/1000);
   const sample=readReferenceFactorySample(equipment.value,seconds);
+  onTrimMotion(equipment.value==='TRIM-01'?{...readTrimReferenceMotion(seconds),running:timer!==null}:null);
   state.textContent=(timer===null?'Paused':'Running')+' · '+sample.phase+' · Sample '+sample.sequence;
   const units={temperatureC:'Temperature (°C)',pressureBar:'Chamber pressure (bar)',cycleSeconds:'Cycle elapsed (s)'};
   output.replaceChildren(...Object.entries(sample.readings).flatMap(([key,value])=>{

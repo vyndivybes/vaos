@@ -6,9 +6,12 @@
 <title>VAOS · Founder Command</title><link rel="stylesheet" href="/premium.css?v=20261015"/><link rel="stylesheet" href="/vaos-interface.css"/><link rel="stylesheet" href="/vaos-global-theme.css" />
 <link rel="stylesheet" href="/vaos-kinetic.css" />
   <link rel="stylesheet" href="/workspace-pointer-glow.css" />
-  <link rel="stylesheet" href="/vaos-shell.css" />
+  <link rel="stylesheet" href="/vaos-themes.css" />
   <script type="module" src="/vaos-shell.mjs"></script>
   <script type="module" src="/workspace-pointer-entry.mjs"></script>
+  <link rel="stylesheet" href="/vaos-dashboard.css" />
+  <link rel="stylesheet" href="/vaos-shell.css" />
+  <script src="/vaos-theme-engine.js"></script>
   <link rel="stylesheet" href="/vaos-universal-theme.css" />
 </head><body data-app-page="founder-console" class="vaos-shell va-premium founder-body" data-vaos-view="founder-console"><header data-vaos-header class="va-app-header"><a class="va-app-brand" href="/workspace"><img src="/assets/vayu-shastr-original.webp" alt="" width="32" height="32" />VAOS<small>VĀYŪ SHASTR</small></a><nav class="va-product-nav" aria-label="Main navigation"><a href="/workspace">Overview</a><a href="/workforce-analytics">Insights</a><a href="/mission-status.html">Missions</a><a href="/founder-console.html">Command</a><details class="va-tools-menu"><summary>Tools</summary><div><a href="/agent-supervision.html">Agent monitoring</a><a href="/skills.html">JARVIS skills</a><a href="/prelaunch-workspace.html">Company startup</a><a href="/engineering-viewer.html">Engineering viewer</a><a href="/jarvis-multimodal.html">Camera &amp; files</a><a href="/founder-console.html#g3-intelligence-panel">JARVIS checks</a><a href="/market-intelligence.html">Market intelligence lab</a><a href="/slack-qualification.html">Slack connection</a></div></details></nav></header>
 
@@ -28,7 +31,18 @@
   <a href="/jarvis-multimodal.html">JARVIS file intelligence (preview)</a>
 </nav></details><main class="founder-shell" id="founder-shell" hidden>
  <details class="va-ops-explain"><summary>About this workspace</summary><p>Issue a founder instruction to assign eligible AI employees and execute one bounded safe pass immediately. Saved departmental results appear below; unfinished work continues through the existing scheduler. Report requests and override proposals remain separately governed. Day-to-day questions belong in <a href="/workspace">Ask VAOS on the main dashboard</a>; payments, purchases and production releases retain their independent controls.</p></details>
-<section class="va-command-intro" data-jarvis-scene><h1>Founder Command</h1><p>Assign work, request reports, or review evidence.</p><a href="/workforce-analytics">Employee analytics</a></section><nav class="va-command-tabs" aria-label="Command workspaces"><button type="button" data-command-tab="instruct" aria-pressed="true">Missions &amp; reports</button><button type="button" data-command-tab="analysis" aria-pressed="false">Data analysis</button><button type="button" data-command-tab="qualification" aria-pressed="false">Qualification</button></nav>
+<section class="va-command-intro vaos-immersive-intro" data-jarvis-scene>
+ <div><h1>Founder Command</h1><p>Assign work, request reports, or review evidence.</p><a href="/workforce-analytics">Employee analytics</a></div>
+ <a class="vaos-founder-twin-link" href="/factory-command-v5.html">Open interactive Factory Twin ↗</a>
+</section><nav class="va-command-tabs" aria-label="Command workspaces"><button type="button" data-command-tab="instruct" aria-pressed="true">Missions &amp; reports</button><button type="button" data-command-tab="analysis" aria-pressed="false">Data analysis</button><button type="button" data-command-tab="qualification" aria-pressed="false">Qualification</button></nav>
+<section class="founder-panel" id="founder-decision-queue" aria-labelledby="decision-queue-heading">
+ <header class="g3-intro">
+  <div><p class="founder-hint">VAOS NEXT · MORNING DECISION QUEUE</p><h2 id="decision-queue-heading">Unified Founder Decision Queue</h2><p>Read-only operational anomalies, credential expiry findings, ontology contradictions, and pending maker-checker drafts.</p></div>
+  <button type="button" id="decision-queue-refresh">Refresh Decision Queue</button>
+ </header>
+ <p id="decision-queue-status" role="status" aria-live="polite">Checking Founder Decision Queue…</p>
+ <div id="founder-decision-queue-list" aria-live="polite"></div>
+</section>
 <div data-command-view="analysis" hidden> <section class="founder-panel data-agent-panel" id="data-agent-panel" aria-labelledby="data-agent-title">
  <h2 id="data-agent-title">Ask JARVIS about business data</h2>
  <p>Ask about finance, purchasing, stock, production, sales, or the 16 digital employees. JARVIS uses authorized records and cites the sources behind its charts. This read-only view uses your existing plan and leaves unknown quantities blank.</p>
@@ -135,6 +149,48 @@
    <button id="jarvis-learning-review" type="button">Review outcomes</button>
    <p class="g3-state" id="jarvis-learning-status" role="status" aria-live="polite">No outcomes reviewed. G5 independent founder acceptance remains required.</p>
    <ul class="g3-priorities" id="jarvis-learning-results"></ul>
+   <details id="academy-research-panel" class="academy-research-panel">
+    <summary>Intelligence Academy — training research</summary>
+    <p class="g3-subheading">Recorded synthetic experiments, not live model competence. No training or promotion is performed here.</p>
+    <button type="button" data-academy-refresh>Read research evidence</button>
+    <p class="g3-state" data-academy-status role="status" aria-live="polite">Research evidence not yet loaded.</p>
+    <div data-academy-results></div>
+      <h3>Read persisted mission ownership</h3>
+      <p class="g3-subheading">Founder-authenticated, same-origin read only. This verifies the persisted work-package owner; it does not route work or authorize actions.</p>
+      <form data-academy-scope-form>
+       <label for="academy-mission-id">Mission ID</label>
+       <input id="academy-mission-id" data-academy-mission-id name="missionId" autocomplete="off" required maxlength="96" pattern="[A-Za-z0-9][A-Za-z0-9._:-]{3,95}">
+       <label for="academy-work-package-id">Work-package ID</label>
+       <input id="academy-work-package-id" data-academy-work-package-id name="workPackageId" autocomplete="off" required maxlength="160" pattern="[A-Za-z0-9][A-Za-z0-9._:-]{0,159}">
+       <button type="submit">Verify persisted owner</button>
+      </form>
+      <p class="g3-state" data-academy-workflow-status role="status" aria-live="polite">No workflow ownership checked.</p>
+      <h3>Live evolution &amp; founder corrections</h3>
+      <p class="g3-subheading">Founder-authenticated R2 durable memory &amp; hourly evolution telemetry. Recording a correction adds a real review episode; no external action is authorized.</p>
+      <button type="button" data-academy-live-refresh>Load live evolution status</button>
+      <p class="g3-state" data-academy-live-status role="status" aria-live="polite">Live telemetry not yet loaded.</p>
+      <form data-academy-correction-form>
+       <label for="academy-correction-role">Target role</label>
+       <select id="academy-correction-role" data-academy-correction-role name="agentId">
+        <option value="jarvis">jarvis</option>
+        <option value="finance">finance</option>
+        <option value="qa">qa</option>
+        <option value="security">security</option>
+        <option value="procurement">procurement</option>
+        <option value="commercial">commercial</option>
+        <option value="inventory">inventory</option>
+        <option value="project">project</option>
+        <option value="risk">risk</option>
+        <option value="release">release</option>
+        <option value="knowledge">knowledge</option>
+        <option value="orchestrator">orchestrator</option>
+       </select>
+       <label for="academy-correction-note">Founder correction (saved to R2 durable memory)</label>
+       <input id="academy-correction-note" data-academy-correction-note name="content" autocomplete="off" required minlength="5" maxlength="500" placeholder="State the verified rule or correction for this role">
+       <button type="submit">Record founder correction</button>
+      </form>
+      <p class="g3-state" data-academy-correction-status role="status" aria-live="polite">No founder correction submitted.</p>
+   </details>
   </section>
   <p class="g3-state"><strong>Release gate: HOLD.</strong> No production optimization, autonomous business mutations, engineering approval, independent G2b recovery or G3.1F forecast certification is granted by this display.</p>
   <div class="g3-links"><a href="/workforce-analytics.html">16-employee audits ↗</a><a href="/mission-status.html">Mission evidence ↗</a><a href="/workspace">VAOS Command Centre ↗</a></div>
@@ -228,6 +284,6 @@ Replies are unverified AI drafts grounded in independent mission evidence. No in
 <p id="voice-pilot-status" role="status" aria-live="polite">Voice qualification not checked.</p>
 <p id="voice-audio-diagnostics" class="founder-hint" role="status" aria-live="polite">Sound diagnostic not run. These controls never send instructions or access mission data.</p>
 </section></details><section class="founder-panel"><h2>Mission evidence lookup</h2><form id="mission-form" class="mission-form"><label for="mission-id">Mission ID</label><input id="mission-id" placeholder="Enter an existing mission ID" maxlength="96" autocomplete="off"/><button type="submit" class="secondary">Read mission snapshot</button><button id="continue-mission" type="button" class="secondary">Continue permitted read-only work</button></form><pre id="mission-summary" class="mission-summary" aria-live="polite"></pre><p>Live sending, voice, push notifications and founder-authorized overrides require separately commissioned services.</p><p><a class="founder-back" href="/mission-status.html">Open full mission status and evidence →</a></p></section>
-</div></main><p id="auth-message" class="founder-auth" role="status">Checking VAOS session…</p><script type="module" src="/founder-console.mjs"></script><script type="module" src="/jarvis-data-agent.mjs"></script><script type="module" src="/jarvis-qualification.mjs?v=20261013-g31e-v1"></script><script type="module" src="/voice-pilot-browser.mjs"></script><script type="module" src="/vaos-interface.mjs"></script></body></html>
+</div></main><p id="auth-message" class="founder-auth" role="status">Checking VAOS session…</p><script type="module" src="/founder-console.mjs"></script><script type="module" src="/jarvis-data-agent.mjs"></script><script type="module" src="/jarvis-qualification.mjs?v=20261013-g31e-v1"></script><script type="module" src="/academy-evidence-ui.mjs"></script><script type="module" src="/voice-pilot-browser.mjs"></script><script type="module" src="/vaos-interface.mjs"></script><script type="module" src="/lib/decision-queue-ui.mjs"></script><script type="module" src="/lib/command-palette-index.mjs"></script></body></html>
 
 

@@ -73,3 +73,4 @@ cloudflare-worker.mjs
 !lib/command-palette-index.mjs
 !lib/factory-equipment-twin.mjs
 !lib/factory-twin-spatial-controls.mjs
+!lib/jarvis-generative-cards.mjs

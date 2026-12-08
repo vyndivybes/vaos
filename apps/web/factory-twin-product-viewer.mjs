@@ -112,10 +112,12 @@ export function createProductViewerState({ components = [], schedule = null, lam
       }
       try {
         const result = laminateEngine.analyzeLaminate({ plies: sched.plies.map(toEnginePly), loads });
+        // PR #779 engine returns {A, B, D, ...} at top level; tolerate {abd:{A,B,D}} doubles.
+        const abd = result.abd ?? (result.A ? { A: result.A, B: result.B, D: result.D } : null);
         return {
           status: 'OK',
           analysisKind: 'ANALYTICAL_CLT',
-          abd: result.abd ?? null,
+          abd,
           plyStresses: result.plyStresses ?? null,
           certification: false,
           physicalValidation: false,

@@ -1,0 +1,150 @@
+{
+  "kind": "ORDER08C_LOSS_DECOMPOSITION",
+  "status": "SCENARIO",
+  "calibratedToPlant": false,
+  "runsPerVariant": 50,
+  "variants": [
+    {
+      "variant": "BASELINE_316_8h_moulds4_2",
+      "runs": 50,
+      "conservedAll": true,
+      "p50Saleable": 274,
+      "p90Saleable": 279,
+      "probAtLeast300": 0,
+      "medianDecomposition": {
+        "saleable": 275,
+        "scrappedBikes": 14,
+        "componentScrapBikeEquiv": 0,
+        "unfinishedBikeEquiv": 27,
+        "mouldsHeld": 3,
+        "reworkCycles": 0
+      }
+    },
+    {
+      "variant": "DAYS23_G316",
+      "runs": 50,
+      "conservedAll": true,
+      "p50Saleable": 288,
+      "p90Saleable": 293,
+      "probAtLeast300": 0,
+      "medianDecomposition": {
+        "saleable": 289,
+        "scrappedBikes": 15,
+        "componentScrapBikeEquiv": 0,
+        "unfinishedBikeEquiv": 13,
+        "mouldsHeld": 0,
+        "reworkCycles": 0
+      }
+    },
+    {
+      "variant": "SHIFT9_G316",
+      "runs": 50,
+      "conservedAll": true,
+      "p50Saleable": 299,
+      "p90Saleable": 304,
+      "probAtLeast300": 0.5,
+      "medianDecomposition": {
+        "saleable": 300,
+        "scrappedBikes": 17,
+        "componentScrapBikeEquiv": 0,
+        "unfinishedBikeEquiv": 0,
+        "mouldsHeld": 0,
+        "reworkCycles": 0
+      }
+    },
+    {
+      "variant": "G330_MOULDS53_8h",
+      "runs": 50,
+      "conservedAll": true,
+      "p50Saleable": 275,
+      "p90Saleable": 280,
+      "probAtLeast300": 0,
+      "medianDecomposition": {
+        "saleable": 276,
+        "scrappedBikes": 13,
+        "componentScrapBikeEquiv": 0,
+        "unfinishedBikeEquiv": 42,
+        "mouldsHeld": 3,
+        "reworkCycles": 0
+      }
+    },
+    {
+      "variant": "G330_MOULDS53_SHIFT85",
+      "runs": 50,
+      "conservedAll": true,
+      "p50Saleable": 293,
+      "p90Saleable": 297,
+      "probAtLeast300": 0.06,
+      "medianDecomposition": {
+        "saleable": 293,
+        "scrappedBikes": 15,
+        "componentScrapBikeEquiv": 0,
+        "unfinishedBikeEquiv": 22,
+        "mouldsHeld": 0,
+        "reworkCycles": 0
+      }
+    },
+    {
+      "variant": "G330_MOULDS53_AVAIL85",
+      "runs": 50,
+      "conservedAll": true,
+      "p50Saleable": 311,
+      "p90Saleable": 315,
+      "probAtLeast300": 1,
+      "medianDecomposition": {
+        "saleable": 312,
+        "scrappedBikes": 17,
+        "componentScrapBikeEquiv": 0,
+        "unfinishedBikeEquiv": 2,
+        "mouldsHeld": 0,
+        "reworkCycles": 0
+      }
+    },
+    {
+      "variant": "G330_MOULDS53_SHIFT9",
+      "runs": 50,
+      "conservedAll": true,
+      "p50Saleable": 311,
+      "p90Saleable": 317,
+      "probAtLeast300": 1,
+      "medianDecomposition": {
+        "saleable": 311,
+        "scrappedBikes": 16,
+        "componentScrapBikeEquiv": 0,
+        "unfinishedBikeEquiv": 3,
+        "mouldsHeld": 0,
+        "reworkCycles": 0
+      }
+    }
+  ],
+  "baselineDetail": {
+    "frameLayupUtilMedian": 0.992171717171717,
+    "assemblyUtilMedian": 0.8291666666666667,
+    "autoclaveUtilMedian": 0.3958333333333333,
+    "medianWipByStage": {
+      "COLD_STORAGE": 0,
+      "PLY_CUTTING": 0,
+      "FRAME_LAYUP": 0,
+      "FORK_LAYUP": 0,
+      "FRAME_MOULDING": 0,
+      "FORK_MOULDING": 0,
+      "AUTOCLAVE": 1,
+      "MACHINING": 9,
+      "INSPECTION": 0,
+      "SURFACE_PREP": 0,
+      "PAINTING": 4,
+      "DRYING": 0,
+      "ASSEMBLY": 12,
+      "KITTING": 0,
+      "DEMOULDING": 0,
+      "DISPATCH": 0,
+      "FINISHED_SALEABLE": 275,
+      "SCRAP_BIN": 14,
+      "ACTIVE": 29
+    }
+  },
+  "findings": [
+    "Baseline (316 gross, 8h, moulds 4/2, explicitDowntime=false): median saleable ~274; gap decomposes into dispatch scrap (~5% of dispatch arrivals) + horizon-unfinished bike-equivalents (pipeline tail at day-22 cutoff; all starts injected at t=0 at bottleneck rate). Breakdowns/PM contribute zero in baseline (explicit downtime off); rework zero (rate 0).",
+    "Ceiling-compliant conditions for reliable >=300 are read from probAtLeast300 per variant; NOMINAL_300 (336 gross) exceeds the 330 ceiling and is not a compliant solution."
+  ]
+}

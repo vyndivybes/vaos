@@ -15,18 +15,17 @@
  */
 
 import { runEventDrivenSimulation, buildCorrectedScenarioParams, NOMINAL_300_CORRECTED, QUALITY_STRESS_300_CORRECTED } from './factory-twin-corrected-des-scenario.mjs';
+import { PRODUCTION_BOM } from './factory-twin-bom-data.mjs';
+
+export { PRODUCTION_BOM };
 
 export const RELEASE_SCHEDULING_SCHEMA = 'VAOS_FACTORY_RELEASE_SCHEDULING_V1';
 const AUTH = Object.freeze({ status: 'SCENARIO', calibratedToPlant: false, physicalFactoryVerified: false, productionWriteAuthorized: false, actionAuthorized: false, productionReleaseAllowed: false, accepted: false, operationalAcceptanceGranted: false });
 const isInt = (v, lo, hi) => Number.isSafeInteger(v) && v >= lo && v <= hi;
 
 /* ---- B4 Production BOM + kitting (scenario; NOT certified VYNDI BOM; no proprietary CAD) ---- */
-export const PRODUCTION_BOM = Object.freeze({
-  saleable: 'BICYCLE_SET', scenarioOnly: true, certifiedVyndiBom: false, proprietaryVyndiCad: false,
-  requires: Object.freeze([Object.freeze({ partType: 'FRAME', qty: 1 }), Object.freeze({ partType: 'FORK', qty: 1 })]),
-  components: Object.freeze(['frame', 'fork', 'wheels', 'drivetrain', 'brakes', 'handlebar', 'stem', 'seat', 'saddle', 'tires', 'tubes', 'fasteners']),
-  note: 'illustrative scenario BOM; not a released engineering BOM; not proprietary VYNDI; not certified',
-});
+/* PRODUCTION_BOM now lives in factory-twin-bom-data.mjs (browser-safe single
+   source of truth; imported and re-exported above). Value unchanged. */
 /** Kitting: a saleable requires 1 FRAME + 1 FORK (+components); no phantom output. */
 export function checkKitting(available = {}, bom = PRODUCTION_BOM) {
   const missing = [];

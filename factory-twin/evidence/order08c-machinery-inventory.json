@@ -1,0 +1,172 @@
+{
+  "kind": "ORDER08C_MACHINERY_INVENTORY",
+  "generated": "2026-12-08",
+  "categories": 19,
+  "realGlbCount": 3,
+  "rows": [
+    {
+      "id": "CUT-01",
+      "name": "CNC fabric cutter",
+      "status": "PROPOSED",
+      "asset": "PROCEDURAL_SCENE_PRESERVED",
+      "glbFiles": [],
+      "note": "Existing procedural Three.js scene machinery preserved; no dedicated GLB yet (gap recorded)."
+    },
+    {
+      "id": "LAY-01",
+      "name": "Carbon layup and ply verification station",
+      "status": "PROPOSED",
+      "asset": "REAL_GLB_RECONSTRUCTED_NOT_OEM",
+      "glbFiles": [
+        "apps/web/assets/vaos-fork-press.glb"
+      ],
+      "note": "Reconstructed scenario asset (see provenance). Not OEM-certified geometry."
+    },
+    {
+      "id": "CURE-01",
+      "name": "Instrumented heated mould / curing press",
+      "status": "PROPOSED",
+      "asset": "REAL_GLB_RECONSTRUCTED_NOT_OEM",
+      "glbFiles": [
+        "factory-twin/assets/vaos_autoclave_reconstructed.glb"
+      ],
+      "note": "Reconstructed scenario asset (see provenance). Not OEM-certified geometry."
+    },
+    {
+      "id": "TRIM-01",
+      "name": "Enclosed CNC trim and dust extraction",
+      "status": "PROPOSED",
+      "asset": "REAL_GLB_RECONSTRUCTED_NOT_OEM",
+      "glbFiles": [
+        "factory-twin/assets/vaos_cnc_trim_reconstructed.glb"
+      ],
+      "note": "Reconstructed scenario asset (see provenance). Not OEM-certified geometry."
+    },
+    {
+      "id": "NDT-01",
+      "name": "Ultrasonic / visual NDT bench",
+      "status": "PROPOSED",
+      "asset": "PROCEDURAL_SCENE_PRESERVED",
+      "glbFiles": [],
+      "note": "Existing procedural Three.js scene machinery preserved; no dedicated GLB yet (gap recorded)."
+    },
+    {
+      "id": "QC-01",
+      "name": "Dimensional and frame QA metrology",
+      "status": "PROPOSED",
+      "asset": "PROCEDURAL_SCENE_PRESERVED",
+      "glbFiles": [],
+      "note": "Existing procedural Three.js scene machinery preserved; no dedicated GLB yet (gap recorded)."
+    },
+    {
+      "id": "BOND-01",
+      "name": "Bonding and finishing bench",
+      "status": "PROPOSED",
+      "asset": "PROCEDURAL_SCENE_PRESERVED",
+      "glbFiles": [],
+      "note": "Existing procedural Three.js scene machinery preserved; no dedicated GLB yet (gap recorded)."
+    },
+    {
+      "id": "PAINT-01",
+      "name": "Finishing / coating booth",
+      "status": "PROPOSED",
+      "asset": "PROCEDURAL_SCENE_PRESERVED",
+      "glbFiles": [],
+      "note": "Existing procedural Three.js scene machinery preserved; no dedicated GLB yet (gap recorded)."
+    },
+    {
+      "id": "ASSY-01",
+      "name": "Bicycle assembly and torque station",
+      "status": "PROPOSED",
+      "asset": "PROCEDURAL_SCENE_PRESERVED",
+      "glbFiles": [],
+      "note": "Existing procedural Three.js scene machinery preserved; no dedicated GLB yet (gap recorded)."
+    },
+    {
+      "id": "TEST-01",
+      "name": "Frame and bicycle mechanical validation rig",
+      "status": "PROPOSED",
+      "asset": "PROCEDURAL_SCENE_PRESERVED",
+      "glbFiles": [],
+      "note": "Existing procedural Three.js scene machinery preserved; no dedicated GLB yet (gap recorded)."
+    },
+    {
+      "id": "FG-01",
+      "name": "Serialized finished bicycle storage",
+      "status": "PROPOSED",
+      "asset": "PROCEDURAL_SCENE_PRESERVED",
+      "glbFiles": [],
+      "note": "Existing procedural Three.js scene machinery preserved; no dedicated GLB yet (gap recorded)."
+    },
+    {
+      "id": "ENV-01",
+      "name": "Ambient and extraction monitoring",
+      "status": "PROPOSED",
+      "asset": "PROCEDURAL_SCENE_PRESERVED",
+      "glbFiles": [],
+      "note": "Existing procedural Three.js scene machinery preserved; no dedicated GLB yet (gap recorded)."
+    },
+    {
+      "id": "OT-GW-01",
+      "name": "Read-only OT edge gateway",
+      "status": "PROPOSED",
+      "asset": "PROCEDURAL_SCENE_PRESERVED",
+      "glbFiles": [],
+      "note": "Existing procedural Three.js scene machinery preserved; no dedicated GLB yet (gap recorded)."
+    },
+    {
+      "id": "VISION-01",
+      "name": "Calibrated carbon defect camera and lighting",
+      "status": "PROPOSED",
+      "asset": "PROCEDURAL_SCENE_PRESERVED",
+      "glbFiles": [],
+      "note": "Existing procedural Three.js scene machinery preserved; no dedicated GLB yet (gap recorded)."
+    },
+    {
+      "id": "ROBOT-01",
+      "name": "Guarded robotic material handling cell",
+      "status": "PROPOSED",
+      "asset": "PROCEDURAL_SCENE_PRESERVED",
+      "glbFiles": [],
+      "note": "Existing procedural Three.js scene machinery preserved; no dedicated GLB yet (gap recorded)."
+    },
+    {
+      "id": "AR-01",
+      "name": "AR maintenance and training device",
+      "status": "PROPOSED",
+      "asset": "PROCEDURAL_SCENE_PRESERVED",
+      "glbFiles": [],
+      "note": "Existing procedural Three.js scene machinery preserved; no dedicated GLB yet (gap recorded)."
+    },
+    {
+      "id": "CAD-01",
+      "name": "Approved engineering CAD/PLM adapter",
+      "status": "PROPOSED",
+      "asset": "PROCEDURAL_SCENE_PRESERVED",
+      "glbFiles": [],
+      "note": "Existing procedural Three.js scene machinery preserved; no dedicated GLB yet (gap recorded)."
+    },
+    {
+      "id": "ENERGY-01",
+      "name": "Energy metering / power monitor",
+      "status": "PROPOSED",
+      "asset": "PROCEDURAL_SCENE_PRESERVED",
+      "glbFiles": [],
+      "note": "Existing procedural Three.js scene machinery preserved; no dedicated GLB yet (gap recorded)."
+    },
+    {
+      "id": "QR-01",
+      "name": "Barcode/QR material traceability scanner",
+      "status": "PROPOSED",
+      "asset": "PROCEDURAL_SCENE_PRESERVED",
+      "glbFiles": [],
+      "note": "Existing procedural Three.js scene machinery preserved; no dedicated GLB yet (gap recorded)."
+    }
+  ],
+  "glbFilesOnDisk": [
+    "apps/web/assets/vaos-fork-press.glb",
+    "factory-twin/assets/vaos_autoclave_reconstructed.glb",
+    "factory-twin/assets/vaos_cnc_trim_reconstructed.glb"
+  ],
+  "censusNote": "FUTURE_FACTORY_SYSTEMS (19) is the current superset registry (PROPOSED_EQUIPMENT 12 subset); the historical 17-category count referred to the earlier library scope. No category status upgraded without a file on disk."
+}

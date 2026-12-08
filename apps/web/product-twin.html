@@ -50,6 +50,10 @@
     <div id="clt-status">No schedule loaded.</div>
     <h2>Stress</h2>
     <div id="stress-status">NO_APPROVED_SOLVER_DATA</div>
+    <h2>BOM (existing scenario module)</h2>
+    <div id="bom-status">Loading…</div>
+    <h2>Cure cycle (reference epoxy scenario)</h2>
+    <div id="cure-status">Loading…</div>
     <p style="color:#9fb3cc">Drag to orbit. Wheel to zoom. Analytical CLT only — not physical validation, not certification.</p>
   </aside>
 </div>
@@ -192,6 +196,20 @@ function resize() {
 addEventListener('resize', resize); resize();
 applyMode('solid'); runClt();
 document.getElementById('stress-status').textContent = viewer.stressView().status;
+try {
+  const bomMod = await import('./factory-twin-bom-data.mjs');
+  const bom = bomMod.PRODUCTION_BOM;
+  document.getElementById('bom-status').textContent = bom
+    ? `Scenario BOM (certifiedVyndiBom=${bom.certifiedVyndiBom}): ${bom.components.join(', ')} — ${bom.note}`
+    : 'BOM_UNAVAILABLE: module has no PRODUCTION_BOM export';
+} catch (e) { document.getElementById('bom-status').textContent = 'BOM_UNAVAILABLE: ' + e.message; }
+try {
+  const cureMod = await import('./factory-twin-cure-physics.mjs');
+  const r = cureMod.simulateCfrpCureCycle({});
+  document.getElementById('cure-status').textContent = (r && r.status)
+    ? `${r.status} reference cure (${r.resinSystem}): cycle ${r.totalCycleMinutes} min, final cure ${r.finalDegreeOfCurePercent}%, Tg ${r.finalTgC}°C, peak part ${r.peakPartTempC}°C — scenario reference, not certified`
+    : 'CURE_UNAVAILABLE';
+} catch (e) { document.getElementById('cure-status').textContent = 'CURE_UNAVAILABLE: ' + e.message; }
 window.__productTwinReady = { engine: engineStatus, meshes: (() => { let n = 0; root.traverse(o => { if (o.isMesh) n++; }); return n; })() };
 (function loop() {
   requestAnimationFrame(loop);

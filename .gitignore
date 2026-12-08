@@ -4,6 +4,8 @@ node_modules/
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
 dist/
 build/
 coverage/
@@ -17,3 +19,5 @@ apps/companion/.data/
 apps/companion/.runtime/
 **/__pycache__/
 eng.traineddata
+.dev.vars
+.dev.vars.*

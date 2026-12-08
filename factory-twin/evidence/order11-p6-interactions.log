@@ -1,0 +1,15 @@
+Order 11 P6 - interactive dashboard / 3D qualification
+status: PASS
+passed: 10/10
+  PASS P6-01 orbit drag rotates the paused camera without selecting equipment
+  PASS P6-02 wheel zooms the paused camera and keeps the renderer ready
+  PASS P6-03 walkthrough advances stops and inspects equipment
+  PASS P6-04 overhead plan view and camera reset are explicit
+  PASS P6-05 cutaway callouts bind to real equipment tags
+  PASS P6-06 all 10 operational departments navigate the 3D scene
+  PASS P6-07 every one of the 17 rooms is selectable from the plan
+  PASS P6-08 every flow / overlay mode and lighting mode renders distinctly
+  PASS P6-09 mobile keeps an interactive ready scene without overflow
+  PASS P6-10 status panels stay explicitly labelled as scenario data
+pageErrors: 0
+reportSha256: 9CCBCA6B348CBE8CCFEC829E09222F795539AF03EBDFF76FDB3C1C4E70D39C0D

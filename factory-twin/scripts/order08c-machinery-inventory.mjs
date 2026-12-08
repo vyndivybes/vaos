@@ -21,6 +21,8 @@ const REAL_GLB = {
   'TRIM-01': ['factory-twin/assets/vaos_cnc_trim_reconstructed.glb'],
   'CURE-01': ['factory-twin/assets/vaos_autoclave_reconstructed.glb'],
   'LAY-01': ['apps/web/assets/vaos-fork-press.glb', 'factory-twin/assets/vaos_layup_table_reconstructed.glb'],
+  'CUT-01': ['factory-twin/assets/vaos_laser_cutter_reconstructed.glb'],
+  'PAINT-01': ['factory-twin/assets/vaos_paint_booth_reconstructed.glb'],
 };
 const rows = FUTURE_FACTORY_SYSTEMS.map(s => {
   const id = s.id || s.name;

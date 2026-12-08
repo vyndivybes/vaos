@@ -1,0 +1,63 @@
+{
+  "kind": "ORDER08E_BUFFER_TRANSPORT_EFFECTS",
+  "status": "SCENARIO",
+  "calibratedToPlant": false,
+  "runsPerVariant": 30,
+  "note": "Preferred case = AVAIL85/8h/G330/moulds5-3. Caps-off/generous must match; tight caps and pool=1 quantify blocking/contention cost. Frozen v1 untouched.",
+  "variants": [
+    {
+      "label": "PREFERRED_NOCAPS_NOTRANSPORT",
+      "runs": 30,
+      "conservedAll": true,
+      "p50Saleable": 313,
+      "probAtLeast300": 0.9666666666666667,
+      "medianBlockedMinutesTotal": 0,
+      "medianTransportLegs": 0
+    },
+    {
+      "label": "PREFERRED_GENEROUSCAPS",
+      "runs": 30,
+      "conservedAll": true,
+      "p50Saleable": 313,
+      "probAtLeast300": 0.9666666666666667,
+      "medianBlockedMinutesTotal": 0,
+      "medianTransportLegs": 0
+    },
+    {
+      "label": "PREFERRED_TIGHTCAPS",
+      "runs": 30,
+      "conservedAll": true,
+      "p50Saleable": 2,
+      "probAtLeast300": 0,
+      "medianBlockedMinutesTotal": 46561.352941169505,
+      "medianTransportLegs": 0
+    },
+    {
+      "label": "PREFERRED_TRANSPORT_POOL999",
+      "runs": 30,
+      "conservedAll": true,
+      "p50Saleable": 311,
+      "probAtLeast300": 1,
+      "medianBlockedMinutesTotal": 0,
+      "medianTransportLegs": 7783
+    },
+    {
+      "label": "PREFERRED_TRANSPORT_POOL1",
+      "runs": 30,
+      "conservedAll": true,
+      "p50Saleable": 311,
+      "probAtLeast300": 1,
+      "medianBlockedMinutesTotal": 0,
+      "medianTransportLegs": 7785
+    },
+    {
+      "label": "PREFERRED_CONTROLLED_RELEASE",
+      "runs": 30,
+      "conservedAll": true,
+      "p50Saleable": 282,
+      "probAtLeast300": 0,
+      "medianBlockedMinutesTotal": 0,
+      "medianTransportLegs": 0
+    }
+  ]
+}

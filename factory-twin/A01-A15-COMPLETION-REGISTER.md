@@ -267,3 +267,17 @@ The "relaunch pending" gap above is **closed**. Two root causes were found and f
 2. **Service env var absent:** `{env:STITCH_API_KEY}` expands from the *background service's* environment, not the launching shell's (two `service restart`s from shells with the var set did not propagate it). Fixed with the service-config mechanism: `opencode service set env STITCH_API_KEY <value-from-User-env>` (value never printed; presence verified by length only). The set restarted the service; session resumed automatically.
 
 **Verification:** `opencode mcp list` — `stitch-design` ✓ connected, `plannotator-inbox` ✓ connected. Functional: `stitch-design list_projects` through OpenCode now returns OK with project `Commissioning 00B Synthetic Dashboard` (created `2026-12-08T11:33:44Z`). Stitch commissioning is **complete**: registered globally, credential stored only in User env + service env (placeholder in config), authorized, and callable by agents. Repo config unchanged; **NOT merged, NOT deployed.** ₹0.
+
+---
+
+## Addendum 2026-12-08 — EXECUTION ORDER 08B INTEGRATED ENGINEERING CLOSURE (checkpoint)
+
+**Integration branch:** `factory-twin/order08-integration` (worktree `vaos-order08-integration`), local only — not pushed, not merged to main, no deploy. Built from Order-08 closure (`34cc520f`) + cherry-picked PR #781 range (780 not duplicated) + PR #779 CLT (preservation proven by 0-line diffs vs both tips). Physical release **HOLD**. ₹0.
+
+Status deltas (honest; PARTIAL/HOLD preserved where evidence does not close the gap):
+- **A03 Facility:** canonical 44×28 m plan implemented (`factory-twin-facility-canonical-44x28.mjs`, 17 departments, 2 m aisle ring, docks, placement validator). Still SCENARIO planning geometry — not surveyed. PARTIAL (canonical geometry done; survey/civil HOLD).
+- **A07 Animation/kinematics:** fork-press real Blender GLB integrated from #781 (19 meshes, 5 animation groups with channels — Babylon-verified locally, exact match to #781 evidence). Full machinery library still PARTIAL.
+- **A08 DES:** assumptions verified analytically vs DES params (316 derived floor(14.4/day×22), 300=floor(316×0.95)); DES validation rerun n=50: baseline 316 gross → p50 saleable 274, P(≥300)=0, conserved; NOMINAL_300 → p50 310, 50/50 hits (evidence `factory-twin/evidence/order08b-des-validation.json`). Transport resource model added at wrapper level (9 legs, 1 transporter at scenario assumptions; frozen engine untouched, in-engine reservation still false). PARTIAL (software); operational acceptance NOT granted.
+- **Product twin (D):** viewer state model wired to real rendering (`apps/web/product-twin.html`: Three.js synthetic-reference geometry, solid/wireframe/transparent/sectional, ply overlays, CLT via injected PR #779 engine, NO_APPROVED_SOLVER_DATA gate) + real-engine integration tests. Babylon runtime canvas on V5 page remains auth-gated (401 fail-closed shell under worker; no bypass). PARTIAL.
+- **A02/A04/A05/A06/A09–A14:** unchanged PARTIAL as recorded above; no status inflation.
+- **A15 Qualification:** regression in integration tree: test:factory-twin **245/245**, composite-laminate 18/18 + fixtures 6/6, equipment prototype 12/12, lint 1160 files clean. Browser: worker-backed (`wrangler dev`) engineering-viewer canvas visible; V5/twin canvases auth-gated HOLD. Physical release **HOLD / NOT READY** stands.

@@ -1,0 +1,102 @@
+{
+  "kind": "ORDER08B_DES_VALIDATION",
+  "status": "SCENARIO",
+  "calibratedToPlant": false,
+  "note": "Quick validation pass n=50 per scenario; historical n=200 evidence retained in A01-A15 register. Analytical capacity (assumptions module) is a cross-check, not a DES result.",
+  "analytical": {
+    "bottleneck": {
+      "unitsPerDay": 14.4,
+      "stages": [
+        "FRAME_LAYUP",
+        "FORK_LAYUP",
+        "FRAME_MOULDING",
+        "FORK_MOULDING"
+      ]
+    },
+    "monthlyGrossCapacity": 316,
+    "acceptedFromBaseline": 300,
+    "consistent": true,
+    "checks": [
+      {
+        "id": "REFERENCE_STAGE_90MIN_X4",
+        "ok": true,
+        "detail": "FRAME_LAYUP equip=4 durationMin=90"
+      },
+      {
+        "id": "SHIFT_8H_UTIL_75",
+        "ok": true,
+        "detail": "shiftHours=8 effectiveAvailability=0.75"
+      },
+      {
+        "id": "MONTHLY_GROSS_316_DERIVED",
+        "ok": true,
+        "detail": "floor(14.4 units/day x 22 days) = 316"
+      },
+      {
+        "id": "ACCEPTED_300_FROM_316_AT_YIELD",
+        "ok": true,
+        "detail": "floor(316 x yieldRate 0.95) = 300"
+      },
+      {
+        "id": "CEILING_330_BETWEEN_BASELINE_AND_THEORETICAL",
+        "ok": true,
+        "detail": "316 < 330 <= 352 (no-setup theoretical monthly capacity); 330 is a planning ceiling, its exact shop-floor derivation is not asserted"
+      }
+    ]
+  },
+  "desBaseline316": {
+    "grossStarts": 316,
+    "runs": 50,
+    "conservedAll": true,
+    "p10Saleable": 268,
+    "p50Saleable": 274,
+    "p90Saleable": 279,
+    "probAtLeast300": 0
+  },
+  "desNominal300": {
+    "kind": "CORRECTED_DES_SCENARIO",
+    "schemaVersion": "VAOS_CORRECTED_DES_SCENARIO_V1",
+    "scenario": "NOMINAL_300",
+    "status": "SCENARIO",
+    "calibratedToPlant": false,
+    "physicalFactoryVerified": false,
+    "productionWriteAuthorized": false,
+    "actionAuthorized": false,
+    "productionReleaseAllowed": false,
+    "accepted": false,
+    "runs": 50,
+    "p10Saleable": 306,
+    "p50Saleable": 310,
+    "p90Saleable": 315,
+    "hits": 50,
+    "probabilityMeetingTargetPct": 100,
+    "meetsProposed95PctObjective": true,
+    "conserved": true,
+    "source": "VAOS_G01_Engineering_Handover.zip::vaos-correction-audit.zip::corrected-des.cjs AND vaos-capacity-optimization-evidence.zip::corrected-des.cjs (verbatim; identical SHA-256 A6FC5B79E3011617549B38B919FA19877FD3B41F2544280907EFC4B3A4A1E7CB); G01 NOT merge-ready; scenario-only",
+    "honesty": "reproduces recorded package evidence on this engine; scenario-only; not certified; not measured; no cycle-time reduction; not operational acceptance",
+    "operationalAcceptanceRequirementsNotCompleted": [
+      "daily production release scheduling",
+      "finite WIP buffer caps (package itself notes NO finite intermediate WIP; meanWip is residual not true WIP)",
+      "material-handling constraints (package notes NO material handling; kitting present but not physical handling)",
+      "operator allocation completion / no cross-skilling tested",
+      "actual utility requirements",
+      "validated quality sampling (hypothetical destructive sampling; NOT ISO-validated)",
+      "physical commissioning / calibration",
+      "package NOTE: no daily release control; no physical validation"
+    ]
+  },
+  "transport": {
+    "legs": 9,
+    "totalTransferMinPerUnit": 10.338729103410307,
+    "workloadMinPerDay": 148.50174530352984,
+    "requiredTransporters": 1,
+    "assumptions": {
+      "speedMps": 1,
+      "handlingMin": 1,
+      "shiftHours": 8,
+      "utilization": 0.75,
+      "workingDays": 22,
+      "unitsPerDay": 14.363636363636363
+    }
+  }
+}

@@ -9,7 +9,8 @@
  * - Separated Business Approvals vs. Simulation Scenario Approvals
  * - Approved 300 saleable bicycles/month design benchmark
  */
-import { mountCommandScene } from './factory-command-v5-scene.mjs';
+import {V3_FACTORY_WAYPOINTS,projectV3FactoryScenario} from './v3-spatial-evidence.mjs';
+import {COMMAND_FACILITIES} from './factory-command-v5-facilities.mjs';
 import { saveV3JarvisDraft } from './v3-jarvis-handoff.mjs';
 import { summarizeV3EnterpriseBi, summarizeV3AgentExchange, summarizeV3Academy } from './v3-evidence.mjs';
 
@@ -376,27 +377,75 @@ function drawTwin() {
     sEl('path', { d: 'M 485 112 L 545 215', fill: 'none', stroke: isSolid('fork') ? '#4ade80' : ghost, 'stroke-width': isSolid('fork') ? 7 : 3 }),
   );
 }
-document.querySelectorAll('[data-part]').forEach((b) => b.addEventListener('click', () => { activePart = b.dataset.part; drawTwin(); }));
+document.querySelectorAll('[data-part]').forEach(b=>b.addEventListener('click',()=>{
+ activePart=b.dataset.part;drawTwin();
+ const labels={frame:'Main frame',fork:'Carbon fork',rear:'Rear stay',full:'Full bicycle'};
+ const note=$('v3-bike-spec');if(note)note.textContent='Selected: '+(labels[activePart]??'Component')+' · schematic only; engineering mass and release unverified';
+ for(const node of document.querySelectorAll('[data-part]')){const on=node.dataset.part===activePart;node.classList.toggle('is-selected',on);node.setAttribute('aria-pressed',String(on))}
+ const zone=b.dataset.equipmentZone;if(zone)selectSpatialZone(zone);
+}));
 drawTwin();
 
-const host3d = $('v3-3d-host');
-if (host3d) {
-  const fb = document.createElementNS(SVG_NS, 'svg');
-  fb.style.display = 'none';
-  const diag = document.createElement('div');
-  diag.style.display = 'none';
-  host3d.append(fb, diag);
-  mountCommandScene({ host: host3d, fallback: fb, diagnostic: diag, focus: $('v3-omni-reply') })
-    .then((api) => { window.__vaosV3Scene = api; api?.setLightingMode?.('night'); })
-    .catch(() => {});
+const host3d=$('v3-3d-host');
+let spatialScene=null;
+let pendingZone='overview',pendingMode='flow';
+function selectSpatialZone(zone){
+ if(zone!=='overview'&&!COMMAND_FACILITIES.some(r=>r.id===zone))return;
+ pendingZone=zone;
+ if(spatialScene){if(zone==='overview')spatialScene.reset();else spatialScene.select(zone);}
+ const fallback=$('v3-scene-fallback');
+ for(const node of fallback?.querySelectorAll('[data-room]')??[])node.classList.toggle('is-selected',node.dataset.room===zone);
 }
-document.querySelectorAll('[data-focus-zone]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const z = btn.dataset.focusZone;
-    if (z === 'overview') window.__vaosV3Scene?.reset?.();
-    else window.__vaosV3Scene?.select?.(z);
+function applySpatialMode(mode){
+ if(!['flow','blueprint','ehs'].includes(mode))return;
+ pendingMode=mode;
+ spatialScene?.setOverlayMode(mode);
+ if(mode==='blueprint')spatialScene?.showPlan();
+ else selectSpatialZone(pendingZone);
+ for(const btn of document.querySelectorAll('.twin-mode-btn')) {
+  const active=btn.dataset.mode===mode;btn.classList.toggle('is-active',active);btn.setAttribute('aria-pressed',String(active));
+ }
+}
+if(host3d){
+ const fb=$('v3-scene-fallback'),diag=$('v3-scene-diagnostic'),focus=$('v3-scene-focus');
+ if(fb&&diag&&focus){
+  const reducedMotion=Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  fb.classList.add('ft-screen-fallback');
+  for(const room of COMMAND_FACILITIES){
+   const g=sEl('g',{'data-room':room.id});
+   g.append(sEl('rect',{x:room.x-room.w/2,y:room.z-room.d/2,width:room.w,height:room.d,rx:.25}));
+   g.append(sEl('text',{x:room.x,y:room.z,'text-anchor':'middle'},room.label??room.name));
+   fb.append(g);
+  }
+  import('./factory-command-v5-babylon.mjs').then(({mountCommandScene})=>mountCommandScene({
+   host:host3d,fallback:fb,diagnostic:diag,focus,reducedMotion
+  })).then(api=>{
+   spatialScene=api;
+   api.setLightingMode('night');
+   selectSpatialZone(pendingZone);applySpatialMode(pendingMode);
+   window.addEventListener('pagehide',()=>{spatialScene?.dispose();spatialScene=null},{once:true});
+  }).catch(()=>{
+   diag.textContent='WebGL unavailable · canonical concept floor plan shown';
+   diag.dataset.render='FALLBACK';fb.classList.add('ft-screen-fallback');
   });
-});
+ }
+}
+document.querySelectorAll('[data-focus-zone]').forEach(btn=>btn.addEventListener('click',()=>{
+ const zone=V3_FACTORY_WAYPOINTS[btn.dataset.focusZone];if(zone)selectSpatialZone(zone);
+}));
+document.querySelectorAll('.twin-mode-btn').forEach(btn=>btn.addEventListener('click',()=>applySpatialMode(btn.dataset.mode)));
+const scenarioHost=$('v3-scenario-evidence');
+if(scenarioHost){
+ const evidence=projectV3FactoryScenario();
+ scenarioHost.replaceChildren();
+ const heading=document.createElement('p');heading.textContent='Committed DES scenario · 200 replications per case · target '+evidence.target+' saleable bicycles/month';scenarioHost.append(heading);
+ for(const row of evidence.rows){
+  const label=document.createElement('p');label.textContent=row.label+' · P10 / P50 / P90: '+row.low+' / '+row.median+' / '+row.high+' · '+row.hits+'/'+row.runs+' meeting target';
+  const meter=document.createElement('meter');meter.min=0;meter.max=Math.max(330,row.high);meter.value=row.median;meter.setAttribute('aria-label',row.label+' median modeled saleable output');
+  scenarioHost.append(label,meter);
+ }
+ const note=document.createElement('p');note.textContent='Simulation only. Physical output, station utilization and OEE remain unverified.';scenarioHost.append(note);
+}
 
 // 4. Quick navigation or a founder-only unsent draft for the canonical composer.
 let v3FounderAuthenticated = false;
@@ -627,11 +676,5 @@ $('v3-run-whatif')?.addEventListener('click', () => {
   }
 });
 
-const machineModal = $('v3-machine-modal');
-$('v3-open-modal')?.addEventListener('click', () => machineModal?.showModal?.());
-$('v3-close-modal')?.addEventListener('click', () => machineModal?.close?.());
-$('v3-modal-time')?.addEventListener('input', (e) => {
-  const hr = Number(e.currentTarget.value);
-  if ($('v3-modal-time-val')) $('v3-modal-time-val').textContent = hr === 12 ? '12:00 PM' : hr > 12 ? `0${hr - 12}:00 PM` : `${String(hr).padStart(2, '0')}:00 AM`;
-});
+$('v3-open-modal')?.addEventListener('click',()=>{selectSpatialZone('curing');switchView('command')});
 }

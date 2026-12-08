@@ -79,7 +79,7 @@ async function runV3HydrationWithSession(sessionBody) {
       querySelector: () => null,
       querySelectorAll: () => [],
       createElementNS: () => ({ setAttribute() {}, append() {}, addEventListener() {} }),
-      createElement: () => ({ style: {}, append() {} }),
+      createElement: () => ({ style: {}, append() {}, setAttribute() {} }),
     };
     globalThis.setTimeout = () => 0;
     globalThis.fetch = async (url) => {
@@ -236,4 +236,27 @@ test('V3 Academy telemetry distinguishes recorded scheduler cycles from examinat
   assert.equal(summarizeV3Academy({data:{} }),null);
   assert.equal(summarizeV3Academy({data:{...packet.data,externalWriteAuthorized:true}}),null);
   assert.equal(summarizeV3Academy({data:{...packet.data,evolutionTelemetry:{...packet.data.evolutionTelemetry,samplesAccepted:-1}}}),null);
+});
+
+test('V3 spatial view shares the canonical renderer and valid facility waypoint IDs',async()=>{
+ const {V3_FACTORY_WAYPOINTS,projectV3FactoryScenario}=await import('../apps/web/v3-spatial-evidence.mjs');
+ const {COMMAND_FACILITIES}=await import('../apps/web/factory-command-v5-facilities.mjs');
+ const ids=new Set(COMMAND_FACILITIES.map(r=>r.id));
+ assert.ok(Object.values(V3_FACTORY_WAYPOINTS).every(id=>id==='overview'||ids.has(id)));
+ const html=fs.readFileSync(new URL('../apps/web/v3/index.html',import.meta.url),'utf8');
+ const src=fs.readFileSync(new URL('../apps/web/v3.mjs',import.meta.url),'utf8');
+ assert.match(src,/import\('\.\/factory-command-v5-babylon\.mjs'\)/);
+ assert.doesNotMatch(src,/from ['"]\.\/factory-command-v5-scene\.mjs/);
+ assert.doesNotMatch(html,/4 Blender PBR GLBs mounted|Autoclave 3D wireframe|v3-modal-time/);
+ assert.match(html,/id="v3-scene-diagnostic"/);
+ assert.match(src,/setOverlayMode/);
+ assert.match(src,/V3_FACTORY_WAYPOINTS/);
+ const report=projectV3FactoryScenario();
+ assert.equal(report.target,300);
+ assert.equal(report.status,'SCENARIO');
+ assert.deepEqual(report.rows.map(r=>r.median),[308,314]);
+ assert.equal(report.physicalActual,null);
+ assert.equal(report.utilization,null);
+ assert.equal(report.oee,null);
+ assert.equal(report.productionWriteAuthorized,false);
 });

@@ -23,14 +23,17 @@
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module" src="/vaos-shell.mjs"></script>
+<link rel="stylesheet" href="/vaos-shell.css" />
+<link rel="stylesheet" href="/vaos-universal-theme.css" />
 </head>
-<body>
-<header>
+<body data-vaos-view="product-twin">
+<header data-vaos-header>
   <h1>Product Twin — Bicycle Frame &amp; Fork</h1>
   <div class="banner">SYNTHETIC_REFERENCE_GEOMETRY_NOT_OEM_CAD · SYNTHETIC_TEST_FIXTURE material data · NO_APPROVED_SOLVER_DATA for stress</div>
 </header>
 <div id="layout">
-  <div id="stage"><canvas id="gl" aria-label="Interactive synthetic frame and fork geometry"></canvas></div>
+  <section id="stage" data-jarvis-scene><canvas id="gl" aria-label="Interactive synthetic frame and fork geometry"></canvas></section>
   <aside>
     <h2>View mode</h2>
     <div id="modes">

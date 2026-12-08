@@ -30,5 +30,7 @@
   "animation_clip": "GANTRY_SWEEP (GantryMover location X, frames 1-96 loop)",
   "scenario": true,
   "certified": false,
-  "note": "Scenario reconstruction (3.0x1.6 m bed); not OEM geometry, not for FEA/machining/certification."
+  "note": "Scenario reconstruction (3.0x1.6 m bed); not OEM geometry, not for FEA/machining/certification.",
+  "supersededBy": "factory-twin/assets/industrial/ply_cutter.glb",
+  "rcDedupeNote": "Order10 RC dedupe: library asset retained as canonical (richer mesh/materials + manifest integration, Babylon-compared). This reconstruction binary removed from RC tree; script + provenance retained as record. Kinematics tradeoff: reconstruction had specific door/gantry clip; library carries ILLUSTRATIVE_KINEMATICS."
 }

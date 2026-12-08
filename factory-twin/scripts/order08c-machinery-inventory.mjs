@@ -11,18 +11,28 @@ import { FUTURE_FACTORY_SYSTEMS } from '../../apps/web/factory-twin-future-syste
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const glbs = [];
+function walk(dir, rel) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const r = `${rel}/${e.name}`;
+    if (e.isDirectory()) walk(join(dir, e.name), r);
+    else if (e.name.endsWith('.glb')) glbs.push(r);
+  }
+}
 for (const dir of ['apps/web/assets', 'factory-twin/assets']) {
   const abs = join(root, dir);
-  if (!existsSync(abs)) continue;
-  for (const f of readdirSync(abs)) if (f.endsWith('.glb')) glbs.push(`${dir}/${f}`);
+  if (existsSync(abs)) walk(abs, dir);
 }
 // Honest category -> real GLB mapping (only where a real reconstructed asset exists)
 const REAL_GLB = {
   'TRIM-01': ['factory-twin/assets/vaos_cnc_trim_reconstructed.glb'],
-  'CURE-01': ['factory-twin/assets/vaos_autoclave_reconstructed.glb'],
+  // Order10 dedupe: advance-line 19-GLB library is canonical for CURE/CUT/PAINT
+  // (richer meshes/materials + manifest/runtime integration; Babylon-compared
+  // 2026-12-08 in order10-asset-compare.mjs). Order08 reconstructions retired
+  // (scripts + provenance retained as superseded records; binaries removed).
+  'CURE-01': ['factory-twin/assets/industrial/autoclave.glb'],
   'LAY-01': ['apps/web/assets/vaos-fork-press.glb', 'factory-twin/assets/vaos_layup_table_reconstructed.glb'],
-  'CUT-01': ['factory-twin/assets/vaos_laser_cutter_reconstructed.glb'],
-  'PAINT-01': ['factory-twin/assets/vaos_paint_booth_reconstructed.glb'],
+  'CUT-01': ['factory-twin/assets/industrial/ply_cutter.glb'],
+  'PAINT-01': ['factory-twin/assets/industrial/paint_booth.glb'],
 };
 const rows = FUTURE_FACTORY_SYSTEMS.map(s => {
   const id = s.id || s.name;

@@ -21,5 +21,7 @@
   "animation_clip": "DOOR_SWING (via DoorHinge empty, frames 1-48)",
   "scenario": true,
   "certified": false,
-  "note": "Scenario reconstruction for twin visualisation; not OEM geometry, not for FEA/machining/certification."
+  "note": "Scenario reconstruction for twin visualisation; not OEM geometry, not for FEA/machining/certification.",
+  "supersededBy": "factory-twin/assets/industrial/autoclave.glb",
+  "rcDedupeNote": "Order10 RC dedupe: library asset retained as canonical (richer mesh/materials + manifest integration, Babylon-compared). This reconstruction binary removed from RC tree; script + provenance retained as record. Kinematics tradeoff: reconstruction had specific door/gantry clip; library carries ILLUSTRATIVE_KINEMATICS."
 }

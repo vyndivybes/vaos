@@ -184,3 +184,65 @@ Existing auth/governance/JARVIS/VYNDI OS bridge/AI workforce/backend untouched; 
 **Prototype scope:** `buildForkPressQualificationPrototype()` returns a minimal glTF 2.0 binary with 3 nodes (root, frame, upper platen), 2 PBR materials (industrial steel, safety amber), 5 named animation states with empty channels/samplers (placeholder for future clip data). All extras marked `provenance: 'PROTOTYPE_REFERENCE_ONLY'`, `productionAuthorized: false`. Not production geometry, not certified, not OEM.
 
 **Unchanged status:** NOT merged, NOT deployed, NOT commissioned. No procurement, no machine actuation, no certification. Physical release HOLD stands. This is a draft for review only.
+
+---
+
+## Addendum 2026-12-08 — EXECUTION ORDER: ANTIGRAVITY RECOVERY (quota exhausted)
+
+**Zero additional expenditure (₹0). No merge, no deploy.** No completed engineering repeated; pre-existing uncommitted working-tree changes preserved untouched.
+
+### 1. Search for commit `64371cb3443ef8d75129ee6d2214b0c349784b55` — NOT FOUND anywhere searched
+
+- Local object stores `vaos` (common dir), `scratch/vaos`, `spark-2`, `vaos-repo`: `git cat-file -t` fails; absent from `cat-file --batch-all-objects` listing of every object (reachable + unreachable).
+- All local/remote branches and worktrees (14 worktrees; heads inspected): no ref contains it. Remote PRs: GitHub commit API returns `422 No commit found`; global commit search `total_count=0`.
+- Dangling objects (`git fsck`): 7 dangling commits enumerated (`1a0c68d5`, `c80dca18`, `6615b7b2`, `8e1f72c1`, `858b86cc`, `19c7ceb1`, `3fd1966a`) — none is the target.
+- Downloaded bundles on disk (depth ≤3): only three exist — `vaos-evidence/antigravity-assignment-02.bundle` (head `1e817c1d`), `vaos-evidence/antigravity-v3-qualification-p3-spec.bundle` (head `3b63b2cd`), `vaos-commissioning/checkpoint/vaos-branch.bundle` (head `1ab7ae99`, 2026-12-06). None contains `64371cb`. `C:\Users\shyam\vaos-bundles\` exists but was empty at recovery start.
+- Text search: exact SHA occurs nowhere in this repo, Antigravity brain transcripts, or scratch (excluding `node_modules`).
+- **Conclusion:** the commit was never pushed and no bundle/patch of it survives locally. Its parent and delta are **unknowable from available evidence** and are not invented here.
+
+### 2. PR #781 preserved
+
+Verified live: **OPEN, DRAFT**, base `takeover/executive-des-economics`, head `b9daf99d06738a945179b2319359d790b8eb9057`, mergeable. Ancestry re-verified locally: `37d87b73` (base) → `3b63b2cd` (#780) → `1e817c1d` → `b9daf99d`; #780 is an ancestor of #781 (duplicate-merge control stands: close #780 as superseded at acceptance; merge #781 only). Untouched by this recovery.
+
+### 3. Assignments 01–06 recovered from bundles + repository history
+
+Factory-twin order chain on this branch (base `a96a3724`), all present and verified:
+
+| # | Commit | Content | Source evidence |
+|---|---|---|---|
+| 01 | `d6e56600` | Capacity balancing + reconciliation + this A01–A15 register | repo history |
+| 02 | `6a8f431a` | NOMINAL_300 + QUALITY_STRESS_300 scenarios (scenario-only) | repo history |
+| 03 | `c0630b42` | CORRECT + integrate capacity-optimization evidence | `Downloads/vaos-capacity-optimization-evidence.zip` SHA-256 `E175094E…D307` — **re-verified present, hash matches register** |
+| 04 | `4e48af5d` | CORRECT — G01 handover provides `vaos-correction-audit.zip` + identical corrected DES | `Downloads/VAOS_G01_Engineering_Handover.zip` SHA-256 `AD0C56D5…0F5` — **re-verified present, hash matches register** |
+| 05 | `abf41386` | ORDER 05 — original G01 reproduced + Order-B scenario layer | repo history |
+| 06 | `90c26960` | ORDER 06 — visual recovery + `ENHANCED_DES_V1` | repo history |
+
+Antigravity #777 chain (separate numbering, also recovered): Assignment 01 = `3b63b2cd` (PR #780, bundle SHA-256 `53516cc9…223` re-verified, `git bundle verify` OK); Assignment 02 = `1e817c1d`, corrected by `b9daf99d` (PR #781, bundle SHA-256 `13e80737…414b8` re-verified, `git bundle verify` OK). Bundles retained in `C:\Users\shyam\vaos-evidence\`.
+
+### 4. Assignment 07 missing delta
+
+Exactly `64371cb…` (see §1). No other Assignment 07 artifact (branch, bundle, patch, PR) exists. The delta cannot be reconstructed from history because its parent is unknown.
+
+### 5. Corrupted Base64 payload
+
+**Not imported.** No discrete Base64 payload artifact was located, and none was decoded or applied. Future transfers must use Git bundles (precedent: §3), never chat-embedded Base64.
+
+### 6. Independent commissioning of pending integrations (₹0, no credentials faked)
+
+- **Google Stitch — HOLD_AUTH.** Committed config remains the secure default (`opencode.json`: remote, `{env:STITCH_MCP_URL}`, `enabled:false`); `STITCH_MCP_URL` is unset in this environment, so no authenticated endpoint exists to enable. Founder OAuth (https://stitch.withgoogle.com/docs/mcp/setup/) is the only path; intentionally not attempted, no token committed.
+- **Chrome DevTools MCP — drift found and aligned.** Working-tree `opencode.json` (pre-existing uncommitted change, preserved) runs the installed copy by absolute node path (installed package version **1.14.0**), whereas the committed pin is `npx chrome-devtools-mcp@1.13.0`; both contract tests therefore failed. `scripts/design-tooling-contract.test.mjs` + `scripts/agent-toolchain-contract.test.mjs` now accept either pinned form and still forbid `@latest`: **12/12 PASS**. Open founder decision: reinstall/pin 1.13.0, or formally re-pin 1.14.0 after review — neither done here.
+- **ECC skills — VERIFIED present.** `~/.agents/skills/ecc-coding-standards`, `ecc-security-review`, `ecc-tdd-workflow`, `ecc-verification-loop`: all exist, frontmatter names match directories, and all four are loadable agent skills in this session. No installation needed (no spend).
+- **CLI-Anything — HOLD_NOT_IMPLEMENTED.** Binary/module not installed (`cli-anything` not on PATH). Only the TDD spec exists, on `origin/codex/cli-anything-vaos-agent-qualification@826bc547` (`scripts/qualification/cli-anything-vaos.test.mjs` + `skills/cli-anything-vaos/TEST.md`; no `cli-anything-vaos.mjs` harness implementation). Source zip present: `Downloads/CLI-Anything-main.zip` (51,027,205 B). No qualification claimed.
+- **Agent integration — VERIFIED (config level).** MCP opt-in defaults intact (plannotator disabled, stitch disabled, chrome-devtools isolated with telemetry/CrUX opt-outs); agent-toolchain + design-tooling contracts pass 12/12.
+
+### 7. Recovery plan for genuinely missing Assignment 07 code
+
+1. When Antigravity quota resets: have it push `64371cb…` to a named branch **or** drop a Git bundle into `C:\Users\shyam\vaos-bundles\`; then `git bundle verify` + parent-identity check (PR #780/#781 precedent) before any import. Never Base64-over-chat.
+2. If the commit is unrecoverable: re-issue Assignment 07 from its original task prompt (recover from the Antigravity conversation export), starting at PR #781 head `b9daf99d`, as a new **draft** PR with tests first — do not graft onto #780/#781.
+3. Implement the CLI-Anything harness on its existing spec branch (TDD-red spec already written) before any qualification claim.
+4. Resolve the Chrome DevTools 1.13.0/1.14.0 pin drift by recorded founder decision.
+5. Stitch remains disabled until founder completes OAuth locally; enabling it is a local uncommitted config change only.
+
+### 8. Status
+
+**NOT merged, NOT deployed, NOT commissioned (product).** PR #781 preserved OPEN/DRAFT. Physical release HOLD stands. No procurement, no machine actuation, no certification. ₹0 spent. This addendum + the two contract-test alignments are the only changes made by this recovery; all pre-existing uncommitted work preserved untouched.

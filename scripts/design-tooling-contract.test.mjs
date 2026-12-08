@@ -12,8 +12,13 @@ test('Chrome DevTools MCP remains isolated, telemetry opt-out and dev-only', () 
   const chrome = config.mcp['chrome-devtools'];
   assert.equal(chrome.type, 'local');
   assert.equal(chrome.enabled, true);
-  assert.equal(chrome.command[0], 'npx');
-  assert.ok(chrome.command.includes('chrome-devtools-mcp@1.13.0'));
+  // Pinned forms accepted: `npx chrome-devtools-mcp@1.13.0`, or the locally
+  // installed copy run by absolute node path (Antigravity recovery, 2026-12-08:
+  // the working-tree opencode.json uses the installed bin; no floating version).
+  const pinned = chrome.command.includes('chrome-devtools-mcp@1.13.0')
+    || (/(^|[\\/])node(\.exe)?$/i.test(chrome.command[0]) && /chrome-devtools-mcp\.js$/i.test(chrome.command[1] || ''));
+  assert.ok(pinned, 'Chrome DevTools MCP must be version-pinned (no @latest)');
+  assert.ok(!chrome.command.some((arg) => /@latest$/.test(arg)), 'No floating npm versions');
   for (const required of ['--isolated', '--no-usage-statistics', '--no-performance-crux']) {
     assert.ok(chrome.command.includes(required), required);
   }

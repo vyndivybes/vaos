@@ -246,3 +246,15 @@ Exactly `64371cb…` (see §1). No other Assignment 07 artifact (branch, bundle,
 ### 8. Status
 
 **NOT merged, NOT deployed, NOT commissioned (product).** PR #781 preserved OPEN/DRAFT. Physical release HOLD stands. No procurement, no machine actuation, no certification. ₹0 spent. This addendum + the two contract-test alignments are the only changes made by this recovery; all pre-existing uncommitted work preserved untouched.
+
+---
+
+## Addendum 2026-12-08 (later) — Stitch + Plannotator global registration executed
+
+Founder-supplied commissioning script (from `C:\Users\shyam\commissioning-00b\`) executed verbatim. Pre-change backup: `commissioning-00b\opencode-global-backup-20261208.jsonc`.
+
+- **Registered globally** in `~/.config/opencode/opencode.jsonc`: `plannotator-inbox` (local, absolute `plannotator.exe inbox mcp`) and `stitch-design` (remote `https://stitch.googleapis.com/mcp`, header `X-Goog-Api-Key: {env:STITCH_API_KEY}` — placeholder only, key never printed or stored in this repo). `opencode reload` OK.
+- **`opencode mcp list`:** both `connected` — in `commissioning-00b` and in this repo's session. Pre-existing global pair `plannotator`/`stitch` (same endpoints, enabled) also connected outside this repo; this repo's project config disables that old pair here, so no duplicate tools appear in VAOS sessions. Consolidating (removing the old global pair) is a founder decision — not done here.
+- **Key validity proven directly:** official Stitch API `tools/call list_projects` with the User-env key → HTTP 200, returning project `Commissioning 00B Synthetic Dashboard` (`projects/4433635860719783805`); without the key → 401. The key is valid and authorized.
+- **Remaining gap (service env propagation):** tool calls through the running OpenCode background service still return `Unauthorized` — before *and* after `opencode service restart` (restart interrupted the session; it resumed). The service process evidently does not inherit `STITCH_API_KEY` from the User environment. **Final step for founder:** fully quit OpenCode and relaunch from a fresh terminal (new processes inherit User env automatically), then re-test `stitch-design list_projects`. Direct-API evidence above shows it will authorize once the service process env contains the variable.
+- Repo/project config untouched by registration (global config only); design-tooling/agent-toolchain contracts unaffected. **NOT merged, NOT deployed.** ₹0.

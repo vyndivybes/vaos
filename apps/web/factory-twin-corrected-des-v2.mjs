@@ -5,11 +5,8 @@
  * engine file and its recorded SHA-256 are preserved untouched.
  * With no caps, v2 behaviour is identical to v1 (tested equivalence).
  */
-import { createRequire } from 'node:module';
+import * as v2 from './factory-twin-corrected-des-v2-engine.mjs';
 import { buildCorrectedScenarioParams } from './factory-twin-corrected-des-scenario.mjs';
-
-const require = createRequire(import.meta.url);
-const v2 = require('./factory-twin-corrected-des-v2.cjs');
 
 export const runEventDrivenSimulationV2 = v2.runEventDrivenSimulation;
 export const CORRECTED_DES_V2_SOURCE = 'factory-twin-corrected-des-v2.cjs (v2 of verbatim corrected-des.cjs A6FC5B79E3011617549B38B919FA19877FD3B41F2544280907EFC4B3A4A1E7CB; opt-in stageBufferCaps blocking; caps-off identical to v1)';

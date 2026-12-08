@@ -7,8 +7,10 @@
  * separate scenario engine; it does NOT duplicate or modify VAOS's existing
  * `factory-twin-des-v3` kernel, nor my `factory-twin-capacity-balance` wrapper.
  * Nothing is reimplemented; nothing reduces cycle times; no VAOS source
- * replaced. CommonJS engine loaded from native ESM via `createRequire`; all VAOS
- * code stays native ESM + `node:test`. No production integration / no live OT.
+ * replaced. Engine loaded via its ESM twin `factory-twin-corrected-des.mjs`
+ * (mechanically generated verbatim body; browser-compatible — no
+ * `node:module` on the browser path). The frozen `.cjs` file and its
+ * recorded SHA-256 are preserved untouched. No production integration / no live OT.
  *
  * PROVENANCE/HONESTY (engine itself states): "Isolated correction candidate. No
  * production integration or live OT actions." Process + resource assumptions are
@@ -18,10 +20,7 @@
  * acceptance. Original 8h baseline preserved separately. NOT deployed. ₹0.
  */
 
-import { createRequire } from 'node:module';
-
-const require = createRequire(import.meta.url);
-const corrected = require('./factory-twin-corrected-des.cjs');
+import * as corrected from './factory-twin-corrected-des.mjs';
 
 export const runEventDrivenSimulation = corrected.runEventDrivenSimulation;
 export const runSeededMonteCarlo = corrected.runSeededMonteCarlo;

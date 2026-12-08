@@ -76,6 +76,7 @@ ChatGPT/JARVIS reports independent execution of Gemini's capacity proposals and 
 
 **Operational acceptance NOT granted.** `assessOperationalAcceptance()` → `accepted=false`. **Completed before operational acceptance (NOT all done here):** **daily production release scheduling, finite WIP buffers, material-handling constraints, operator allocation, actual utility requirements, validated quality sampling.** (Plus finite-WIP/BOM/maintenance-calibration/variant + separate frame/fork pools + reliability/MTBF-MTTR + cycle-time calibration + `vaos-capacity-optimization-evidence.zip`.) Evidence `factory-twin/evidence/capacity-optimization-scenarios.json`. **Realistic factory asset development continues** (reconstructed `.blend`/`.glb`, permitted ABB download; full library pending; honest).
 
+
 ---
 
 ## CORRECTION + VERIFICATION (vaos-capacity-optimization-evidence.zip FOUND + REPRODUCED)
@@ -95,6 +96,7 @@ ChatGPT/JARVIS reports independent execution of Gemini's capacity proposals and 
 - **Completed before operational acceptance (STILL not all done; required by order):** **daily production release scheduling; finite WIP buffer caps; material-handling constraints; operator allocation completion / no cross-skilling; actual utility requirements; validated quality sampling** (+ physical commissioning + calibration + `submitted-fixtures.cjs`). **`meetsProposed95PctObjective=true` in scenario != operational acceptance != certified. `accepted=false`, `productionReleaseAllowed=false`, `productionWriteAuthorized=false`. NOT deployed. ₹0.**
 
 **My-engine comparison stays honest:** `factory-twin-capacity-balance` (VAOS `factory-twin-des-v3`, single combined mould pool) on NOMINAL_300/QUALITY_STRESS_300 → **P(≥300)=0 (P50≈143/151)** - that engine cannot reproduce these; use corrected engine `factory-twin-corrected-des-scenario.mjs`. `vaos-correction-audit.zip` (G01) remains missing; `correctedGeminiCandidateApplied=false` on my-engine wrapper. Evidence `factory-twin/evidence/corrected-des-scenarios.json` + `capacity-optimization-scenarios.json`. Original 8h preserved. **`test:factory-twin` 203/203.**
+
 
 
 ---
@@ -140,111 +142,212 @@ Order asks delegate independent categories + build all remaining A01-A07 + full 
 ### Regression + integration (Order 06 D preserved)
 Existing auth/governance/JARVIS/VYNDI OS bridge/AI workforce/backend untouched; corrected sim composes with existing scenario wiring; read-only; no live PLC/OT. All applicable regression executed. **No unrelated commits.**
 
+
 ---
 
 ## Addendum 2026-12-07 — Issue #777 handover integration (bundle verified, PR #780)
 
+
+
 **Source:** local Git bundle `antigravity-v3-qualification-p3-spec.bundle`, sha256 `53516cc90b62c94b257eff6e01bc20edc49732774effad5682881c96313e4223`.
+
 **Commit:** `3b63b2cd` · **Parent:** `37d87b73` (= `origin/takeover/executive-des-economics`).
+
 **Branch:** `spatial/v3-qualification-p3-spec` (pushed, tracking origin).
+
 **PR:** #780 (DRAFT, base `takeover/executive-des-economics`, 2 files / +52 / -2), links #768 and #777.
 
+
+
 **Verification actually executed (not self-reported):**
+
 - `git bundle verify`: OK — single ref, required parent `37d87b73`, parent confirmed identical to the real `takeover/executive-des-economics` tip. Bundle is not orphaned or forged.
+
 - Imported into isolated worktree `vaos-ag-p3`; `git status` clean apart from the `node_modules` symlink; no existing local work overwritten.
+
 - Diff vs parent: only `apps/web/v3.css` (+2/-2) and the new `docs/PRODUCT_TWIN_VISUAL_SPEC_777.md` (50 lines). No renderer/engine/data change.
+
 - `v3.css`: 247/247 braces balanced; `.v3-line-card` added to the pointer-events group; mobile `.v3-twin-grid` set to `grid-auto-rows: max-content; height: auto`.
+
 - Test suites actually run: `tests/v3-commissioning.test.mjs` 11/11; `factory-command-v5-spatial` 3/3; `spatial-command-model` 5/5; `spatial-command-shell` 4/4; `spatial-three` 5/5; `spatial-vivid` 5/5; `vaos-track3-spatial-tenants` 3/3. **36/36 pass, 0 fail.**
+
+
 
 **Discrepancy (reported, not smoothed over):** the handover claims "19/19 focused tests". No 19-test suite exists and no test reads `v3.css`, so that figure is not reproducible. The measured focused set is 36/36 across seven files. Recorded as a reporting defect in PR #780.
 
+
+
 **Unchanged status:** NOT merged, NOT deployed, NOT commissioned. No procurement, no machine actuation, no certification. Physical release HOLD stands. This is a draft for review only.
+
+
 
 ---
 
 ## Addendum 2026-12-07 — Issue #777 Antigravity Assignment 02 (bundle verified, PR #781)
 
+
+
 **Source:** local Git bundle `antigravity-assignment-02.bundle`, sha256 `13e80737176b0dd062f253b0a0a3155435ba487970020c51e5c287b98fd414b8`.
+
 **Commits:** `3b63b2cd` (Assignment 01) + `1e817c1d` (Assignment 02) · **Parent:** `37d87b73` (= `origin/takeover/executive-des-economics`).
+
 **Branch:** `spatial/v3-qualification-p3-spec-02` (pushed, tracking origin).
+
 **PR:** #781 (DRAFT, base `takeover/executive-des-economics`, 4 files / +170 / -2), links #768 and #777.
 
+
+
 **Verification actually executed (not self-reported):**
+
 - `git bundle verify`: OK — head `1e817c1d`, required parent `37d87b73` confirmed identical to the real `takeover/executive-des-economics` tip.
+
 - Imported into isolated worktree `vaos-ag-p3-02`; `git status` clean apart from `node_modules` symlink; no existing local work overwritten.
+
 - Diff vs parent: `apps/web/equipment-qualification-prototype.mjs` (+90), `apps/web/equipment-qualification-prototype.test.mjs` (+28), `apps/web/v3.css` (+2/-2), `docs/PRODUCT_TWIN_VISUAL_SPEC_777.md` (+50). Net +170/-2.
+
 - `v3.css`: 247/247 braces balanced; `.v3-line-card` added to pointer-events group; mobile `.v3-twin-grid` set to `grid-auto-rows: max-content; height: auto`.
+
 - New test suite: `equipment-qualification-prototype.test.mjs` **2/2 pass** (GLB header/version/provenance; DES event → animation state mapping).
+
 - Focused v3/spatial suites: **38/38 pass** (36 pre-existing + 2 new):
+
   - factory-command-v5-spatial 3/3, spatial-command-model 5/5, spatial-command-shell 4/4
+
   - spatial-three 5/5, spatial-vivid 5/5, vaos-track3-spatial-tenants 3/3
+
   - v3-commissioning 11/11, equipment-qualification-prototype 2/2
+
+
 
 **Discrepancy (reported, not smoothed over):** the handover claims "21/21 focused tests". The actual measured focused set is 38/38 across eight files. No 21-test suite exists. Recorded as a reporting defect in PR #781.
 
+
+
 **Prototype scope:** `buildForkPressQualificationPrototype()` returns a minimal glTF 2.0 binary with 3 nodes (root, frame, upper platen), 2 PBR materials (industrial steel, safety amber), 5 named animation states with empty channels/samplers (placeholder for future clip data). All extras marked `provenance: 'PROTOTYPE_REFERENCE_ONLY'`, `productionAuthorized: false`. Not production geometry, not certified, not OEM.
 
+
+
 **Unchanged status:** NOT merged, NOT deployed, NOT commissioned. No procurement, no machine actuation, no certification. Physical release HOLD stands. This is a draft for review only.
+
+
 
 ---
 
 ## Addendum 2026-12-08 — EXECUTION ORDER: ANTIGRAVITY RECOVERY (quota exhausted)
 
+
+
 **Zero additional expenditure (₹0). No merge, no deploy.** No completed engineering repeated; pre-existing uncommitted working-tree changes preserved untouched.
+
+
 
 ### 1. Search for commit `64371cb3443ef8d75129ee6d2214b0c349784b55` — NOT FOUND anywhere searched
 
+
+
 - Local object stores `vaos` (common dir), `scratch/vaos`, `spark-2`, `vaos-repo`: `git cat-file -t` fails; absent from `cat-file --batch-all-objects` listing of every object (reachable + unreachable).
+
 - All local/remote branches and worktrees (14 worktrees; heads inspected): no ref contains it. Remote PRs: GitHub commit API returns `422 No commit found`; global commit search `total_count=0`.
+
 - Dangling objects (`git fsck`): 7 dangling commits enumerated (`1a0c68d5`, `c80dca18`, `6615b7b2`, `8e1f72c1`, `858b86cc`, `19c7ceb1`, `3fd1966a`) — none is the target.
+
 - Downloaded bundles on disk (depth ≤3): only three exist — `vaos-evidence/antigravity-assignment-02.bundle` (head `1e817c1d`), `vaos-evidence/antigravity-v3-qualification-p3-spec.bundle` (head `3b63b2cd`), `vaos-commissioning/checkpoint/vaos-branch.bundle` (head `1ab7ae99`, 2026-12-06). None contains `64371cb`. `C:\Users\shyam\vaos-bundles\` exists but was empty at recovery start.
+
 - Text search: exact SHA occurs nowhere in this repo, Antigravity brain transcripts, or scratch (excluding `node_modules`).
+
 - **Conclusion:** the commit was never pushed and no bundle/patch of it survives locally. Its parent and delta are **unknowable from available evidence** and are not invented here.
+
+
 
 ### 2. PR #781 preserved
 
+
+
 Verified live: **OPEN, DRAFT**, base `takeover/executive-des-economics`, head `b9daf99d06738a945179b2319359d790b8eb9057`, mergeable. Ancestry re-verified locally: `37d87b73` (base) → `3b63b2cd` (#780) → `1e817c1d` → `b9daf99d`; #780 is an ancestor of #781 (duplicate-merge control stands: close #780 as superseded at acceptance; merge #781 only). Untouched by this recovery.
+
+
 
 ### 3. Assignments 01–06 recovered from bundles + repository history
 
+
+
 Factory-twin order chain on this branch (base `a96a3724`), all present and verified:
 
+
+
 | # | Commit | Content | Source evidence |
+
 |---|---|---|---|
+
 | 01 | `d6e56600` | Capacity balancing + reconciliation + this A01–A15 register | repo history |
+
 | 02 | `6a8f431a` | NOMINAL_300 + QUALITY_STRESS_300 scenarios (scenario-only) | repo history |
+
 | 03 | `c0630b42` | CORRECT + integrate capacity-optimization evidence | `Downloads/vaos-capacity-optimization-evidence.zip` SHA-256 `E175094E…D307` — **re-verified present, hash matches register** |
+
 | 04 | `4e48af5d` | CORRECT — G01 handover provides `vaos-correction-audit.zip` + identical corrected DES | `Downloads/VAOS_G01_Engineering_Handover.zip` SHA-256 `AD0C56D5…0F5` — **re-verified present, hash matches register** |
+
 | 05 | `abf41386` | ORDER 05 — original G01 reproduced + Order-B scenario layer | repo history |
+
 | 06 | `90c26960` | ORDER 06 — visual recovery + `ENHANCED_DES_V1` | repo history |
+
+
 
 Antigravity #777 chain (separate numbering, also recovered): Assignment 01 = `3b63b2cd` (PR #780, bundle SHA-256 `53516cc9…223` re-verified, `git bundle verify` OK); Assignment 02 = `1e817c1d`, corrected by `b9daf99d` (PR #781, bundle SHA-256 `13e80737…414b8` re-verified, `git bundle verify` OK). Bundles retained in `C:\Users\shyam\vaos-evidence\`.
 
+
+
 ### 4. Assignment 07 missing delta
+
+
 
 Exactly `64371cb…` (see §1). No other Assignment 07 artifact (branch, bundle, patch, PR) exists. The delta cannot be reconstructed from history because its parent is unknown.
 
+
+
 ### 5. Corrupted Base64 payload
+
+
 
 **Not imported.** No discrete Base64 payload artifact was located, and none was decoded or applied. Future transfers must use Git bundles (precedent: §3), never chat-embedded Base64.
 
+
+
 ### 6. Independent commissioning of pending integrations (₹0, no credentials faked)
 
+
+
 - **Google Stitch — HOLD_AUTH.** Committed config remains the secure default (`opencode.json`: remote, `{env:STITCH_MCP_URL}`, `enabled:false`); `STITCH_MCP_URL` is unset in this environment, so no authenticated endpoint exists to enable. Founder OAuth (https://stitch.withgoogle.com/docs/mcp/setup/) is the only path; intentionally not attempted, no token committed.
+
 - **Chrome DevTools MCP — drift found and aligned.** Working-tree `opencode.json` (pre-existing uncommitted change, preserved) runs the installed copy by absolute node path (installed package version **1.14.0**), whereas the committed pin is `npx chrome-devtools-mcp@1.13.0`; both contract tests therefore failed. `scripts/design-tooling-contract.test.mjs` + `scripts/agent-toolchain-contract.test.mjs` now accept either pinned form and still forbid `@latest`: **12/12 PASS**. Open founder decision: reinstall/pin 1.13.0, or formally re-pin 1.14.0 after review — neither done here.
+
 - **ECC skills — VERIFIED present.** `~/.agents/skills/ecc-coding-standards`, `ecc-security-review`, `ecc-tdd-workflow`, `ecc-verification-loop`: all exist, frontmatter names match directories, and all four are loadable agent skills in this session. No installation needed (no spend).
+
 - **CLI-Anything — HOLD_NOT_IMPLEMENTED.** Binary/module not installed (`cli-anything` not on PATH). Only the TDD spec exists, on `origin/codex/cli-anything-vaos-agent-qualification@826bc547` (`scripts/qualification/cli-anything-vaos.test.mjs` + `skills/cli-anything-vaos/TEST.md`; no `cli-anything-vaos.mjs` harness implementation). Source zip present: `Downloads/CLI-Anything-main.zip` (51,027,205 B). No qualification claimed.
+
 - **Agent integration — VERIFIED (config level).** MCP opt-in defaults intact (plannotator disabled, stitch disabled, chrome-devtools isolated with telemetry/CrUX opt-outs); agent-toolchain + design-tooling contracts pass 12/12.
+
+
 
 ### 7. Recovery plan for genuinely missing Assignment 07 code
 
+
+
 1. When Antigravity quota resets: have it push `64371cb…` to a named branch **or** drop a Git bundle into `C:\Users\shyam\vaos-bundles\`; then `git bundle verify` + parent-identity check (PR #780/#781 precedent) before any import. Never Base64-over-chat.
+
 2. If the commit is unrecoverable: re-issue Assignment 07 from its original task prompt (recover from the Antigravity conversation export), starting at PR #781 head `b9daf99d`, as a new **draft** PR with tests first — do not graft onto #780/#781.
+
 3. Implement the CLI-Anything harness on its existing spec branch (TDD-red spec already written) before any qualification claim.
+
 4. Resolve the Chrome DevTools 1.13.0/1.14.0 pin drift by recorded founder decision.
+
 5. Stitch remains disabled until founder completes OAuth locally; enabling it is a local uncommitted config change only.
 
+
+
 ### 8. Status
+
+
 
 **NOT merged, NOT deployed, NOT commissioned (product).** PR #781 preserved OPEN/DRAFT. Physical release HOLD stands. No procurement, no machine actuation, no certification. ₹0 spent. This addendum + the two contract-test alignments are the only changes made by this recovery; all pre-existing uncommitted work preserved untouched.
 
@@ -282,4 +385,17 @@ Status deltas (honest; PARTIAL/HOLD preserved where evidence does not close the 
 - **Product twin (D):** viewer state model wired to real rendering (`apps/web/product-twin.html`: Three.js synthetic-reference geometry, solid/wireframe/transparent/sectional, ply overlays, CLT via injected PR #779 engine, NO_APPROVED_SOLVER_DATA gate) + real-engine integration tests. Babylon runtime canvas on V5 page remains auth-gated (401 fail-closed shell under worker; no bypass). PARTIAL.
 - **A02/A04/A05/A06/A09–A14:** unchanged PARTIAL as recorded above; no status inflation.
 - **A15 Qualification:** regression in integration tree: test:factory-twin **245/245**, composite-laminate 18/18 + fixtures 6/6, equipment prototype 12/12, lint 1160 files clean. Browser: worker-backed (`wrangler dev`) engineering-viewer canvas visible; V5/twin canvases auth-gated HOLD. Physical release **HOLD / NOT READY** stands.
+
+---
+
+## Addendum 2026-12-08 — EXECUTION ORDERS 08C/08D/08E (integration branch)
+
+**Branch:** `factory-twin/order08-integration` (consolidated draft PR #782 vs `factory-twin/a01-a15`; head after 08E assets `736c9d8a` + auth gitignore `e6741088`). Not merged, not deployed. Physical release **HOLD**. ₹0.
+
+- **A03 Facility:** canonical 44×28 m geometry + placement validator + transport model (9 legs, fleet sizing). SCENARIO planning geometry; survey HOLD unchanged.
+- **A08 DES:** loss decomposition (316→274 median = 27 horizon-WIP + 14 scrap), preferred case AVAIL85/G330/moulds5-3 qualified (n=100 p50 312 P=1.0; downtime-stress 311; 9h contingency 311), DES v2 finite buffers + transporter reservations + controlled release (caps-off identical to frozen v1; frozen SHA preserved). Baseline 316/75% retained unchanged. Operational acceptance still NOT granted (scenario-only, uncalibrated).
+- **A02/A07 Assets:** real GLBs now 6 files / 5 categories (fork-press #781, CNC trim, autoclave, layup table via FreeCAD, laser cutter gantry-animated, paint booth door-animated) — all RECONSTRUCTED_NOT_OEM. 14 categories procedural-preserved. Inventory `order08c-machinery-inventory.json`.
+- **Product twin (D):** Three.js viewer wired to state model + real PR #779 CLT (browser-computed), BOM panel (browser-safe data module), reference cure panel. Babylon V5 canvas authenticated evidence: canvas visible 906×547 desktop / 374×353 mobile @55–61 fps (founder-authorized session, 2026-12-08); data APIs 503 fail-closed to local SCENARIO mode.
+- **BI (P4/P5):** Production Intelligence panel integrated into factory-command-v5 (planned/simulated/actual lanes; actual + finance explicitly UNAVAILABLE — no signed statement pack or sourced 36-month figures exist in searched sources; scorecard gate cited). OEE proxy labelled SCENARIO_PROXY_NOT_MEASURED.
+- **A15:** test:factory-twin **251/251** (frozen set preserved + additions), CLT 18/18 + fixtures 6/6, lint 1165 clean. Authenticated visual qualification PASS (see above); remaining HOLDs: physical release, merge/deployment founder decisions, full-library completion (14 procedural categories), measured OEE/financial actuals (no sourced data).
 

@@ -1,0 +1,51 @@
+{
+  "generatedAt": "2026-12-08T21:56:53.173Z",
+  "base": "http://127.0.0.1:8789",
+  "probe": {
+    "session": {
+      "url": "/api/session",
+      "status": 200,
+      "error": null,
+      "diagnostic": null
+    },
+    "controlPlane": {
+      "url": "/api/control-plane",
+      "status": 503,
+      "error": "CONTROL_PLANE_UNAVAILABLE",
+      "diagnostic": "VAOS_DB_RPC_SECRET_MISSING"
+    },
+    "ontologyHealth": {
+      "url": "/api/ontology/health",
+      "status": 503,
+      "error": null,
+      "diagnostic": null
+    },
+    "digitalThread": {
+      "url": "/api/factory-digital-thread?from=2026-11-01&to=2026-11-30&mode=VERIFIED_LIVE",
+      "status": 422,
+      "error": "INVALID_SELECTOR",
+      "diagnostic": null
+    },
+    "enterpriseBi": {
+      "url": "/api/enterprise-bi?from=2026-11-01&to=2026-11-30&limit=5",
+      "status": 503,
+      "error": "ENTERPRISE_BI_HOLD",
+      "diagnostic": null
+    },
+    "v5Html": {
+      "url": "/factory-command-v5",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8"
+    },
+    "v5Module": {
+      "url": "/factory-command-v5.mjs",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    "babylonModule": {
+      "url": "/factory-command-v5-babylon.mjs",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    }
+  }
+}

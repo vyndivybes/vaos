@@ -1,0 +1,346 @@
+{
+  "order": "Order 11 P8 browser end-to-end qualification",
+  "base": "http://127.0.0.1:8789",
+  "generatedAt": "2026-12-08T21:37:44.888Z",
+  "durationMs": 79044,
+  "workspaceMode": "FAIL_CLOSED_DIAGNOSTIC",
+  "passed": 15,
+  "failed": 0,
+  "total": 15,
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "01 login: authenticated session resolves",
+      "status": "PASS",
+      "ms": 898,
+      "evidence": {
+        "status": 200,
+        "email": "shyamsundhar1982@gmail.com",
+        "environment": "development"
+      }
+    },
+    {
+      "name": "02 workspace initializes to an explicit control-plane state",
+      "status": "PASS",
+      "ms": 2454,
+      "evidence": {
+        "mode": "FAIL_CLOSED_DIAGNOSTIC",
+        "shellVisible": false,
+        "loadingVisible": true,
+        "loadingText": "Diagnostic: VAOS_DB_RPC_SECRET_MISSING · No unauthorised workspace data has been displayed. VAOS control plane unavailable Validating session, authority and durable control-plane state",
+        "controlStatus": "Control plane unavailable",
+        "agents": 0
+      }
+    },
+    {
+      "name": "03 workspace snapshot exposes source state without fabricating live data",
+      "status": "PASS",
+      "ms": 3,
+      "evidence": {
+        "mode": "FAIL_CLOSED_DIAGNOSTIC",
+        "diagnostic": "Diagnostic: VAOS_DB_RPC_SECRET_MISSING · No unauthorised workspace data has been displayed. VAOS control plane unavailable Validating session, authority and durable control-plane state",
+        "visibleBody": "Skip to workspace Diagnostic: VAOS_DB_RPC_SECRET_MISSING · No unauthorised workspace data has been displayed. VAOS control plane unavailable Validating session, authority and durable control-plane state",
+        "fabricatedAgentCards": 0,
+        "businessNumbers": 2
+      }
+    },
+    {
+      "name": "04 twin navigation reaches Factory Command V5 and legacy twin",
+      "status": "PASS",
+      "ms": 7722,
+      "evidence": {
+        "v5": {
+          "title": "VAOS · Factory Command V5 — Carbon Bicycle Manufacturing",
+          "main": true
+        },
+        "twin": {
+          "title": "VAOS · Factory Twin",
+          "canvases": 1,
+          "body": "VAOS JARVIS Command Operations Twin Brain Find a tool VAOS / TWIN Find a tool · Ctrl K Go to section… Truth, trust and time: factory source integrity Simulation"
+        }
+      }
+    },
+    {
+      "name": "05 industrial assets load into one Babylon renderer",
+      "status": "PASS",
+      "ms": 6766,
+      "evidence": {
+        "render": "READY",
+        "diag": "Babylon.js · auto / balanced · 41 base equipment instances · no live telemetry",
+        "canvases": 1,
+        "canvas": {
+          "w": 938,
+          "h": 788
+        },
+        "trimClips": "SPINDLE_SPIN,TABLE_SLIDE",
+        "instances": "41"
+      }
+    },
+    {
+      "name": "06 selection updates facility inspector and cutaway section metadata",
+      "status": "PASS",
+      "ms": 2526,
+      "evidence": {
+        "facility": {
+          "room": "curing",
+          "label": "Curing / Autoclave, Composite wing"
+        },
+        "facilityState": {
+          "pressed": "true",
+          "detail": "Curing / AutoclaveAutoclave and control cabinetAutoclave cures loaded moulds. Cured parts cross the transfer spine to frame dressing."
+        },
+        "section": {
+          "value": "molding-curing",
+          "label": "Die Crane, Presses & Autoclave · bottleneck"
+        },
+        "sectionState": {
+          "status": "BOTTLENECKLINE 1 AND LINE 2OEE 79.1% · Cycle 62 min · WIP 24 · 68.5 kWPrimary cycle bottleneck (+18 min queue). Crane interlocks active.",
+          "cards": 4
+        }
+      }
+    },
+    {
+      "name": "07 simulation pause, resume and camera reset are interactive",
+      "status": "PASS",
+      "ms": 4584,
+      "evidence": {
+        "initial": {
+          "pressed": "false",
+          "title": "Pause virtual material movement",
+          "disabled": false
+        },
+        "paused": {
+          "pressed": "true",
+          "title": "Resume virtual material movement"
+        },
+        "resumed": {
+          "pressed": "false",
+          "title": "Pause virtual material movement"
+        },
+        "reset": {
+          "disabled": false,
+          "render": "READY"
+        }
+      }
+    },
+    {
+      "name": "08 DES workflow replays modeled machinery state and resets to reference",
+      "status": "PASS",
+      "ms": 6635,
+      "evidence": {
+        "submitted": true,
+        "status": "SCENARIO ONLY · NOMINAL_300_CONSTRAINED · seed 912345 · 22 modeled working days · 350 orders admitted / 0 unadmitted · conservation check passed.",
+        "motionHidden": false,
+        "readout": "NOMINAL_300_CONSTRAINED · modeled minute 0.0 · STAGE START (COLD_STORAGE-1) · COLD_STORAGE-1 active · no mapped paused/down states",
+        "slider": {
+          "min": "0",
+          "max": "7452",
+          "value": "0"
+        },
+        "sceneTrimPhase": "Idle",
+        "scrub": {
+          "before": "NOMINAL_300_CONSTRAINED · modeled minute 0.0 · STAGE START (COLD_STORAGE-1) · COLD_STORAGE-1 active · no mapped paused/down states",
+          "after": "NOMINAL_300_CONSTRAINED · modeled minute 1901.9 · STAGE START (FRAME_MOULDING-2) · PLY_CUTTING-1, FRAME_LAYUP-1, FORK_LAYUP-1, FRAME_LAYUP-2, FORK_LAYUP-2, FRAME_LAYUP-3, FORK_MOULDING-1, FRAME_LAYUP-",
+          "reset": "Reference motion restored. Move the slider to return to the modeled timeline.",
+          "activeMachines": "ASSEMBLY-3"
+        }
+      }
+    },
+    {
+      "name": "09 facility directory exposes all 17 rooms and the material route",
+      "status": "PASS",
+      "ms": 1647,
+      "evidence": {
+        "rooms": [
+          "prepreg-storage",
+          "prepreg-laser",
+          "curing",
+          "receiving",
+          "preparation",
+          "jigs-moulds",
+          "store01",
+          "office-room",
+          "tool-booth",
+          "frame-dressing",
+          "frame-qa",
+          "paint-booth",
+          "production",
+          "quality",
+          "iso-lab",
+          "finished",
+          "dispatch"
+        ],
+        "steps": [
+          2,
+          3,
+          6,
+          1,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13
+        ],
+        "operational": [
+          "receiving",
+          "store01",
+          "composites",
+          "finishing",
+          "quality",
+          "assembly",
+          "finished",
+          "dispatch",
+          "maintenance",
+          "utilities"
+        ],
+        "cutaway": [
+          "kitting-cold-storage",
+          "cleanroom-layup",
+          "molding-curing",
+          "cnc-paint-robot",
+          "iso-4210-qa-lab",
+          "store-packing-robot",
+          "receiving-iqc-store01",
+          "bonding-frame-dressing",
+          "dispatch-staging",
+          "plant-utilities-ehs"
+        ],
+        "planLabel": null,
+        "sidebarLabel": null,
+        "cutawayLabel": null,
+        "routeSteps": 13
+      }
+    },
+    {
+      "name": "10 bottleneck and WIP are labelled separately from the simulated layer",
+      "status": "PASS",
+      "ms": 2060,
+      "evidence": {
+        "kpiLabels": [
+          "Throughput / 24h: 412 / 480 plan; demonstration scenario only",
+          "Work in progress: 128 frames; demonstration scenario only",
+          "Utilization: 82 %; demonstration scenario only",
+          "First pass yield: 98.3 %; demonstration scenario only",
+          "OEE / line: 81.7 %; demonstration scenario only",
+          "Bottleneck: CURING +18 min queue; demonstration scenario only"
+        ],
+        "kpiHidden": false,
+        "deptStatus": "BOTTLENECKLINE 1 AND LINE 2OEE 79.1% · Cycle 62 min · WIP 24 · 68.5 kWPrimary cycle bottleneck (+18 min queue). Crane interlocks active.",
+        "nextStatus": "Layer: SIMULATED · Status: LAYER_LABELED · Physical actuation: disabled",
+        "biText": "Production Intelligence — planned / simulated / actual (SCENARIO) Planned Gross baseline 316 / ceiling 330 / accepted target 300 per month Preferred case: availability 0.85, 8h shift, moulds 5F/3K Contingency: 9h shift at 330 gross Simulated (corrected DES, seeded) Baseline 316 gross: median saleable 274 (P>=300: 0) Preferred AVAIL85: median 312 (P>=300: 1, n=100) Preferred + controlled release (standalone month): median 279 Downtime stress: median 311 · 9h contingency: median 311 Rolling month-2 dispatch completions: 329 (steady state) Losses at baseline (median decomposition) Horizon-unfinished WIP: 27 bike-equivalents Dispatch scrap: 14 · component scrap equiv: 0 · rework cycles: 0 Bottleneck: FRAME_LAYUP utilisation 0.992 OEE proxy (scenario, not measured) Preferred: 0.8012 · Baseline: 0.7069 availability x bottleneck utilisation x (1 - dispatch scrap rate) Labour & transport Operators in scenario params: 25 Transport: 9 legs, 10.34 min/unit, 1 transporter(s) required at 330/month scenario rate Actual UNAVAILABLE_NO_SOURCED_ACTUALS — No measured production actuals exist in this workspace; actual lane is intentionally empty. Finance (CAPEX / OPEX / cash flow / 36-month plan) UNAVAILABLE_NO_SOURCED_FINANCIAL_INPUTS — Existing advisory modules (business-planning-cycle, startup-support-brief) hold no sourced CAPEX/OPEX/cash-flow figures. No values invented.",
+        "biHeadings": [
+          "Planned",
+          "Simulated (corrected DES, seeded)",
+          "Losses at baseline (median decomposition)",
+          "OEE proxy (scenario, not measured)",
+          "Labour & transport",
+          "Actual",
+          "Finance (CAPEX / OPEX / cash flow / 36-month plan)"
+        ]
+      }
+    },
+    {
+      "name": "11 business BI panel reflects explicit source state, not fabricated data",
+      "status": "PASS",
+      "ms": 1742,
+      "evidence": {
+        "present": true,
+        "status": "RENDERED",
+        "text": "Production Intelligence — planned / simulated / actual (SCENARIO) Planned Gross baseline 316 / ceiling 330 / accepted target 300 per month Preferred case: availability 0.85, 8h shift, moulds 5F/3K Contingency: 9h shift at 330 gross Simulated (corrected DES, seeded) Baseline 316 gross: median saleable 274 (P>=300: 0) Preferred AVAIL85: median 312 (P>=300: 1, n=100) Preferred + controlled release (standalone month): median 279 Downtime stress: median 311 · 9h contingency: median 311 Rolling month-2 dispatch completions: 329 (steady state) Losses at baseline (median decomposition) Horizon-unfinished WIP: 27 bike-equivalents Dispatch scrap: 14 · component scrap equiv: 0 · rework cycles: 0 Bottle",
+        "virtual": true
+      }
+    },
+    {
+      "name": "12 invalid credentials are rejected without a session",
+      "status": "PASS",
+      "ms": 9006,
+      "evidence": {
+        "loginStatus": 401,
+        "body": {
+          "error": "invalid_credentials"
+        },
+        "sessionStatus": 401
+      }
+    },
+    {
+      "name": "13 degraded dependencies surface explicit states, not crashes",
+      "status": "PASS",
+      "ms": 7385,
+      "evidence": {
+        "sourceBar": "VYNDI OS BI · HOLD · checked 03:07 am IST Digital Thread · Scenario (browser local) Local Companion · Not linked Shop-Floor Telemetry · Unconnected",
+        "thread": "Digital Thread · Scenario (browser local)",
+        "companion": "Local Companion · Not linked",
+        "telemetry": "Shop-Floor Telemetry · Unconnected",
+        "authHidden": true
+      }
+    },
+    {
+      "name": "14 mobile layout renders a ready renderer without horizontal overflow",
+      "status": "PASS",
+      "ms": 9208,
+      "evidence": {
+        "render": "READY",
+        "canvas": {
+          "w": 374,
+          "h": 448
+        },
+        "scene": {
+          "w": 376,
+          "h": 450
+        },
+        "horizontalOverflow": false
+      }
+    },
+    {
+      "name": "15 reload preserves governed session and restarts simulation",
+      "status": "PASS",
+      "ms": 12939,
+      "evidence": {
+        "before": {
+          "sim": "Running · Loading · Sample 4",
+          "auth": true
+        },
+        "after": {
+          "sim": "Running · Loading · Sample 4",
+          "auth": true,
+          "thread": "Digital Thread · Scenario (browser local)",
+          "render": "READY"
+        },
+        "session": 200
+      }
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrorCount": 21,
+  "consoleErrorsSample": [
+    "main: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "main: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "main: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "main: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "main: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "main: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "main: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "main: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "main: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "main: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "main: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "main: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "mobile: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "mobile: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "mobile: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "reload: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "reload: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "reload: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "reload: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "reload: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "screenshots": "factory-twin/evidence/order11-shots/",
+  "sessionEmail": "shyamsundhar1982@gmail.com",
+  "notes": [
+    "Workspace control plane is fail-closed (missing live DB credential); live agent qualification remains blocked, not fabricated."
+  ]
+}

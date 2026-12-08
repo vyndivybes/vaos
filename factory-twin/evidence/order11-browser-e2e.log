@@ -1,0 +1,22 @@
+Order 11 P8 - browser end-to-end qualification
+status: PASS
+passed: 15/15
+workspaceMode: FAIL_CLOSED_DIAGNOSTIC
+  PASS 01 login: authenticated session resolves
+  PASS 02 workspace initializes to an explicit control-plane state
+  PASS 03 workspace snapshot exposes source state without fabricating live data
+  PASS 04 twin navigation reaches Factory Command V5 and legacy twin
+  PASS 05 industrial assets load into one Babylon renderer
+  PASS 06 selection updates facility inspector and cutaway section metadata
+  PASS 07 simulation pause, resume and camera reset are interactive
+  PASS 08 DES workflow replays modeled machinery state and resets to reference
+  PASS 09 facility directory exposes all 17 rooms and the material route
+  PASS 10 bottleneck and WIP are labelled separately from the simulated layer
+  PASS 11 business BI panel reflects explicit source state, not fabricated data
+  PASS 12 invalid credentials are rejected without a session
+  PASS 13 degraded dependencies surface explicit states, not crashes
+  PASS 14 mobile layout renders a ready renderer without horizontal overflow
+  PASS 15 reload preserves governed session and restarts simulation
+pageErrors: 0
+consoleErrors: 21 (expected fail-closed 503s permitted)
+reportSha256: 637AB837B0B4D09C5C5441340AD7AAF50CA66CCDD0F459880C04A9A8512748CB

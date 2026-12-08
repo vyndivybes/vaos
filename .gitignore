@@ -1,6 +1,7 @@
 node_modules/
 .runtime-neural/
 .wrangler-dry-run/
+factory-twin/evidence/order11-shots/
 .env
 .env.*
 !.env.example

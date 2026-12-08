@@ -20,7 +20,7 @@ for (const dir of ['apps/web/assets', 'factory-twin/assets']) {
 const REAL_GLB = {
   'TRIM-01': ['factory-twin/assets/vaos_cnc_trim_reconstructed.glb'],
   'CURE-01': ['factory-twin/assets/vaos_autoclave_reconstructed.glb'],
-  'LAY-01': ['apps/web/assets/vaos-fork-press.glb'],
+  'LAY-01': ['apps/web/assets/vaos-fork-press.glb', 'factory-twin/assets/vaos_layup_table_reconstructed.glb'],
 };
 const rows = FUTURE_FACTORY_SYSTEMS.map(s => {
   const id = s.id || s.name;

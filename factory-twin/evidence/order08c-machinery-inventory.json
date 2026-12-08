@@ -18,7 +18,8 @@
       "status": "PROPOSED",
       "asset": "REAL_GLB_RECONSTRUCTED_NOT_OEM",
       "glbFiles": [
-        "apps/web/assets/vaos-fork-press.glb"
+        "apps/web/assets/vaos-fork-press.glb",
+        "factory-twin/assets/vaos_layup_table_reconstructed.glb"
       ],
       "note": "Reconstructed scenario asset (see provenance). Not OEM-certified geometry."
     },
@@ -166,7 +167,8 @@
   "glbFilesOnDisk": [
     "apps/web/assets/vaos-fork-press.glb",
     "factory-twin/assets/vaos_autoclave_reconstructed.glb",
-    "factory-twin/assets/vaos_cnc_trim_reconstructed.glb"
+    "factory-twin/assets/vaos_cnc_trim_reconstructed.glb",
+    "factory-twin/assets/vaos_layup_table_reconstructed.glb"
   ],
   "censusNote": "FUTURE_FACTORY_SYSTEMS (19) is the current superset registry (PROPOSED_EQUIPMENT 12 subset); the historical 17-category count referred to the earlier library scope. No category status upgraded without a file on disk."
 }

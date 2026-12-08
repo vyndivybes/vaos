@@ -1,0 +1,238 @@
+{
+  "version": "1.0",
+  "name": "LayupTable",
+  "units": "mm",
+  "parts": [
+    {
+      "id": 1,
+      "name": "TableTop",
+      "type": "box",
+      "params": {
+        "length": 2400.0,
+        "width": 1200.0,
+        "height": 80.0
+      },
+      "placement": {
+        "position": [
+          -1200.0,
+          -600.0,
+          820.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "material_index": 0,
+      "visible": true,
+      "material_id": 0
+    },
+    {
+      "id": 2,
+      "name": "LegFL",
+      "type": "box",
+      "params": {
+        "length": 80.0,
+        "width": 80.0,
+        "height": 820.0
+      },
+      "placement": {
+        "position": [
+          -1160.0,
+          -560.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "material_index": 1,
+      "visible": true,
+      "material_id": 1
+    },
+    {
+      "id": 3,
+      "name": "LegFR",
+      "type": "box",
+      "params": {
+        "length": 80.0,
+        "width": 80.0,
+        "height": 820.0
+      },
+      "placement": {
+        "position": [
+          1080.0,
+          -560.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "material_index": 1,
+      "visible": true,
+      "material_id": 1
+    },
+    {
+      "id": 4,
+      "name": "LegRL",
+      "type": "box",
+      "params": {
+        "length": 80.0,
+        "width": 80.0,
+        "height": 820.0
+      },
+      "placement": {
+        "position": [
+          -1160.0,
+          480.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "material_index": 1,
+      "visible": true,
+      "material_id": 1
+    },
+    {
+      "id": 5,
+      "name": "LegRR",
+      "type": "box",
+      "params": {
+        "length": 80.0,
+        "width": 80.0,
+        "height": 820.0
+      },
+      "placement": {
+        "position": [
+          1080.0,
+          480.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "material_index": 1,
+      "visible": true,
+      "material_id": 1
+    },
+    {
+      "id": 6,
+      "name": "RailFront",
+      "type": "box",
+      "params": {
+        "length": 2320.0,
+        "width": 60.0,
+        "height": 120.0
+      },
+      "placement": {
+        "position": [
+          -1160.0,
+          -530.0,
+          180.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "material_index": 1,
+      "visible": true,
+      "material_id": 1
+    },
+    {
+      "id": 7,
+      "name": "RailBack",
+      "type": "box",
+      "params": {
+        "length": 2320.0,
+        "width": 60.0,
+        "height": 120.0
+      },
+      "placement": {
+        "position": [
+          -1160.0,
+          470.0,
+          180.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "material_index": 1,
+      "visible": true,
+      "material_id": 1
+    }
+  ],
+  "sketches": [],
+  "bodies": [],
+  "materials": [
+    {
+      "id": 0,
+      "name": "Steel",
+      "preset": "steel",
+      "color": [
+        0.7,
+        0.7,
+        0.75,
+        1.0
+      ],
+      "metallic": 0.9,
+      "roughness": 0.3,
+      "assigned_to": [
+        0
+      ]
+    },
+    {
+      "id": 1,
+      "name": "DarkSteel",
+      "preset": null,
+      "color": [
+        0.16,
+        0.18,
+        0.2,
+        1.0
+      ],
+      "metallic": 0.8,
+      "roughness": 0.45,
+      "assigned_to": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  ],
+  "assemblies": [],
+  "meshes": [],
+  "techdraw_pages": [],
+  "draft_objects": [],
+  "measurements": [],
+  "surfaces": [],
+  "fem_analyses": [],
+  "cam_jobs": [],
+  "spreadsheets": [],
+  "motions": [],
+  "metadata": {
+    "created": "2026-12-08T18:55:30.999227",
+    "modified": "2026-12-08T18:55:30.999227",
+    "software": "cli-anything-freecad 1.0.0"
+  }
+}

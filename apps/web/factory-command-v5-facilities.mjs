@@ -4,6 +4,7 @@
 const colors={logistics:0x58b6ed,clean:0x48d5c3,production:0xe2b678,finish:0xc98dae,quality:0xa99ef2,support:0x91a7bb};
 export const COMMAND_SPINE_COLUMN=4;
 const wingOf=column=>column<COMMAND_SPINE_COLUMN?'composite':column>COMMAND_SPINE_COLUMN?'finishing':'spine';
+const boundsOf=(x,z,w,d)=>Object.freeze({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});
 const room=(id,name,label,column,row,group,detail)=>Object.freeze({
  id,name,label,column,row,color:colors[group],group,wing:wingOf(column),
  x:(column-4)*4.1,z:[-4.5,.4,5.3][row-1],w:3.85,d:3.15,detail
@@ -57,6 +58,28 @@ export const COMMAND_EQUIPMENT=Object.freeze({
 export const COMMAND_AISLES=Object.freeze([-2.05,2.85]);
 export const getCommandFacility=id=>COMMAND_FACILITIES.find(room=>room.id===id);
 
+const enclosedRooms=['prepreg-storage','prepreg-laser','preparation','frame-dressing','paint-booth','office-room','iso-lab'];
+const dockPoints=[
+ Object.freeze({id:'receiving',kind:'dock',label:'West inbound dock',x:-14.83,z:.4}),
+ Object.freeze({id:'dispatch',kind:'dock',label:'Front outbound dock',x:12.3,z:7.22})
+];
+// Selected equipment base proxies in the Three concept, not OEM footprints.
+const serviceBases={curing:[2.9,1.45,0,0],'prepreg-laser':[2.7,1.31,0,-.19],'frame-dressing':[2.35,1.61,-.24,-.32]};
+const planningMargin=.35; // In model units, illustrative only.
+export const COMMAND_OPERATIONAL_PLAN=Object.freeze({
+ departments:Object.freeze(COMMAND_FACILITIES.map(room=>Object.freeze({...room,bounds:boundsOf(room.x,room.z,room.w,room.d)}))),
+ aisles:Object.freeze(COMMAND_AISLES.map(z=>Object.freeze({x:0,z,w:28.8,d:1.35}))),
+ accessPoints:Object.freeze([...dockPoints,...enclosedRooms.map(id=>{
+  const {x,z,d,label}=getCommandFacility(id);
+  return Object.freeze({id,kind:'opening',label:label+' enclosure opening',x,z:z+d/2});
+ })]),
+ envelopes:Object.freeze(Object.entries(serviceBases).map(([id,[w,d,dx,dz]])=>{
+  const room=getCommandFacility(id),x=room.x+dx,z=room.z+dz;
+  return Object.freeze({id,label:COMMAND_EQUIPMENT[id],status:'planning-only',footprint:boundsOf(x,z,w,d),
+   bounds:boundsOf(x,z,w+2*planningMargin,d+2*planningMargin)});
+ }))
+});
+
 export const COMMAND_ISO_TEST_STATIONS=Object.freeze([
  ['ISO 4210-3','Common methods','Fastener torque tools, force gauges and measurement fixtures'],
  ['ISO 4210-4','Braking','Brake performance and heat-resistance rigs, lever loading fixture'],
@@ -68,9 +91,9 @@ export const COMMAND_ISO_TEST_STATIONS=Object.freeze([
 ]);
 
 export function buildCommandShell({box,material}){
- const concrete=material(0x738088,{kind:'concrete',roughness:.88,metalness:.04});
- const apron=material(0x2a333a,{kind:'apron',roughness:.92,metalness:.02});
- const cladding=material(0x8898a0,{kind:'metal',roughness:.52,metalness:.38});
+ const concrete=material(0xb8c1c5,{kind:'concrete',roughness:.88,metalness:.04});
+ const apron=material(0x17232d,{kind:'apron',roughness:.92,metalness:.02});
+ const cladding=material(0x64717a,{kind:'metal',roughness:.52,metalness:.38});
  const structure=material(0x3a4b55,{roughness:.44,metalness:.58});
  const glazing=material(0x89cde0,{kind:'glass',transparent:true,opacity:.42,depthWrite:false});
  const stripe=material(0xd6b456,{kind:'hazard',roughness:.58,metalness:.08});
@@ -93,7 +116,7 @@ export function buildCommandShell({box,material}){
   for(const dx of [-1.28,0,1.28])box(.04,1.33,.12,x+dx,1.63,back,structure);
  }
  // East gable is closed. The west gable opens at Receiving for the inbound dock.
- const westDock={z:.4,half:1.55};
+ const westDock={z:dockPoints[0].z,half:1.55};
  box(.15,2.8,6.1,14.65,1.38,-3.08,cladding);
  box(.15,.53,6.5,14.65,.24,3.2,cladding);
  for(const z of [0,6.58])box(.18,2.83,.18,14.65,1.4,z,structure);
@@ -126,20 +149,22 @@ export function buildCommandShell({box,material}){
    at(offset,1.19,.045,.018,1.42,-.15,stripe);
   }
  };
- dock(-14.83,westDock.z,-1,true);
- dock(12.3,7.22,1);
+ dock(dockPoints[0].x,dockPoints[0].z,-1,true);
+ dock(dockPoints[1].x,dockPoints[1].z,1);
 }
 
 export function buildCommandFacilities({box,cylinder,segment,wheel,material,zones,selectable}){
+ const machineEnamel=material(0xd7dfe1,{metalness:.18,roughness:.28});
+ const cuttingBelt=material(0x1f597a,{metalness:0,roughness:.78});
  const steel=material(0x95a4a8,{kind:'metal',roughness:.38,metalness:.62});
  const dark=material(0x2a363d,{roughness:.48,metalness:.46});
  const anodized=material(0xc4d0d2,{kind:'metal',roughness:.26,metalness:.76});
- const epoxy=material(0x6d827c,{kind:'epoxy',roughness:.58,metalness:.06});
- const cleanEpoxy=material(0x688c8b,{kind:'epoxy',roughness:.44,metalness:.08});
+ const epoxy=material(0xaebfc1,{kind:'epoxy',roughness:.58,metalness:.06});
+ const cleanEpoxy=material(0xc5e2e2,{kind:'epoxy',roughness:.44,metalness:.08});
  const timber=material(0x9c8262,{roughness:.84,metalness:0});
  const cardboard=material(0xb28a5e,{roughness:.9,metalness:0});
  const rubber=material(0x1f2629,{roughness:.9,metalness:.04});
- const glass=material(0x88d8f0,{kind:'glass',transparent:true,opacity:.38,depthWrite:false});
+ const glass=material(0x88d8f0,{kind:'glass',transparent:true,opacity:.24,depthWrite:false});
  const lightBar=material(0xe8fbff,{emissive:0xcdf4ff,emissiveIntensity:1.35,roughness:.2,metalness:0});
  for(const {id,x,z,w,d,color,group} of zones){
   const accent=material(color,{roughness:.36,metalness:.32});
@@ -149,6 +174,16 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
    const mesh=box(width,height,depth,x+dx,y,z+dz,mat,group);
    if(equipment){mesh.userData.zoneId=id;mesh.userData.equipment=true;selectable.push(mesh)}
    return mesh;
+  };
+  const robot=(dx,dz,direction)=>{
+   const pivot=[x+dx,.52,z+dz];
+   const elbow=[x+dx+direction*.36,.99,z+dz];
+   const wrist=[x+dx+direction*.67,.79,z+dz+.22];
+   prop(.43,.16,.43,dx,.08,dz,dark);
+   prop(.25,.38,.25,dx,.35,dz,accent);
+   segment(pivot,elbow,.105,accent,group);
+   segment(elbow,wrist,.075,anodized,group);
+   prop(.12,.12,.23,wrist[0]-x,wrist[1],wrist[2]-z,dark);
   };
   const isClean=id==='prepreg-storage'||id==='prepreg-laser'||id==='preparation';
   const floor=prop(w,.035,d,0,-.026,0,isClean?cleanEpoxy:epoxy);
@@ -164,7 +199,7 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
    prop(width,height,.49,dx,height/2,dz,finish);
    prop(width*.055,.24,.035,dx+width*.30,height*.58,dz+.26,dark);
   };
-  const enclosed=['prepreg-storage','prepreg-laser','frame-dressing','paint-booth','office-room','iso-lab'].includes(id);
+  const enclosed=enclosedRooms.includes(id);
   if(enclosed){
    prop(w,.52,.10,0,.26,-d/2,steel);
    prop(w,.83,.06,0,.94,-d/2,glass);
@@ -179,14 +214,26 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
     prop(.87,1.39,.075,dx,.695,d/2,glass);
     prop(.89,.08,.10,dx,1.38,d/2,anodized);
    }
-   if(id==='prepreg-storage'||id==='prepreg-laser'){
+   if(isClean||id==='paint-booth'){
     prop(w-.35,.06,.16,0,1.36,-.6,anodized);
     prop(w-.55,.025,.10,0,1.32,-.6,lightBar);
    }
   }
   equipment=true;
+  if(id==='jigs-moulds'){
+   prop(2.25,.08,.54,0,.53,.91,dark);
+   for(const dx of [-.86,.86])prop(.10,.54,.49,dx,.27,.91,steel);
+   for(let dx=-1;dx<=1;dx+=.16)segment([x+dx,.61,z+.69],[x+dx,.61,z+1.13],.043,anodized,group);
+  }
   if(id==='curing'){
-   prop(2.9,.3,1.45,0,.15,0,dark);
+   const crane=material(0xe5af42,{roughness:.45,metalness:.37});
+   for(const dx of [-1.62,1.62])prop(.12,2.38,.15,dx,1.19,-.82,crane);
+   prop(3.37,.16,.22,0,2.36,-.82,crane);
+   prop(.36,.22,.30,.63,2.22,-.82,dark);
+   prop(.025,.43,.025,.63,1.92,-.82,dark);
+   prop(.35,.05,.08,.63,1.70,-.82,anodized);
+   const [width,depth,dx,dz]=serviceBases[id];
+   prop(width,.3,depth,dx,.15,dz,dark);
    const vessel=material(0xbac6ca,{kind:'metal',roughness:.22,metalness:.85});
    const body=cylinder(1.48,2.75,x,.92,z,vessel,group);
    if(body){body.userData.zoneId=id;body.userData.equipment=true;selectable.push(body)}
@@ -225,7 +272,24 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
    });
    continue;
   }
-  if(['production','jigs-moulds','frame-dressing'].includes(id)){
+  if(id==='frame-dressing'){
+   const [width,depth,dx,dz]=serviceBases[id];
+   prop(width,.30,depth,dx,.15,dz,dark);
+   prop(2.25,1.38,.10,-.24,.98,-1.04,machineEnamel);
+   for(const x of [-1.33,.85]){
+    prop(.13,1.38,1.48,x,.98,-.32,machineEnamel);
+   }
+   prop(2.25,.18,1.48,-.24,1.7,-.32,machineEnamel);
+   prop(1.66,.06,.98,-.24,.47,-.32,steel);
+   for(const x of [-.67,.19]){
+    prop(.85,1.06,.045,x,.99,.43,dark);
+    prop(.55,.63,.048,x,1.06,.461,glass);
+   }
+   prop(.31,.47,.26,1.09,1.09,.24,dark);
+   prop(.24,.15,.07,1.09,1.19,.38,glowAccent);
+   continue;
+  }
+  if(['production','jigs-moulds'].includes(id)){
    if(id==='production'){
     prop(2.9,.052,1.12,0,.028,0,rubber);
     bench(2.3,.46,0,-.91);
@@ -241,11 +305,6 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
     segment(point(a),point(b),.037,accent,group);
    }
    if(assembled)for(const dx of [-.65,.65])wheel(x+dx,.55,z,rubber,group);
-   if(id==='frame-dressing'){
-    prop(.55,1.36,.44,1.38,.68,-.91,dark);
-    prop(.21,.18,.92,1.38,1.25,-.39,anodized);
-    prop(.31,.13,.28,1.38,1.16,.12,steel);
-   }
    continue;
   }
   if(id==='prepreg-storage'||id==='tool-booth'){
@@ -267,14 +326,21 @@ export function buildCommandFacilities({box,cylinder,segment,wheel,material,zone
    continue;
   }
   if(id==='prepreg-laser'){
-   prop(2.7,.70,1.31,0,.35,-.19,anodized);
+   const [width,depth,dx,dz]=serviceBases[id];
+   prop(width,.70,depth,dx,.35,dz,anodized);
    prop(2.56,.34,1.22,0,.87,-.19,dark);
+   prop(2.38,.035,.99,0,1.055,-.19,cuttingBelt);
+   prop(.15,.20,1.31,.27,1.22,-.19,machineEnamel);
+   prop(.25,.24,.25,.27,1.10,-.25,dark);
    prop(1.68,.042,.88,-.17,1.055,-.19,glass);
    prop(.33,.10,.14,1,1.06,.24,glowAccent);
    prop(.24,1.34,.24,.97,.69,-.93,steel);
    continue;
   }
+  if(id==='dispatch')robot(-1.12,.62,1);
+  if(id==='store01')robot(-1.12,.62,1);
   if(id==='paint-booth'){
+   robot(-.91,-.46,1);
    for(const dx of [-1.34,1.34])prop(.09,1.70,1.68,dx,.85,-.41,anodized);
    prop(2.68,1.67,.08,0,.835,-1.21,steel);
    for(const dx of [-.61,0,.61])prop(.48,.89,.06,dx,1.06,-1.15,dark);

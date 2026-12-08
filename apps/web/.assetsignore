@@ -70,3 +70,6 @@ cloudflare-worker.mjs
 !lib/generative-ui-registry.mjs
 !lib/fpa-planner.mjs
 !lib/factory-twin-next.mjs
+!lib/command-palette-index.mjs
+!lib/factory-equipment-twin.mjs
+!lib/factory-twin-spatial-controls.mjs

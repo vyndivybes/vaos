@@ -1,3 +1,5 @@
+import {normalizeApprovedProjection,planActualVariance} from './vyndi-enterprise-dashboard.mjs';
+
 /**
  * VAOS Factory Command V5 / VYNDI OS Enterprise BI connector.
  * 
@@ -202,4 +204,48 @@ export function makeFactoryBiProjection(packet,{now=Date.now()}={}){
    physicalFactoryVerified:false,agentHealthVerified:false,
    writesAuthorized:false,exhaustivePeriod:false};
  }catch{return fallback()}
+}
+
+// Use the existing signed business projection. A job card or quality-release
+// row is not a saleable bicycle, and zero source rows is not zero production.
+export function factoryOperationalRibbon(projection){
+ const valid=projection?.sourceType==='SIGNED_VYNDI_OS_BUSINESS_RECORDS'&&
+  ['OBSERVED','PARTIAL'].includes(projection.status)&&
+  Number.isSafeInteger(projection.observedFamilies)&&projection.observedFamilies>=0&&projection.observedFamilies<=16;
+ const jobs=valid&&Array.isArray(projection.domains)?projection.domains.find(d=>d.employeeId==='production'&&d.primaryTable==='epr_production_job_cards'&&d.status==='OBSERVED'):null;
+ const count=Number.isSafeInteger(jobs?.periodCount)&&jobs.periodCount>=0?jobs.periodCount:null;
+ return Object.freeze({targetPerMonth:300,horizonMonths:36,acceptedActual:null,attainmentPct:null,
+  observedFamilies:valid?projection.observedFamilies:null,jobCardRows:count,
+  sourceState:valid?projection.status:projection?.status==='STALE'?'STALE':'HOLD',
+  productionWriteAuthorized:false,physicalFactoryVerified:false});
+}
+
+/** The approved horizon is separate from the rolling departmental row window. */
+export function projectFactorySalesEvidence(packet,requestedPeriod,{now=Date.now()}={}){
+ const hold={status:'HOLD',month:null,plannedUnits:null,closedSalesUnits:null,varianceUnits:null};
+ const source=makeFactoryBiProjection(packet,{now});
+ if(!source.observedAt||!requestedPeriod||source.period.from!==requestedPeriod.from||source.period.to!==requestedPeriod.to)return hold;
+ if(source.status==='STALE')return {...hold,status:'STALE'};
+ let plan;
+ try{plan=normalizeApprovedProjection(packet.data.approvedOperatingProjection)}catch{return hold}
+ if(!plan||Date.parse(plan.approvedAt)>Date.parse(source.observedAt))return hold;
+ const asOf=source.observedAt.slice(0,7);
+ const months=plan.scenarios.find(s=>s.scenario===plan.approvedScenario).months;
+ const close=plan.closedDemand.filter(r=>r.month<asOf&&nonnegative(r.units)&&r.closeId.trim())
+  .sort((a,b)=>b.month.localeCompare(a.month))[0];
+ const row=months.find(m=>m.month===(close?.month??asOf));
+ if(!nonnegative(row?.units))return hold;
+ return {...hold,status:close?'OBSERVED':'PLANNED',month:row.month,plannedUnits:row.units,
+  closedSalesUnits:close?.units??null,varianceUnits:planActualVariance(close?.units,row.units),
+  planRevision:plan.revision,closeRevision:close?.revision??null,observedAt:source.observedAt};
+}
+
+export function describeFactorySalesEvidence(e){
+ if(e?.status==='STALE')return 'Unavailable: the signed VYNDI OS snapshot is stale. Refresh Business BI.';
+ if(!['OBSERVED','PLANNED'].includes(e?.status))return 'Unavailable: no qualified approved demand plan and sales evidence from the signed VYNDI OS read.';
+ const actual=e.status==='OBSERVED'
+  ? 'Observed closed sales: '+e.closedSalesUnits+' units (close revision '+e.closeRevision+'); actual minus plan: '+e.varianceUnits+' units.'
+  : 'Closed sales and variance unavailable; missing is not zero.';
+ return e.month+' · Planned demand: '+e.plannedUnits+' units (approved revision '+e.planRevision+'). '+actual+
+  ' Signed VYNDI OS snapshot: '+e.observedAt+'. Sales are not factory release or simulated output.';
 }

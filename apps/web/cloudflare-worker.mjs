@@ -108,7 +108,7 @@ import nvidiaOntologyReadiness from './api/nvidia-ontology-readiness.mjs';
 import {runScheduledOntologyRefresh,ONTOLOGY_REFRESH_CRON} from './lib/ontology-scheduled-refresh.mjs';
 import voiceAiFocus from './api/voice-ai-focus.mjs';
 import { getEightAgentOperatingService } from './lib/operating-provider.mjs';
-import { runScheduledMissionSweep, runDailyWorkforceMission } from '../../platform/execution/mission-scheduler.mjs';
+import { runScheduledMissionSweep, runDailyWorkforceMission, runDailyQaRecovery } from '../../platform/execution/mission-scheduler.mjs';
 import { runA01MissionTick, A01_MISSION_CRON } from '../../platform/execution/jarvis-a01-mission-tick.mjs';
 import { readMissionDepartment } from './lib/mission-department-reader.mjs';
 import { invokeCloudflareHandler } from './lib/cloudflare-adapter.mjs';
@@ -116,6 +116,8 @@ import {runSlackFounderAgent} from '../../platform/execution/slack-founder-agent
 import {handleSlackEvent} from './api/slack-events.mjs';
 import skillRegistry from './api/skill-registry.mjs';
 import enterpriseOntology from './api/enterprise-ontology.mjs';
+import decisionQueue from './api/decision-queue.mjs';
+import tenantsApi from './api/tenants.mjs';
 
 export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/login': login,
@@ -200,6 +202,9 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/jarvis-g3-readiness': jarvisG3Readiness,
   '/api/jarvis-coordination': jarvisCoordination,
   '/api/jarvis-learning-review': jarvisLearningReview,
+  '/api/academy-evidence': academyEvidence,
+  '/api/durable-memory': durableMemory,
+  '/api/intelligence-academy': intelligenceAcademy,
   '/api/agent-exchange': agentExchange,
   '/api/ag-ui/agent-exchange': agUiExchange,
   '/api/engineering-knowledge': engineeringKnowledge,
@@ -226,6 +231,8 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/voice-ai-focus': voiceAiFocus,
   '/api/skill-registry': skillRegistry,
   '/api/enterprise-ontology': enterpriseOntology,
+  '/api/decision-queue': decisionQueue,
+  '/api/tenants': tenantsApi,
 });
 
 function loginRedirect(request) {
@@ -245,7 +252,24 @@ function jsonError(status, code, message) {
 }
 
 function uncachedWorkspaceAsset(path, response) {
-  const isWorkspaceHtml = ['/workspace', '/workspace.html', '/skills', '/skills.html', '/mission-status', '/mission-status.html', '/founder-console.html', '/workforce-analytics.html', '/prelaunch-workspace.html', '/engineering-viewer.html', '/visual-command.html', '/visual-intelligence.html', '/market-intelligence.html', '/neural-knowledge.html', '/spatial-command.html', '/agent-exchange.html', '/jarvis-l5-sandbox.html'].includes(path);
+  const isWorkspaceHtml = [
+    '/v3', '/v3/', '/v3/index.html',
+    '/factory-command-v5', '/factory-command-v5.html',
+    '/workspace', '/workspace.html',
+    '/skills', '/skills.html',
+    '/mission-status', '/mission-status.html',
+    '/agent-supervision', '/agent-supervision.html',
+    '/founder-console', '/founder-console.html',
+    '/workforce-analytics', '/workforce-analytics.html',
+    '/prelaunch-workspace.html', '/engineering-viewer.html',
+    '/visual-command.html',
+    '/visual-intelligence', '/visual-intelligence.html',
+    '/market-intelligence.html',
+    '/neural-knowledge', '/neural-knowledge.html',
+    '/spatial-command', '/spatial-command.html',
+    '/agent-exchange', '/agent-exchange.html',
+    '/jarvis-l5-sandbox.html',
+  ].includes(path);
   const isExecutableModule = path.endsWith('.mjs') || path.endsWith('.js');
   const isWorkspaceStylesheet = path.endsWith('.css');
   if (!isWorkspaceHtml && !isExecutableModule && !isWorkspaceStylesheet) return response;
@@ -429,12 +453,20 @@ export default {
       return;
     }
     // Keep the existing mission sweep independent from Infisical health dispatch.
-    const mission = Promise.resolve().then(() => runScheduledMissionSweep({
-      service: getEightAgentOperatingService(env),
-      maxMissions: 2,
-      maxHandoffs: 2,
-      readDepartment: input => readMissionDepartment({ ...input, env }),
-    })).then((summary) => {
+    const mission = Promise.resolve().then(async () => {
+      const service=getEightAgentOperatingService(env);
+      if(_controller?.cron==='0 * * * *'){
+        const recovery=await runDailyQaRecovery({service,control:featureControl(env,'VAOS_DAILY_WORKFORCE_CONTROL'),scheduledTime:_controller.scheduledTime});
+        console.log('VAOS_DAILY_QA_RECOVERY',JSON.stringify(recovery));
+        if(recovery.status==='HOLD')throw Error('VAOS_DAILY_QA_RECOVERY_HOLD');
+      }
+      return runScheduledMissionSweep({
+        service,
+        maxMissions: 2,
+        maxHandoffs: 2,
+        readDepartment: input => readMissionDepartment({ ...input, env }),
+      });
+    }).then((summary) => {
       console.log('VAOS_SAFE_MISSION_SWEEP', JSON.stringify(summary));
     });
     // Native canary is explicitly opt-in; preserve the existing route until

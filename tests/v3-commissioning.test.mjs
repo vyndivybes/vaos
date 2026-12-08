@@ -238,6 +238,7 @@ test('V3 Academy telemetry distinguishes recorded scheduler cycles from examinat
   assert.equal(summarizeV3Academy({data:{...packet.data,evolutionTelemetry:{...packet.data.evolutionTelemetry,samplesAccepted:-1}}}),null);
 });
 
+
 test('V3 spatial view shares the canonical renderer and valid facility waypoint IDs',async()=>{
  const {V3_FACTORY_WAYPOINTS,projectV3FactoryScenario}=await import('../apps/web/v3-spatial-evidence.mjs');
  const {COMMAND_FACILITIES}=await import('../apps/web/factory-command-v5-facilities.mjs');
@@ -260,3 +261,4 @@ test('V3 spatial view shares the canonical renderer and valid facility waypoint 
  assert.equal(report.oee,null);
  assert.equal(report.productionWriteAuthorized,false);
 });
+

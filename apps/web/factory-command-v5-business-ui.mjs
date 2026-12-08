@@ -1,7 +1,8 @@
 import {projectUtilityPhasePlan} from './factory-command-v5-utility-model.mjs';
 import {
  VYNDI_BI_DOMAINS,FACTORY_BI_BINDINGS,
- makeFactoryBiProjection,readFactoryEnterpriseBi
+ makeFactoryBiProjection,readFactoryEnterpriseBi,factoryOperationalRibbon,
+ projectFactorySalesEvidence,describeFactorySalesEvidence
 } from './factory-command-v5-business-bi.mjs';
 
 /** The view uses only already-projected aggregate/status fields, never raw PII. */
@@ -63,6 +64,12 @@ export function setupFactoryBusinessBi({onSelectFactory=()=>{}}={}){
   jump=$('command-bi-jump');
  let selectedBusinessDomain='qa',selectedFactory='assembly';
  let lastPacket=null,projection=makeFactoryBiProjection(null),busy=false,disposed=false,readError=null;
+ let requestedPeriod=null;
+ const readSalesEvidence=()=>projectFactorySalesEvidence(busy||disposed?null:lastPacket,requestedPeriod);
+ function renderSalesEvidence(){
+  const note=$('command-sales-evidence-status');
+  if(note)note.textContent=busy?'Checking signed sales evidence…':describeFactorySalesEvidence(readSalesEvidence());
+ }
  const domainButtons=new Map(),factoryButtons=new Map();
  function selectDomain(id){
   if(!VYNDI_BI_DOMAINS.some(x=>x.employeeId===id))return;
@@ -139,6 +146,17 @@ export function setupFactoryBusinessBi({onSelectFactory=()=>{}}={}){
    '/16 primary sources observed · '+checked+holdReason+
    '. Factory and AI execution remain UNVERIFIED.';
   status.dataset.status=statusVariant(projection.status);
+  const operational=$('command-operational-summary');
+  if(operational){
+   const metrics=factoryOperationalRibbon(projection);
+   const plan=statCard('Design capacity',metrics.targetPerMonth+' / month','Saleable bicycles · design target, not achieved output');
+   const released=statCard('Actual bicycles released','Unknown','No qualified physical release-based unit count');
+   const coverage=statCard('Business source coverage',metrics.observedFamilies===null?'Unknown':metrics.observedFamilies+' / 16',metrics.sourceState+' · signed business sources only');
+   const jobs=statCard('Production job cards',counts(metrics.jobCardRows),'Selected BI window · records, not bicycles');
+   const horizon=statCard('Startup plan',metrics.horizonMonths+' months','Plan versus actual and financial evidence');
+   const link=el('a',null,'Open sales plan vs actual');link.href='#command-sales-evidence';horizon.append(link);
+   operational.replaceChildren(plan,released,coverage,jobs,horizon);
+  }
   summary.replaceChildren();
   const direct=projection.factoryDepartments.filter(x=>x.status==='BUSINESS_OBSERVED').length;
   summary.append(
@@ -199,15 +217,17 @@ export function setupFactoryBusinessBi({onSelectFactory=()=>{}}={}){
   const bounded=[7,30,90].includes(days)?days:30;
   const now=new Date(),to=now.toISOString().slice(0,10);
   const from=new Date(now.getTime()-(bounded-1)*86400000).toISOString().slice(0,10);
+  requestedPeriod={from,to};
+  windowControl.disabled=true;
   try{
-   lastPacket=await readFactoryEnterpriseBi({from,to});
+   lastPacket=await readFactoryEnterpriseBi(requestedPeriod);
    projection=makeFactoryBiProjection(lastPacket);
    readError=null;
   }catch{
    lastPacket=null;projection=makeFactoryBiProjection(null);
    readError='Signed bridge unavailable, access denied or query not qualified';
   }finally{
-   if(!disposed){busy=false;refreshButton.disabled=false;renderBusinessBi()}
+   if(!disposed){busy=false;refreshButton.disabled=false;windowControl.disabled=false;renderBusinessBi()}
   }
  }
  function onJump(){ $('command-business-bi').scrollIntoView({behavior:'auto',block:'start'}); }
@@ -229,7 +249,7 @@ export function setupFactoryBusinessBi({onSelectFactory=()=>{}}={}){
   }
  },60_000);
  renderBusinessBi();void refreshBusinessBi();
- return {selectFactory,refresh:refreshBusinessBi,dispose:()=>{
+ return {selectFactory,readSalesEvidence,refresh:refreshBusinessBi,dispose:()=>{
   disposed=true;clearInterval(staleClock);
   jump.removeEventListener('click',onJump);
   refreshButton.removeEventListener('click',onRefresh);

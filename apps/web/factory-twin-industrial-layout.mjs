@@ -336,3 +336,25 @@ export function validateIndustrialLayout(instances,bounds,{length=44,width=28,cl
  for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];if(a.minX<b.maxX+clearance&&a.maxX>b.minX-clearance&&a.minZ<b.maxZ+clearance&&a.maxZ>b.minZ-clearance)issues.push({id:a.id,other:b.id,reason:"CLEARANCE_OVERLAP"});}
  return {status:issues.length?"HOLD":"SCENARIO",length,width,clearance,aisleWidth:aisleHalfWidth*2,physicalFactoryVerified:false,surveyCertified:false,productionWriteAuthorized:false,issues,boxes};
 }
+
+// --- Order10 RC graft from PR #773 layout (813093fd): placement pose + transfer lines.
+// Advance-line layout coordinates/validator above remain canonical;
+// these exports are required by factory-command-v5-babylon.mjs.
+export function industrialPlacementPose(placement,bounds){
+ const heading=placement.headingDeg===undefined?0:placement.headingDeg;
+ if(!Number.isFinite(heading))throw new RangeError('Invalid equipment heading');
+ const yaw=(heading%360)*Math.PI/180;
+ const clean=value=>Math.abs(value)<1e-12?0:value;
+ const c=clean(Math.cos(yaw)),s=clean(Math.sin(yaw));
+ const [width,height,depth]=bounds.size;
+ const centreX=bounds.min?(bounds.min[0]+bounds.max[0])/2:0;
+ const centreZ=bounds.min?(bounds.min[2]+bounds.max[2])/2:0;
+ return {yaw,x:placement.x-c*centreX-s*centreZ,y:-(bounds.min?.[1]??0),z:placement.z+s*centreX-c*centreZ,
+  spanX:Math.abs(c)*width+Math.abs(s)*depth,height,spanZ:Math.abs(s)*width+Math.abs(c)*depth};
+}
+
+export const INDUSTRIAL_TRANSFER_LINES=Object.freeze([
+ Object.freeze({id:'FRAME-ROLLER-01',assetId:'ROLLER_TRANSFER',zoneId:'production',x:10.8,z:10.1,label:'Line 1 Â· Carbon frames'}),
+ Object.freeze({id:'FORK-ROLLER-01',assetId:'ROLLER_TRANSFER',zoneId:'production',x:10.8,z:12.5,label:'Line 2 Â· Carbon forks'})
+]);
+export const INDUSTRIAL_TRANSFER_MODULES=5;

@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "1.0.0",
+  "name": "spatial-glass",
+  "displayName": "Spatial Glass",
+  "description": "Frosted Obsidian-Emerald glass surfaces with layered spatial depth and restrained emerald telemetry.",
+  "mode": "dark",
+  "extends": "semantic.json",
+  "color": {
+    "canvas": {
+      "DEFAULT": { "value": "#05080b" },
+      "elevated": { "value": "#0d171d" },
+      "sunken": { "value": "#030608" }
+    },
+    "surface": {
+      "DEFAULT": { "value": "rgba(11, 21, 26, 0.88)" },
+      "hover": { "value": "rgba(16, 31, 38, 0.90)" },
+      "active": { "value": "rgba(21, 40, 48, 0.94)" },
+      "glass": { "value": "rgba(11, 20, 25, 0.82)" },
+      "glassBorder": { "value": "rgba(74, 222, 128, 0.26)" },
+      "glassBlur": { "value": "blur(26px) saturate(175%)" }
+    },
+    "border": {
+      "DEFAULT": { "value": "rgba(74, 222, 128, 0.24)" },
+      "subtle": { "value": "rgba(74, 222, 128, 0.12)" },
+      "strong": { "value": "rgba(74, 222, 128, 0.38)" },
+      "focus": { "value": "#4ade80" },
+      "error": { "value": "#fb7185" }
+    },
+    "text": {
+      "primary": { "value": "#ecfdf5" },
+      "secondary": { "value": "#94a3b8" },
+      "tertiary": { "value": "#64748b" },
+      "inverse": { "value": "#05080b" },
+      "accent": { "value": "#4ade80" },
+      "link": { "value": "#4ade80" },
+      "linkHover": { "value": "#86efac" }
+    },
+    "accent": {
+      "DEFAULT": { "value": "#4ade80" },
+      "hover": { "value": "#86efac" },
+      "active": { "value": "#22c55e" },
+      "subtle": { "value": "rgba(74, 222, 128, 0.14)" },
+      "subtleHover": { "value": "rgba(74, 222, 128, 0.22)" },
+      "onAccent": { "value": "#04130a" }
+    },
+    "status": {
+      "success": {
+        "DEFAULT": { "value": "#4ade80" },
+        "subtle": { "value": "rgba(74, 222, 128, 0.14)" },
+        "onSuccess": { "value": "#04130a" }
+      },
+      "warning": {
+        "DEFAULT": { "value": "#f97316" },
+        "subtle": { "value": "rgba(249, 115, 22, 0.14)" },
+        "onWarning": { "value": "#05080b" }
+      },
+      "error": {
+        "DEFAULT": { "value": "#fb7185" },
+        "subtle": { "value": "rgba(251, 113, 133, 0.14)" },
+        "onError": { "value": "#05080b" }
+      },
+      "info": {
+        "DEFAULT": { "value": "#38bdf8" },
+        "subtle": { "value": "rgba(56, 189, 248, 0.14)" },
+        "onInfo": { "value": "#05080b" }
+      },
+      "hold": {
+        "DEFAULT": { "value": "#f97316" },
+        "subtle": { "value": "rgba(249, 115, 22, 0.14)" },
+        "onHold": { "value": "#05080b" }
+      }
+    },
+    "interactive": {
+      "primary": {
+        "bg": { "value": "#4ade80" },
+        "bgHover": { "value": "#86efac" },
+        "bgActive": { "value": "#22c55e" },
+        "text": { "value": "#04130a" },
+        "border": { "value": "#4ade80" }
+      },
+      "secondary": {
+        "bg": { "value": "rgba(14, 27, 33, 0.84)" },
+        "bgHover": { "value": "rgba(19, 36, 44, 0.90)" },
+        "bgActive": { "value": "rgba(24, 45, 54, 0.94)" },
+        "text": { "value": "#ecfdf5" },
+        "border": { "value": "rgba(74, 222, 128, 0.24)" }
+      },
+      "ghost": {
+        "bg": { "value": "transparent" },
+        "bgHover": { "value": "rgba(74, 222, 128, 0.10)" },
+        "bgActive": { "value": "rgba(74, 222, 128, 0.18)" },
+        "text": { "value": "#ecfdf5" },
+        "border": { "value": "transparent" }
+      },
+      "danger": {
+        "bg": { "value": "rgba(251, 113, 133, 0.22)" },
+        "bgHover": { "value": "rgba(251, 113, 133, 0.32)" },
+        "bgActive": { "value": "rgba(251, 113, 133, 0.42)" },
+        "text": { "value": "#ecfdf5" },
+        "border": { "value": "rgba(251, 113, 133, 0.36)" }
+      }
+    },
+    "overlay": {
+      "backdrop": { "value": "rgba(0, 0, 0, 0.5)" },
+      "backdropLight": { "value": "rgba(0, 0, 0, 0.25)" },
+      "scrim": { "value": "rgba(0, 0, 0, 0.7)" }
+    },
+    "dataViz": {
+      "categorical": [
+        "#4ade80",
+        "#38bdf8",
+        "#f97316",
+        "#86efac",
+        "#fb7185",
+        "#c084fc",
+        "#fbbf24",
+        "#a78bfa"
+      ]
+    }
+  },
+  "shadow": {
+    "elevation": {
+      "0": { "value": "none" },
+      "1": { "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), inset 0 1px 0 0 rgb(255 255 255 / 0.05)" },
+      "2": { "value": "0 4px 8px 0 rgb(0 0 0 / 0.12), inset 0 1px 0 0 rgb(255 255 255 / 0.06)" },
+      "3": { "value": "0 8px 24px 0 rgb(0 0 0 / 0.15), inset 0 1px 0 0 rgb(255 255 255 / 0.08)" },
+      "4": { "value": "0 16px 32px 0 rgb(0 0 0 / 0.18), inset 0 1px 0 0 rgb(255 255 255 / 0.1)" },
+      "5": { "value": "0 24px 48px 0 rgb(0 0 0 / 0.2), inset 0 1px 0 0 rgb(255 255 255 / 0.12)" }
+    },
+    "glass": {
+      "DEFAULT": { "value": "0 8px 32px 0 rgb(0 0 0 / 0.18), inset 0 1px 0 0 rgb(255 255 255 / 0.12), inset 0 -1px 0 0 rgb(0 0 0 / 0.05)" },
+      "hover": { "value": "0 12px 40px 0 rgb(0 0 0 / 0.22), inset 0 1px 0 0 rgb(255 255 255 / 0.15), inset 0 -1px 0 0 rgb(0 0 0 / 0.08)" },
+      "pressed": { "value": "0 4px 16px 0 rgb(0 0 0 / 0.2), inset 0 1px 0 0 rgb(255 255 255 / 0.1), inset 0 -1px 0 0 rgb(0 0 0 / 0.1)" }
+    },
+    "glow": {
+      "sm": { "value": "0 0 12px 0 rgb(74 222 128 / 0.25)" },
+      "md": { "value": "0 0 24px 0 rgb(74 222 128 / 0.35)" },
+      "lg": { "value": "0 0 48px 0 rgb(74 222 128 / 0.45)" }
+    }
+  },
+  "blur": {
+    "glass": { "value": "blur(40px) saturate(180%)" },
+    "glassStrong": { "value": "blur(64px) saturate(200%)" },
+    "glassSubtle": { "value": "blur(20px) saturate(150%)" }
+  },
+  "effects": {
+    "depth1": { "value": "translateZ(20px)" },
+    "depth2": { "value": "translateZ(40px)" },
+    "depth3": { "value": "translateZ(80px)" },
+    "depth4": { "value": "translateZ(120px)" },
+    "parallax": { "value": "0.15" },
+    "specular": { "value": "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 50%, rgba(255,255,255,0.04) 100%)" },
+    "glassHighlight": { "value": "linear-gradient(180deg, rgba(255,255,255,0.1) 0%, transparent 40%)" },
+    "grid": { "value": "repeating-linear-gradient(0deg, rgba(74,222,128,0.024) 0 1px, transparent 1px 80px), repeating-linear-gradient(90deg, rgba(74,222,128,0.024) 0 1px, transparent 1px 80px)" },
+    "vignette": { "value": "radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.3) 100%)" }
+  }
+}

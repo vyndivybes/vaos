@@ -690,6 +690,7 @@ body[data-vaos-view="v3"] {
 .v3-approved-plan-table th{position:sticky;top:0;background:var(--v3-panel,#10221d);color:var(--v3-muted);font-weight:600}
 .v3-approved-plan:focus-visible{outline:2px solid var(--v3-accent,#4ade80);outline-offset:2px}
 
+
 /* V3 uses the canonical factory renderer; visible fallback if WebGL is unavailable. */
 #v3-scene-fallback{position:absolute;inset:0;width:100%;height:100%;padding:8vh 6vw;display:none;background:#08131b}
 #v3-scene-fallback.ft-screen-fallback{display:block}
@@ -728,3 +729,4 @@ body[data-vaos-view="v3"] {
 .v3-thread-detail textarea{resize:vertical;margin:8px 0}
 .v3-thread-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 12px}
 .v3-thread-facts dt{color:#a1b8b4}.v3-thread-facts dd{margin:0;font-variant-numeric:tabular-nums}
+

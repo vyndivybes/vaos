@@ -9,8 +9,11 @@
  <link rel="icon" href="/assets/vayu-shastr-original.webp" type="image/webp">
  <link rel="stylesheet" href="/factory-command-v5.css">
  <link rel="stylesheet" href="/vaos-global-theme.css">
- <link rel="stylesheet" href="/vaos-shell.css">
+  <link rel="stylesheet" href="/vaos-themes.css" />
  <script type="module" src="/vaos-shell.mjs"></script>
+  <link rel="stylesheet" href="/vaos-dashboard.css" />
+ <link rel="stylesheet" href="/vaos-shell.css">
+  <script src="/vaos-theme-engine.js"></script>
   <link rel="stylesheet" href="/vaos-universal-theme.css" />
 </head>
 <body data-vaos-view="factory-command-v5">
@@ -46,6 +49,7 @@
     </div>
     <div class="command-title-actions">
      <button id="command-bi-jump" class="command-bi-nav" type="button" aria-label="Open source-backed VYNDI OS business intelligence">VYNDI OS BI</button>
+     <button id="command-twin-view-toggle" class="command-bi-nav" type="button" aria-pressed="false" title="Switch between 3D Simulation and 2-Line Architectural Cutaway">Cutaway View</button>
      <span class="command-scenario" title="Demo numbers and simulated 3D models, not live machine readings"><span></span> SCENARIO</span>
      <time id="command-time" datetime="">— IST</time>
      <button id="command-pause" class="command-icon-button" type="button" title="Pause virtual material movement" aria-label="Pause virtual flow" aria-pressed="false"><svg><use href="#icon-pause"/></svg></button>
@@ -72,12 +76,15 @@
   <div id="command-auth" class="command-auth" role="status">Authenticating VAOS factory command…</div>
   <main id="command-main" class="command-main" hidden>
    <div class="command-top-strip" aria-label="Source health and workspace navigation">
-    <div id="command-source-bar" class="command-source-bar" role="status" aria-live="polite">
-     <span id="command-pill-vyndi" class="command-pill is-scenario">VYNDI OS BI · Checking…</span>
-     <span id="command-pill-thread" class="command-pill is-scenario">Digital Thread · Scenario (browser local)</span>
-     <span id="command-pill-companion" class="command-pill is-muted">Local Companion · Not linked</span>
-     <span id="command-pill-telemetry" class="command-pill is-muted">Shop-Floor Telemetry · Unconnected</span>
-    </div>
+    <details id="command-trust-popover" class="command-trust-popover">
+     <summary class="command-trust-summary"><span class="command-led"></span> System Trust &amp; Provenance <small>(Scenario · 4 sources)</small></summary>
+     <div id="command-source-bar" class="command-source-bar" role="status" aria-live="polite">
+      <span id="command-pill-vyndi" class="command-pill is-scenario">VYNDI OS BI · Checking…</span>
+      <span id="command-pill-thread" class="command-pill is-scenario">Digital Thread · Scenario (browser local)</span>
+      <span id="command-pill-companion" class="command-pill is-muted">Local Companion · Not linked</span>
+      <span id="command-pill-telemetry" class="command-pill is-muted">Shop-Floor Telemetry · Unconnected</span>
+     </div>
+    </details>
     <div class="command-strip-actions">
      <nav id="command-workspace-tabs" class="command-workspace-tabs" aria-label="Factory workspaces">
       <button type="button" data-tab="overview" aria-pressed="true">Overview</button>
@@ -86,10 +93,12 @@
       <button type="button" data-tab="bi" aria-pressed="false">Business BI</button>
       <button type="button" data-tab="all" aria-pressed="false">All views</button>
      </nav>
+     <button type="button" id="command-inspector-toggle" class="command-palette-btn" aria-expanded="false" aria-controls="command-next-panel">Inspector</button>
      <button type="button" id="command-palette-btn" class="command-palette-btn" title="Factory quick jump (Ctrl+Shift+K or Cmd+Shift+K)">Quick jump <kbd>Ctrl+Shift+K</kbd></button>
     </div>
    </div>
-   <section id="command-kpis" class="command-kpis" aria-label="Scenario KPI ribbon"></section>
+   <section id="command-operational-summary" class="command-operational-summary" aria-label="Factory targets and signed business evidence"><p>Checking business records. Actual production is not yet verified.</p></section>
+   <section id="command-kpis" class="command-kpis" aria-label="Illustrative simulation KPI ribbon, not actual performance" hidden></section>
    <div class="command-content">
     <section class="command-center" data-jarvis-scene aria-label="Interactive factory and analytical charts">
      <div class="command-scene" id="command-stage" tabindex="-1" aria-label="3D factory scene with selectable hypothetical departments">
@@ -99,15 +108,17 @@
       <div class="command-scene-vignette" aria-hidden="true"></div>
       <button id="command-exit-immersive" type="button" aria-label="Exit immersive factory view">Exit immersive</button>
       <div class="command-stage-head">
-       <div class="command-stage-caption"><span class="command-led"></span> <strong>3D FACTORY SIMULATION</strong><span>UNCOMMISSIONED · DESIGN CONCEPT</span></div>
+       <div class="command-stage-caption"><span class="command-led"></span> <strong>FACTORY DIGITAL TWIN</strong><span>UNCOMMISSIONED · DESIGN CONCEPT</span></div>
        <div class="command-stage-controls">
         <button type="button" id="command-retry-render" title="Reinitialize WebGL when 3D is unavailable"><svg><use href="#icon-rotate"/></svg> Retry 3D</button>
         <button type="button" id="command-camera-reset" title="Reset camera to overview"><svg><use href="#icon-rotate"/></svg> Reset view</button>
         <button type="button" id="command-walk-toggle" aria-pressed="false">Walkthrough</button>
+        <button type="button" id="command-camera-plan" disabled>Overhead view</button>
         <a href="#command-facilities-title" class="command-facilities-link">Facilities</a>
         <label for="command-3d-mode">Mode</label>
         <select id="command-3d-mode" aria-label="3D visualization mode">
          <option value="flow">Flow</option>
+         <option value="blueprint">Blueprint</option>
          <option value="bottleneck">Bottleneck heat</option>
          <option value="quality">Quality / NCR</option>
          <option value="ehs">Clean &amp; EHS</option>
@@ -127,7 +138,7 @@
          <option value="thermal">Thermal (simulated)</option>
         </select>
         <label for="command-quality">Quality</label>
-        <select id="command-quality" aria-label="Graphics quality"><option value="balanced">Balanced</option><option value="eco">Eco</option></select>
+        <select id="command-quality" aria-label="Graphics quality"><option value="auto" selected>Auto · adaptive</option><option value="balanced">Balanced</option><option value="eco">Eco</option><option value="detail">Detail · capped</option></select>
        </div>
       </div>
       <section id="command-walk-panel" class="command-walk-panel" aria-label="Factory walkthrough and equipment" hidden>
@@ -145,6 +156,12 @@
        <div id="command-render-diagnostic" role="status" class="command-render-diagnostic">Preparing WebGL scene · Blueprint is available</div>
       </div>
      </div>
+   <section id="command-motion-controls" class="command-panel" aria-label="Simulated machinery motion" hidden></section>
+    <details class="command-panel command-utility-spine" id="command-utility-spine-panel"><summary>Utilities &amp; controls spine &middot; 300/month audit</summary><div id="command-utility-spine"></div></details>
+  <details class="command-photo-panel" aria-labelledby="command-equipment-photos-title">
+    <summary id="command-equipment-photos-title">Equipment &amp; material references</summary>
+    <div id="command-equipment-photos" class="command-photo-rail" aria-label="Manufacturer and credited equipment photographs"></div>
+   </details>
      <section class="command-panel command-facilities" aria-labelledby="command-facilities-title">
       <div class="command-panel-heading"><svg aria-hidden="true"><use href="#icon-factory"/></svg><div><h2 id="command-facilities-title" tabindex="-1">Facility layout</h2><p>Composite wing on the left, finishing and assembly wing on the right, joined by the tool booth spine. Follow the numbered stages from receiving to dispatch.</p></div></div>
       <div class="command-plan-scroll" role="region" aria-label="Interactive floor plan" tabindex="0">
@@ -152,31 +169,61 @@
       </div>
       <div class="command-facility-selection">
        <p id="command-facility-detail" role="status"></p>
+       <button type="button" id="command-inspect-selected" hidden>Equipment reference</button>
        <a id="command-view-selected" href="#command-stage" hidden>View selection in model</a>
        <a href="#command-workbench-title">Open factory workbench</a>
       </div>
+      <details class="command-plant-requisites command-operational-layer">
+       <summary>Operational spatial layer</summary>
+       <p id="command-operational-scope"><strong>Not surveyed.</strong> This plan follows the Three.js workcell concept, not the separate Babylon industrial scenario. It does not certify access, circulation or maintenance clearance.</p>
+       <div class="command-plan-scroll" role="region" aria-label="Scrollable operational spatial plan" tabindex="0">
+        <svg id="command-operational-map" viewBox="-16 -7 32 15.3" role="img" aria-label="Conceptual department boundaries, circulation, access and maintenance" aria-describedby="command-operational-legend command-operational-scope"></svg>
+       </div>
+       <p id="command-operational-legend">Solid boxes: department footprints. Blue bands: two modeled cross-aisles. Diamonds: west inbound and front outbound docks. Dots: depicted enclosure openings, not verified doorways. Dashed amber: planning-only maintenance envelopes at Curing, Laser cutting and Frame dressing.</p>
+       <p>Actual aisle widths and traffic segregation, doors and emergency egress, OEM service clearances and equipment swing, and utilities and structural constraints are unspecified. Verify on site and with suppliers before use.</p>
+      </details>
+      <details class="command-plant-requisites" id="command-plant-requisites">
+       <summary>Physical plant requirements</summary>
+       <p>Proposed equipment and services. Procurement, detailed design and commissioning remain open.</p>
+       <dl>
+        <dt>Robotics and machine controls</dt><dd>Robot controller, teach pendant, gripper or applicator, cell guarding, interlocks, verified reach and collision study, approved I/O and machine acceptance.</dd>
+        <dt>Electrical distribution</dt><dd>Load schedule, distribution boards, disconnects, protection and bonding, cabinet drawings, circuit board part numbers and revision-controlled spares.</dd>
+        <dt>Utility and extraction systems</dt><dd>Refrigeration, cleanroom HVAC, compressed air, vacuum, cooling, CNC dust extraction and paint exhaust. Size and route from the selected equipment and facility data.</dd>
+        <dt>Materials and production tooling</dt><dd>Tooling and material BOM, fixtures, gauges, consumables, lifting attachments and lot tracking.</dd>
+        <dt>Plant acceptance</dt><dd>Risk review, controls and safety validation, supplier and site acceptance tests, calibration, operator training and pilot production records.</dd>
+       </dl>
+      </details>
       <details id="command-iso-equipment">
        <summary>ISO 4210 test equipment by part</summary>
        <p>Parts 1 and 2 cover terminology and safety requirements. The planned test stations below map to Parts 3–9.</p>
        <dl id="command-iso-stations"></dl>
       </details>
      </section>
-     <section id="command-bottom-cards" class="command-bottom-cards" aria-label="Five scenario analytics panels"></section>
+     <section id="command-bottom-cards" class="command-bottom-cards" aria-label="Five illustrative scenario analytics panels, not actual performance" hidden></section>
     </section>
     <aside class="command-right" aria-label="Factory and JARVIS status">
-     <section class="command-panel command-operations">
-      <div class="command-panel-heading"><svg><use href="#icon-factory"/></svg><div><h2>Factory Operations</h2><p>Carbon Bicycle Manufacturing</p></div><span class="command-small-demo">DEMO</span></div>
+     <details class="command-panel command-operations">
+      <summary>Illustrative scenario metrics · not plant telemetry</summary>
       <div class="command-mini-metrics"><div><strong>412<small>/ 480</small></strong><span>Units (24h)</span></div><div><strong>82%</strong><span>Utilization</span></div><div><strong>98.3%</strong><span>FPY</span></div><div><strong>81.7%</strong><span>OEE</span></div></div>
+     </details>
+     <section id="command-section-dashboard" class="command-panel command-equipment-inspector" aria-labelledby="command-dept-heading">
+      <div class="command-panel-heading"><svg aria-hidden="true"><use href="#icon-layers"/></svg><div><h2 id="command-dept-heading">Department &amp; equipment status</h2><p>10 departments · frame and fork lines</p></div></div>
+      <p class="command-equipment-source">Scenario only · No live OT/PLC</p>
+      <label for="command-dept-select">Department</label>
+      <select id="command-dept-select"></select>
+      <div id="command-dept-status" role="status"></div>
+      <div id="command-dept-cards" class="command-equipment-list"></div>
+      <button type="button" id="command-dept-export">Download factory analytics JSON</button>
      </section>
-     <section class="command-panel command-department-panel">
-      <div class="command-panel-heading"><svg><use href="#icon-layers"/></svg><div><h2>8 Departments — Scenario</h2><p>Select to focus the 3D plant</p></div></div>
+     <details class="command-panel command-department-panel command-business-zones">
+      <summary>Business departments · 3D focus</summary>
       <div id="command-departments" class="command-departments"></div>
-     </section>
+     </details>
      <section id="command-ai" class="command-panel command-ai-panel" aria-label="JARVIS AI capability evidence"></section>
      <section class="command-panel" aria-label="JARVIS factory questions">
       <details>
-       <summary>Ask JARVIS · factory scenarios</summary>
-       <p>Read-only supported questions: material balance, production capacity, investment risk, equipment optimization, sustainability, maintenance forecast, factory replay, product passport, business intelligence.</p>
+       <summary>Ask JARVIS · factory scenarios and business evidence</summary>
+       <p>Read-only supported questions: material balance, production capacity, investment risk, equipment optimization, sustainability, maintenance forecast, factory replay, product passport, business intelligence, and sales plan vs actual (text answer only).</p>
        <form id="command-jarvis-form">
         <label>Factory question <input id="command-jarvis-question" maxlength="300" required placeholder="Production capacity or Design guidance: mobile layout"></label>
         <button>Ask JARVIS</button>
@@ -348,6 +395,19 @@
      <article>
       <h3>Stochastic DES &amp; CFRP cure physics</h3>
       <p>Multi-shift discrete-event scenario with mould-pool locking and Kamal-Sourour thermochemical cure kinetics.</p>
+      <details id="command-manufacturing-workflow">
+       <summary>Run constrained manufacturing workflow</summary>
+       <p>Single seeded enhanced DES run. Calculated scenario only: not live, plant-calibrated, or a production release. Workcell links identify concept zones, not commissioned equipment.</p>
+       <form>
+        <label>Workflow scenario <select name="scenario">
+         <option value="NOMINAL_300_CONSTRAINED">Constrained nominal</option>
+         <option value="QUALITY_STRESS_300_CONSTRAINED">Constrained quality stress</option>
+        </select></label>
+        <button type="submit">Calculate workflow evidence</button>
+       </form>
+       <p role="status"></p>
+       <div data-workflow-output></div>
+      </details>
       <form id="command-des-form">
        <label>Mould count <input name="mouldCount" type="number" min="1" max="200" value="10" required></label>
        <label>Modeled shifts <input name="shifts" type="number" min="2" max="60" value="10" required></label>
@@ -356,6 +416,20 @@
        <button>Run stochastic DES</button>
       </form>
       <p id="command-des-result" role="status"></p>
+      <details id="command-dispatch-trial">
+       <summary>Compare autoclave dispatch trials</summary>
+       <p>Recorded simulations · five paired seeds per wait · target 300 accepted bicycles in 22 working days.</p>
+       <label>Scenario <select id="command-trial-scenario">
+        <option value="NOMINAL_300">Nominal · 336 starts</option>
+        <option value="QUALITY_STRESS_300">Quality stress · 350 starts</option>
+       </select></label>
+       <table><caption>Partial-batch wait comparison</caption>
+        <thead><tr><th scope="col">Wait</th><th scope="col">Runs at target</th><th scope="col">Good output range</th><th scope="col">Mean lead (h)</th></tr></thead>
+        <tbody id="command-trial-rows"></tbody>
+       </table>
+       <p id="command-trial-status" role="status"></p>
+       <a href="/factory-dispatch-trial.json" download>Download 30 simulated runs</a>
+      </details>
       <details>
        <summary>CFRP cure kinetics &amp; prepreg out-time</summary>
        <form id="command-cure-physics-form">
@@ -568,6 +642,12 @@
      </div>
     </div>
     <div id="command-bi-status" role="status" aria-live="polite" class="command-bi-status">Not checked. VYNDI OS business source availability remains unknown.</div>
+    <section id="command-sales-evidence" class="command-bi-detail" aria-labelledby="command-sales-evidence-heading">
+     <h3 id="command-sales-evidence-heading">Sales plan vs actual</h3>
+     <p>Latest completed month with a governed sales close in the approved projection, or current-month plan only. Variance uses the returned approved revision, not a historical forecast. Monthly evidence is separate from the departmental reporting window.</p>
+     <p id="command-sales-evidence-status" role="status">Not checked. Approved plan and closed sales are unavailable.</p>
+     <a href="/workspace#vyndi-enterprise-dashboard">Open the enterprise projection and source detail</a>
+    </section>
     <div id="command-bi-summary" class="command-bi-summary" aria-label="Signed enterprise BI source coverage"></div>
     <h3 class="command-bi-subheading">Eight factory departments · business evidence</h3>
     <p class="command-bi-note">Business-source observations do not certify equipment, location-specific stock, product release or personnel activity. Contextual sources are not direct department measurements.</p>
@@ -585,21 +665,68 @@
       <p class="command-bi-eyebrow">VAOS NEXT · DIGITAL TWIN INSPECTOR</p>
       <h2 id="command-next-heading">Data layer, scenario A/B comparator &amp; lot traceability</h2>
      </div>
-     <label for="command-next-layer">Data layer
-      <select id="command-next-layer" aria-label="Digital twin data layer">
-       <option value="SIMULATED" selected>SIMULATED (DES &amp; Cure)</option>
-       <option value="SYNTHETIC">SYNTHETIC (Qualification)</option>
-       <option value="HISTORICAL">HISTORICAL (Snapshot)</option>
-       <option value="FORECAST">FORECAST (Inferred)</option>
-       <option value="LIVE_OT">LIVE OT (Requires signed gateway)</option>
-      </select>
-     </label>
+     <div class="command-inspector-actions">
+      <label for="command-next-layer">Data layer
+       <select id="command-next-layer" aria-label="Digital twin data layer">
+        <option value="SIMULATED" selected>SIMULATED (DES &amp; Cure)</option>
+        <option value="SYNTHETIC">SYNTHETIC (Qualification)</option>
+        <option value="HISTORICAL">HISTORICAL (Snapshot)</option>
+        <option value="FORECAST">FORECAST (Inferred)</option>
+        <option value="LIVE_OT">LIVE OT (Requires signed gateway)</option>
+       </select>
+      </label>
+      <button type="button" id="command-next-close" class="command-inspector-close" aria-label="Close inspector">×</button>
+     </div>
     </div>
     <p id="command-next-status" role="status" aria-live="polite" class="command-bi-status">Layer: SIMULATED · Physical equipment actuation remains disabled.</p>
     <div id="command-next-summary" class="command-bi-summary"></div>
+    <div class="command-bi-toolbar" aria-label="Interactive spatial layout &amp; heatmap controls">
+     <label for="command-next-station">Station
+      <select id="command-next-station" aria-label="Select workcell station">
+       <option value="receiving">Receiving &amp; Store 01</option>
+       <option value="prepreg-layup">Prepreg Layup Cleanroom</option>
+       <option value="curing-autoclave" selected>Curing Autoclave Bay</option>
+       <option value="frame-dressing">Frame Dressing &amp; CNC</option>
+       <option value="frame-qa">ISO 4210 Frame QA</option>
+       <option value="final-assembly">Final Assembly &amp; Pack</option>
+      </select>
+     </label>
+     <button type="button" id="command-next-x-minus">-X</button>
+     <button type="button" id="command-next-x-plus">+X</button>
+     <button type="button" id="command-next-z-minus">-Z</button>
+     <button type="button" id="command-next-z-plus">+Z</button>
+     <button type="button" id="command-next-undo">Undo</button>
+     <button type="button" id="command-next-redo">Redo</button>
+     <button type="button" id="command-next-heatmap-toggle" aria-pressed="true">Bottleneck heatmap</button>
+     <button type="button" id="command-next-export">Export layout</button>
+    </div>
+    <svg id="command-next-floor-svg" viewBox="-26 -18 52 36" width="100%" height="180" role="img" aria-label="Interactive factory floor clearance and bottleneck heatmap"></svg>
    </section>
+
   </main>
  </div>
+ <dialog id="command-equipment-reference" class="command-equipment-reference" aria-labelledby="command-equipment-title">
+  <form method="dialog" class="command-equipment-close"><button aria-label="Close equipment reference" autofocus>&times;</button></form>
+  <header>
+    <p data-equipment-station></p>
+    <h2 id="command-equipment-title" data-equipment-title></h2>
+    <p data-equipment-type></p>
+  </header>
+  <div class="command-equipment-grid">
+    <figure data-equipment-figure hidden>
+      <img data-equipment-image referrerpolicy="no-referrer" alt="" hidden>
+      <p role="status" data-equipment-loading hidden>Loading reference photo...</p>
+      <p data-equipment-unavailable hidden>Photo unavailable. Open the credited source to view it.</p>
+      <figcaption><a data-equipment-credit target="_blank" rel="noopener noreferrer"></a></figcaption>
+    </figure>
+    <section class="command-equipment-data" aria-label="Reference specifications">
+      <p data-equipment-description></p>
+      <dl data-equipment-specs></dl>
+      <p data-equipment-provenance></p>
+      <a data-equipment-source target="_blank" rel="noopener noreferrer" hidden>Open manufacturer specifications &nearr;</a>
+    </section>
+  </div>
+ </dialog>
  <dialog id="command-palette" class="command-palette" aria-label="Quick jump to workcells, frames, and modes">
   <div class="command-palette-head">
    <input id="command-palette-input" type="search" placeholder="Jump to room (Frame QA), frame (DEMO-F002), 3D mode, or workspace…" autocomplete="off" aria-label="Search factory commands">
@@ -607,8 +734,29 @@
   </div>
   <ul id="command-palette-list" class="command-palette-list" role="listbox"></ul>
  </dialog>
- <section id="bi-panel" aria-label="Production intelligence (planned vs simulated vs actual)"></section>
-<script type="module" src="/factory-command-v5.mjs"></script>
-<script type="module" src="/factory-command-v5-bi.mjs"></script>
+ <script type="module" src="/factory-command-v5-trial.mjs"></script>
+ <script type="module" src="/factory-command-v5-utility-spine.mjs"></script>
+ <script type="module" src="/factory-command-v5.mjs"></script>
+ <script type="module" src="/lib/command-palette-index.mjs"></script>
+ <script type="module">
+  const viewBtn = document.getElementById('command-twin-view-toggle');
+  const sceneHost = document.querySelector('.command-scene');
+  if (viewBtn && sceneHost) {
+    let cutawayImg = null;
+    viewBtn.addEventListener('click', () => {
+      const active = viewBtn.getAttribute('aria-pressed') === 'true';
+      viewBtn.setAttribute('aria-pressed', String(!active));
+      viewBtn.textContent = active ? 'Cutaway View' : '3D Live View';
+      if (!cutawayImg) {
+        cutawayImg = document.createElement('img');
+        cutawayImg.src = '/assets/factory-2line-cutaway.jpg';
+        cutawayImg.alt = '2-Line Carbon Prepreg Bicycle Frame and Fork Factory Digital Twin';
+        cutawayImg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:4;border-radius:inherit;';
+        sceneHost.appendChild(cutawayImg);
+      }
+      cutawayImg.hidden = active;
+    });
+  }
+ </script>
 </body>
 </html>

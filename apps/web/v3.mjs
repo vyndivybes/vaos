@@ -10,9 +10,11 @@ import {mountV3PlyThread} from './v3-ply-thread-ui.mjs';
  * - Separated Business Approvals vs. Simulation Scenario Approvals
  * - Approved 300 saleable bicycles/month design benchmark
  */
+
 import {V3_FACTORY_WAYPOINTS,projectV3FactoryScenario} from './v3-spatial-evidence.mjs';
 import {COMMAND_FACILITIES} from './factory-command-v5-facilities.mjs';
 import {mountV3ExecutiveScenario} from './v3-executive-scenario-ui.mjs';
+
 import { saveV3JarvisDraft } from './v3-jarvis-handoff.mjs';
 import { summarizeV3EnterpriseBi, summarizeV3AgentExchange, summarizeV3Academy } from './v3-evidence.mjs';
 
@@ -465,6 +467,7 @@ $('v3-omni-input')?.addEventListener('keydown', (e) => {
   if (!v3FounderAuthenticated) {
     if (replyEl) replyEl.textContent = 'Founder sign-in required. Open the authenticated workspace.';
     return;
+
   }
   let saved = false;
   try { saved = saveV3JarvisDraft(window.sessionStorage, text); } catch {}
@@ -474,6 +477,12 @@ $('v3-omni-input')?.addEventListener('keydown', (e) => {
   }
   if (replyEl) replyEl.textContent = 'Opening governed JARVIS. Review and press Send; no question has been sent.';
   window.location.assign('/workspace');
+});
+
+$('v3-sim-approve-btn')?.addEventListener('click', (e) => {
+  e.currentTarget.textContent = 'Preview noted (this page only; not saved or approved)';
+  e.currentTarget.disabled = true;
+
 });
 
 // 5. Validated Response-Body Hydration (Never HTTP 200 Alone)
@@ -531,7 +540,9 @@ if (typeof window !== 'undefined' && typeof fetch === 'function') {
     if ($('v3-bi-body')) $('v3-bi-body').textContent = summary ? summary.observed + '/16 observed primary ledgers. ' +
       (summary.planActual ? summary.planActual.month + ' approved demand: ' + summary.planActual.planUnits + ' units; closed sales: ' + summary.planActual.closedSalesUnits + ' units; variance: ' + summary.planActual.varianceUnits + '.' : 'Comparable approved demand and closed sales unavailable.') +
       ' No revenue or forecast inferred.' : 'No authoritative source projection. Open Enterprise BI for detailed evidence.';
+
     executiveScenario?.setSource(v3FounderAuthenticated?summary:null);
+
     const planHost=$('v3-approved-plan');
     const planBadge=$('v3-plan-badge');
     if(planBadge){
@@ -636,7 +647,51 @@ $('v3-gen-close')?.addEventListener('click', () => {
   if ($('v3-gen-card')) $('v3-gen-card').hidden = true;
 });
 
+
 // Source-bound thread workbench; no canned cure, void or margin claims.
 mountV3PlyThread({host:$('v3-ply-thread'),allowed:()=>v3FounderAuthenticated});
 $('v3-open-modal')?.addEventListener('click',()=>{selectSpatialZone('curing');switchView('command')});
+$('v3-open-scenario')?.addEventListener('click', () => {
+  const card = $('v3-gen-card');
+  const body = $('v3-gen-body');
+  if (card && body) {
+    body.textContent = 'Illustrative scenario controls only. No AI analysis, simulation run, or governance submission has occurred.';
+    card.hidden = false;
+  }
+});
+
+// Ply-to-P&L Semantic Digital Thread & Multimodal Cure Copilot (SCENARIO)
+const DPP_STAGES = {
+  roll: 'Stage 1 · T800S Prepreg Roll #LOT-04 · Toray spec · Resin 34% · Freezer temp -18°C (SCENARIO MODEL).',
+  layup: 'Stage 2 · 14-Ply 0°/±45°/90° Orientation · Out-time 6.2h / 24h limit · Vision ply-check: VERIFIED (SCENARIO).',
+  cure: 'Stage 3 · Multimodal Cure Copilot: 132°C @ 6.2 bar · Thermal + Vacuum fusion predicts 0.4% void (LOW RISK · SCENARIO).',
+  ndt: 'Stage 4 · Ultrasonic NDT + ISO 4210-6 Fatigue: PASS · Zero delamination · Receipt #nd_8841c (SCENARIO).',
+  pnl: 'Stage 5 · Unit Cost Model ₹39,800 · Target Gross Margin 38.2% · Cryptographic DPP #FRAME-V1-004 (HOLD: P-256 Key).',
+};
+document.querySelectorAll('[data-dpp]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const detail = $('v3-dpp-detail');
+    if (detail) detail.textContent = DPP_STAGES[btn.dataset.dpp] || '';
+  });
+});
+
+// Local illustrative slider preview — not an ERP/DES execution.
+$('v3-run-whatif')?.addEventListener('click', () => {
+  if ($('v3-sl-cap')) $('v3-sl-cap').value = '460';
+  if ($('v3-sl-mar')) $('v3-sl-mar').value = '37';
+  drawForecast();
+  const body = $('v3-gen-body');
+  if (body) {
+    body.textContent = 'Illustrative slider values: 460 units/month and 37% margin. Not a qualified DES result, forecast, business approval, or governance submission.';
+  }
+});
+
+const machineModal = $('v3-machine-modal');
+$('v3-open-modal')?.addEventListener('click', () => machineModal?.showModal?.());
+$('v3-close-modal')?.addEventListener('click', () => machineModal?.close?.());
+$('v3-modal-time')?.addEventListener('input', (e) => {
+  const hr = Number(e.currentTarget.value);
+  if ($('v3-modal-time-val')) $('v3-modal-time-val').textContent = hr === 12 ? '12:00 PM' : hr > 12 ? `0${hr - 12}:00 PM` : `${String(hr).padStart(2, '0')}:00 AM`;
+});
+
 }

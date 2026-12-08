@@ -2,7 +2,7 @@ import {planJarvisTool} from './lib/jarvis-tools.mjs?v=20261105-official-navigat
 import {mountJarvisTools} from './lib/jarvis-tools-ui.mjs';
 import {resolveFounderGoogleIntent,resolveFounderCalendarReadIntent,formatFounderCalendarEvents} from './lib/founder-google-intents.mjs';
 import {formatFederatedVoiceEvidence} from './lib/federated-voice-report.mjs';
-import {resolveVoiceIntent} from './lib/voice-intelligence.mjs';
+import {resolveVoiceIntent,generalKnowledgeQuestion} from './lib/voice-intelligence.mjs';
 import {createG5ResponseTiming,formatG5ResponseTiming} from './lib/g5-response-timing.mjs';
 import {createG6Conversation,createG6BargeInListener} from './lib/g6-conversation.mjs';
 import {isAdvisoryQuestion,isPublicIndustryResearchQuestion,startupPlanningTopic,isVyndiAiComparison} from './lib/business-advice.mjs?v=20261105-public-research';
@@ -14,7 +14,7 @@ import {acquireEchoCancelledInput,prepareLocalSpeech,chooseConversationSpeech,co
 import {createVoiceAcknowledgement} from './lib/voice-acknowledgement.mjs';
 import {founderLoginGreeting} from './lib/founder-voice-identity.mjs';
 import {localCompanion,createNeuralSynthesis,NeuralUtterance,mountNeuralConnection,speechOutputReady,voiceOutputAuthorized,authorizeVoiceOutput,neuralSpeechFailureMessage} from './lib/local-neural-speech.mjs';
-import {mountConversationMemory,historicalQuery,formatHistoricalAnswer} from './lib/conversation-memory-ui.mjs';
+import {mountConversationMemory,historicalQuery,formatHistoricalAnswer,formatHistoricalSpokenAnswer,parseIntegratedLookup,readIntegratedLookup,mountReferenceNotebook} from './lib/conversation-memory-ui.mjs';
 import {currentSpatialMemory,isSpatialRecall} from './lib/spatial-view-memory.mjs';
 import {mountInlineJarvisMedia} from './lib/inline-jarvis-media.mjs';
 import {classifyJarvisStage} from './lib/jarvis-unified-composer.mjs';
@@ -41,6 +41,9 @@ export function sanitizeVoiceTranscript(value){
 export function classifyDashboardQuestion(value){
  const q=sanitizeVoiceTranscript(value);
  if(!q)return {kind:'DENY',question:q};
+ if(generalKnowledgeQuestion(q))return {kind:'GENERAL',question:q,domain:'general'};
+ // Explicit public mode cannot silently fall through to private business reads.
+ if(/^(?:general knowledge|public knowledge)\s*:/i.test(q))return {kind:'DENY',question:q};
  if(!MODIFICATION.test(q)&&(isVyndiAiComparison(q)||startupPlanningTopic(q)))return {kind:'ADVISORY',question:q,domain:'advisory'};
  if(!MODIFICATION.test(q)&&/\b(startup|prelaunch|start (?:my |the )?company|company readiness|first records|next startup actions)\b/i.test(q))return {kind:'STARTUP',question:q};
  const route=resolveVoiceIntent(q);
@@ -63,7 +66,7 @@ export function classifyDashboardQuestion(value){
  * for a directly available inventory, sales or finance observation.
  */
 export function shouldUseAdaptiveAnswer(intent,selected){
- if(selected!==true||!intent||intent.kind==='DENY'||intent.kind==='STARTUP')return false;
+ if(selected!==true||!intent||intent.kind==='DENY'||intent.kind==='STARTUP'||intent.kind==='GENERAL')return false;
  if(intent.domain==='conversation')return false;
  // Public news/trend questions use the source-attributed RSS advisor, even with Adaptive selected.
  if(intent.kind==='ADVISORY'&&(isPublicIndustryResearchQuestion(intent.question||'')||isVyndiAiComparison(intent.question||'')||startupPlanningTopic(intent.question||'')))return false;
@@ -74,11 +77,18 @@ export function shouldUseAdaptiveAnswer(intent,selected){
   &&/\b(?:digital|ai|artificial intelligence)\s+(?:employees?|agents?|workforce)\b|\b(?:orchestrator|knowledge agent)\b/i.test(intent.question);
 }
 
+// The G6 barge-in classifier already requires an explicit wake phrase.
+export function isCinematicWakeQuestion(candidate,contextual=false,direct=false){
+ return !!candidate&&candidate.kind!=='DENY'&&candidate.domain!=='unsupported'&&
+  (candidate.kind==='GENERAL'||candidate.domain==='conversation'||contextual===true||direct===true);
+}
 export function isDirectBusinessQuestion(value){
  const text=typeof value==='string'?value.trim():'';
+ // Historical conversation is private: a wake phrase or typed request is required.
+ if(historicalQuery(text)||parseIntegratedLookup(text))return false;
  if(!/^(?:what|how|which|where|when|who|can you|could you|show|list|tell me|give me|do we|are there|is there|summarize|report)\b/i.test(text))return false;
  const intent=classifyDashboardQuestion(text);
- return intent.kind!=='DENY';
+ return intent.kind!=='DENY'&&intent.kind!=='GENERAL';
 }
 /** Founder-visible, privacy-safe runtime classification; no model prose is trusted. */
 export function formatAdaptiveStatus(data){
@@ -108,6 +118,13 @@ export function voiceCapabilityReady(x){
  &&x.automaticSubmission===false&&x.serverAudioEnabled===false;
 }
 export function formatReadOnlyResult(kind,data){
+ if(kind==='GENERAL'){
+  if(data?.schemaVersion!=='VAOS_GENERAL_KNOWLEDGE_V1'||data.sourceSystem!=='VAOS_GENERAL_KNOWLEDGE'||data.readOnly!==true||data.actionAuthorized!==false||data.businessEffectsExecuted!==false||data.sourceVerified!==false||
+    typeof data.answer!=='string'||data.answer.length<10||data.answer.length>1200||
+    !(data.status==='GENERAL_GUIDANCE'&&((data.mode==='CURATED_CONCEPT'&&data.modelInvoked===false)||(data.mode==='MODEL_UNVERIFIED'&&data.modelInvoked===true&&['google-gemini','cloudflare-workers-ai'].includes(data.providerId)))||data.status==='HOLD'&&data.mode==='UNAVAILABLE'&&[true,false,null].includes(data.modelInvoked)))throw Error('GENERAL_KNOWLEDGE_INVALID');
+  const prefix=data.mode==='MODEL_UNVERIFIED'?'General knowledge · AI-generated, not independently verified\n\n':data.mode==='CURATED_CONCEPT'?'General knowledge · conceptual explanation\n\n':'';
+  return {status:data.status,answer:prefix+data.answer,spokenAnswer:data.mode==='MODEL_UNVERIFIED'?'I have prepared an unverified general knowledge explanation on your screen. '+data.answer.slice(0,320):data.answer.slice(0,450),sources:[],language:'en'};
+ }
  if(kind==='STARTUP'){
   if(data?.schemaVersion!=='VAOS_PRELAUNCH_WORKSPACE_V1'||data.operatingPhase!=='PRELAUNCH'||!Array.isArray(data.employees)||data.employees.length!==16||data.automaticBusinessEffectsAuthorized!==false)throw Error('PRELAUNCH_SOURCE_INVALID');
   const available=data.employees.filter(e=>e.roleFloorMet===true).length;
@@ -242,7 +259,7 @@ function init(){
  let recognition=null,controller=null,voiceEnabled=false,lastAnswer='',spokenAnswer='',busy=false,speechRun=0,wake=null,answerLanguage='en',capability='loading',micPermission='unknown',voiceRequestPending=false;
  let pendingReminderTitle=null,media=null;
  let authenticatedFounder=false,loginWelcome='';
- let lastExchange=null;
+ let lastExchange=null,lastMediaReference=null;
  const g5Timing=createG5ResponseTiming();
  // The paired local speech tool supplies a draft only. The user still presses
  // Ask, and the existing classifier and read-only routes retain authority.
@@ -258,6 +275,7 @@ function init(){
  mountNeuralConnection(advanced);
  const computerTools=mountJarvisTools(root,{container:advanced});
  mountConversationMemory({container:advanced,getExchange:()=>lastExchange});
+ mountReferenceNotebook({container:advanced,getMediaReference:()=>lastMediaReference});
  // Show the authenticated welcome without requesting microphone or audio permission.
  document.addEventListener('vaos-authenticated',event=>{
   const signedEmail=event?.detail?.email;
@@ -288,15 +306,22 @@ function init(){
  });
  const setStage=payload=>{
   const badge=document.getElementById('jarvis-stage-indicator');
-  if(!badge)return;
-  const info=classifyJarvisStage(payload);
-  badge.textContent=info.stage+' · '+info.label;
+  if(badge){
+   const info=classifyJarvisStage(payload);
+   badge.textContent=info.stage+' · '+info.label;
+  }
+  const slot=document.getElementById('jarvis-generative-slot');
+  if(slot){try{mountJarvisGenerativeSlot(slot,payload);}catch{}}
  };
  const setStatus=message=>{
   note.textContent=message;
-  if(root.dataset)root.dataset.voiceState=/\blistening|speech detected/i.test(message)?'listening'
+  const mode=/\blistening|speech detected/i.test(message)?'listening'
    :/\bspeaking|speech playback/i.test(message)?'speaking'
    :/\bretriev|\bchecking|\brequesting|\bthinking/i.test(message)?'working':'ready';
+  if(root.dataset)root.dataset.voiceState=mode;
+  const presence=$('va-jarvis-presence-state');
+  if(presence)presence.textContent={listening:'Listening',speaking:'Speaking',working:'Checking evidence',
+   ready:wake?.isEnabled()?'Voice on':'Microphone off'}[mode];
  };
  const player=createVoiceReadback({
   synthesis:neuralSynthesis,UtteranceClass:NeuralUtterance,startTimeout:125000,chunkSize:550,
@@ -334,7 +359,9 @@ function init(){
   }
   stop.disabled=!recognition&&!controller&&!player.active()&&!wakeEnabled&&!speechSetupPending;
   stop.hidden=stop.disabled||wakeEnabled||speechSetupPending;
-  speech.disabled=!lastAnswer||(!voiceEnabled&&!(authenticatedFounder&&lastAnswer===loginWelcome))||!speechOutputReady();};
+  speech.disabled=!lastAnswer||(!voiceEnabled&&!(authenticatedFounder&&lastAnswer===loginWelcome))||!speechOutputReady();
+  speech.hidden=speech.disabled;
+ };
  localCompanion.subscribe(()=>{player.cancel();acknowledgement.cancel();if(!busy)resumeConversation();state();});
  const interruptionListener=createG6BargeInListener({
   RecognitionClass:SpeechRecognition,
@@ -345,14 +372,15 @@ function init(){
   isOptedIn:()=>wake?.isEnabled()===true&&document.visibilityState==='visible',
   allowQuestion:question=>{
    if(!player.active()||pendingReminderTitle)return false;
-   if(isSpatialRecall(question))return true;
+   const integrated=parseIntegratedLookup(question);
+   if(integrated)return integrated.kind!=='INVALID';
+   if(isSpatialRecall(question)||historicalQuery(question))return true;
    const resolved=conversation.resolve(question);
    const google=resolveFounderGoogleIntent(resolved.question);
    if(google)return google.kind==='MAIL';
    if(resolveFounderCalendarReadIntent(resolved.question))return true;
    const candidate=classifyDashboardQuestion(resolved.question);
-   return candidate.kind!=='DENY'&&candidate.domain!=='unsupported'
-    &&(conversation.canFollowUp(question)||isDirectBusinessQuestion(question));
+   return isCinematicWakeQuestion(candidate,conversation.canFollowUp(question),isDirectBusinessQuestion(question));
   },
   onDecision:result=>{
    if(result.kind==='END'){endConversation('Conversation ended. Microphone off.');return;}
@@ -488,6 +516,7 @@ function init(){
  speech.addEventListener('click',()=>{if(authorizeVoiceOutput())speakAnswer();});
  ask.addEventListener('click',async()=>{
   if(busy)return;
+  lastMediaReference=null;
   if(media?.active()){await media.submit(input.value);return;}
   const requestCameFromVoice=voiceRequestPending;
   voiceRequestPending=false;
@@ -496,7 +525,7 @@ function init(){
    cancel();
    const previous=spatialMemory.recall();
    lastExchange=null;
-   lastAnswer=previous?'You last viewed the '+previous.label+'.':'There is no recent Spatial Command view in this tab.';
+   lastAnswer=previous?'You last viewed the '+previous.label+'.':'There is no recent Spatial Command or Factory Twin view in this tab.';
    spokenAnswer=lastAnswer;answerLanguage='en';answer.textContent=lastAnswer;answer.className='';
    sources.replaceChildren();
    if(previous){
@@ -506,6 +535,23 @@ function init(){
    setStatus('Workspace view recalled from this tab.');
    if(!speakToggle?.checked||!speakAnswer())resumeConversation();
    state();return;
+  }
+  const integrated=parseIntegratedLookup(input.value);
+  if(integrated){
+   wake?.pause();cancel();conversation.clear();lastExchange=null;lastAnswer='';spokenAnswer='';answerLanguage='en';answer.className='';sources.replaceChildren();
+   if(integrated.kind==='INVALID'){answer.textContent='Use Recall memory: keyword, Recall Gmail: keyword, Recall Drive: keyword, or Research public: bis-home, worldbank-india, firecrawl-docs.';setStatus('Invalid intelligence lookup. No source queried.');resumeConversation();state();return;}
+   busy=true;answer.textContent=integrated.kind==='REFERENCE'?'Searching saved encrypted references…':integrated.kind==='ARCHIVE'?'Searching the encrypted archive…':'Retrieving approved public source…';state();
+   const abort=new AbortController();controller=abort;const timer=setTimeout(()=>abort.abort(),22000);
+   try{
+    const result=await readIntegratedLookup(integrated,{signal:abort.signal});
+    if(controller!==abort||abort.signal.aborted)return;
+    lastAnswer=result.answer;spokenAnswer=result.spokenAnswer;answer.textContent=result.answer;setStatus(result.status);
+    const link=document.createElement('a');link.href=result.href;link.textContent=integrated.kind==='REFERENCE'?'Open workspace reference notebook':integrated.kind==='ARCHIVE'?'Open Knowledge workspace for more results':'Open original public source';
+    if(integrated.kind==='PUBLIC'){link.target='_blank';link.rel='noopener noreferrer';}sources.append(link);
+    if(voiceEnabled&&speakToggle?.checked)speakAnswer();
+   }catch{if(controller===abort){lastAnswer='';spokenAnswer='';answer.textContent=integrated.kind==='REFERENCE'?'Encrypted reference notebook unavailable. Check your authenticated memory configuration.':integrated.kind==='ARCHIVE'?'Encrypted history is unavailable. Check your Knowledge workspace and authorized archive configuration.':'Public research is unavailable. The Firecrawl credential, verified free allowance or release control may not be ready.';setStatus('Source unavailable. No alternative source was substituted.');}}
+   finally{clearTimeout(timer);if(controller===abort){controller=null;busy=false;if(!player.active())resumeConversation();state();}}
+   return;
   }
   let toolPlan;
   try{toolPlan=planJarvisTool(input.value);}catch(e){setStatus(e.message);return;}
@@ -536,7 +582,7 @@ function init(){
    try{
     const data=await localCompanion.request('/api/conversation-memory?q='+encodeURIComponent(historyWords),{signal:abort.signal});
     if(controller!==abort||abort.signal.aborted)return;
-    lastAnswer=formatHistoricalAnswer(data);spokenAnswer=lastAnswer;answerLanguage='en';answer.textContent=lastAnswer;sources.replaceChildren();
+    lastAnswer=formatHistoricalAnswer(data);spokenAnswer=formatHistoricalSpokenAnswer(data);answerLanguage='en';answer.textContent=lastAnswer;sources.replaceChildren();
     lastExchange={question,answer:lastAnswer};setStatus('Historical reference retrieved. No current business facts or permissions inferred.');
     if(voiceEnabled&&speakToggle?.checked)speakAnswer();
    }catch{if(controller===abort){answer.textContent='Historical recall unavailable. Connect the local companion, check its memory policy, and try again.';lastAnswer='';spokenAnswer='';setStatus('History unavailable.');}}
@@ -589,7 +635,7 @@ function init(){
      const link=document.createElement('a');link.href='/api/google-workspace/start';link.textContent='Connect Google Workspace';sources.append(link);
     }
     lastExchange={question:exchangeQuestion,answer:lastAnswer};
-    answer.textContent=lastAnswer;spokenAnswer=lastAnswer.slice(0,450);setStatus(save?(data.saved?'Calendar event saved and confirmed.':'Calendar save not confirmed.')
+    answer.textContent=lastAnswer;spokenAnswer=save?'Calendar request finished. Check the confirmation on your screen.':readCalendar?'I checked your calendar. Appointment details are on your screen.':'I checked your mail search. Private results are on your screen.';setStatus(save?(data.saved?'Calendar event saved and confirmed.':'Calendar save not confirmed.')
      :readCalendar?(data.status==='PASS'?'Google Calendar appointments retrieved.':'Calendar read unavailable.')
      :'Google Workspace search complete.');
     if(speakToggle?.checked&&voiceEnabled)speaking=speakAnswer()===true;
@@ -609,7 +655,7 @@ function init(){
   try{
    const startup=intent.kind==='STARTUP';
    const investigate=shouldUseAdaptiveAnswer(intent,adaptive?.checked);
-   const route=startup?'/api/prelaunch-workforce':investigate?'/api/adaptive-intelligence?q='+encodeURIComponent(intent.question)+'&eval=v3-readonly&mode=jarvis-x'
+   const route=intent.kind==='GENERAL'?'/api/voice-insight':startup?'/api/prelaunch-workforce':investigate?'/api/adaptive-intelligence?q='+encodeURIComponent(intent.question)+'&eval=v3-readonly&mode=jarvis-x'
     :intent.kind==='EVIDENCE'
     ?'/api/federated-knowledge?q='+encodeURIComponent(intent.question)
     :intent.domain==='engineering'
@@ -617,10 +663,10 @@ function init(){
       :intent.kind==='ADVISORY'
         ?'/api/business-advisor?q='+encodeURIComponent(intent.question)+'&lang='+encodeURIComponent(replyLanguage?.value||'en')
         :'/api/voice-insight?q='+encodeURIComponent(intent.question)+'&lang='+encodeURIComponent(replyLanguage?.value||'en');
-   const response=await fetch(route,{method:'GET',credentials:'same-origin',cache:'no-store',signal:abort.signal});
+   const response=await fetch(route,{method:intent.kind==='GENERAL'?'POST':'GET',credentials:'same-origin',cache:'no-store',signal:abort.signal,...(intent.kind==='GENERAL'?{headers:{'Content-Type':'application/json'},body:JSON.stringify({operation:'GENERAL_KNOWLEDGE',question:intent.question})}:{})});
    if(!response.ok)throw Error(response.status===401?'Session expired. Please sign in again.':response.status===422?'This request is not an allowed read-only question.':'This source is not commissioned or cannot be verified.');
    const data=(await response.json())?.data;
-   const normalized=startup?formatReadOnlyResult('STARTUP',data):investigate?formatReadOnlyResult('ADAPTIVE',data)
+   const normalized=intent.kind==='GENERAL'?formatReadOnlyResult('GENERAL',data):startup?formatReadOnlyResult('STARTUP',data):investigate?formatReadOnlyResult('ADAPTIVE',data)
     :intent.kind==='EVIDENCE'
      ?formatReadOnlyResult('EVIDENCE',formatFederatedVoiceEvidence(data,intent.question))
      :formatReadOnlyResult(intent.kind==='ADVISORY'?'ADVISORY':'INSIGHT',data);
@@ -654,7 +700,8 @@ function init(){
     a.textContent=ref.repository+' · '+ref.path+(Number.isInteger(ref.line)?' : '+ref.line:'');sources.append(a);
    }
    const diagnostic=typeof data?.diagnosticCode==='string'&&/^[A-Z][A-Z_]{4,55}$/.test(data.diagnosticCode)?' ['+data.diagnosticCode+']':'';
-   if(normalized.status==='READY')setStatus('JARVIS is ready. Ask a company question.');
+   if(intent.kind==='GENERAL')setStatus(normalized.status==='GENERAL_GUIDANCE'?(data.mode==='MODEL_UNVERIFIED'?'General knowledge · '+data.providerId+' · not independently verified.':'Conceptual knowledge · no model invoked.'):'General knowledge reasoning unavailable. No business changes.');
+   else if(normalized.status==='READY')setStatus('JARVIS is ready. Ask about your company or general knowledge.');
    else if(normalized.status==='STARTUP_ADVISORY')setStatus('Conditional startup plan. No actual performance verified or business changes performed.');
    else {
    const measured=g5Timing.record(Math.min(300000,Math.max(0,performance.now()-requestedAt)),
@@ -688,13 +735,15 @@ function init(){
   RecognitionClass:SpeechRecognition,
   isVisible:()=>document.visibilityState==='visible',
   validateQuestion:q=>{
-   if(isSpatialRecall(q))return true;
+   const integrated=parseIntegratedLookup(q);
+   if(integrated)return integrated.kind!=='INVALID';
+   if(isSpatialRecall(q)||historicalQuery(q))return true;
    try{if(planJarvisTool(q))return true;}catch{return false;}
    if(resolveFounderGoogleIntent(q)||resolveFounderCalendarReadIntent(q))return true;
    const candidate=classifyDashboardQuestion(conversation.resolve(q).question);
    return candidate.kind!=='DENY'&&candidate.domain!=='unsupported';
   },
-  acceptDirectQuestion:q=>{try{if(isSpatialRecall(q)||planJarvisTool(q))return true;}catch{return false;}return isDirectBusinessQuestion(q)||Boolean(resolveFounderGoogleIntent(q))||Boolean(resolveFounderCalendarReadIntent(q))||conversation.canFollowUp(q);},
+  acceptDirectQuestion:q=>{if(historicalQuery(q)||parseIntegratedLookup(q))return false;try{if(isSpatialRecall(q)||planJarvisTool(q))return true;}catch{return false;}return isDirectBusinessQuestion(q)||Boolean(resolveFounderGoogleIntent(q))||Boolean(resolveFounderCalendarReadIntent(q))||conversation.canFollowUp(q);},
   onHeard:event=>{if(event==='IGNORED')setStatus('Speech heard, but not an actionable business question. Ask about sales, production or HR directly, or say Hey JARVIS.');},
    onPrompt:()=>{
    if(!(voiceEnabled&&speakToggle?.checked===true&&voiceOutputAuthorized()))return;
@@ -711,6 +760,8 @@ function init(){
   onChange:info=>{
    if(!info.enabled){releaseConversationInput();stopInterruption();conversation.clear();}
    if(wakeToggle){wakeToggle.setAttribute('aria-pressed',String(info.enabled));wakeToggle.textContent=info.enabled?'Stop voice':'Start voice';}
+   const presence=$('va-jarvis-presence-state');
+   if(presence && !busy && !player.active())presence.textContent=info.active?'Listening':info.enabled?'Voice on':'Microphone off';
    if(wakeIndicator){
     wakeIndicator.dataset.mode=info.active?'listening':info.enabled?'paused':'off';
     const stateLabel=info.active?'Microphone listening':info.enabled?'Microphone on':'Microphone off';
@@ -758,7 +809,7 @@ function init(){
   state();
  });
  replyLanguage?.addEventListener('change',()=>{localSpeech=null;endConversation('Language changed. Start a new conversation to use it.');});
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'){media?.clear();endConversation('Conversation paused because the tab is hidden. Start again when you return.');}});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'){lastMediaReference=null;media?.clear();endConversation('Conversation paused because the tab is hidden. Start again when you return.');}});
  const refreshVoiceCapability=async()=>{
   let mode='unavailable';
   try{
@@ -797,9 +848,9 @@ function init(){
  });
  media=mountInlineJarvisMedia(root,{
   canOpen:()=>!busy&&!micProbePending&&document.visibilityState==='visible',
-  beforeOpen:()=>{endConversation('Voice ended. Selected media stays local until confirmed.');lastExchange=null;},
-  onChange:state,onStatus:setStatus,
-  onResult:text=>{lastAnswer=text;spokenAnswer='';lastExchange=null;answer.textContent=text;answer.className='';sources.replaceChildren();state();}
+  beforeOpen:()=>{lastMediaReference=null;endConversation('Voice ended. Selected media stays local until confirmed.');lastExchange=null;lastAnswer='';spokenAnswer='';answer.textContent='Select Send to review the media consent prompt.';sources.replaceChildren();state();},
+  onChange:()=>{if(!media?.active())lastMediaReference=null;state();},onStatus:setStatus,
+  onResult:result=>{lastAnswer=result.answer;spokenAnswer=result.spokenAnswer;answerLanguage='en';lastMediaReference=result.reference??null;lastExchange=null;answer.textContent=result.answer;answer.className='';sources.replaceChildren();state();}
  });
  state();
  window.addEventListener('pagehide',()=>{media?.clear();endConversation('Session ended. Microphone off.');},{once:true});

@@ -1,0 +1,52 @@
+Order 11 P3 - canonical spatial/asset inspection
+status: SCENARIO
+hall: 44 m x 28 m, aisle ring 2.4 m
+departments: 17
+assets: 19
+instances: 41
+iso test stations: 7
+docks: receiving, dispatch
+
+assets (id | sha256[0:16] | nodes | size w/h/d m | footprint m2)
+  ASSEMBLY_BAY | da08474293856978 | 64 | 2.595 x 1.875 x 1.955 | 5.073
+  AUTOCLAVE | e535718bd96e1286 | 37 | 4.605 x 2.087 x 2.382 | 10.971
+  CLEANROOM | 0d2c54c4fb88a39a | 48 | 3.69 x 2.56 x 3.032 | 11.19
+  CNC_TRIM | bc7e6999e21c2116 | 60 | 3.47 x 2.69 x 2.022 | 7.018
+  COLD_ROOM | a05c1dc9b171f275 | 35 | 3.66 x 2.6 x 2.6 | 9.516
+  CONVEYOR | 7c51e7ba131dd2c9 | 40 | 3.2 x 0.948 x 1.222 | 3.912
+  DRYING_OVEN | f0dce72fd0848e82 | 41 | 3.17 x 2.575 x 1.985 | 6.292
+  FORK_PRESS | 147a2363c9068601 | 41 | 1.905 x 2.205 x 1.139 | 2.169
+  FRAME_PRESS | a3a1b31584119099 | 41 | 2.607 x 2.485 x 1.449 | 3.777
+  LAYUP_STATION | 1783b42d0258ce9f | 35 | 2.915 x 2.08 x 1.155 | 3.367
+  NDT_METROLOGY | cbad975412b72817 | 22 | 2.59 x 2.16 x 1.198 | 3.102
+  PACK_DISPATCH | faa3142742cf9c4c | 21 | 2.75 x 1.295 x 1.985 | 5.459
+  PAINT_BOOTH | cdf8991c19edd1fd | 53 | 3.28 x 3.38 x 2.315 | 7.593
+  PERSONNEL_SAFETY | 7241a03c654c6612 | 22 | 1.217 x 1.795 x 0.395 | 0.481
+  PLY_CUTTER | fab7a62f5e6fc80c | 34 | 4.3 x 1.49 x 1.73 | 7.439
+  ROBOT_CELL | 41194bd9226fca56 | 47 | 3.277 x 1.67 x 2.185 | 7.161
+  STORAGE_RACK | ba4cbf5fce86b8d7 | 52 | 2.77 x 2.54 x 1.18 | 3.269
+  TEST_LAB | ebaa5b6ec8fca75c | 46 | 2.215 x 2.455 x 1.249 | 2.767
+  UTILITY_SKID | 03102019fe10484b | 32 | 3.45 x 1.96 x 1.65 | 5.692
+
+departments (id | name | instances)
+  prepreg-storage | Carbon prepreg storage clean room | 1
+  prepreg-laser | Carbon prepreg laser cutting clean room | 1
+  curing | Curing / Autoclave | 1
+  receiving | Receiving & GRN | 2
+  preparation | Preparation area | 2
+  jigs-moulds | Working jigs and moulds | 9
+  store01 | Store room | 1
+  office-room | Office room | 1
+  tool-booth | Tool booth | 2
+  frame-dressing | Frame dressing room | 5
+  frame-qa | Frame QA | 1
+  paint-booth | Paint booth | 2
+  production | Bicycle Assembly | 4
+  quality | Final inspection & QA | 2
+  iso-lab | ISO 4210 quality test lab | 4
+  finished | Finished Goods | 1
+  dispatch | Packing & Dispatch | 2
+
+failures: 0
+
+reportSha256: 78C8F2227A3A67D51627F2A037FC1230C535FFB72D90F3B3B98776D67770D14A

@@ -34,6 +34,50 @@ export function buildDesMotionFrames(events,horizon){
  return frames;
 }
 
+// Lifecycle states observable from DES machinery transitions. STAGE_COMPLETE
+// returns a machine to idle while incrementing its completion count, so the
+// full Idle -> Running -> {Paused|Down|Idle(Completed)} loop is represented.
+export const MACHINERY_LIFECYCLE_STATES = Object.freeze(['idle', 'running', 'paused', 'down']);
+const durationBucket = (state) =>
+  state === 'running' ? 'runningMinutes' : state === 'paused' ? 'pausedMinutes' : state === 'down' ? 'downMinutes' : 'idleMinutes';
+
+/**
+ * Bind every mapped machine to its DES transitions and dwell time.
+ * Pure projection of `buildDesMotionFrames` output plus the raw event log:
+ * `completions` counts STAGE_COMPLETE (a job finished on that machine),
+ * `transitions` counts all lifecycle events, and the *_Minutes buckets give
+ * modeled dwell in each state. Nothing is claimed as measured telemetry.
+ */
+export function summarizeMachineryStates(frames, events = []) {
+  if (!Array.isArray(frames) || frames.length < 1) throw Error('Invalid DES frames');
+  if (!Array.isArray(events)) throw Error('Invalid DES events');
+  const ids = Object.keys(DES_MOTION_ASSETS);
+  const machines = Object.fromEntries(
+    ids.map((id) => [id, { statesSeen: [], transitions: 0, completions: 0, runningMinutes: 0, pausedMinutes: 0, downMinutes: 0, idleMinutes: 0 }]),
+  );
+  for (let i = 0; i < frames.length - 1; i++) {
+    const span = frames[i + 1].timeMin - frames[i].timeMin;
+    if (!(span > 0)) continue;
+    for (const id of ids) {
+      const state = frames[i].states?.[id] ?? 'idle';
+      machines[id][durationBucket(state)] += span;
+    }
+  }
+  for (const event of events) {
+    const machine = machines[event?.equipmentId];
+    if (!machine || !Object.hasOwn(phases, event.kind)) continue;
+    machine.transitions++;
+    if (event.kind === 'STAGE_COMPLETE') machine.completions++;
+    const state = phases[event.kind];
+    if (!machine.statesSeen.includes(state)) machine.statesSeen.push(state);
+  }
+  return {
+    machines,
+    totalCompletions: ids.reduce((n, id) => n + machines[id].completions, 0),
+    lifecycleStates: MACHINERY_LIFECYCLE_STATES,
+  };
+}
+
 // Reference motion is illustrative. DES replay gates mechanisms; the autoclave
 // door clip is a loading demonstration, never a modeled curing motion.
 export function desAnimationDirective(id,frame,{playing=true,reducedMotion=false}={}){

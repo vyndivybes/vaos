@@ -1,7 +1,7 @@
 import engine from './factory-twin-enhanced-des.mjs';
 import {buildEnhancedScenarioParams} from './factory-twin-enhanced-scenario.mjs';
 import {getCommandFacility} from './factory-command-v5-facilities.mjs';
-import {buildDesMotionFrames} from './factory-command-v5-des-motion.mjs';
+import {buildDesMotionFrames,summarizeMachineryStates} from './factory-command-v5-des-motion.mjs';
 
 // Concept-layout links, not a one-to-one binding to commissioned devices.
 const zones={
@@ -32,6 +32,7 @@ export function runManufacturingWorkflow(scenario){
   admitted:result.admittedGrossStarts,unadmitted:result.unadmittedOrders,
   stages,assembly,example:result.finishedGenealogy[0]??null,
  motionFrames:buildDesMotionFrames(result.eventLog,params.workingDays*1440),
+  machineryStates:summarizeMachineryStates(buildDesMotionFrames(result.eventLog,params.workingDays*1440),result.eventLog),
   dispatch:{completed:byStage.get('DISPATCH').units,saleable:result.completedSaleableBicycles,
    sampled:result.destructiveSamplesTaken,scrapped:result.scrappedBikes,sampleInterval:params.destructiveSampleEveryN??null}};
 }

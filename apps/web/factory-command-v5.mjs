@@ -32,7 +32,7 @@ const icon=name=>{
 };
 let scene=null,paused=false,selected='overview',disposed=false,sourceBusy=false;
 let lastSource=null,lastSourceCheck=null,sceneStarting=false,businessBI=null;
-const overlayState={bottleneckStage:null,heldStages:['quality']};
+const overlayState={bottleneckStage:null,heldStages:['quality'],utilityPhase:1};
 const deptButtons=new Map(),facilityButtons=new Map();
 const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
 
@@ -407,6 +407,12 @@ async function init(){
   'Staffed assembly':'production'
  };
  const applyOverlay=mode=>scene?.setOverlayMode?.(mode||$('command-3d-mode')?.value||'flow',overlayState);
+ const phase=Number($('command-utility-spine')?.dataset.utilityPhase);
+ if([1,2,3].includes(phase))overlayState.utilityPhase=phase;
+ document.addEventListener('vaos:utility-phase',event=>{
+  if(![1,2,3].includes(event.detail?.phase))return;
+  overlayState.utilityPhase=event.detail.phase;applyOverlay();
+ });
  document.addEventListener('vaos:factory-state-changed',e=>{
   if(e.detail?.constraint)overlayState.bottleneckStage=(Object.hasOwn(constraintStages,e.detail.constraint)?constraintStages[e.detail.constraint]:null);
   if(Array.isArray(e.detail?.heldStages))overlayState.heldStages=e.detail.heldStages;

@@ -1,3 +1,4 @@
+import {projectUtilityPhasePlan} from './factory-command-v5-utility-model.mjs';
 import {
  VYNDI_BI_DOMAINS,FACTORY_BI_BINDINGS,
  makeFactoryBiProjection,readFactoryEnterpriseBi
@@ -130,6 +131,8 @@ export function setupFactoryBusinessBi({onSelectFactory=()=>{}}={}){
   }
  }
  function renderBusinessBi(){
+  renderSalesEvidence();
+  document.dispatchEvent(new CustomEvent('vaos:utility-plan',{detail:projectUtilityPhasePlan(busy||disposed?null:lastPacket,requestedPeriod)}));
   const checked=projection.observedAt?formatDate(projection.observedAt):'Not observed';
   const holdReason=readError?' · '+readError:'';
   status.textContent='Enterprise BI: '+projection.status+' · '+projection.observedFamilies+
@@ -189,6 +192,8 @@ export function setupFactoryBusinessBi({onSelectFactory=()=>{}}={}){
  async function refreshBusinessBi(){
   if(disposed||busy)return;
   busy=true;refreshButton.disabled=true;
+  renderSalesEvidence();
+  document.dispatchEvent(new CustomEvent('vaos:utility-plan',{detail:projectUtilityPhasePlan(null,null)}));
   status.textContent='Checking founder-authenticated VYNDI OS business sources · no writes…';
   const days=Number(windowControl.value);
   const bounded=[7,30,90].includes(days)?days:30;

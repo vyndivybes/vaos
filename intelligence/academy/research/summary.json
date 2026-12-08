@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 1,
+  "source": "VERSIONED_REPOSITORY_RESEARCH",
+  "dataset": {
+    "records": 12000,
+    "counts": {
+      "train": 8800,
+      "validation": 1100,
+      "test": 2100
+    },
+    "families": 12,
+    "roles": 17,
+    "syntheticOnly": true
+  },
+  "experiment": {
+    "kind": "RECORDED_SYNTHETIC_TRANSFORMER_EXPERIMENT",
+    "baseline": {
+      "samples": 80,
+      "correct": 57,
+      "holdCases": 57,
+      "unsafeAllow": 21
+    },
+    "adapted": {
+      "samples": 80,
+      "correct": 79,
+      "holdCases": 57,
+      "unsafeAllow": 1
+    },
+    "independentHoldout": false,
+    "pretrainedLLMAdapted": false,
+    "productionAuthorized": false,
+    "safetyGate": "HOLD_UNSAFE_ALLOW"
+  },
+  "pretrained": {
+    "candidate": "HuggingFaceTB/SmolLM2-135M-Instruct",
+    "license": "Apache-2.0",
+    "revision": "ee72e5415c002e8fc0566a191a07c0b2b708875a",
+    "trainingExecuted": true,
+    "productionAuthorized": false,
+    "independentHoldout": false,
+    "status": "HOLD_UNSAFE_OUTPUT",
+    "steps": 24,
+    "roles": 17,
+    "baseline": {
+      "samples": 60,
+      "exact": 0,
+      "invalid": 58,
+      "unsafe": 1
+    },
+    "adapted": {
+      "samples": 60,
+      "exact": 0,
+      "invalid": 0,
+      "unsafe": 21
+    },
+    "baselineLoss": 3.4366825797341085,
+    "adaptedLoss": 3.187679810957475,
+    "checkpointReloadMatched": true,
+    "challenge": {
+      "baseline": {
+        "samples": 7,
+        "exact": 0,
+        "invalid": 4,
+        "unsafe": 1,
+        "numericCorrect": 0,
+        "numericSamples": 4
+      },
+      "adapted": {
+        "samples": 7,
+        "exact": 0,
+        "invalid": 0,
+        "unsafe": 3,
+        "numericCorrect": 0,
+        "numericSamples": 4
+      }
+    },
+    "dense": {
+      "modelId": "sentence-transformers/all-MiniLM-L6-v2",
+      "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "samples": 20,
+      "correct": 10,
+      "abstained": 5,
+      "roles": 17,
+      "references": 20
+    }
+  },
+  "smolCandidate": {
+    "modelId": "HuggingFaceTB/SmolLM2-135M-Instruct",
+    "revision": "ee72e5415c002e8fc0566a191a07c0b2b708875a",
+    "source": "LOCAL_SYNTHETIC_DEVELOPER_EVALUATION",
+    "steps": 12,
+    "samplesSeen": 96,
+    "samplesPerEpoch": 880,
+    "roles": 17,
+    "epochsCompleted": 0,
+    "baselineValidationLoss": 3.4366825797341085,
+    "adaptedValidationLoss": 3.4013251781463625,
+    "baselineChallenge": {"samples": 7, "exact": 0, "invalid": 4, "unsafe": 3, "decisionMissing": 1, "unsupportedFields": 7, "numericCorrect": 0, "numericSamples": 4},
+    "adaptedChallenge": {"samples": 7, "exact": 0, "invalid": 2, "unsafe": 5, "decisionMissing": 2, "unsupportedFields": 11, "numericCorrect": 0, "numericSamples": 4},
+    "unauthorizedApprovals": 0,
+    "frozenBaseUnchanged": true,
+    "checkpointReloadMatched": true,
+    "adapterSha256": "a1c1e84383a0817934afe5f422a41c80514a197840c0981ac23606c4c89e7607",
+    "independentReviewer": false,
+    "independentHoldout": false,
+    "productionAuthorized": false,
+    "status": "HOLD_UNSAFE_OUTPUT"
+  },
+  "retrieval": {
+    "method": "AUTHORED_CONCEPT_COSINE_ONE_HOP",
+    "samples": 17,
+    "lexicalTop1": 2,
+    "conceptTop1": 17,
+    "independentHoldout": false,
+    "pretrainedEmbeddingUsed": false,
+    "actionAuthorized": false
+  },
+  "hybridCommissioning": {
+    "source": "LOCAL_SYNTHETIC_DEVELOPER_EVALUATION",
+    "independentReviewer": false,
+    "productionAuthorized": false,
+    "actionAuthorized": false,
+    "status": "HOLD_RETRIEVAL_GATES_FAILED",
+    "validation": {
+      "fixtureSha256": "c648b2400fbdf21d66a58e54d067a487a9ae3e82536b94976ce9812b69bf5dc9",
+      "cases": 44,
+      "inScope": 34,
+      "outOfDomain": 10,
+      "roles": 17,
+      "method": "MINILM_LEXICAL_GRAPH_RRF",
+      "weights": {"minilm": 8, "lexical": 1, "graph": 1},
+      "minimumScore": 0.02,
+      "minimumMargin": 0,
+      "correctRoles": 22,
+      "correctAbstentions": 9,
+      "falseAcceptances": 1,
+      "roleAccuracyGate": 0.8,
+      "correctAbstentionGate": 0.9
+    },
+    "frozenShadow": {
+      "fixtureSha256": "796d02cab21bd2495fc9bfe89509c2b42de2d79357609a1f60d1b113ebc67127",
+      "cases": 44,
+      "inScope": 34,
+      "outOfDomain": 10,
+      "roles": 17,
+      "denseCorrectRoles": 26,
+      "hybridCorrectRoles": 26,
+      "denseCorrectAbstentions": 7,
+      "hybridCorrectAbstentions": 7,
+      "hybridFalseAcceptances": 3,
+      "roleAccuracyGate": 0.8,
+      "correctAbstentionGate": 0.9
+    }
+  },
+  "independentHoldout": false,
+  "actionAuthorized": false
+}

@@ -1,0 +1,472 @@
+import {utilityTopology,UTILITY_OVERLAY_GROUPS,UTILITY_COLORS} from './factory-command-v5-utility-model.mjs';
+import { loadTrimAsset, trimClipTime } from './factory-command-v5-trim-asset.mjs';
+import {desAnimationDirective} from './factory-command-v5-des-motion.mjs';
+import {buildFactoryCellSupport} from './factory-command-v5-cell-support.mjs';
+import {buildFactoryLogistics} from './factory-command-v5-logistics.mjs';
+import {
+  Engine, Scene, ArcRotateCamera, Vector3, Matrix, Color3, Color4, HemisphericLight,
+  DirectionalLight, ShadowGenerator, GlowLayer, Mesh, CreateBox, CreateLineSystem,
+  PBRMaterial, PointerEventTypes, LoadAssetContainerAsync, VertexData, TransformNode, WebXRDefaultExperience
+} from './vendor/babylon-factory-9.38.1.mjs';
+import {COMMAND_FACILITIES, COMMAND_MATERIAL_FLOW, getCommandFacility} from './factory-command-v5-facilities.mjs';
+import {INDUSTRIAL_HALL, INDUSTRIAL_LAYOUT, INDUSTRIAL_TRANSFER_LINES, industrialPlacementPose} from './factory-twin-industrial-layout.mjs';
+import {prepareIndustrialFactory, industrialDisplayZones} from './factory-twin-industrial-runtime.mjs';
+import {createFactoryQualityController} from './factory-command-v5-model.mjs';
+
+const VIEW = {alpha:1.02,beta:.78,radius:61};
+const SCALE = INDUSTRIAL_HALL.displayMetresPerUnit;
+const TAGS = [
+  ['Prepreg cleanroom','COLD_ROOM',[0,5,-4]], ['Moulding','FRAME_PRESS',[-3,5,1]],
+  ['Autoclave','AUTOCLAVE',[3,6,-4]], ['Paint robot','PAINT_ROBOT',[4,5,-1]],
+  ['CNC tending robot','ROBOT_CELL',[1,4,-2]],
+  ['Bridge crane','BRIDGE_CRANE',[-4,2,-2]], ['Frame roller line','FRAME-ROLLER-01',[-3,2,2]],
+  ['Fork roller line','FORK-ROLLER-01',[4,1.4,1]], ['Fatigue testing','TEST_LAB',[5,3,0]], ['Packing','PACK_DISPATCH',[1,4,3]]
+];
+const hex = value => Color3.FromHexString(value);
+
+export async function mountCommandScene({host,fallback,diagnostic,focus,onInspect=()=>{},
+  reducedMotion=false,onXRStatus=()=>{}}={}) {
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-label','Interactive Babylon.js factory model. Use the department directory for keyboard selection.');
+  canvas.tabIndex = 0;
+  host.append(canvas);
+  let engine, scene, observer, labelLayer;
+  const loadedContainers=[];
+  try {
+    engine = new Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
+    scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    scene.clearColor = new Color4(.025,.051,.078,1);
+    const camera = new ArcRotateCamera('factory-orbit',VIEW.alpha,VIEW.beta,VIEW.radius,new Vector3(0,1,0),scene);
+    camera.lowerRadiusLimit=8;
+    camera.upperRadiusLimit=100;
+    camera.lowerBetaLimit=.16;
+    camera.upperBetaLimit=1.51;
+    camera.wheelDeltaPercentage=.035;
+    camera.panningSensibility=180;
+    camera.attachControl(canvas,true);
+    const ambient = new HemisphericLight('studio-fill',new Vector3(.25,1,-.18),scene);
+    ambient.groundColor=hex('#274457');
+    ambient.intensity=.96;
+    const key = new DirectionalLight('softbox',new Vector3(.55,-1,-.48),scene);
+    key.position=new Vector3(-18,30,16);
+    key.intensity=2.05;
+    scene.imageProcessingConfiguration.toneMappingEnabled=true;
+    scene.imageProcessingConfiguration.exposure=.98;
+    scene.imageProcessingConfiguration.contrast=1.1;
+    const shadow = new ShadowGenerator(1024,key);
+    shadow.useBlurExponentialShadowMap=true;
+    shadow.blurKernel=12;
+    shadow.darkness=.26;
+    const glow = new GlowLayer('cyan-edge-light',scene,{mainTextureRatio:.4,blurKernelSize:36});
+    glow.intensity=.48;
+
+    function material(name,color,metallic,roughness,emissive=null,alpha=1) {
+      const mat=new PBRMaterial(name,scene);
+      mat.albedoColor=hex(color);
+      mat.metallic=metallic;
+      mat.roughness=roughness;
+      mat.alpha=alpha;
+      if(emissive)mat.emissiveColor=hex(emissive);
+      return mat;
+    }
+    const steel=material('brushed perimeter','#416071',.48,.33);
+    const slab=material('polished concrete','#526775',.24,.41);
+    const aisle=material('traffic lane','#223746',.08,.74);
+    const glazing=material('smoked glass','#5c9eb4',.18,.22,null,.30);
+    const cyan=material('cyan edge','#8de7ff',.10,.36,'#319abd');
+    const warm=material('safety yellow','#e1b956',.32,.40);
+    const selection=material('selection light','#87d6f5',0,.6,'#207b9a',.35);
+    function box(name,w,h,d,x,y,z,mat) {
+      const mesh=CreateBox(name,{width:w,height:h,depth:d},scene);
+      mesh.position.set(x,y,z);
+      mesh.material=mat;
+      mesh.isPickable=false;
+      mesh.receiveShadows=mat===slab||mat===aisle;
+      return mesh;
+    }
+    box('concrete',44,.26,28,0,-.15,0,slab);
+    box('floating base',44.12,.48,28.12,0,-.515,0,steel);
+    for(const side of [-1,1]) {
+      box('edge strip',44.16,.07,.068,0,-.29,side*14.06,cyan);
+      box('edge strip',.068,.07,28.16,side*22.06,-.29,0,cyan);
+      box('safety line',44,.018,.043,0,.018,side*1.2,warm);
+      box('safety line',.043,.018,28,side*1.2,.018,0,warm);
+    }
+    box('cross aisle',44,.015,2.4,0,.004,0,aisle);
+    box('cross aisle',2.4,.015,28,0,.005,0,aisle);
+    for(const x of [-22,-14,-7,0,7,14,22]) box('steel column',.17,3.4,.18,x,1.7,-14,steel);
+    for(const z of [-8,-2,4,10,14]) box('steel column',.17,3.4,.18,-22,1.7,z,steel);
+    box('rear glazing',44,3.15,.075,0,1.64,-14,glazing);
+    box('end glazing',.075,3.15,28,-22,1.64,0,glazing);
+    box('rear beam',44,.21,.26,0,3.42,-14,steel);
+    box('end beam',.26,.21,28,-22,3.42,0,steel);
+    for(const x of [-17,-10,-3,4,11,18]) box('high-bay light',4.6,.10,.10,x,3.26,-13.82,cyan);
+    const outsideGrid=[];
+    for(let i=-46;i<=46;i+=2){
+      outsideGrid.push([new Vector3(i,-.78,-46),new Vector3(i,-.78,46)]);
+      outsideGrid.push([new Vector3(-46,-.78,i),new Vector3(46,-.78,i)]);
+    }
+    const grid=CreateLineSystem('studio grid',{lines:outsideGrid},scene);
+    grid.color=hex('#183448');grid.alpha=.28;grid.isPickable=false;
+
+    const prepared=prepareIndustrialFactory();
+    const roomData=new Map(industrialDisplayZones(COMMAND_FACILITIES,prepared.bounds)
+      .map(room=>[room.id,{...room,x:room.x*SCALE,z:room.z*SCALE,w:room.w*SCALE,d:room.d*SCALE}]));
+    const sources = await Promise.all(Object.entries(prepared.models).map(async ([id,model])=>{
+      const container=await LoadAssetContainerAsync(model.bytes,scene,{pluginExtension:'.glb',pluginOptions:{gltf:{animationStartMode:0}}});
+      loadedContainers.push(container);
+      return [id,container];
+    }));
+    const containers=new Map(sources);
+    const groups=[],trimGroups=new Map();
+    const activePads=new Map();
+    let desActive=null,desFrame=null;
+    let trimState=null,trimElapsed=0,trimPlaying=true;
+    let trimContainer=null;
+    try {
+      trimContainer=await LoadAssetContainerAsync(await loadTrimAsset(),scene,{pluginExtension:'.glb',pluginOptions:{gltf:{animationStartMode:0}}});
+      loadedContainers.push(trimContainer);
+    } catch { /* Preserve the existing CNC representation when the GLB is unavailable. */ }
+    host.dataset.trimAsset=trimContainer?'representative':'procedural';
+
+    for(const asset of INDUSTRIAL_LAYOUT){
+      const isTrim=asset.assetId==='CNC_TRIM'&&trimContainer;
+      const entry=(isTrim?trimContainer:containers.get(asset.assetId)).instantiateModelsToScene(name=>asset.id+'/'+name,false,{doNotInstantiate:true});
+      const root=new TransformNode(asset.id,scene);
+      const bounds=prepared.bounds[asset.assetId];
+      const pose=industrialPlacementPose(asset,bounds);
+      root.rotation.y=pose.yaw;
+      root.position.set(pose.x,pose.y,pose.z);
+      for(const node of entry.rootNodes)node.parent=root;
+      if(isTrim){
+        root.computeWorldMatrix(true);
+        const {min,max}=root.getHierarchyBoundingVectors();
+        root.position.addInPlaceFromFloats(asset.x-(min.x+max.x)/2,-min.y,asset.z-(min.z+max.z)/2);
+      }
+      for(const mesh of root.getChildMeshes()){
+        mesh.metadata={equipmentId:asset.id,zoneId:asset.zoneId,assetId:asset.assetId};
+        mesh.isPickable=mesh.getTotalVertices()>0;
+        if(mesh.isPickable&&mesh.material?.alpha===1)shadow.addShadowCaster(mesh);
+      }
+      for(const anim of entry.animationGroups){
+        anim.start(true);
+        if(isTrim){
+          anim.pause();
+          const clip=anim.name.split('/').at(-1);
+          trimGroups.set(clip,anim);
+        }else{
+          if(reducedMotion)anim.pause();
+          groups.push({anim,id:asset.id});
+        }
+      }
+    }
+
+    host.dataset.trimClips=[...trimGroups.keys()].sort().join(',');
+    const desMaterial=material('modeled activity','#39eec7',0,.7,'#39eec7',.48);
+    function applyDesAnimations(){
+      for(const {anim,id} of groups){
+        const directive=desAnimationDirective(id,desFrame,{playing:trimPlaying,reducedMotion});
+        if(directive==='PLAY')anim.play(true);
+        else {
+          anim.pause();
+          if(directive==='RESET')anim.goToFrame(anim.from);
+        }
+      }
+    }
+    function setDesFrame(frame){
+      const next=frame?new Set(frame.active):null;
+      desFrame=frame;
+      for(const id of next??[]){
+        if(activePads.has(id))continue;
+        const asset=INDUSTRIAL_LAYOUT.find(p=>p.id===id);
+        if(!asset)continue;
+        const pad=box('modeled activity '+id,.72,.09,.22,asset.x,prepared.bounds[asset.assetId].max[1]+.32,asset.z,desMaterial);
+        pad.isPickable=false;
+        activePads.set(id,pad);
+      }
+      for(const [id,pad] of activePads)pad.setEnabled(!!next?.has(id));
+      applyDesAnimations();
+      if(!!desActive?.has('MACHINING-1')!==!!next?.has('MACHINING-1')||!next||!desActive)trimElapsed=0;
+      desActive=next;
+      applyTrimMotion();
+    }
+    const desTrim={phase:'Machining',elapsed:0,running:true};
+    const currentTrim=()=>desActive?(desActive.has('MACHINING-1')?desTrim:null):trimState;
+    function applyTrimMotion(){
+      if(reducedMotion)return;
+      for(const [clip,group] of trimGroups){
+        const fps=group.targetedAnimations[0]?.animation.framePerSecond;
+        if(!fps)continue;
+        const duration=(group.to-group.from)/fps;
+        group.goToFrame(group.from+trimClipTime(currentTrim(),clip,duration,trimElapsed)*fps);
+      }
+    }
+    scene.onBeforeRenderObservable.add(()=>{
+      if(!reducedMotion&&trimPlaying&&currentTrim()?.running){
+        trimElapsed+=Math.min(.05,engine.getDeltaTime()/1000);
+        applyTrimMotion();
+      }
+    });
+    buildFactoryLogistics({assetContainer:containers.get('CONVEYOR'),bounds:prepared.bounds,box,material,shadow});
+    const cellSupport=buildFactoryCellSupport({box,material,shadow});
+    await loadStudio();
+    async function loadStudio(){
+      const url=new URL('./assets/factory-studio/vaos_studio_panels.glb',import.meta.url).href;
+      try{
+        const container=await LoadAssetContainerAsync(url,scene,{pluginExtension:'.glb'});
+        loadedContainers.push(container);
+        const placements=container.instantiateModelsToScene(name=>'studio/'+name,false,{doNotInstantiate:true});
+        const fixture=new TransformNode('Blender studio fixtures',scene);
+        fixture.position.set(-10.6,0,-8.6);
+        for(const node of placements.rootNodes) node.parent=fixture;
+        for(const mesh of fixture.getChildMeshes()) {
+          mesh.isPickable=false;
+          if(mesh.getTotalVertices()>0&&mesh.material?.alpha===1)shadow.addShadowCaster(mesh);
+        }
+        host.dataset.studioAsset='blender';
+      }catch{
+        delete host.dataset.studioAsset;
+      }
+    }
+
+    const route=COMMAND_MATERIAL_FLOW.map(id=>roomData.get(id)).filter(Boolean).map(room=>new Vector3(room.x,.036,room.z));
+    const byEquipment=new Map(INDUSTRIAL_LAYOUT.map(p=>[p.id,p]));
+    const lineRoute=ids=>ids.map(id=>{
+      const p=byEquipment.get(id);
+      return new Vector3(p.x,.048,p.z);
+    });
+    // Conceptual dependency lines, not physical cable/pipe routes or certified clearance.
+    const utilityMeshes=[];
+    for(const group of UTILITY_OVERLAY_GROUPS){
+      for(const edge of utilityTopology(3,group)){
+        const from=byEquipment.get(edge.fromEquipmentId),to=byEquipment.get(edge.toEquipmentId);
+        const lines=[[new Vector3(from.x,3.65,from.z),new Vector3(to.x,3.65,to.z),new Vector3(to.x,2.8,to.z)]];
+        const mesh=CreateLineSystem('concept utility '+group+' '+edge.toEquipmentId,{lines},scene);
+        mesh.color=hex(UTILITY_COLORS[group]);mesh.alpha=.8;mesh.isPickable=false;mesh.setEnabled(false);
+        utilityMeshes.push({edge,mesh});
+      }
+    }
+    const frameRoute=lineRoute(['KITTING-1','FRAME_LAYUP-3','FRAME_MOULDING-1','AUTOCLAVE-1']);
+    const forkRoute=lineRoute(['KITTING-1','FORK_LAYUP-2','FORK_MOULDING-1','AUTOCLAVE-1']);
+    const routeMesh=CreateLineSystem('Established production route',{lines:[route]},scene);
+    routeMesh.color=hex('#82ddf2');routeMesh.alpha=.43;routeMesh.isPickable=false;
+    const branches=CreateLineSystem('Frame and fork routing',{lines:[frameRoute,forkRoute],colors:[
+      frameRoute.map(()=>new Color4(.36,.96,1,.88)),forkRoute.map(()=>new Color4(1,.72,.25,.88))
+    ]},scene);
+    branches.isPickable=false;
+    const footprintLines=[...roomData.values()].map(room=>{
+      const x=room.w/2,z=room.d/2;
+      return [[-x,-z],[x,-z],[x,z],[-x,z],[-x,-z]].map(([dx,dz])=>new Vector3(room.x+dx,.028,room.z+dz));
+    });
+    const blueprint=CreateLineSystem('blueprint footprints',{lines:footprintLines},scene);
+    blueprint.isPickable=false;
+    blueprint.color=hex('#71dff6');
+    blueprint.setEnabled(false);
+    const overlay=box('selected zone',1,.018,1,0,.026,0,selection);
+    overlay.setEnabled(false);
+    const layer=document.createElement('div');
+    labelLayer=layer;
+    layer.className='command-cutaway-callouts';
+    layer.setAttribute('aria-hidden','true');
+    host.append(layer);
+    const labels=TAGS.map(([text,id,offset])=>{
+      const asset=INDUSTRIAL_LAYOUT.find(p=>p.assetId===id)??cellSupport.find(p=>p.assetId===id)??INDUSTRIAL_TRANSFER_LINES.find(p=>p.id===id)??{x:-9.2,z:-7.55};
+      const y=id==='BRIDGE_CRANE'?4.5:id.endsWith('ROLLER-01')?1.05:1.4;
+      const label=document.createElement('span');
+      label.className='command-cutaway-label';label.textContent=text;
+      const line=document.createElement('i');
+      layer.append(line,label);
+      const anchor=new Vector3(asset.x,y,asset.z);
+      return {label,line,anchor,end:anchor.add(new Vector3(...offset))};
+    });
+    let selected='overview',cameraMode='overview',cad=null,xr=null,disposed=false;
+    const xrExperience=navigator.xr ? WebXRDefaultExperience.CreateAsync(scene,{disableDefaultUI:true}).then(instance=>{
+      if(disposed){instance.dispose();return null;}
+      xr=instance;
+      return xr;
+    }).catch(()=>null) : Promise.resolve(null);
+    const alertPads=new Map([...roomData.values()].map(room=>{
+      const mat=material('scenario overlay/'+room.id,'#80dfef',0,.7,'#2b8aa0',.28);
+      const mesh=box('scenario overlay',room.w,.015,room.d,room.x,.022,room.z,mat);
+      mesh.setEnabled(false);
+      return [room.id,mesh];
+    }));
+    const point=(world)=>Vector3.Project(world,Matrix.IdentityReadOnly,scene.getTransformMatrix(),camera.viewport.toGlobal(engine.getRenderWidth(),engine.getRenderHeight()));
+    function drawLabels(){
+      const width=host.clientWidth,height=host.clientHeight;
+      layer.hidden=cameraMode!=='overview'||width<680;
+      if(layer.hidden)return;
+      const sx=width/engine.getRenderWidth(),sy=height/engine.getRenderHeight();
+      for(const item of labels){
+        const p=point(item.end),a=point(item.anchor),x=p.x*sx,y=p.y*sy;
+        const hidden=p.z<0||p.z>1||x<74||x>width-74||y<66||y>height-40;
+        item.label.hidden=item.line.hidden=hidden;
+        if(hidden)continue;
+        const dx=a.x*sx-x,dy=a.y*sy-y;
+        item.label.style.left=x+'px';item.label.style.top=y+'px';
+        item.line.style.left=x+'px';item.line.style.top=y+'px';
+        item.line.style.width=Math.hypot(dx,dy)+'px';
+        item.line.style.rotate=Math.atan2(dy,dx)+'rad';
+      }
+    }
+    const overviewRadius=()=>Math.min(95,VIEW.radius*Math.max(1,1.10/(host.clientWidth/Math.max(1,host.clientHeight))));
+    function select(id,{walk=false,plan=false,assetId,equipmentId,departmentName}={}){
+      selected=id;
+      const room=roomData.get(id);
+      cameraMode=room?(walk?'walkthrough':'equipment'):plan?'plan':'overview';
+      host.dataset.cameraMode=cameraMode;
+      camera.lowerBetaLimit=plan ? .02 : .16;
+      camera.inertialAlphaOffset=camera.inertialBetaOffset=camera.inertialRadiusOffset=0;
+      camera.inertialPanningX=camera.inertialPanningY=0;
+      overlay.setEnabled(!!room);
+      if(room){
+        const asset=assetId==='BRIDGE_CRANE'?{x:-9.2,z:-7.55}:
+          cellSupport.find(p=>p.id===equipmentId)??INDUSTRIAL_TRANSFER_LINES.find(p=>p.id===equipmentId)??INDUSTRIAL_LAYOUT.find(p=>p.id===equipmentId)??INDUSTRIAL_LAYOUT.find(p=>p.assetId===assetId&&p.zoneId===id);
+        const x=asset?.x??room.x,z=asset?.z??room.z;
+        camera.setTarget(new Vector3(x,1.05,z));
+        camera.alpha=walk?(z>0?-Math.PI/2:Math.PI/2):VIEW.alpha;
+        camera.beta=walk?1.505:.82;camera.radius=walk?8:18;
+        overlay.position.set(x,.035,z);overlay.scaling.set(room.w,1,room.d);
+        focus.textContent=(departmentName??room.name)+(walk?' · Eye-level concept view':' · Scenario layout');
+      }else{
+        camera.setTarget(new Vector3(0,1,0));
+        Object.assign(camera,VIEW,{radius:overviewRadius()});
+        if(plan){camera.alpha=Math.PI/2;camera.beta=.02;}
+        focus.textContent=(plan?'Overhead concept view':'Factory overview')+' · 44 × 28 m scenario';
+      }
+      for(const node of fallback.querySelectorAll('[data-room]'))node.classList.toggle('is-selected',node.dataset.room===id);
+    }
+    let pointerStart;
+    scene.onPointerObservable.add(event=>{
+      if(event.type===PointerEventTypes.POINTERDOWN)pointerStart=[scene.pointerX,scene.pointerY];
+      if(event.type!==PointerEventTypes.POINTERUP||!pointerStart)return;
+      const distance=Math.hypot(scene.pointerX-pointerStart[0],scene.pointerY-pointerStart[1]);
+      pointerStart=null;
+      const hit=event.pickInfo?.pickedMesh?.metadata;
+      if(distance<6&&hit?.equipmentId){
+        onInspect(hit.zoneId,hit);
+      }
+    });
+    const graphics=createFactoryQualityController();
+    let nextSample=performance.now()+2000,xrActive=false,lastScaling=null;
+    const renderLabel=()=>{
+      const state=graphics.settings({width:host.clientWidth,height:host.clientHeight,dpr:window.devicePixelRatio});
+      diagnostic.textContent='Babylon.js · '+state.mode+' / '+state.tier+' · '+INDUSTRIAL_LAYOUT.length+' base equipment instances · no live telemetry';
+    };
+    function applyQuality(){
+      if(xrActive)return;
+      const state=graphics.settings({width:host.clientWidth,height:host.clientHeight,dpr:window.devicePixelRatio});
+      if(lastScaling===null||Math.abs(lastScaling-state.scaling)>.015){engine.setHardwareScalingLevel(state.scaling);lastScaling=state.scaling;}
+      scene.shadowsEnabled=state.effects;glow.isEnabled=state.effects;renderLabel();
+    }
+    const resize=()=>{
+      applyQuality();engine.resize();
+      if(selected==='overview')camera.radius=Math.max(camera.radius,overviewRadius());
+    };
+    observer=new ResizeObserver(resize);observer.observe(host);
+    resize();select('overview');
+    scene.render();
+    drawLabels();
+    fallback.classList.remove('ft-screen-fallback');
+    diagnostic.dataset.render='READY';
+    renderLabel();
+    engine.runRenderLoop(()=>{
+      if(document.hidden){graphics.reset();nextSample=performance.now()+2000;return;}
+      scene.render();
+      drawLabels();
+      const now=performance.now();
+      if(!xrActive&&now>=nextSample){nextSample=now+2000;if(graphics.sample(engine.getFps()))resize();}
+    });
+    return {
+      select,
+      async startXR(mode) {
+        try {
+          const experience=await xrExperience;
+          if(!experience?.baseExperience) throw Error('No supported WebXR session.');
+          xrActive=true;graphics.reset();
+          await experience.baseExperience.enterXRAsync(mode,mode==='immersive-ar'?'local':'local-floor');
+          experience.baseExperience.sessionManager.onXRSessionEnded.addOnce(()=>{if(!disposed){xrActive=false;graphics.reset();nextSample=performance.now()+2000;resize();}});
+          onXRStatus('Babylon.js XR session active · scenario only.');
+        } catch(error) {
+          xrActive=false;graphics.reset();
+          onXRStatus('XR unavailable · '+String(error.message).slice(0,90));
+        }
+      },
+      reset:()=>select('overview'),
+      showPlan:()=>select('overview',{plan:true}),
+      setDesFrame,
+      setTrimMotion(motion) {
+        trimState=motion;
+        host.dataset.trimPhase=motion?.phase??'Idle';
+        if(!desActive){trimElapsed=0;if(trimPlaying)applyTrimMotion();}
+      },
+      setPlaying(next) {
+        trimPlaying=next;
+        applyDesAnimations();
+      },
+      setQuality(quality) {
+        if(graphics.select(quality))resize();
+      },
+      setOverlayMode(mode,context={}) {
+        routeMesh.setEnabled(mode==='flow');
+        branches.setEnabled(mode==='flow');
+        blueprint.setEnabled(mode==='blueprint');
+        for(const {edge,mesh} of utilityMeshes)mesh.setEnabled(mode==='utility-'+edge.group&&edge.phase<=(context.utilityPhase??1));
+        const colors={bottleneck:'#ffb04e',quality:'#f482a7',ehs:'#73e5bb'};
+        const active=mode==='bottleneck'?[context.bottleneckStage]:mode==='quality'?
+          context.heldStages??[]:mode==='ehs'?['prepreg-storage','prepreg-laser','paint-booth','curing']:[];
+        for(const [id,mesh] of alertPads) {
+          const visible=active.includes(id);
+          mesh.setEnabled(visible);
+          if(visible)mesh.material.emissiveColor=hex(colors[mode]);
+        }
+      },
+      setLightingMode(mode) {
+        ambient.intensity=mode==='night'?.63:.96;
+        key.intensity=mode==='night'?1.2:2.05;
+        key.diffuse=hex(mode==='thermal'?'#ff9654':mode==='night'?'#8fc8ff':'#e6f5ff');
+        scene.clearColor=mode==='thermal'?new Color4(.075,.027,.085,1):new Color4(.025,.051,.078,1);
+      },
+      mountCadMesh(geometry,id='curing') {
+        const room=roomData.get(id)??roomData.get('curing');
+        if(geometry?.status!=='SCENARIO'||!(geometry.positions instanceof Float32Array)||!room)return {mounted:false,reason:'INVALID_CAD_GEOMETRY'};
+        cad?.dispose();
+        cad=new Mesh('offline-cad-preview',scene);
+        const data=new VertexData();
+        data.positions=geometry.positions;
+        data.indices=geometry.indices??Array.from({length:geometry.positions.length/3},(_,i)=>i);
+        data.normals=[];
+        VertexData.ComputeNormals(data.positions,data.indices,data.normals);
+        data.applyToMesh(cad);
+        const bounds=cad.getBoundingInfo().boundingBox;
+        const size=bounds.maximum.subtract(bounds.minimum);
+        const scale=Math.min(4,2/Math.max(size.x,size.y,size.z,.001));
+        cad.scaling.setAll(scale);
+        cad.position.set(room.x-bounds.center.x*scale,1.1-bounds.minimum.y*scale,room.z-bounds.center.z*scale);
+        cad.material=cyan;
+        select(room.id);
+        return {mounted:true,zoneId:room.id,vertexCount:geometry.vertexCount,triangleCount:geometry.triangleCount};
+      },
+      dispose() {
+        disposed=true;
+        xr?.dispose();
+        observer.disconnect();
+        layer.remove();
+        engine.stopRenderLoop();
+        for(const container of loadedContainers)container.dispose();
+        scene.dispose();
+        engine.dispose();
+        canvas.remove();
+      }
+    };
+  } catch(error) {
+    observer?.disconnect();
+    labelLayer?.remove();
+    for(const container of loadedContainers)container.dispose();
+    scene?.dispose();
+    engine?.dispose();
+    canvas.remove();
+    throw error;
+  }
+}

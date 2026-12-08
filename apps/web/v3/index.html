@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#05080b" />
+  <title>VAOS 3.0 — Spatial AI Business &amp; Industrial OS</title>
+  <link rel="icon" href="/assets/vayu-shastr-3d-logo.png" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" href="/v3.css" />
+  <script type="module" src="/v3.mjs"></script>
+</head>
+<body data-vaos-view="v3">
+  <div id="v3-boot-splash" class="v3-boot-splash" aria-hidden="true">
+    <div class="v3-boot-aura"></div>
+    <img src="/assets/vayu-shastr-3d-logo.png" alt="" class="v3-boot-logo" />
+    <div class="v3-boot-text">VĀYÚ SHASTR · INITIALIZING VAOS 3.0</div>
+  </div>
+  <div id="v3-3d-host" class="v3-3d-host" aria-label="Live 3D Factory Twin"></div>
+  <div class="v3-shell">
+    <aside class="v3-rail" aria-label="VAOS 3.0 Rail">
+      <a class="v3-logo v3-glass" href="/workspace" title="Vāyú Shastr · VAOS">
+        <img src="/assets/vayu-shastr-3d-logo.png" alt="Vāyú Shastr" class="v3-rail-logo-img" />
+      </a>
+      <nav class="v3-rail-nav v3-glass" aria-label="Operational Domains">
+        <button type="button" data-nav="command" class="v3-nav-btn is-active" title="Executive Command">CMD</button>
+        <button type="button" data-nav="agents" class="v3-nav-btn" title="16 Digital Employees + JARVIS">AGT</button>
+        <button type="button" data-nav="twin" class="v3-nav-btn" title="Carbon Factory Twin">3D</button>
+        <button type="button" data-nav="finance" class="v3-nav-btn" title="VYNDI BI &amp; 36M Plan">FIN</button>
+        <button type="button" data-nav="knowledge" class="v3-nav-btn" title="Neural Knowledge &amp; Academy">KNW</button>
+        <button type="button" data-nav="market" class="v3-nav-btn" title="Market &amp; Workforce">MKT</button>
+        <button type="button" data-nav="gov" class="v3-nav-btn" title="Governance, Approvals &amp; DPP">GOV</button>
+      </nav>
+      <a class="v3-logo v3-glass" href="/factory-command-v5" title="Open Full Factory Command V5">5D</a>
+    </aside>
+
+    <div class="v3-main">
+      <header class="v3-header">
+        <div class="v3-brand-lockup">
+          <div class="v3-brand-logo-rig">
+            <img src="/assets/vayu-shastr-3d-logo.png" alt="Vāyú Shastr 3D Logo" class="v3-brand-logo-img" />
+          </div>
+          <div>
+            <div class="v3-brand-eyebrow">VĀYÚ SHASTR · VAOS 3.0</div>
+            <div class="v3-brand-sub">Spatial AI Business &amp; Industrial OS</div>
+          </div>
+        </div>
+        <div class="v3-pill-bar v3-glass" role="tablist">
+          <button type="button" data-nav="command" class="v3-pill is-active">Command</button>
+          <button type="button" data-nav="agents" class="v3-pill">Agents (16+1)</button>
+          <button type="button" data-nav="twin" class="v3-pill">Factory Twin</button>
+          <button type="button" data-nav="finance" class="v3-pill">Finance</button>
+          <button type="button" data-nav="knowledge" class="v3-pill">Knowledge &amp; Academy</button>
+          <button type="button" data-nav="market" class="v3-pill">Market &amp; Ops</button>
+          <button type="button" data-nav="gov" class="v3-pill">Governance</button>
+        </div>
+        <div class="v3-badges">
+          <span id="v3-session-badge" class="v3-badge v3-badge-hold">SESSION · CHECKING</span>
+          <span id="v3-ot-badge" class="v3-badge v3-badge-hold">OT GATEWAY · UNCOMMISSIONED</span>
+        </div>
+      </header>
+
+      <main class="v3-stage">
+        <!-- 1. EXECUTIVE COMMAND -->
+        <section id="view-command" class="v3-view is-active">
+          <div class="v3-aerion-grid">
+            <div class="v3-aerion-col">
+              <article class="v3-card v3-glass" data-kpi-card tabindex="0" role="button" aria-expanded="false">
+                <div class="v3-kpi-head"><span>VYNDI OS SOURCE COVERAGE</span><span id="v3-rev-badge" class="v3-badge v3-badge-hold">AWAITING AUTH</span></div>
+                <div id="v3-kpi-rev" class="v3-kpi-val">Sign in</div>
+                <div id="v3-rev-sub" class="v3-kpi-sub">Requires /api/enterprise-bi (from/to dates)</div>
+                <div id="v3-rev-detail" class="v3-card-detail">No fabricated operational data. Sign in for the signed departmental source projection.</div>
+              </article>
+
+              <article class="v3-card v3-glass" data-kpi-card tabindex="0" role="button" aria-expanded="false">
+                <div class="v3-kpi-head"><span>DESIGN BENCHMARK · CARBON PLANT</span><span class="v3-badge v3-badge-ok">APPROVED PLAN</span></div>
+                <div class="v3-tele-row"><span>Monthly Design Target</span><strong style="color:#4ade80">300 bicycles/mo</strong></div>
+                <div class="v3-tele-row"><span>Scenario Margin</span><strong id="v3-kpi-mar" style="color:#38bdf8">36.0%</strong></div>
+                <div class="v3-tele-row"><span>Illustrative Monthly Units</span><strong id="v3-val-cap-mirror">300 / mo</strong></div>
+                <div class="v3-card-detail">Approved 36-month startup plan benchmark: 300 saleable carbon bicycles/month.</div>
+              </article>
+
+              <article class="v3-card v3-glass" data-kpi-card tabindex="0" role="button" aria-expanded="false">
+                <div class="v3-kpi-head"><span>WORKFORCE &amp; HOLDS</span><span class="v3-badge v3-badge-hold">GOVERNED</span></div>
+                <div id="v3-kpi-agents" class="v3-kpi-val">16 + JARVIS</div>
+                <div id="v3-holds-sub" class="v3-kpi-sub" style="color:#fdba74">OT Gateway &amp; DPP Key · HOLD</div>
+                <div class="v3-card-detail">16 canonical digital employees orchestrated by JARVIS under read-only governance.</div>
+              </article>
+            </div>
+
+            <div class="v3-aerion-center">
+              <div class="v3-focal-reticle">
+                <div class="v3-waypoints">
+                  <button type="button" data-focus-zone="prepreg" class="v3-wp v3-wp-ok">WP1 · Prepreg</button>
+                  <button type="button" data-focus-zone="autoclave" class="v3-wp v3-wp-hold">WP2 · Autoclave</button>
+                  <button type="button" data-focus-zone="cnc" class="v3-wp">WP3 · CNC Trim</button>
+                  <button type="button" data-focus-zone="overview" class="v3-wp">WP4 · Overview</button>
+                </div>
+              </div>
+
+              <div class="v3-panel v3-glass v3-control-dock">
+                <div class="v3-panel-head">
+                  <h2 class="v3-panel-title">ILLUSTRATIVE SCENARIO (300 BICYCLES/MO BENCHMARK)</h2>
+                  <div class="v3-controls">
+                    <label>Monthly Units <input id="v3-sl-cap" type="range" min="150" max="600" value="300" /> <strong id="v3-val-cap">300</strong></label>
+                    <label>Scenario Margin <input id="v3-sl-mar" type="range" min="25" max="48" value="36" /> <strong id="v3-val-mar">36%</strong></label>
+                  </div>
+                </div>
+                <div class="v3-panel-head" style="font-size:12px;color:#94a3b8">
+                  <span>Scenario Annual Units: <strong id="v3-proj-units" style="color:#4ade80">3,600 / yr</strong></span>
+                  <span>Status: <strong style="color:#fdba74">PREVIEW ONLY · NOT DES</strong></span>
+                  <button type="button" id="v3-open-scenario" class="v3-btn-sm" style="margin:0">Scenario Preview</button>
+                  <a href="/factory-command-v5" class="v3-btn-sm" style="margin:0;text-decoration:none">Full Factory Twin V5 →</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="v3-aerion-col">
+              <div class="v3-panel v3-glass" style="flex:1">
+                <div class="v3-panel-head">
+                  <div><h2 class="v3-panel-title">36-MONTH RAMP TRAJECTORY</h2><p class="v3-panel-sub">Scenario curve · 300 saleable bicycles/mo target</p></div>
+                </div>
+                <svg id="v3-forecast-svg" viewBox="0 0 700 200" class="v3-svg"></svg>
+              </div>
+
+              <div class="v3-panel v3-glass" style="flex:1">
+                <div class="v3-panel-head">
+                  <h2 class="v3-panel-title">JARVIS GOVERNANCE BRIEF · SHIFT OKRs</h2>
+                  <a href="/jarvis-multimodal" class="v3-badge v3-badge-ok" style="text-decoration:none">VOICE &amp; MULTI</a>
+                </div>
+                <svg viewBox="0 0 220 74" class="v3-mini-chart" aria-label="Segmented shift goal arc">
+                  <path d="M 28 66 A 82 82 0 0 1 192 66" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="10" stroke-dasharray="28 6" stroke-linecap="round"/>
+                  <path d="M 28 66 A 82 82 0 0 1 142 18" fill="none" stroke="#4ade80" stroke-width="10" stroke-dasharray="28 6" stroke-linecap="round"/>
+                  <text x="110" y="54" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="700">3 / 5</text>
+                  <text x="110" y="68" text-anchor="middle" fill="#94a3b8" font-size="9">BENCHMARK MILESTONES</text>
+                </svg>
+                <div id="v3-brief-body" class="v3-brief-item v3-brief-ok">
+                  Connect an authenticated session at <a href="/login" style="color:#4ade80">/login</a> to load live Founder Inbox and governed JARVIS orchestration replies.
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. AGENTS (16 CANONICAL DIGITAL EMPLOYEES + JARVIS) -->
+        <section id="view-agents" class="v3-view">
+          <div class="v3-split">
+            <div class="v3-panel v3-glass">
+              <div class="v3-panel-head">
+                <div><h2 class="v3-panel-title">Canonical Workforce · JARVIS + 16 Digital Employees</h2><p id="v3-agent-status" class="v3-panel-sub">Loading /api/agent-exchange…</p></div>
+                <div class="v3-controls">
+                  <button type="button" id="v3-held-btn" class="v3-btn-sm" style="margin:0">Filter: All (16+1)</button>
+                  <a href="/agent-exchange" class="v3-btn-sm" style="margin:0;text-decoration:none">Exchange</a>
+                  <a href="/agent-supervision" class="v3-btn-sm" style="margin:0;text-decoration:none">Supervision</a>
+                  <a href="/mission-status" class="v3-btn-sm" style="margin:0;text-decoration:none">Missions</a>
+                  <a href="/skills" class="v3-btn-sm" style="margin:0;text-decoration:none">Skills</a>
+                </div>
+              </div>
+              <svg id="v3-agent-svg" viewBox="0 0 720 360" class="v3-svg"></svg>
+            </div>
+            <aside class="v3-panel v3-glass">
+              <h2 class="v3-panel-title">Verified Execution &amp; Receipt Drawer</h2>
+              <div id="v3-agent-drawer" class="v3-brief-item v3-brief-ok">Select any digital employee to inspect verified execution status and receipt provenance.</div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- 3. FACTORY TWIN (CARBON BICYCLE CORE + 4 BLENDER GLBS) -->
+        <section id="view-twin" class="v3-view">
+          <div class="v3-twin-grid">
+            <div class="v3-aerion-col">
+              <button type="button" data-part="frame" class="v3-line-card v3-line-blue v3-glass is-selected">
+                <div class="v3-kpi-head"><span>LINE / 01</span><span class="v3-badge v3-badge-ok">GLB</span></div>
+                <strong>Prepreg Cutting</strong>
+                <small>vaos-prepreg-cutter.glb</small>
+              </button>
+              <button type="button" data-part="fork" class="v3-line-card v3-line-green v3-glass">
+                <div class="v3-kpi-head"><span>LINE / 02</span><span class="v3-badge v3-badge-ok">GLB</span></div>
+                <strong>Carbon Fork Press</strong>
+                <small>vaos-fork-press.glb</small>
+              </button>
+              <button type="button" data-part="rear" class="v3-line-card v3-line-amber v3-glass">
+                <div class="v3-kpi-head"><span>LINE / 03</span><span class="v3-badge v3-badge-hold">HOLD</span></div>
+                <strong>Autoclave Cure</strong>
+                <small>vaos-autoclave-representative.glb</small>
+              </button>
+              <button type="button" data-part="full" class="v3-line-card v3-line-orange v3-glass">
+                <div class="v3-kpi-head"><span>LINE / 04</span><span class="v3-badge v3-badge-ok">GLB</span></div>
+                <strong>5-Axis CNC Trim</strong>
+                <small>vaos-cnc-trimmer.glb</small>
+              </button>
+            </div>
+
+            <div class="v3-panel v3-glass" style="flex:1">
+              <div class="v3-panel-head">
+                <div>
+                  <h2 class="v3-panel-title">CARBON BICYCLE CORE · 300/MO DESIGN BENCHMARK</h2>
+                  <p id="v3-bike-spec" class="v3-panel-sub">Selected: Main Frame (SCENARIO · 4 Blender PBR GLBs mounted in 3D scene)</p>
+                </div>
+                <div class="v3-controls">
+                  <button type="button" data-mode="flow" class="v3-pill is-active twin-mode-btn">Flow</button>
+                  <button type="button" data-mode="xray" class="v3-pill twin-mode-btn">X-Ray BIM</button>
+                  <button type="button" data-mode="cutaway" class="v3-pill twin-mode-btn">Cutaway</button>
+                  <button type="button" id="v3-open-modal" class="v3-btn-sm" style="margin:0">3D Modal</button>
+                  <a href="/factory-command-v5" class="v3-btn-sm" style="margin:0;text-decoration:none">Twin V5</a>
+                  <a href="/factory-twin" class="v3-btn-sm" style="margin:0;text-decoration:none">Commissioning</a>
+                  <a href="/engineering-viewer" class="v3-btn-sm" style="margin:0;text-decoration:none">CAD</a>
+                </div>
+              </div>
+              <svg id="v3-twin-svg" viewBox="0 0 760 340" class="v3-svg"></svg>
+              <div class="v3-lp-strip">
+                <button type="button" data-part="frame" class="v3-lp-pill v3-glass v3-part-btn"><span>Main Frame</span><strong>790g</strong></button>
+                <button type="button" data-part="fork" class="v3-lp-pill v3-glass v3-part-btn"><span>Carbon Fork</span><strong>345g</strong></button>
+                <button type="button" data-part="rear" class="v3-lp-pill v3-glass v3-part-btn" style="border-color:rgba(249,115,22,0.55)"><span style="color:#fdba74">BB / Rear Stay</span><strong style="color:#fdba74">HOLD</strong></button>
+                <button type="button" data-part="full" class="v3-lp-pill v3-glass v3-part-btn"><span>Full Bicycle</span><strong>6.8 kg</strong></button>
+              </div>
+            </div>
+
+            <div class="v3-aerion-col">
+              <div class="v3-panel v3-glass" style="flex:1">
+                <div class="v3-kpi-head"><span>EQUIPMENT METRICS</span><span style="color:#4ade80">Scenario vs Target</span></div>
+                <svg viewBox="0 0 260 88" class="v3-mini-chart" aria-label="Equipment metrics">
+                  <rect x="14" y="28" width="24" height="54" fill="rgba(249,115,22,0.45)"/><rect x="14" y="26" width="24" height="3" fill="#f97316"/>
+                  <rect x="46" y="40" width="24" height="42" fill="rgba(74,222,128,0.45)"/><rect x="46" y="38" width="24" height="3" fill="#4ade80"/>
+                  <rect x="92" y="14" width="24" height="68" fill="rgba(249,115,22,0.45)"/><rect x="92" y="12" width="24" height="3" fill="#f97316"/>
+                  <rect x="124" y="22" width="24" height="60" fill="rgba(74,222,128,0.45)"/><rect x="124" y="20" width="24" height="3" fill="#4ade80"/>
+                  <rect x="170" y="18" width="24" height="64" fill="rgba(249,115,22,0.45)"/><rect x="170" y="16" width="24" height="3" fill="#f97316"/>
+                  <rect x="202" y="52" width="24" height="30" fill="rgba(249,115,22,0.7)"/><rect x="202" y="50" width="24" height="3" fill="#fb923c"/>
+                </svg>
+              </div>
+              <div class="v3-panel v3-glass" style="flex:1">
+                <div class="v3-kpi-head"><span>STATION UTILIZATION</span><span style="color:#38bdf8">4 GLB Cells</span></div>
+                <svg viewBox="0 0 260 76" class="v3-mini-chart" aria-label="Station utilization">
+                  <rect x="20" y="22" width="36" height="44" rx="4" fill="rgba(56,189,248,0.45)"/><rect x="20" y="12" width="36" height="10" rx="2" fill="#4ade80"/>
+                  <rect x="80" y="16" width="36" height="50" rx="4" fill="rgba(56,189,248,0.45)"/><rect x="80" y="8" width="36" height="8" rx="2" fill="#4ade80"/>
+                  <rect x="140" y="36" width="36" height="30" rx="4" fill="rgba(249,115,22,0.55)"/><rect x="140" y="24" width="36" height="12" rx="2" fill="#f97316"/>
+                  <rect x="200" y="20" width="36" height="46" rx="4" fill="rgba(56,189,248,0.45)"/><rect x="200" y="10" width="36" height="10" rx="2" fill="#4ade80"/>
+                </svg>
+              </div>
+              <div class="v3-panel v3-glass" style="flex:1">
+                <div class="v3-kpi-head"><span>OEE OVER TIME</span><span style="color:#4ade80">SCENARIO</span></div>
+                <svg viewBox="0 0 260 76" class="v3-mini-chart" aria-label="OEE over time">
+                  <path d="M10 56 Q55 34 95 44 T175 26 T250 18" fill="none" stroke="#4ade80" stroke-width="2.2"/>
+                  <path d="M10 64 Q55 52 95 58 T175 40 T250 34" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="4 3"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. FINANCE (VYNDI OS BI + VEDM + 36-MONTH PLAN) -->
+        <section id="view-finance" class="v3-view">
+          <div class="v3-kpi-grid">
+            <article class="v3-card v3-glass"><div class="v3-kpi-head"><span>FACTORY SCENARIO</span><span class="v3-badge v3-badge-hold">DES SCENARIO</span></div><div class="v3-kpi-val">Digital Twin V5</div><div class="v3-kpi-sub">OT PLC Gateway · HOLD</div></article>
+            <article class="v3-card v3-glass"><div class="v3-kpi-head"><span>PLANNING STATUS</span><span id="v3-plan-badge" class="v3-badge v3-badge-hold">HOLD</span></div><div class="v3-kpi-val">300 / mo</div><div class="v3-kpi-sub">36-Month Startup Benchmark</div></article>
+            <article class="v3-card v3-glass"><div class="v3-kpi-head"><span>FORECASTING STATUS</span><span id="v3-fc-badge" class="v3-badge v3-badge-hold">HOLD</span></div><div class="v3-kpi-val">Not qualified here</div><div class="v3-kpi-sub">See canonical BI and forecast evidence</div></article>
+            <article class="v3-card v3-glass"><div class="v3-kpi-head"><span>VEDM BOM &amp; PROGRESS</span><span class="v3-badge v3-badge-hold">UNVERIFIED</span></div><div class="v3-kpi-val">Not observed</div><div class="v3-kpi-sub">Engineering revision and progress need source evidence</div></article>
+          </div>
+          <div class="v3-panel v3-glass" style="flex:1">
+            <div class="v3-panel-head">
+              <div><h2 class="v3-panel-title">VYNDI OS Enterprise BI &amp; 36-Month Startup Plan</h2><p id="v3-bi-status" class="v3-panel-sub">Querying /api/enterprise-bi with mandatory from/to reporting dates…</p></div>
+              <div class="v3-controls">
+                <a href="/founder-console" class="v3-btn-sm" style="margin:0;text-decoration:none">Founder Console →</a>
+                <a href="/visual-intelligence" class="v3-btn-sm" style="margin:0;text-decoration:none">Visual Analytics →</a>
+              </div>
+            </div>
+            <div id="v3-bi-body" class="v3-brief-item v3-brief-ok">Waiting for authenticated /api/enterprise-bi response body…</div>
+            <div id="v3-approved-plan" class="v3-approved-plan" tabindex="0" aria-label="Approved monthly demand and closed sales">HOLD · awaiting signed VYNDI operating projection.</div>
+          </div>
+        </section>
+
+        <!-- 5. KNOWLEDGE & INTELLIGENT ACADEMY -->
+        <section id="view-knowledge" class="v3-view">
+          <div class="v3-split">
+            <div class="v3-panel v3-glass">
+              <div class="v3-panel-head">
+                <div><h2 class="v3-panel-title">Neural Knowledge Graph &amp; R2 Persistent Memory</h2><p id="v3-knw-status" class="v3-panel-sub">Validating /api/neural-knowledge response body…</p></div>
+                <a href="/neural-knowledge" class="v3-btn-sm" style="margin:0;text-decoration:none">Full Brain →</a>
+              </div>
+              <div id="v3-knw-body" class="v3-brief-item v3-brief-ok">Awaiting validated response from /api/neural-knowledge.</div>
+            </div>
+            <div class="v3-panel v3-glass">
+              <div class="v3-panel-head">
+                <div><h2 class="v3-panel-title">Intelligent Academy · Model Qualification</h2><p id="v3-acad-status" class="v3-panel-sub">Reading recorded /api/intelligence-academy telemetry…</p></div>
+                <span class="v3-badge v3-badge-ok">PROMOTION GATES</span>
+              </div>
+              <div id="v3-acad-body" class="v3-brief-item v3-brief-ok">Awaiting recorded evolution cycles, sample counts, examinations and competency evidence. No promotion implied.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. MARKET & WORKFORCE -->
+        <section id="view-market" class="v3-view">
+          <div class="v3-split" style="grid-template-columns:1fr 1fr">
+            <div class="v3-panel v3-glass">
+              <div class="v3-panel-head">
+                <div><h2 class="v3-panel-title">Market Public Intelligence</h2><p id="v3-mkt-status" class="v3-panel-sub">Validating /api/market-public-intelligence…</p></div>
+                <a href="/market-intelligence" class="v3-btn-sm" style="margin:0;text-decoration:none">Full Market →</a>
+              </div>
+              <div id="v3-mkt-body" class="v3-brief-item v3-brief-ok">Awaiting validated response from /api/market-public-intelligence.</div>
+            </div>
+            <div class="v3-panel v3-glass">
+              <div class="v3-panel-head">
+                <div><h2 class="v3-panel-title">16-Agent Workforce Analytics</h2><p id="v3-wf-status" class="v3-panel-sub">Validating /api/workforce-analytics…</p></div>
+                <a href="/workforce-analytics" class="v3-btn-sm" style="margin:0;text-decoration:none">Full Workforce →</a>
+              </div>
+              <div id="v3-wf-body" class="v3-brief-item v3-brief-ok">Awaiting validated response from /api/workforce-analytics.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. GOVERNANCE (SEPARATE BUSINESS VS SIMULATION APPROVALS + HONEST SOURCE HEALTH) -->
+        <section id="view-gov" class="v3-view">
+          <div class="v3-split" style="grid-template-columns:1fr 1fr">
+            <div class="v3-panel v3-glass">
+              <div class="v3-panel-head">
+                <h2 class="v3-panel-title">Live Bridges &amp; Connectors Matrix</h2>
+                <a href="/tenants" class="v3-btn-sm" style="margin:0;text-decoration:none">Tenants →</a>
+              </div>
+              <div id="v3-conn-vyndi" class="v3-brief-item v3-brief-hold">VYNDI OS Read Bridge · <strong>CHECKING…</strong></div>
+              <div id="v3-conn-spark" class="v3-brief-item v3-brief-hold">SPARK Desktop/Android Bridge · <strong>CHECKING…</strong></div>
+              <div id="v3-conn-mem" class="v3-brief-item v3-brief-hold">R2 Durable Memory &amp; Supabase · <strong>CHECKING…</strong></div>
+              <div id="v3-conn-knw" class="v3-brief-item v3-brief-hold">Neural Knowledge Graph · <strong>CHECKING…</strong></div>
+              <div id="v3-conn-acad" class="v3-brief-item v3-brief-hold">Intelligent Academy Gate · <strong>CHECKING…</strong></div>
+              <div id="v3-conn-gws" class="v3-brief-item v3-brief-hold">Google Workspace &amp; Slack · <strong>CHECKING…</strong></div>
+              <div class="v3-brief-item v3-brief-hold">Shop-Floor OT / OPC-UA Gateway · <strong>HOLD (UNCOMMISSIONED)</strong></div>
+            </div>
+            <div class="v3-panel v3-glass">
+              <h2 class="v3-panel-title">Governed Approvals (Strictly Separated)</h2>
+              <div class="v3-brief-item v3-brief-ok">
+                <strong>1. Business Approvals (Live Governed Queue)</strong><br />
+                <span id="v3-biz-approval">Sign in at /login to review real business approvals via /api/founder-inbox.</span>
+              </div>
+              <div id="v3-capex-card" class="v3-brief-item v3-brief-hold">
+                <strong>2. Simulation Scenario Approval (SIMULATION ONLY)</strong><br />
+                300 bicycles/mo design target · Illustrative controls only; no DES run or physical actuation.
+                <div><button type="button" id="v3-sim-approve-btn" class="v3-btn-sm">Mark Preview (local only)</button></div>
+              </div>
+              <h2 class="v3-panel-title" style="margin-top:10px">Ply-to-P&amp;L Semantic Digital Thread · FRAME-V1-004</h2>
+              <p id="v3-dpp-detail" class="v3-panel-sub">Click any lineage stage to trace carbon roll lot to unit margin model &amp; DPP receipt (SCENARIO).</p>
+              <div class="v3-lp-strip" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">
+                <button type="button" data-dpp="roll" class="v3-lp-pill v3-glass v3-part-btn"><span>1. T800S Roll</span><strong>LOT-04</strong></button>
+                <button type="button" data-dpp="layup" class="v3-lp-pill v3-glass v3-part-btn"><span>2. 14-Ply Stack</span><strong>6.2h Out</strong></button>
+                <button type="button" data-dpp="cure" class="v3-lp-pill v3-glass v3-part-btn"><span>3. Cure Copilot</span><strong>132°C</strong></button>
+                <button type="button" data-dpp="ndt" class="v3-lp-pill v3-glass v3-part-btn"><span>4. NDT &amp; ISO</span><strong>0.4% Void</strong></button>
+                <button type="button" data-dpp="pnl" class="v3-lp-pill v3-glass v3-part-btn"><span>5. Margin Model</span><strong>38.2%</strong></button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="v3-omni-wrap">
+        <div id="v3-gen-card" class="v3-gen-card v3-glass" hidden>
+          <div class="v3-panel-head">
+            <span class="v3-omni-tag">ILLUSTRATIVE WHAT-IF · NOT AI OUTPUT</span>
+            <button type="button" id="v3-gen-close" class="v3-pill" style="padding:2px 8px;font-size:10px">✕</button>
+          </div>
+          <p id="v3-gen-body" class="v3-panel-sub" style="color:#e2e8f0;margin:6px 0"></p>
+          <div class="v3-controls">
+            <button type="button" id="v3-run-whatif" class="v3-btn-sm" style="margin:0">Preview Sample Slider Values</button>
+            <button type="button" data-nav="twin" class="v3-btn-sm" style="margin:0">Focus 3D Twin</button>
+            <button type="button" data-nav="gov" class="v3-btn-sm" style="margin:0">Open Ply-to-P&amp;L DPP</button>
+          </div>
+        </div>
+        <div class="v3-omni v3-glass">
+          <div class="v3-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="v3-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <span class="v3-omni-tag">JARVIS</span>
+          <input id="v3-omni-input" class="v3-omni-input" type="text" maxlength="300" placeholder="Draft for governed JARVIS · Enter to open workspace…" />
+          <span id="v3-omni-reply" class="v3-omni-reply" role="status" aria-live="polite"></span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <dialog id="v3-machine-modal" class="v3-modal v3-glass" aria-label="3D Machine Preview">
+    <div class="v3-panel-head">
+      <div>
+        <h2 class="v3-panel-title">AUTOCLAVE Z-8X · 3D PBR PREVIEW</h2>
+        <p class="v3-panel-sub">Asset: /assets/vaos-autoclave-representative.glb · Blender 5.3</p>
+      </div>
+      <button type="button" id="v3-close-modal" class="v3-pill">✕ Close</button>
+    </div>
+    <div class="v3-modal-stage" style="margin:12px 0">
+      <svg viewBox="0 0 360 140" style="width:100%;max-width:340px" aria-label="Autoclave 3D wireframe">
+        <ellipse cx="180" cy="112" rx="120" ry="20" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-dasharray="4 4"/>
+        <rect x="85" y="36" width="190" height="68" rx="34" fill="rgba(248,250,252,0.12)" stroke="#e2e8f0" stroke-width="2.2"/>
+        <ellipse cx="275" cy="70" rx="18" ry="34" fill="rgba(74,222,128,0.22)" stroke="#4ade80" stroke-width="2"/>
+        <text x="180" y="74" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">132°C · 6.2 BAR (SCENARIO)</text>
+      </svg>
+    </div>
+    <div class="v3-panel-head" style="font-size:11px;color:#94a3b8">
+      <span>06:00 AM</span>
+      <input id="v3-modal-time" type="range" min="6" max="14" value="10" style="flex:1;margin:0 12px" />
+      <span id="v3-modal-time-val" style="color:#4ade80;font-weight:700">10:00 AM</span>
+    </div>
+  </dialog>
+</body>
+</html>

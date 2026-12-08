@@ -230,3 +230,6 @@ destructive down-migration is required for rollback.
 - Visual/aesthetic acceptance is a human judgement and remains pending.
 - The interaction video is gitignored (17 MB); its SHA-256 is recorded in
   `order11-interaction-recording.json`.
+- The draft PR is based on `45504f14`; `main` has advanced since, so GitHub
+  reports it conflicting. Making it mergeable is a separate reconciliation
+  decision and was deliberately not attempted here.

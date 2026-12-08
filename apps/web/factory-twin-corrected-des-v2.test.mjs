@@ -44,6 +44,26 @@ test('tight caps block upstream machines and conserve (direction is empirical, n
   assert.ok(blockedTotal > 0, 'expected blocked minutes under tight caps');
 });
 
+test('controlled release paces starts and conserves (632 RELEASE events)', () => {
+  const r = runDesV2({ seed: SEED, grossStarts: 316, controlledRelease: true, overrides: { recordEvents: true } });
+  assert.equal(r.conserved, true);
+  const releases = (r.eventLog || []).filter(e => e.kind === 'RELEASE').length;
+  assert.equal(releases, 632);
+  assert.ok(Number.isFinite(r.completedSaleableBicycles));
+});
+
+test('transport pool: travel reservations engage, conserve, and terminate (pool=1 deadlock-free)', () => {
+  const times = { 'FRAME_LAYUP>FRAME_MOULDING': 2, 'DEMOULDING>AUTOCLAVE': 6, 'DEMOULDING>MACHINING': 3, 'ASSEMBLY>DISPATCH': 2 };
+  const free = runDesV2({ seed: SEED, grossStarts: 316, transporterCount: 999, transportTimesMin: times });
+  assert.equal(free.conserved, true);
+  assert.ok(free.transportCompletedLegs > 0);
+  const pooled = runDesV2({ seed: SEED, grossStarts: 316, transporterCount: 1, transportTimesMin: times, stageBufferCaps: { FRAME_LAYUP: 2, AUTOCLAVE: 4 } });
+  assert.equal(pooled.conserved, true);
+  assert.ok(pooled.transportCompletedLegs > 0);
+  assert.throws(() => runDesV2({ seed: SEED, grossStarts: 316, transporterCount: 0 }));
+  assert.throws(() => runDesV2({ seed: SEED, grossStarts: 316, controlledRelease: 'yes' }));
+});
+
 test('invalid caps are rejected before simulation', () => {
   assert.throws(() => runDesV2({ seed: SEED, grossStarts: 316, stageBufferCaps: { FRAME_LAYUP: 0 } }));
   assert.throws(() => runDesV2({ seed: SEED, grossStarts: 316, stageBufferCaps: { FRAME_LAYUP: 1.5 } }));

@@ -184,6 +184,13 @@ screenshots in `factory-twin/evidence/order11-shots/`.
 | Browser E2E | 15/15, 0 page errors |
 | P6 interactions | 10/10, 0 page errors |
 
+Remote CI (GitHub Actions, `Factory Twin qualification`, run
+[48176808965](https://github.com/vyndivybes/vaos/actions/runs/48176808965),
+head `f849c2f3`): **success** — focused factory-twin regression 303/303,
+syntax qualification 1265 files, full repository regression 29 test files /
+3728 tests, 0 failures. The workflow runs on `pull_request`; the consolidated
+PR is draft [#784](https://github.com/vyndivybes/vaos/pull/784).
+
 ## Authorization dependencies
 
 1. **Founder decision on the dev credential.** Either (A) supply the production

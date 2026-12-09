@@ -527,6 +527,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         return {mounted:true,zoneId:room.id,vertexCount:geometry.vertexCount,triangleCount:geometry.triangleCount};
       },
       dispose() {
+        delete host.dataset.labRig;delete host.dataset.labStroke;
         disposed=true;
         xr?.dispose();
         product?.scene.dispose();product=null;
@@ -536,7 +537,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         for(const container of loadedContainers)container.dispose();
         scene.dispose();
         engine.dispose();
-        delete host.dataset.activeView;delete host.dataset.renderedMeshes;delete host.dataset.productView;delete host.dataset.labRig;delete host.dataset.labStroke;
+        delete host.dataset.activeView;delete host.dataset.renderedMeshes;delete host.dataset.productView;
         canvas.remove();
       }
     };

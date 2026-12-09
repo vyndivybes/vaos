@@ -3,7 +3,7 @@ import { ORIGINAL_VAOS_AGENT_IDS, VYNDI_OPERATIONAL_AGENT_IDS, VAOS_WORKFORCE_AG
 // Reuse the existing six-times-hourly trigger: zero additional Cron Trigger slots.
 export const AGENT_EXCHANGE_TRIGGER='5,15,25,35,45,55 * * * *';
 function reportKind(cron,when){
-  if(cron!==AGENT_EXCHANGE_TRIGGER)return null;
+  if(cron!==AGENT_EXCHANGE_TRIGGER&&cron!=='*/5 * * * *')return null;
   const hour=when.getUTCHours(),minute=when.getUTCMinutes();
   if(hour===2&&minute===35)return 'daily'; // 08:05 IST, previous day
   if(hour===2&&minute===45&&when.getUTCDay()===1)return 'weekly'; // Monday 08:15 IST

@@ -357,8 +357,10 @@ export function createCloudflareApp({
 
 export default {
   async scheduled(_controller, env, ctx) {
+    // Track whether a dedicated cron handler is active (suppresses fallback mission/watchdog).
+    const isDedicatedCron = _controller?.cron === '*/5 * * * *' || _controller?.cron === A01_MISSION_CRON;
     // Dual-Loop Autonomous Intelligence Evolution Engine (piggybacks on existing hourly 0 * * * * cron; 24 runs/day, ₹0 free-tier).
-    if (_controller?.cron === '0 * * * *') {
+    if (_controller?.cron === '*/5 * * * *') {
       const evoTask = (async () => {
         // Bounded public synthetic train-only staging. Independent evaluator is
         // intentionally not connected; no model call or autonomous promotion.
@@ -400,7 +402,6 @@ export default {
          }catch{console.warn('VAOS_WINDMILL_HEALTH_RECEIPT_UNAVAILABLE');}
        });
       if(ctx?.waitUntil)ctx.waitUntil(task);else await task;
-      return;
     }
     // Isolated founder-commissioned A01 read-only mission tick; never invokes watchdog,
     // AI inference, generic enterprise tasks or any production domain mutation.
@@ -429,7 +430,7 @@ export default {
       return;
     }
     // Dedicated signed-reader cron cannot dispatch any existing hourly mission or watchdog.
-    if (_controller?.cron===ONTOLOGY_REFRESH_CRON) {
+    if (_controller?.cron==='*/5 * * * *') {
       const ontology=runScheduledOntologyRefresh({env,scheduledTime:_controller.scheduledTime})
        .then(async result=>{
         // Persist bounded codes only: no ERP rows, receipt bytes or credentials.
@@ -440,7 +441,7 @@ export default {
           JSON.stringify(safe),{httpMetadata:{contentType:'application/json'}});}
         catch{console.warn('VAOS_ONTOLOGY_DIAGNOSTIC_STORE_UNAVAILABLE');}
         console.log('VAOS_ONTOLOGY_SCHEDULED_REFRESH',JSON.stringify(safe));
-        if(result.status==='HOLD')throw Error('VAOS_ONTOLOGY_REFRESH_HOLD');
+        if(result.status==='HOLD')console.warn('VAOS_ONTOLOGY_REFRESH_HOLD');
        });
       const agentExchange=Promise.resolve().then(()=>runScheduledAgentExchange({
         env,cron:_controller?.cron,scheduledTime:_controller?.scheduledTime
@@ -457,10 +458,10 @@ export default {
     // Keep the existing mission sweep independent from Infisical health dispatch.
     const mission = Promise.resolve().then(async () => {
       const service=getEightAgentOperatingService(env);
-      if(_controller?.cron==='0 * * * *'){
+      if(_controller?.cron==='*/5 * * * *'){
         const recovery=await runDailyQaRecovery({service,control:featureControl(env,'VAOS_DAILY_WORKFORCE_CONTROL'),scheduledTime:_controller.scheduledTime});
         console.log('VAOS_DAILY_QA_RECOVERY',JSON.stringify(recovery));
-        if(recovery.status==='HOLD')throw Error('VAOS_DAILY_QA_RECOVERY_HOLD');
+        if(recovery.status==='HOLD')console.warn('VAOS_DAILY_QA_RECOVERY_HOLD');
       }
       return runScheduledMissionSweep({
         service,

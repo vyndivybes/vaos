@@ -668,3 +668,39 @@ test('virtual PLC replay includes the terminal physical-model state and never di
  assert.equal(shouldShowDesActivity('MACHINING-1',{...frame,states:{'MACHINING-1':'down'}},true,null),false);
  assert.equal(shouldShowDesActivity('MACHINING-1',frame,true,null),true);
 });
+
+test('seven distinct laboratory teaching models use bounded SI load calculations, never certify',async()=>{
+ const {LAB_REFERENCE_METHODS:m,labReferenceSample:r}=await import('./factory-command-v5-scientific-lab.mjs');
+ assert.equal(m.length,7);
+ for(let i=0;i<m.length;i++){
+  const peak=r(i,m[i].preset,.5),end=r(i,m[i].preset,1);
+  assert.equal(peak.status,'SCENARIO');assert.equal(peak.values.forceN,m[i].preset);assert.equal(peak.rig,m[i].rig);
+  assert.equal(peak.approvedTestRecord,false);assert.equal(peak.physicalControl,false);assert.equal(peak.certification,false);
+  assert.equal(end.values.forceN,0);assert.equal(end.state,'complete');assert.equal(r(i,m[i].max+1,.5).status,'INVALID_SCENARIO');
+ }
+ assert.ok(Math.abs(r(0,100,.5).values.indicatedN-100.2)<1e-9);
+ assert.equal(r(1,100,.5).values.torqueNm,33);
+ assert.equal(r(3,600,.5).values.displacementMm,7.5);
+ assert.equal(r(4,400,.5).values.displacementMm,2);
+ assert.equal(r(5,400,.5).values.torqueNm,68);
+ assert.equal(r(6,600,.5).values.displacementMm,5);
+ assert.equal(r(7,100,.5).status,'INVALID_SCENARIO');
+ assert.equal(r(0,100,NaN).status,'INVALID_SCENARIO');
+});
+test('41 unique virtual I/O board identifiers, correct loopback and corrupt/offline rejection',async()=>{
+ const {encodeBoardFrame:encode,decodeBoardFrame:decode}=await import('./factory-command-v5-scientific-lab.mjs');
+ const {INDUSTRIAL_LAYOUT}=await import('./factory-twin-industrial-layout.mjs');
+ const ids=new Set();
+ for(const p of INDUSTRIAL_LAYOUT){
+  const frame=encode(p.id,{id:p.id,state:'running',source:'DES_REPLAY'},65535);
+  ids.add(frame.canId);assert.equal(frame.payload.length,8);
+  const result=decode(p.id,frame);assert.equal(result.status,'DECODED');assert.equal(result.sequence,65535);assert.equal(result.physicalControl,false);
+  const bad={...frame,payload:[...frame.payload]};bad.payload[1]^=1;
+  assert.equal(decode(p.id,bad).reason,'APPLICATION_CRC');
+  assert.equal(decode(p.id,null).status,'REJECTED');
+ }
+ assert.equal(ids.size,41);
+ const id=INDUSTRIAL_LAYOUT[0].id;
+ assert.equal(decode(id,encode(id,{id,state:'unavailable',source:'NO_MODELED_SIGNAL'})).status,'UNAVAILABLE');
+ assert.equal(encode(id,{id,state:'fake',source:'DES_REPLAY'}),null);
+});

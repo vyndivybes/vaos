@@ -1,3 +1,4 @@
+import {mountRobotSimulationPanel} from './factory-robot-simulation.mjs';
 import {LAB_REFERENCE_METHODS,labReferenceSample,encodeBoardFrame,decodeBoardFrame} from './factory-command-v5-scientific-lab.mjs';
 import {INDUSTRIAL_LAYOUT} from './factory-twin-industrial-layout.mjs';
 import {LAB_METHOD_RIGS} from './factory-command-v5-control-layer.mjs';
@@ -499,6 +500,7 @@ async function init(){
  };
  const stopOperations=setupFactoryOperations($('command-operations-lab'),{focusWorkcell});
  const stopFactoryJarvis=setupFactoryJarvis(document,{readSalesEvidence:()=>businessBI?.readSalesEvidence?.()});
+ const stopRobotSimulation=mountRobotSimulationPanel($('command-robot-cells'));
  const stopReferenceSimulation=mountReferenceFactorySimulation($('command-reference-simulation'),{onTrimMotion:motion=>{trimMotion=motion;scene?.setTrimMotion?.(motion)}});
  $('command-xr-vr').onclick=()=>void scene?.startXR?.('immersive-vr');
  $('command-xr-ar').onclick=()=>void scene?.startXR?.('immersive-ar');
@@ -782,7 +784,7 @@ async function init(){
  await refreshSource();
  refreshClock=setInterval(()=>{if(!document.hidden)void refreshSource()},120000);
  window.addEventListener('pagehide',()=>{
-  disposed=true;stopFactoryJarvis();stopOperations();stopReferenceSimulation();clearInterval(clock);if(refreshClock)clearInterval(refreshClock);
+  disposed=true;stopFactoryJarvis();stopOperations();stopReferenceSimulation();stopRobotSimulation();clearInterval(clock);if(refreshClock)clearInterval(refreshClock);
   document.removeEventListener('keydown',onKey);window.removeEventListener('hashchange',onHashChange);scene?.dispose();businessBI?.dispose();
  },{once:true});
 }

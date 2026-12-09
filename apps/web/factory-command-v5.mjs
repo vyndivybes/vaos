@@ -527,7 +527,7 @@ async function init(){
   node.textContent=state.id+' · '+state.state.toUpperCase()+' · '+state.source+(Number.isFinite(state.minute)?' · minute '+state.minute:'')+(state.phase?' · '+state.phase+' · '+state.temperatureC+' °C · '+state.pressureBar+' bar · '+state.vacuumKpa+' kPa · heater '+state.heaterPct+'% · vent '+(state.ventOpen?'OPEN':'CLOSED'):'')+' · no physical control';
   node.dataset.state=state.state;
  };
- inspectMachineControl=(id,hit)=>{selectMachine(hit.equipmentId);};
+ inspectMachineControl=(id,hit)=>{selectMachine(hit.equipmentId);$('command-machine-controls').scrollIntoView({block:'nearest'});};
  machineSelect.addEventListener('change',refreshMachineState);
  $('command-machine-focus').addEventListener('click',()=>{selectMachine(machineSelect.value);$('command-stage').scrollIntoView({block:'start'});});
  for(const [i,[code,name]] of COMMAND_ISO_TEST_STATIONS.entries()){const option=el('option',null,code+' · '+name);option.value=String(i);labSelect.append(option);}

@@ -140,3 +140,56 @@ export function createProductViewerState({ components = [], schedule = null, lam
     },
   };
 }
+
+
+// Synthetic reference mesh data, shared-canvas renderer; not released CAD. Section is an open cut, not a solver result.
+export function buildReferenceProductGeometry({component='all',section=null,ply=null}={}){
+ const J={rear:[-.44,.34,0],bb:[0,.28,0],seat:[-.18,.86,0],head:[.50,.94,0],headBottom:[.56,.76,0],front:[.64,.34,0],crown:[.59,.64,0]};
+ const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,n)=>a.map(v=>v*n);
+ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const unit=a=>mul(a,1/Math.hypot(...a)),z=(a,v)=>[a[0],a[1],v];
+ const out=[];
+ const offset=Number.isFinite(section)?section:null;
+ function surface(name,kind,triangles){
+  const positions=[],indices=[];
+  for(const tri of triangles){
+   let p=tri;
+   if(offset!==null){
+    p=[];
+    for(let i=0;i<3;i++){
+     const a=tri[i],b=tri[(i+1)%3],inside=a[0]<=offset,next=b[0]<=offset;
+     if(inside)p.push(a);
+     if(inside!==next)p.push(add(a,mul(sub(b,a),(offset-a[0])/(b[0]-a[0]))));
+    }
+   }
+   for(let i=1;i+1<p.length;i++){
+    const n=positions.length/3;positions.push(...p[0],...p[i],...p[i+1]);indices.push(n,n+1,n+2);
+   }
+  }
+  if(indices.length)out.push({name,kind,positions,indices});
+ }
+ function tube(name,kind,a,b,r){
+  const axis=unit(sub(b,a)),u=unit(cross(axis,Math.abs(axis[2])<.9?[0,0,1]:[0,1,0])),v=cross(axis,u);
+  const ring=(p,i)=>add(p,add(mul(u,r*Math.cos(i*Math.PI/10)),mul(v,r*Math.sin(i*Math.PI/10))));
+  const t=[];
+  for(let i=0;i<20;i++){const p=ring(a,i),q=ring(a,i+1),r1=ring(b,i),s=ring(b,i+1);t.push([p,q,r1],[q,s,r1],[a,q,p],[b,r1,s]);}
+  surface(name,kind,t);
+ }
+ if(component!=='fork'){
+  tube('down-tube','frame',J.bb,J.headBottom,.021);tube('top-tube','frame',J.seat,J.head,.019);tube('seat-tube','frame',J.bb,J.seat,.020);tube('head-tube','frame',J.headBottom,J.head,.026);
+  for(const s of [-1,1]){tube('seat-stay-'+s,'frame',z(J.seat,.02*s),z(J.rear,.045*s),.009);tube('chain-stay-'+s,'frame',z(J.bb,.025*s),z(J.rear,.045*s),.011);}
+  if(Number.isInteger(ply)&&ply>=0&&ply<=3)for(let i=0;i<=ply;i++){tube('down-ply-'+i,'ply-'+i,J.bb,J.headBottom,.024+i*.0035);tube('top-ply-'+i,'ply-'+i,J.seat,J.head,.024+i*.0035);}
+ }
+ if(component!=='frame'){
+  tube('steerer','fork',J.crown,J.head,.016);
+  for(const s of [-1,1])tube('fork-blade-'+s,'fork',z(J.crown,.035*s),z(J.front,.05*s),.013);
+ }
+ if(component==='all'){
+  for(const [name,c] of [['rear-wheel',J.rear],['front-wheel',J.front]]){
+   const p=(i,j)=>{const a=i*Math.PI/24,b=j*Math.PI/6;return [c[0]+(.34+.012*Math.cos(b))*Math.cos(a),c[1]+(.34+.012*Math.cos(b))*Math.sin(a),.012*Math.sin(b)]};
+   const t=[];for(let i=0;i<48;i++)for(let j=0;j<12;j++)t.push([p(i,j),p(i+1,j),p(i,j+1)],[p(i+1,j),p(i+1,j+1),p(i,j+1)]);
+   surface(name,'wheel',t);
+  }
+ }
+ return out;
+}

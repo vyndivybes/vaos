@@ -46,3 +46,8 @@ export function buildFactoryControlLayer({box,material,bounds,screenMeshes=new M
  update();
  return {read,setFrame(next){frame=next;update();},setPlaying(next){playing=Boolean(next);update();},setPlcSample(next){plcSample=next;update();}};
 }
+
+// A virtual PLC sample supersedes the DES activity marker on the autoclave.
+export function shouldShowDesActivity(id,frame,playing,plcSample){
+ return !(id==='AUTOCLAVE-1'&&plcSample)&&Boolean(frame?.active?.includes(id))&&projectMachineIndicator(id,frame,playing,null,true).state==='running';
+}

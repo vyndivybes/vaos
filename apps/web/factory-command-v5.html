@@ -89,7 +89,8 @@
      <nav id="command-workspace-tabs" class="command-workspace-tabs" aria-label="Factory workspaces">
       <button type="button" data-tab="overview" aria-pressed="true">Overview</button>
       <button type="button" data-tab="operations" aria-pressed="false">Operations Lab</button>
-      <button type="button" data-tab="workbench" aria-pressed="false">Workbench</button>
+      <button type="button" data-tab="workbench" aria-pressed="false">Engineering &amp; commissioning</button>
+      <button type="button" data-tab="product" aria-pressed="false">Product &amp; composites</button>
       <button type="button" data-tab="bi" aria-pressed="false">Business BI</button>
       <button type="button" data-tab="all" aria-pressed="false">All views</button>
      </nav>
@@ -114,6 +115,7 @@
         <button type="button" id="command-camera-reset" title="Reset camera to overview"><svg><use href="#icon-rotate"/></svg> Reset view</button>
         <button type="button" id="command-walk-toggle" aria-pressed="false">Walkthrough</button>
         <button type="button" id="command-camera-plan" disabled>Overhead view</button>
+        <button type="button" id="command-product-open" aria-pressed="false">Product Twin</button>
         <a href="#command-facilities-title" class="command-facilities-link">Facilities</a>
         <label for="command-3d-mode">Mode</label>
         <select id="command-3d-mode" aria-label="3D visualization mode">
@@ -156,6 +158,22 @@
        <div id="command-render-diagnostic" role="status" class="command-render-diagnostic">Preparing WebGL scene · Blueprint is available</div>
       </div>
      </div>
+   <section id="command-product-panel" class="command-panel" aria-labelledby="command-product-title" hidden>
+    <h2 id="command-product-title">Product Twin · frame, fork &amp; composite engineering</h2>
+    <p>SYNTHETIC_REFERENCE_GEOMETRY_NOT_OEM_CAD · simulation only. No released BOM or approved structural solver data.</p>
+    <div class="command-product-controls">
+     <label>Component <select id="command-product-component"><option value="all">Bicycle reference</option><option value="frame">Frame</option><option value="fork">Fork</option></select></label>
+     <label>View <select id="command-product-mode"><option value="solid">Solid</option><option value="wireframe">Wireframe</option><option value="transparent">Transparent</option><option value="sectional">Sectional (open cut)</option></select></label>
+     <label>Section offset (m) <input id="command-product-section" type="range" min="-0.6" max="0.7" step="0.01" value="0.2"></label>
+     <button id="command-product-load" type="button">Load synthetic ply schedule &amp; calculate CLT</button>
+     <label>Ply overlay <input id="command-product-ply" type="range" min="0" max="3" step="1" value="0" disabled></label>
+     <button id="command-product-return" type="button">Return to factory model</button>
+    </div>
+    <p id="command-product-status" role="status">Select Product Twin to inspect in the shared 3D canvas.</p>
+    <pre id="command-product-clt">LOCKED_NO_VALID_SCHEDULE</pre>
+    <p id="command-product-bom"></p><p id="command-product-cure"></p><p id="command-product-stress">NO_APPROVED_SOLVER_DATA</p>
+    <p><a href="#command-cure-physics-form">Cure physics</a> · <a href="#command-gltf-result">Metric CAD</a> · <a href="#ops-title">MES / QA / maintenance</a> · <a href="#command-workbench-title">Engineering workbench</a></p>
+   </section>
    <section id="command-motion-controls" class="command-panel" aria-label="Simulated machinery motion" hidden></section>
     <details class="command-panel command-utility-spine" id="command-utility-spine-panel"><summary>Utilities &amp; controls spine &middot; 300/month audit</summary><div id="command-utility-spine"></div></details>
   <details class="command-photo-panel" aria-labelledby="command-equipment-photos-title">

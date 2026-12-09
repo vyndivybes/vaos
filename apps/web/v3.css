@@ -1,3 +1,4 @@
+@import url('/vaos-v3-deck.css');
 :root {
   --v3-bg: #05080b;
   --v3-glass: linear-gradient(160deg, rgba(13, 22, 28, 0.84), rgba(7, 12, 16, 0.94));

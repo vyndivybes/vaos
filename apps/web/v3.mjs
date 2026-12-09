@@ -50,7 +50,7 @@ const switchView = (id) => {
   if (typeof history !== 'undefined' && window.location.hash !== `#${id}`) {
     history.replaceState(null, '', `#${id}`);
   }
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || window.matchMedia?.('(forced-colors: active)')?.matches || document.documentElement?.dataset?.performance === 'low';
   if (!current || reduced) {
     document.querySelectorAll('.v3-view').forEach((p) => p.classList.remove('is-active', 'is-leaving'));
     target.classList.add('is-active');

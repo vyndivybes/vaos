@@ -1,10 +1,10 @@
-import {prepareIndustrialFactory,industrialDisplayZones,mountIndustrialFactory,buildIndustrialHall} from './factory-twin-industrial-runtime.mjs';
+import {prepareIndustrialFactory,industrialDisplayZones,mountIndustrialFactory,buildIndustrialHall,INDUSTRIAL_THREE_INITIAL,industrialOverview,industrialThreeEye} from './factory-twin-industrial-runtime.mjs';
 import {createCommandXR} from './factory-command-v5-xr.mjs';
 import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {assessFactoryFirstFrame,describeFactoryFirstFrame} from './factory-twin-frame-health.mjs';
 import {stepFactoryCamera,clampFactoryCamera} from './factory-twin-cinematic.mjs';
 
-const INITIAL=Object.freeze({azimuth:.28,elevation:.92,distance:26.5,targetX:0,targetZ:.4});
+const INITIAL=INDUSTRIAL_THREE_INITIAL;
 const setDiagnostic=(node,status,message)=>{
  if(!node)return;node.textContent=message;node.dataset.render=status;
 };
@@ -320,7 +320,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
    outline.scale.set(zone.w/2+.06,1,zone.d/2+.06);
    focus.textContent=zone.name+' · Concept layout';
   }else{
-   cameraTarget={...INITIAL,distance:Math.max(INITIAL.distance,37/Math.max(.8,camera.aspect))};
+   cameraTarget=industrialOverview(camera.aspect);
    focus.textContent='Factory overview · Concept layout';
   }
   drawRequested();
@@ -329,9 +329,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   raf=0;if(disposed||contextLost||document.hidden||xr.active)return;
   const now=performance.now(),dt=last?Math.min(.05,(now-last)/1000):.016;last=now;
   cameraState=stepFactoryCamera(cameraState,cameraTarget,dt,reducedMotion);
-  const {azimuth,elevation,distance,targetX,targetZ}=cameraState;
-  camera.position.set(targetX+distance*Math.sin(azimuth)*Math.cos(elevation),
-   distance*Math.sin(elevation)+1.8,targetZ+distance*Math.cos(azimuth)*Math.cos(elevation));
+  const {targetX,targetZ}=cameraState;
+  camera.position.set(...industrialThreeEye(cameraState));
   camera.lookAt(targetX,.55,targetZ);
   if(walkStop){
    const aisle=0;
@@ -379,7 +378,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   if(disposed||xr.active)return;
   const width=Math.max(2,host.clientWidth),height=Math.max(2,host.clientHeight);
   renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();
-  if(selected==='overview')cameraTarget.distance=Math.max(INITIAL.distance,37/Math.max(.8,camera.aspect));
+  if(selected==='overview')cameraTarget.distance=industrialOverview(camera.aspect).distance;
   drawRequested();
  }
  const plant=new THREE.Group();

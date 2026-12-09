@@ -668,3 +668,32 @@ test('virtual PLC replay includes the terminal physical-model state and never di
  assert.equal(shouldShowDesActivity('MACHINING-1',{...frame,states:{'MACHINING-1':'down'}},true,null),false);
  assert.equal(shouldShowDesActivity('MACHINING-1',frame,true,null),true);
 });
+
+test('Babylon overview reproduces the actual legacy Three.js camera in metric units',async()=>{
+ const {industrialOverview,industrialBabylonOverview,industrialThreeEye}=await import('./factory-twin-industrial-runtime.mjs');
+ const {INDUSTRIAL_HALL}=await import('./factory-twin-industrial-layout.mjs');
+ const S=INDUSTRIAL_HALL.displayMetresPerUnit;
+ for(const aspect of [16/9,4/3,390/844]){
+  const old=industrialOverview(aspect);
+  const v=industrialBabylonOverview(aspect);
+  const eye=industrialThreeEye(old).map(n=>n*S);
+  const projected=[v.target[0]+v.radius*Math.cos(v.alpha)*Math.sin(v.beta),v.target[1]+v.radius*Math.cos(v.beta),v.target[2]+v.radius*Math.sin(v.alpha)*Math.sin(v.beta)];
+  for(let i=0;i<3;i++)assert.ok(Math.abs(projected[i]-eye[i])<1e-9,'camera axis '+i);
+  assert.equal(v.fov,Math.PI/4);
+  assert.deepEqual(v.target,[0,.55*S,.4*S]);
+ }
+ const [legacy,babylon]=await Promise.all(['./factory-command-v5-scene.mjs','./factory-command-v5-babylon.mjs'].map(read));
+ assert.match(legacy,/industrialOverview\(/);
+ assert.match(babylon,/industrialBabylonOverview\(/);
+});
+test('both renderers use the same centered equipment pose including yaw and display scaling',async()=>{
+ const {industrialPlacementPose}=await import('./factory-twin-industrial-layout.mjs');
+ const {industrialThreePlacement}=await import('./factory-twin-industrial-runtime.mjs');
+ const p={x:-12,z:6,headingDeg:90},bounds={min:[1,-.2,-2],max:[5,2,1],size:[4,2.2,3]};
+ const a=industrialPlacementPose(p,bounds),b=industrialThreePlacement(p,bounds);
+ assert.equal(b.yaw,a.yaw);
+ for(const key of ['x','y','z'])assert.ok(Math.abs(b[key]*1.5-a[key])<1e-10);
+ const [legacy,babylon]=await Promise.all(['./factory-twin-industrial-runtime.mjs','./factory-command-v5-babylon.mjs'].map(read));
+ assert.match(legacy,/root\.rotation\.y=pose\.yaw/);
+ assert.match(babylon,/root\.rotation\.y=pose\.yaw/);
+});

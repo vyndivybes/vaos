@@ -53,7 +53,7 @@ export function mountV3Motion(doc=globalThis.document,win=globalThis.window) {
     active.style.setProperty('--v3-motion-rx',m.rx+'deg');active.style.setProperty('--v3-motion-ry',m.ry+'deg');
     active.dataset.vaosV3Surface='';
     // Only use a decorative pseudo-element where the existing surface has none.
-    if(win.getComputedStyle(active).position!=='static'&&['none','normal'].includes(win.getComputedStyle(active,'::after').content))active.dataset.vaosV3Specular='';
+    if(active.hasAttribute('data-vaos-v3-specular')||(win.getComputedStyle(active).position!=='static'&&['none','normal'].includes(win.getComputedStyle(active,'::after').content)))active.dataset.vaosV3Specular='';
     else if(!active.matches('.v3-card'))delete active.dataset.vaosV3Specular;
     // Tilt never changes coordinate systems for factory canvases, forms or interactive controls.
     if(!active.matches(protectedContent)&&!active.querySelector(protectedContent)&&!active.closest('[data-jarvis-scene],dialog'))active.dataset.vaosV3Tilt='';
@@ -69,6 +69,7 @@ export function mountV3Motion(doc=globalThis.document,win=globalThis.window) {
   }
   doc.addEventListener('pointermove',move,{passive:true});
   doc.addEventListener('pointerleave',clear);
+  doc.addEventListener('pointercancel',clear);
   doc.addEventListener('visibilitychange',clear);
   win.addEventListener('blur',clear);
   win.addEventListener('pagehide',clear);
@@ -77,7 +78,7 @@ export function mountV3Motion(doc=globalThis.document,win=globalThis.window) {
   const observer=new win.MutationObserver(()=>{clear();if(!allowArrival())clearArrival();});
   observer.observe(root,{attributes:true,attributeFilter:['data-performance','data-theme']});
   const stop=()=>{
-    clear();clearArrival();observer.disconnect();doc.removeEventListener('pointermove',move);doc.removeEventListener('pointerleave',clear);
+    clear();clearArrival();observer.disconnect();doc.removeEventListener('pointermove',move);doc.removeEventListener('pointerleave',clear);doc.removeEventListener('pointercancel',clear);
     doc.removeEventListener('visibilitychange',clear);win.removeEventListener('blur',clear);win.removeEventListener('pagehide',clear);
     win.removeEventListener('scroll',clear);for(const media of [fine,reduced,forced])media.removeEventListener?.('change',clear);
     delete root.dataset.vaosV3Motion;instances.delete(doc);

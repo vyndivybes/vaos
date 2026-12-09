@@ -139,6 +139,7 @@
          <option value="night">Night shift</option>
          <option value="thermal">Thermal (simulated)</option>
         </select>
+        <label for="command-label-mode">Labels</label><select id="command-label-mode"><option value="rooms">Departments</option><option value="equipment">Equipment</option><option value="off">Off</option></select>
         <label for="command-quality">Quality</label>
         <select id="command-quality" aria-label="Graphics quality"><option value="auto" selected>Auto · adaptive</option><option value="balanced">Balanced</option><option value="eco">Eco</option><option value="detail">Detail · capped</option></select>
        </div>
@@ -173,6 +174,20 @@
     <pre id="command-product-clt">LOCKED_NO_VALID_SCHEDULE</pre>
     <p id="command-product-bom"></p><p id="command-product-cure"></p><p id="command-product-stress">NO_APPROVED_SOLVER_DATA</p>
     <p><a href="#command-cure-physics-form">Cure physics</a> · <a href="#command-gltf-result">Metric CAD</a> · <a href="#ops-title">MES / QA / maintenance</a> · <a href="#command-workbench-title">Engineering workbench</a></p>
+   </section>
+   <section id="command-machine-controls" class="command-panel" aria-labelledby="command-machine-title">
+    <h2 id="command-machine-title">Virtual machine control &amp; instrumentation</h2>
+    <p>Scenario only · no PLC, CAN, PCI or physical I/O connection. Select any installed reference model or pick its illuminated 3D status board.</p>
+    <div class="command-product-controls">
+     <label>Equipment <select id="command-machine-id"></select></label><button type="button" id="command-machine-focus">Focus equipment</button>
+     <a href="#command-manufacturing-workflow">Run DES / scrub machine states</a><a href="#command-softplc-form">Autoclave virtual PLC</a>
+    </div>
+    <p id="command-machine-state" role="status">Awaiting renderer.</p>
+    <p>Indicator legend: <span class="command-signal-reference">reference</span> · <span class="command-signal-idle">idle</span> · <span class="command-signal-running">running</span> · <span class="command-signal-paused">paused</span> · <span class="command-signal-down">fault / down</span> · <span class="command-signal-complete">complete</span> · unavailable</p>
+    <div class="command-product-controls">
+     <label>ISO 4210 reference method <select id="command-lab-method"></select></label><button type="button" id="command-lab-focus">Inspect assigned rig</button><a href="#command-qa-form">Open QA evidence gate</a>
+    </div>
+    <p id="command-lab-status" role="status">Generic fixture preview; no approved test result.</p>
    </section>
    <section id="command-motion-controls" class="command-panel" aria-label="Simulated machinery motion" hidden></section>
     <details class="command-panel command-utility-spine" id="command-utility-spine-panel"><summary>Utilities &amp; controls spine &middot; 300/month audit</summary><div id="command-utility-spine"></div></details>
@@ -475,6 +490,7 @@
        <button>Run virtual PLC scan</button>
       </form>
       <p id="command-softplc-result" role="status"></p>
+       <div id="command-plc-replay" hidden><label>Modeled PLC sample <input id="command-plc-sample" type="range" min="0" max="0" value="0"></label><p id="command-plc-reading" role="status"></p><button id="command-plc-clear" type="button">Return to DES / reference indicators</button></div>
       <details>
        <summary>Workcell kinematics, RULA ergonomics &amp; glTF check</summary>
        <form id="command-kinematics-form">

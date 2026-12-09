@@ -138,3 +138,19 @@ test('P0D7 cancellation is contextual: idle Stop hidden, active voice has immedi
  assert.match(voice,/if\(speechSetupPending\)\{endConversation\(/);
  assert.match(voice,/if\(wake\.isEnabled\(\)\)\{endConversation\(/);
 });
+
+test('Factory Twin exposes all existing feature destinations from V3 and the shared Twin directory',()=>{
+ const shell=read('./vaos-shell.mjs'),html=read('./v3/index.html');
+ assert.ok(shell.includes("['Product Twin','/product-twin.html','product-twin']"));
+ const nav=html.match(/<nav class="v3-twin-feature-nav v3-glass"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+ assert.ok(nav,'visible feature navigation must exist');
+ const expected=["/factory-command-v5.html","/factory-command-v5.html#command-facilities-title","/factory-command-v5.html#command-motion-controls","/product-twin.html","/factory-command-v5.html#ops-title","/product-twin.html#clt-status","/factory-twin.html#ft-inspect-preview","/factory-command-v5.html#command-utility-spine-panel","/factory-command-v5.html#command-bi-heading","/v3/#finance","/v3/#gov","/factory-twin.html#ft-standard-gates"];
+ const actual=[...nav.matchAll(/href="([^"]+)"/g)].map(match=>match[1]);
+ assert.deepEqual(actual,expected);
+ for(const href of expected){
+  const [pathname,anchor]=href.split('#');
+  const target=pathname==='/v3/'?html:read('.'+pathname);
+  if(anchor)assert.ok(target.includes('id="'+(pathname==='/v3/'?'view-'+anchor:anchor)+'"'),href+' target exists');
+ }
+ assert.match(read('./v3.css'),/\.v3-twin-feature-nav[\s\S]*?flex-wrap:\s*wrap/);
+});

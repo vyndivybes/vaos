@@ -1,3 +1,4 @@
+import {buildReferenceProductGeometry} from './factory-twin-product-viewer.mjs';
 import {utilityTopology,UTILITY_OVERLAY_GROUPS,UTILITY_COLORS} from './factory-command-v5-utility-model.mjs';
 import { loadTrimAsset, trimClipTime } from './factory-command-v5-trim-asset.mjs';
 import {desAnimationDirective} from './factory-command-v5-des-motion.mjs';
@@ -25,7 +26,7 @@ const TAGS = [
 const hex = value => Color3.FromHexString(value);
 
 export async function mountCommandScene({host,fallback,diagnostic,focus,onInspect=()=>{},
-  reducedMotion=false,onXRStatus=()=>{}}={}) {
+  reducedMotion=false,onXRStatus=()=>{},onProductView=()=>{}}={}) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-label','Interactive Babylon.js factory model. Use the department directory for keyboard selection.');
   canvas.tabIndex = 0;
@@ -280,7 +281,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       const anchor=new Vector3(asset.x,y,asset.z);
       return {label,line,anchor,end:anchor.add(new Vector3(...offset))};
     });
-    let selected='overview',cameraMode='overview',cad=null,xr=null,disposed=false;
+    let selected='overview',cameraMode='overview',cad=null,xr=null,disposed=false,product=null;
     const xrExperience=navigator.xr ? WebXRDefaultExperience.CreateAsync(scene,{disableDefaultUI:true}).then(instance=>{
       if(disposed){instance.dispose();return null;}
       xr=instance;
@@ -312,6 +313,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     }
     const overviewRadius=()=>Math.min(95,VIEW.radius*Math.max(1,1.10/(host.clientWidth/Math.max(1,host.clientHeight))));
     function select(id,{walk=false,plan=false,assetId,equipmentId,departmentName}={}){
+      closeProduct();
       selected=id;
       const room=roomData.get(id);
       cameraMode=room?(walk?'walkthrough':'equipment'):plan?'plan':'overview';
@@ -352,6 +354,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     let nextSample=performance.now()+2000,xrActive=false,lastScaling=null;
     const renderLabel=()=>{
       const state=graphics.settings({width:host.clientWidth,height:host.clientHeight,dpr:window.devicePixelRatio});
+      if(product)return;
       diagnostic.textContent='Babylon.js · '+state.mode+' / '+state.tier+' · '+INDUSTRIAL_LAYOUT.length+' base equipment instances · no live telemetry';
     };
     function applyQuality(){
@@ -371,8 +374,58 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     fallback.classList.remove('ft-screen-fallback');
     diagnostic.dataset.render='READY';
     renderLabel();
+
+    // One canvas and one engine. Product inspection owns the active scene only while selected.
+    function closeProduct(){
+      if(!product)return;
+      product.camera.detachControl();
+      product.scene.dispose();product=null;
+      scene.attachControl();camera.attachControl(canvas,true);
+      host.dataset.productView='false';
+      canvas.setAttribute('aria-label','Interactive Babylon.js factory model. Use the department directory for keyboard selection.');
+      renderLabel();onProductView(false);
+    }
+    function showProduct(options={}){
+      if(xrActive||disposed)return false;
+      const mode=['solid','wireframe','transparent','sectional'].includes(options.mode)?options.mode:'solid';
+      const component=['all','frame','fork'].includes(options.component)?options.component:'all';
+      if(!product){
+        camera.detachControl();scene.detachControl();
+        let ps;
+        try{
+          ps=new Scene(engine);ps.useRightHandedSystem=true;ps.clearColor=new Color4(.025,.051,.078,1);
+          const pc=new ArcRotateCamera('product-orbit',.8,1.05,2.6,new Vector3(.1,.52,0),ps);
+          pc.lowerRadiusLimit=.8;pc.upperRadiusLimit=6;pc.wheelDeltaPercentage=.035;
+          const fill=new HemisphericLight('product-fill',new Vector3(0,1,.2),ps);fill.intensity=1.15;
+          const lamp=new DirectionalLight('product-key',new Vector3(-.5,-1,-.7),ps);lamp.intensity=2;
+          pc.attachControl(canvas,true);product={scene:ps,camera:pc,meshes:[],materials:[]};
+        }catch(error){ps?.dispose();scene.attachControl();camera.attachControl(canvas,true);throw error;}
+      }
+      const ps=product.scene;
+      for(const mesh of product.meshes)mesh.dispose();
+      for(const mat of product.materials)mat.dispose();
+      product.meshes=[];product.materials=[];
+      const palette=['#37c8ff','#ffb84d','#ff6bd5','#7dff8a'];
+      for(const part of buildReferenceProductGeometry({component,section:mode==='sectional'?options.section:null,ply:options.ply})){
+        const mesh=new Mesh(part.name,ps),data=new VertexData();
+        data.positions=part.positions;data.indices=part.indices;data.normals=[];
+        VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh);
+        const mat=new PBRMaterial(part.name+'-material',ps);
+        const layerIndex=part.kind.startsWith('ply-')?Number(part.kind.slice(4)):-1;
+        mat.albedoColor=hex(layerIndex>=0?palette[layerIndex]:part.kind==='wheel'?'#526675':'#596b7b');
+        mat.metallic=.35;mat.roughness=.42;mat.backFaceCulling=false;
+        mat.wireframe=mode==='wireframe';mat.alpha=layerIndex>=0?.32:mode==='transparent'?.35:1;
+        mesh.material=mat;product.meshes.push(mesh);product.materials.push(mat);
+      }
+      host.dataset.productView='true';layer.hidden=true;
+      canvas.setAttribute('aria-label','Synthetic reference frame and fork. Drag to orbit, scroll to zoom.');
+      focus.textContent='Product Twin · synthetic reference geometry · '+component+' · '+mode;
+      diagnostic.textContent='Shared Babylon.js canvas · no approved OEM CAD or solver evidence';
+      onProductView(true);return true;
+    }
     engine.runRenderLoop(()=>{
       if(document.hidden){graphics.reset();nextSample=performance.now()+2000;return;}
+      if(product){product.scene.render();return;}
       scene.render();
       drawLabels();
       const now=performance.now();
@@ -380,7 +433,9 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     });
     return {
       select,
+      showProduct,
       async startXR(mode) {
+        if(product){onXRStatus('Return to factory view before starting XR.');return;}
         try {
           const experience=await xrExperience;
           if(!experience?.baseExperience) throw Error('No supported WebXR session.');
@@ -451,6 +506,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       dispose() {
         disposed=true;
         xr?.dispose();
+        product?.scene.dispose();product=null;
         observer.disconnect();
         layer.remove();
         engine.stopRenderLoop();

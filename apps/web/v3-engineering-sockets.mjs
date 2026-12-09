@@ -1,3 +1,4 @@
+import {ENGINEERING_SOCKET_SUBMISSIONS} from './v3-engineering-artifact-registry.mjs';
 // Data-only integration descriptors. No executable code or external URLs in a submission.
 // A registered candidate is not approved geometry, material data, or physical authority.
 export const ENGINEERING_SOCKET_SCHEMA='VAOS_ENGINEERING_SOCKET_V1';
@@ -13,7 +14,7 @@ export const SOCKETS=Object.freeze([
  definition('digital-thread','product-traceability','Ply-to-P&L digital thread','AVAILABLE_SCENARIO','/v3/#gov','Source-linked traceability interface and practice records.','Verified lot, serial, cure and QA records from authorized production sources.','VAOS / VYNDI OS',['traceability-contract.json','source-qualification.json'],'PR #778 core integrated'),
  definition('enterprise-bi','enterprise-source','Enterprise BI & operating plan','AWAITING_ARTIFACT','/v3/#finance','Existing BI and 36-month plan views; source availability is evaluated by their own APIs.','Verified live VYNDI ledger exchange and approved source projection.','VYNDI OS',['source-contract.json','readback-evidence.json'],'Live source verification pending'),
  definition('academy-research','learning-evidence','Predictive & semantic intelligence','INTEGRATION_CANDIDATE','/v3/#knowledge','Existing Academy and knowledge views; dual-loop local qualification.','Reconciled research modules, independent evaluation and versioned training evidence.','AI science',['model-card.json','evaluation.json','dataset-manifest.json'],'PR #774 / #753'),
- definition('jarvis-runtime','provider-evidence','JARVIS live intelligence','AWAITING_ARTIFACT','/workspace','Existing governed JARVIS workspace; live status is determined by its own controls.','Current version-specific provider authorization and live enterprise verification.','AI operations',['provider-qualification.json','runtime-readback.json'],'Provider receipts separately governed')
+ definition('jarvis-runtime','provider-evidence','JARVIS live intelligence','AWAITING_ARTIFACT','/workspace.html','Existing governed JARVIS workspace; live status is determined by its own controls.','Current version-specific provider authorization and live enterprise verification.','AI operations',['provider-qualification.json','runtime-readback.json'],'Provider receipts separately governed')
 ]);
 const byId=new Map(SOCKETS.map(socket=>[socket.id,socket]));
 const REQUIRED_KEYS=Object.freeze(['schemaVersion','socketId','kind','revision','sha256','manifestPath','sourceCommit']);
@@ -79,3 +80,5 @@ export function mountEngineeringSockets(host,submissions=[]){
  }
  host.replaceChildren(fragment);
 }
+
+if(typeof document!=='undefined')mountEngineeringSockets(document.getElementById('v3-engineering-sockets'),ENGINEERING_SOCKET_SUBMISSIONS);

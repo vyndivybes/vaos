@@ -13,6 +13,7 @@ const primary = [
 ];
 const domains = [
  ['Command','workspace',[
+  ['V3 dashboard','/v3/','v3'],
   ['Skills & tasks','/skills.html','skills'],
   ['Camera & files','/jarvis-multimodal.html','jarvis-multimodal']
  ]],

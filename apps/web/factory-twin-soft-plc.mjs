@@ -63,9 +63,13 @@ export function runSoftPlcCommissioningCycle({
     Object.freeze({ minute: 0, state: 'INTERLOCK_CHECK', detail: 'Door closed, locking ring engaged, E-stop clear, TC-01..04 healthy' }),
   ];
   const samples = [];
+  let terminalMinute=0;
+  const recordSample=minute=>Object.freeze({minute,state,chamberTempC:Number(chamberTempC.toFixed(1)),pressureBar:Number(pressureBar.toFixed(2)),vacuumBagKpa,heaterDutyPct:Number(heaterDutyPct.toFixed(1)),ventValveOpen});
+  samples.push(recordSample(0));
 
   const maxMinutes = 240;
   for (let minute = 1; minute <= maxMinutes; minute++) {
+    terminalMinute=minute;
     const faultActive = fault !== 'NONE' && minute >= injectAtMinute;
 
     // Synthesize plant sensor inputs including injected fault behavior
@@ -151,17 +155,11 @@ export function runSoftPlcCommissioningCycle({
     }
 
     if (minute % 5 === 0 || minute === injectAtMinute) {
-      samples.push(Object.freeze({
-        minute,
-        state,
-        chamberTempC: Number(chamberTempC.toFixed(1)),
-        pressureBar: Number(pressureBar.toFixed(2)),
-        vacuumBagKpa,
-        heaterDutyPct: Number(heaterDutyPct.toFixed(1)),
-        ventValveOpen,
-      }));
+      samples.push(recordSample(minute));
     }
   }
+
+  if(samples.at(-1).minute!==terminalMinute||samples.at(-1).state!==state)samples.push(recordSample(terminalMinute));
 
   if (fault !== 'NONE' && activeAlarm === null) return hold('FAULT_NOT_EXERCISED');
 

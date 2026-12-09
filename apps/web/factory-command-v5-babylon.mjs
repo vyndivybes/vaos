@@ -1,3 +1,4 @@
+import {buildRobotVisuals} from './factory-robot-visual.mjs';
 import {labReferenceSample} from './factory-command-v5-scientific-lab.mjs';
 import {buildFactoryControlLayer,shouldShowDesActivity} from './factory-command-v5-control-layer.mjs';
 import {buildReferenceProductGeometry} from './factory-twin-product-viewer.mjs';
@@ -20,7 +21,7 @@ const VIEW = industrialBabylonOverview(1.5);
 const SCALE = INDUSTRIAL_HALL.displayMetresPerUnit;
 const TAGS = [
   ['Prepreg cleanroom','COLD_ROOM',[0,5,-4]], ['Moulding','FRAME_PRESS',[-3,5,1]],
-  ['Autoclave','AUTOCLAVE',[3,6,-4]], ['Paint robot','PAINT_ROBOT',[4,5,-1]],
+  ['Autoclave','AUTOCLAVE',[3,6,-4]], ['Paint robot','PAINT_ROBOT',[4,5,-1]], ['Cleanroom ply robot','PLY_ROBOT',[-2,3,-2]], ['Stores robot','STORE_ROBOT',[-2,3,2]],
   ['CNC tending robot','ROBOT_CELL',[1,4,-2]],
   ['Bridge crane','BRIDGE_CRANE',[-4,2,-2]], ['Frame roller line','FRAME-ROLLER-01',[-3,2,2]],
   ['Fork roller line','FORK-ROLLER-01',[4,1.4,1]], ['Fatigue testing','TEST_LAB',[5,3,0]], ['Packing','PACK_DISPATCH',[1,4,3]]
@@ -215,7 +216,10 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       }
     });
     buildFactoryLogistics({assetContainer:containers.get('CONVEYOR'),bounds:prepared.bounds,box,material,shadow});
-    const cellSupport=buildFactoryCellSupport({box,material,shadow});
+    const robots=buildRobotVisuals({box,material,shadow,reducedMotion});
+    const cellSupport=[...buildFactoryCellSupport({box,material,shadow}),...robots.assets];
+    host.dataset.robotCells=String(robots.assets.length);
+    scene.onBeforeRenderObservable.add(()=>robots.tick(performance.now()));
     controlLayer=buildFactoryControlLayer({box,material,bounds:prepared.bounds,screenMeshes,notify:onControlState});
     host.dataset.controlBoards=String(INDUSTRIAL_LAYOUT.length);
     await loadStudio();

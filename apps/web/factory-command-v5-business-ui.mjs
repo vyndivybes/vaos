@@ -1,3 +1,4 @@
+import {summarizeV3EnterpriseBi} from './v3-evidence.mjs';
 import {projectUtilityPhasePlan} from './factory-command-v5-utility-model.mjs';
 import {
  VYNDI_BI_DOMAINS,FACTORY_BI_BINDINGS,
@@ -69,6 +70,20 @@ export function setupFactoryBusinessBi({onSelectFactory=()=>{}}={}){
  function renderSalesEvidence(){
   const note=$('command-sales-evidence-status');
   if(note)note.textContent=busy?'Checking signed sales evidence…':describeFactorySalesEvidence(readSalesEvidence());
+  const host=$('command-approved-plan');
+  if(!host)return;
+  const plan=busy||disposed?null:summarizeV3EnterpriseBi(lastPacket,requestedPeriod,VYNDI_BI_DOMAINS.map(d=>d.employeeId));
+  host.replaceChildren(el('p',null,plan?.plan?'Approved demand revision '+plan.planRevision+' · source '+plan.observedAt+' · closed sales are not physical output. Unknown is not zero.':'HOLD · approved 36-month projection unavailable or stale.'));
+  if(!plan?.plan)return;
+  const table=el('table','command-bi-source-table'),head=el('thead'),header=el('tr'),body=el('tbody');
+  for(const name of ['Month','Approved demand','Closed sales','Variance']){const th=el('th',null,name);th.scope='col';header.append(th);}
+  head.append(header);table.append(head);
+  for(const row of plan.plan){
+   const tr=el('tr');
+   for(const value of [row.month,row.planUnits,row.closedSalesUnits,row.closedSalesUnits===null?null:row.closedSalesUnits-row.planUnits])tr.append(el('td',null,value===null?'—':value));
+   body.append(tr);
+  }
+  table.append(body);host.append(table);
  }
  const domainButtons=new Map(),factoryButtons=new Map();
  function selectDomain(id){

@@ -98,7 +98,8 @@ test('reference cockpit HTML exposes actual controls, accessible scene and promi
  assert.match(css,/\.command-scene/);
  assert.match(css,/\.command-department/);
  assert.match(css,/prefers-reduced-motion:\s*reduce/);
- assert.match(client,/\/api\/session/);
+ assert.match(client,/import\s*\{[^}]*requireTwinSession[^}]*\}\s*from\s*'\.\/twin-session\.mjs'/);
+ assert.match(client,/await requireTwinSession\(\)/);
  assert.match(client,/readFactorySourceHealth\(/);
  assert.match(client,/mountCommandScene\(/);
  assert.match(client,/restartScene\(/);
@@ -749,7 +750,12 @@ test('twin discovery survives script or renderer failure without bypassing authe
 test('session diagnostics distinguish missing sign-in from service and network failures',async()=>{
  const {requireTwinSession}=await import('./twin-session.mjs');
  const response=(status,data)=>new Response(JSON.stringify(data),{status});
- assert.equal(await requireTwinSession(async()=>response(200,{authenticated:true})),true);
+ assert.equal(await requireTwinSession(async(url,options)=>{
+  assert.equal(url,'/api/session');
+  assert.deepEqual(options,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
+  return response(200,{authenticated:true});
+ }),true);
+ await assert.rejects(requireTwinSession(async()=>response(403,{})),/AUTH_REQUIRED/);
  await assert.rejects(requireTwinSession(async()=>response(401,{})),/AUTH_REQUIRED/);
  await assert.rejects(requireTwinSession(async()=>response(503,{})),/SESSION_SERVICE_503/);
  await assert.rejects(requireTwinSession(async()=>response(200,{authenticated:false})),/AUTH_REQUIRED/);

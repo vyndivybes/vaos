@@ -500,7 +500,7 @@ async function init(){
  };
  const stopOperations=setupFactoryOperations($('command-operations-lab'),{focusWorkcell});
  const stopFactoryJarvis=setupFactoryJarvis(document,{readSalesEvidence:()=>businessBI?.readSalesEvidence?.()});
- const stopRobotSimulation=mountRobotSimulationPanel($('command-robot-cells'));
+ const stopRobotSimulation=mountRobotSimulationPanel($('command-robot-cells'),{onFocus:robot=>{scene?.select(robot.zone,{equipmentId:robot.equipmentId,departmentName:robot.model});$('command-stage')?.scrollIntoView({block:'start'});}});
  const stopReferenceSimulation=mountReferenceFactorySimulation($('command-reference-simulation'),{onTrimMotion:motion=>{trimMotion=motion;scene?.setTrimMotion?.(motion)}});
  $('command-xr-vr').onclick=()=>void scene?.startXR?.('immersive-vr');
  $('command-xr-ar').onclick=()=>void scene?.startXR?.('immersive-ar');

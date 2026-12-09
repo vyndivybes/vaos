@@ -39,3 +39,10 @@ test('native V3 loads the same theme preference engine and tokens',()=>{
   for(const token of ['--color-accent-DEFAULT','--color-surface-glass','--color-text-primary'])assert.ok(css.includes(token),token);
   assert.match(css,/\.vaos-v3-arrival\s*\{[^}]*pointer-events:\s*none/);
 });
+
+test('V3 dashboard is discoverable from workspace toolbar and shared navigation',()=>{
+  const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+  assert.match(read('workspace.html'),/<a\b[^>]*href="\/v3\/"[^>]*>V3 dashboard<\/a>/);
+  assert.match(read('vaos-shell.mjs'),/\['V3 dashboard',\s*'\/v3\/',\s*'v3'\]/);
+  assert.match(read('v3/index.html'),/<body\b[^>]*data-vaos-view="v3"/);
+});

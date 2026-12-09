@@ -396,6 +396,11 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       const meshes=String(activeScene.getActiveMeshes().length);
       if(host.dataset.activeView!==view)host.dataset.activeView=view;
       if(host.dataset.renderedMeshes!==meshes)host.dataset.renderedMeshes=meshes;
+      if(view==='factory'&&!xrActive){
+        const eye=[camera.position.x,camera.position.y,camera.position.z].map(n=>Number(n.toFixed(5)));
+        const value=JSON.stringify({eye,aspect:hostAspect(),fov:camera.fov,mode:cameraMode});
+        if(host.dataset.factoryCamera!==value)host.dataset.factoryCamera=value;
+      }
     }
     scene.render();publishFrameEvidence(scene,'factory');
     drawLabels();
@@ -545,7 +550,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         for(const container of loadedContainers)container.dispose();
         scene.dispose();
         engine.dispose();
-        delete host.dataset.activeView;delete host.dataset.renderedMeshes;delete host.dataset.productView;
+        delete host.dataset.activeView;delete host.dataset.renderedMeshes;delete host.dataset.productView;delete host.dataset.factoryCamera;
         canvas.remove();
       }
     };

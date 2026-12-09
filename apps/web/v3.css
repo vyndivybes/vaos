@@ -730,3 +730,10 @@ body[data-vaos-view="v3"] {
 .v3-thread-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 12px}
 .v3-thread-facts dt{color:#a1b8b4}.v3-thread-facts dd{margin:0;font-variant-numeric:tabular-nums}
 
+
+/* Factory Twin feature discovery; keep existing views and renderers intact. */
+#view-twin.is-active { overflow-y: auto; overscroll-behavior: contain; }
+.v3-twin-feature-nav { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; border-radius: 10px; }
+.v3-twin-feature-nav strong { flex-basis: 100%; font-size: 12px; }
+.v3-twin-feature-nav .v3-btn-sm { margin: 0; text-decoration: none; min-height: 28px; display: inline-flex; align-items: center; }
+.v3-twin-feature-nav a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

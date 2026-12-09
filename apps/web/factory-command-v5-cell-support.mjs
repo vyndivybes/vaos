@@ -1,5 +1,5 @@
 import {Vector3} from './vendor/babylon-factory-9.38.1.mjs';
-import {INDUSTRIAL_LAYOUT} from './factory-twin-industrial-layout.mjs';
+import {INDUSTRIAL_LAYOUT,INDUSTRIAL_TOOL_CONTROL,INDUSTRIAL_PANEL_ANCHOR} from './factory-twin-industrial-layout.mjs';
 
 export function buildFactoryCellSupport({box,material,shadow}) {
  const steel=material('service aluminium','#99abb6',.55,.32);
@@ -64,9 +64,19 @@ export function buildFactoryCellSupport({box,material,shadow}) {
  controlPanel(paintPanel);
  controlPanel(asset('CTRL-ROBOT-01','CONTROL_PANEL','frame-dressing',trimRobot.x-1.27,trimRobot.z+.82,
   'Robot controller and safety I/O','Proposed controller and operator interface for the guarded CNC tending workcell.'));
- controlPanel(asset('PDB-01','CONTROL_PANEL','tool-booth',3.2,-13.42,'Electrical distribution panel',
+ controlPanel(asset('PDB-01','CONTROL_PANEL','tool-booth',INDUSTRIAL_PANEL_ANCHOR.x,INDUSTRIAL_PANEL_ANCHOR.z,'Electrical distribution panel',
   'Incoming load schedule, feeder schedule, protection, bonding and panel drawings are pending site engineering.'));
 
+ const tool=asset(INDUSTRIAL_TOOL_CONTROL.id,'TOOL_CONTROL','tool-booth',INDUSTRIAL_TOOL_CONTROL.x,INDUSTRIAL_TOOL_CONTROL.z,'Central tool-control console','Scenario tool issue and instrumentation console. Select the tool booth and virtual equipment boards for diagnostics; no physical I/O.');
+ tool('control desk base',1.3,.12,.65,0,.08,0,dark);
+ for(const dx of [-.57,.57])tool('console pedestal',.16,.78,.58,dx,.49,0,steel);
+ tool('tool control worktop',1.4,.08,.7,0,.91,0,cabinet);
+ for(const dx of [-.38,.38]){
+  tool('control screen bezel',.55,.34,.08,dx,1.30,-.20,dark);
+  tool('control screen',.48,.27,.018,dx,1.30,-.15,display);
+ }
+ tool('console stop housing',.13,.06,.13,.57,1.00,.16,warning);
+ tool('console stop button',.07,.055,.07,.57,1.05,.16,red);
  const dust=asset('EXTRACT-CNC-01','PROCESS_UTILITY','frame-dressing',cnc.x-.93,cnc.z-.46,'Carbon dust extraction',
   'Proposed CNC source-capture branch. Airflow, filtration, duct design and safe maintenance access require engineering review.');
  dust('capture duct',.22,.22,1.35,0,2.98,.20,steel);

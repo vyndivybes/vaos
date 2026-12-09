@@ -34,7 +34,7 @@ export function prepareIndustrialFactory(){
 export function industrialDisplayZones(rooms,bounds){
  return rooms.map(room=>{
   const candidates=INDUSTRIAL_LAYOUT.filter(p=>p.zoneId===room.id);
-  const p=candidates.find(p=>p.id==='MACHINING-1'||p.id==='ASSEMBLY-1')??candidates[0];
+  const p=candidates.find(p=>p.id==='MACHINING-1'||p.id==='ASSEMBLY-1'||p.id==='TOOLS-01')??candidates[0];
   if(!p)return {...room};
   const b=bounds[p.assetId].size;
   return {...room,x:p.x/S,z:p.z/S,w:(b[0]+.5)/S,d:(b[2]+.5)/S};

@@ -57,3 +57,21 @@ test('dedicated frame and fork rows preserve all 41 equipment identities and sha
  for(const path of [...INDUSTRIAL_FLOW_PATHS.inbound,...INDUSTRIAL_FLOW_PATHS.frame,...INDUSTRIAL_FLOW_PATHS.fork,...INDUSTRIAL_FLOW_PATHS.finishing])assert.ok(path.every(id=>ids.has(id)));
  assert.equal(prepared.layout.issues.length,0);
 });
+
+test('central spine and corner layout matches the two-wing command canvas',async()=>{
+ const {INDUSTRIAL_CRANE_ANCHOR,INDUSTRIAL_TOOL_CONTROL,INDUSTRIAL_LAYOUT_REVISION,centralSpineFootprints}=await import('./factory-twin-industrial-layout.mjs');
+ const byId=new Map(INDUSTRIAL_LAYOUT.map(p=>[p.id,p]));
+ const cure=byId.get('AUTOCLAVE-1'),paint=byId.get('PAINTING-1'),cnc=byId.get('MACHINING-1'),tools=byId.get('TOOLS-01'),util=byId.get('UTIL-01');
+ assert.equal(INDUSTRIAL_LAYOUT_REVISION,'CENTRAL_TOOL_SPINE_V2');
+ assert.ok(cure.x<=-16&&cure.z<=-10);assert.ok(paint.x>=17&&paint.z>=10);assert.ok(cnc.x>=17&&cnc.z<=-10);
+ assert.deepEqual(INDUSTRIAL_CRANE_ANCHOR,{x:cure.x,z:cure.z});
+ assert.ok(Math.abs(tools.x)<=4&&Math.abs(util.x)<=4&&Math.abs(INDUSTRIAL_TOOL_CONTROL.x)<=4);
+ for(const id of ['jigs-moulds','curing','prepreg-storage','prepreg-laser','preparation','receiving','store01','office-room'])
+  assert.ok(INDUSTRIAL_LAYOUT.filter(p=>p.zoneId===id).every(p=>p.x<0),id);
+ for(const id of ['frame-dressing','frame-qa','paint-booth','production','quality','iso-lab','finished','dispatch'])
+  assert.ok(INDUSTRIAL_LAYOUT.filter(p=>p.zoneId===id).every(p=>p.x>0),id);
+ const extras=centralSpineFootprints(prepared.bounds);
+ const extraBounds=Object.fromEntries(extras.map(p=>[p.id,{size:[p.width,1,p.depth]}]));
+ const all=validateIndustrialLayout([...INDUSTRIAL_LAYOUT,...extras.map(p=>({...p,assetId:p.id}))],{...prepared.bounds,...extraBounds},INDUSTRIAL_HALL);
+ assert.equal(all.boxes.length,45);assert.deepEqual(all.issues,[]);
+});

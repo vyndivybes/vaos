@@ -645,3 +645,26 @@ test('Babylon uses the same metric hall builder as Three and exposes working sce
  assert.match(html,/id="command-machine-id"/);assert.match(html,/id="command-plc-sample"/);
  assert.match(html,/id="command-lab-method"/);
 });
+
+
+test('virtual PLC replay includes the terminal physical-model state and never displays stale DES running activity',async()=>{
+ const {runSoftPlcCommissioningCycle}=await import('./factory-twin-soft-plc.mjs');
+ const {shouldShowDesActivity}=await import('./factory-command-v5-control-layer.mjs');
+ for(const fault of ['NONE','ESTOP_PRESSED','DOOR_LOCK_DROP','THERMOCOUPLE_OPEN']){
+  const result=runSoftPlcCommissioningCycle({fault,injectAtMinute:45,holdMinutes:45});
+  assert.equal(result.status,'SCENARIO');
+  const last=result.samples.at(-1);
+  assert.equal(last.state,result.finalState);
+  assert.equal(last.chamberTempC,result.finalTempC);
+  assert.equal(last.pressureBar,result.finalPressureBar);
+  assert.equal(last.heaterDutyPct,0);
+  assert.equal(result.samples[0].state,'INTERLOCK_CHECK');
+  assert.equal(result.actuationEnabled,false);
+ }
+ const frame={active:['AUTOCLAVE-1','MACHINING-1'],states:{'AUTOCLAVE-1':'running','MACHINING-1':'running'}};
+ assert.equal(shouldShowDesActivity('AUTOCLAVE-1',frame,true,null),true);
+ assert.equal(shouldShowDesActivity('AUTOCLAVE-1',frame,true,{state:'SAFE_HOLD'}),false);
+ assert.equal(shouldShowDesActivity('MACHINING-1',frame,false,null),false);
+ assert.equal(shouldShowDesActivity('MACHINING-1',{...frame,states:{'MACHINING-1':'down'}},true,null),false);
+ assert.equal(shouldShowDesActivity('MACHINING-1',frame,true,null),true);
+});

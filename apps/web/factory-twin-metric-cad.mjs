@@ -1,5 +1,5 @@
 /**
- * Wave 3 — Metric 1:1 Facility Layout (1 unit = 1.000 m), Safe glTF 2.0 / GLB Asset Validator,
+ * Wave 3 — Metric 1:1 Facility Layout (1 unit = 1.500 m), Safe glTF 2.0 / GLB Asset Validator,
  * and 6-DOF Workcell Kinematics + Biomechanical RULA Ergonomics Engine.
  * Enforces zero external URI fetches (no SSRF/untrusted texture loads) and strict ISO 10218 non-actuation.
  */

@@ -619,3 +619,29 @@ test('P0D4 factory opens focused overview and reveals deep-linked specialist pan
  assert.match(client,/!e\.defaultPrevented.*e\.shiftKey/);
  assert.match(html,/UNCOMMISSIONED · DESIGN CONCEPT/);
 });
+
+test('Babylon control layer is bound to DES and virtual PLC samples without physical authority',async()=>{
+ const {projectMachineIndicator:p,LAB_METHOD_RIGS}=await import('./factory-command-v5-control-layer.mjs');
+ const {INDUSTRIAL_LAYOUT}=await import('./factory-twin-industrial-layout.mjs');
+ const sample={"minute":15,"state":"RAMP_TO_CURE","chamberTempC":65,"pressureBar":2,"vacuumBagKpa":-92,"heaterDutyPct":80,"ventValveOpen":false};
+ assert.equal(p('MACHINING-1',{timeMin:1,active:['MACHINING-1']},true,null,true).state,'running');
+ assert.equal(p('MACHINING-1',{timeMin:1,active:['MACHINING-1']},false,null,true).state,'paused');
+ assert.equal(p('MACHINING-1',{states:{'MACHINING-1':'down'}},true,null,true).state,'down');
+ assert.equal(p('TEST-01',null,true,null,false).state,'unavailable');
+ assert.equal(p('AUTOCLAVE-1',null,true,sample,true).temperatureC,65);
+ assert.equal(p('AUTOCLAVE-1',null,true,{...sample,state:'SAFE_HOLD'},true).state,'down');
+ assert.equal(p('AUTOCLAVE-1',null,true,{...sample,heaterDutyPct:101},true).state,'unavailable');
+ assert.equal(p('AUTOCLAVE-1',null,true,sample,true).physicalControl,false);
+ assert.equal(LAB_METHOD_RIGS.length,7);
+ assert.ok(LAB_METHOD_RIGS.every(id=>INDUSTRIAL_LAYOUT.some(p=>p.id===id&&p.assetId==='TEST_LAB')));
+});
+test('Babylon uses the same metric hall builder as Three and exposes working scene controls',async()=>{
+ const [render,legacy,html,client,work]=await Promise.all(['./factory-command-v5-babylon.mjs','./factory-command-v5-scene.mjs','./factory-command-v5.html','./factory-command-v5.mjs','./factory-command-v5-workbench.mjs'].map(read));
+ assert.match(render,/buildIndustrialHall\(\{/);assert.match(legacy,/buildIndustrialHall\(\{/);
+ assert.match(render,/buildFactoryControlLayer\(\{/);assert.match(render,/controlLayer\?\.setFrame\(frame\)/);
+ assert.match(render,/controlLayer\?\.setPlaying\(next\)/);assert.match(render,/controlLayer\?\.setPlcSample\(sample\)/);
+ assert.match(client,/scene\?\.setPlcSample\(sample\)/);
+ assert.match(work,/onPlcSample\(sample\)/);
+ assert.match(html,/id="command-machine-id"/);assert.match(html,/id="command-plc-sample"/);
+ assert.match(html,/id="command-lab-method"/);
+});

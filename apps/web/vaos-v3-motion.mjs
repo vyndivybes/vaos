@@ -13,7 +13,7 @@ const surfaces='.v3-card,.v3-panel,.agent-metric,.agent-roster-card,.skill-card,
 const protectedContent='canvas,iframe,video,dialog,table,form,input,textarea,select,button,a,details,[contenteditable],[data-jarvis-scene],[role="dialog"]';
 const instances=new WeakMap();
 export function mountV3Motion(doc=globalThis.document,win=globalThis.window) {
-  if(!doc?.body||!win?.matchMedia) return;
+  if(!doc?.body||!doc.documentElement||!doc.head||!win?.matchMedia||!win.MutationObserver) return;
   if(instances.has(doc)) return instances.get(doc);
   const root=doc.documentElement;
   root.dataset.vaosV3Motion='ready';
@@ -26,11 +26,21 @@ export function mountV3Motion(doc=globalThis.document,win=globalThis.window) {
   const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
   const forced=win.matchMedia('(forced-colors: active)');
   let active=null,point=null,frame=0;
+  let arrival=null,arrivalTimer=0;
+  const allowArrival=()=>!reduced.matches&&!forced.matches&&root.dataset.performance!=='low';
+  if(doc.body.hasAttribute('data-galactic-arrival')&&allowArrival()){
+    arrival=doc.createElement('div');arrival.className='vaos-v3-arrival';arrival.setAttribute('aria-hidden','true');
+    const logo=doc.createElement('img');logo.src='/assets/vayu-shastr-3d-logo.png';logo.alt='';
+    const title=doc.createElement('span');title.textContent='VĀYÚ SHASTR · VAOS 3.0';
+    arrival.append(logo,title);doc.body.append(arrival);
+    arrivalTimer=win.setTimeout(()=>{arrival?.remove();arrival=null;},850);
+  }
+  function clearArrival(){if(arrivalTimer)win.clearTimeout(arrivalTimer);arrivalTimer=0;arrival?.remove();arrival=null;}
   const admitted=type=>motionAllowed({fine:fine.matches,reduced:reduced.matches||forced.matches,low:root.dataset.performance==='low',hidden:doc.hidden,pointerType:type});
   function clear(){
     if(frame)win.cancelAnimationFrame(frame);
     frame=0;point=null;
-    if(active){delete active.dataset.vaosV3Surface;delete active.dataset.vaosV3Tilt;
+    if(active){delete active.dataset.vaosV3Surface;delete active.dataset.vaosV3Tilt;delete active.dataset.vaosV3Specular;
       for(const key of ['--v3-motion-x','--v3-motion-y','--v3-motion-rx','--v3-motion-ry'])active.style.removeProperty(key);}
     active=null;
   }
@@ -42,6 +52,9 @@ export function mountV3Motion(doc=globalThis.document,win=globalThis.window) {
     active.style.setProperty('--v3-motion-x',m.x+'%');active.style.setProperty('--v3-motion-y',m.y+'%');
     active.style.setProperty('--v3-motion-rx',m.rx+'deg');active.style.setProperty('--v3-motion-ry',m.ry+'deg');
     active.dataset.vaosV3Surface='';
+    // Only use a decorative pseudo-element where the existing surface has none.
+    if(win.getComputedStyle(active).position!=='static'&&['none','normal'].includes(win.getComputedStyle(active,'::after').content))active.dataset.vaosV3Specular='';
+    else if(!active.matches('.v3-card'))delete active.dataset.vaosV3Specular;
     // Tilt never changes coordinate systems for factory canvases, forms or interactive controls.
     if(!active.matches(protectedContent)&&!active.querySelector(protectedContent)&&!active.closest('[data-jarvis-scene],dialog'))active.dataset.vaosV3Tilt='';
     else delete active.dataset.vaosV3Tilt;
@@ -61,10 +74,10 @@ export function mountV3Motion(doc=globalThis.document,win=globalThis.window) {
   win.addEventListener('pagehide',clear);
   win.addEventListener('scroll',clear,{passive:true});
   for(const media of [fine,reduced,forced])media.addEventListener?.('change',clear);
-  const observer=new win.MutationObserver(clear);
+  const observer=new win.MutationObserver(()=>{clear();if(!allowArrival())clearArrival();});
   observer.observe(root,{attributes:true,attributeFilter:['data-performance','data-theme']});
   const stop=()=>{
-    clear();observer.disconnect();doc.removeEventListener('pointermove',move);doc.removeEventListener('pointerleave',clear);
+    clear();clearArrival();observer.disconnect();doc.removeEventListener('pointermove',move);doc.removeEventListener('pointerleave',clear);
     doc.removeEventListener('visibilitychange',clear);win.removeEventListener('blur',clear);win.removeEventListener('pagehide',clear);
     win.removeEventListener('scroll',clear);for(const media of [fine,reduced,forced])media.removeEventListener?.('change',clear);
     delete root.dataset.vaosV3Motion;instances.delete(doc);

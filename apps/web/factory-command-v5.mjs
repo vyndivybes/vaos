@@ -424,7 +424,7 @@ async function authenticate(){
  if(session.authenticated!==true)throw new Error('AUTH_REQUIRED');
 }
 let workflowFrame=null;
-let restoreProductView=()=>{};
+let restoreProductView=()=>{},syncProductView=()=>{};
 async function restartScene(){
  if(sceneStarting||disposed)return;
  sceneStarting=true;
@@ -442,7 +442,7 @@ async function restartScene(){
    xrOverlay:$('command-xr-overlay'),
    onXRStatus:message=>{$('command-xr-status').textContent=message;$('command-xr-overlay-message').textContent=message},
    onSelect:selectFacility,onInspect:inspectEquipment,reducedMotion,
-   onProductView:active=>$('command-product-open')?.setAttribute('aria-pressed',String(active))
+   onProductView:active=>{$('command-product-open')?.setAttribute('aria-pressed',String(active));syncProductView(active);}
   });
   if(disposed){result.dispose();return}
   scene=result;
@@ -533,6 +533,7 @@ async function init(){
   }catch(error){status.textContent='Product view unavailable · '+String(error?.message||error).slice(0,120);}
  };
  restoreProductView=renderProduct;
+ syncProductView=active=>{if(!active&&productTab&&!sceneStarting){productTab=false;setWorkspaceTab('overview');}};
  for(const id of ['command-product-component','command-product-mode','command-product-section','command-product-ply'])$(id)?.addEventListener('input',renderProduct);
  $('command-product-bom').textContent='Scenario BOM: '+PRODUCTION_BOM.components.join(', ')+' · '+PRODUCTION_BOM.note;
  const cure=simulateCfrpCureCycle({});
@@ -550,7 +551,7 @@ async function init(){
  $('command-product-return').addEventListener('click',()=>{setWorkspaceTab('overview');$('command-stage').scrollIntoView({block:'start'});});
  function setWorkspaceTab(tab){
   if(tab!=='all'&&!Object.hasOwn(workspaceMap,tab))return;
-  if(tab==='product'){productTab=true;}else if(productTab){productTab=false;scene?.reset();}
+  if(tab==='product'){closeWalkthrough();productTab=true;}else if(productTab){productTab=false;scene?.reset();}
   for(const btn of $('command-workspace-tabs')?.querySelectorAll('button[data-tab]')??[]){
    btn.setAttribute('aria-pressed',String(btn.dataset.tab===tab));
   }
@@ -574,8 +575,9 @@ async function init(){
   const target=document.getElementById(id);
   if(!target)return null;
   for(const [tab,selectors] of Object.entries(workspaceMap)){
-   if(selectors.some(selector=>target.closest(selector))){setWorkspaceTab(tab);return target;}
+   if(selectors.some(selector=>target.closest(selector))){setWorkspaceTab(tab);for(let node=target;node;node=node.parentElement){if(node.tagName==='DETAILS')node.open=true;}return target;}
   }
+  if(target.closest('#command-stage,.command-center')){setWorkspaceTab('overview');for(let node=target;node;node=node.parentElement){if(node.tagName==='DETAILS')node.open=true;}return target;}
   return null;
  }
  setWorkspaceTab('overview');

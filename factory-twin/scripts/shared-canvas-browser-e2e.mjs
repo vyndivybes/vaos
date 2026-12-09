@@ -50,6 +50,15 @@ try{
    assert.equal(await host.getAttribute('data-room-labels'),'17');
    assert.equal(await page.locator('#command-machine-id option').count(),41);
    assert.equal(await page.locator('#command-lab-method option').count(),7);
+   // Measure the real Babylon camera against the original Three.js equation.
+   await page.waitForFunction(()=>document.querySelector('#command-render-host')?.dataset.factoryCamera);
+   const actual=JSON.parse(await host.getAttribute('data-factory-camera'));
+   const d=Math.max(26.5,37/Math.max(.8,actual.aspect));
+   const expected=[1.5*d*Math.sin(.28)*Math.cos(.92),1.5*(d*Math.sin(.92)+1.8),1.5*(.4+d*Math.cos(.28)*Math.cos(.92))];
+   assert.equal(actual.mode,'overview');
+   assert.ok(Math.abs(actual.fov-Math.PI/4)<1e-8);
+   for(let axis=0;axis<3;axis++)assert.ok(Math.abs(actual.eye[axis]-expected[axis])<.05,JSON.stringify({actual,expected,axis}));
+   await writeFile(resolve(output,'factory-camera-parity-'+width+'.json'),JSON.stringify({actual,expected,scope:'REFERENCE_VIEW_SCENARIO_NOT_SURVEY'},null,2));
    await host.screenshot({path:resolve(output,'factory-'+width+'.png')});
    await page.locator('#command-product-open').click();
    await ready('product');

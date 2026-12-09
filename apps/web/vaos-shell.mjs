@@ -1,7 +1,6 @@
 import { mountV3Motion } from './vaos-v3-motion.mjs';
 import { mountGalacticScene } from './galactic-scene.mjs';
 import { startSceneParallax } from './scene-parallax.mjs';
-import { mountV3Motion } from './vaos-v3-motion.mjs';
 
 startSceneParallax(document.querySelector('[data-jarvis-scene]'));
 
@@ -506,7 +505,6 @@ function bindCommandRail(){
 }
 bindCommandRail();
 // Shared visual enhancement; never block operational navigation.
-try { mountV3Motion(); } catch { /* Static theme remains available. */ }
 
 // Decorative only: never gate authenticated navigation.
 try { if(document.body.dataset.vaosView&&!['login','index'].includes(document.body.dataset.vaosView)){const link=document.createElement('link');link.rel='stylesheet';link.href='/galactic-gateway.css';document.head.append(link);document.body.dataset.galactic='workspace';let entry=false;try{entry=sessionStorage.getItem('vaos-galactic-arrival')==='1';sessionStorage.removeItem('vaos-galactic-arrival');}catch{}if(entry)document.body.dataset.galacticArrival='';mountGalacticScene(document.body,{entry,quiet:true});} } catch {}

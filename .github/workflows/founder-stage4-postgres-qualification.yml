@@ -33,7 +33,7 @@ jobs:
       PGDATABASE: vaos_stage4_qualification
       PGPASSWORD: synthetic-ci-pass
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Prepare disposable roles, private schema and synthetic founder requests
         run: psql -v ON_ERROR_STOP=1 -f platform/qualification/sql/founder-stage4-bootstrap.sql
       - name: Apply Stage 4 candidate migration in DISPOSABLE database only
@@ -63,7 +63,7 @@ jobs:
       PGDATABASE: vaos_stage4_http_qualification
       PGPASSWORD: synthetic-ci-pass
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: "22"

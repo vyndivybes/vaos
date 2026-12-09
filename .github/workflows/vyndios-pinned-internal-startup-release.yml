@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Checkout exact merged VYNDI OS commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: vyndivybes/vyndios
           ref: 3838aae1ae477068ea9fd35bdcc15dc14661197b
@@ -81,7 +81,7 @@ jobs:
     environment: production-deploy
     steps:
       - name: Checkout exact merged VYNDI OS commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: vyndivybes/vyndios
           ref: 3838aae1ae477068ea9fd35bdcc15dc14661197b

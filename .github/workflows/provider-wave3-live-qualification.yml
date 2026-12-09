@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
@@ -50,7 +50,7 @@ jobs:
       WAVE3_RUNTIME_VERSION: 2.42.5
       WAVE3_PASSED_CHECKS: runtime-ready,pinned-runtime,kill-switch
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
@@ -92,7 +92,7 @@ jobs:
       WAVE3_RUNTIME_VERSION: 0.92.2
       WAVE3_PASSED_CHECKS: runtime-ready,unauthenticated-api-denied,kill-switch
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
@@ -131,7 +131,7 @@ jobs:
       WAVE3_RUNTIME_VERSION: 3.3.0
       WAVE3_PASSED_CHECKS: runtime-ready,authenticated-api,synthetic-document-ingest,kill-switch
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
@@ -186,7 +186,7 @@ jobs:
       WAVE3_RUNTIME_VERSION: 3.1.0
       WAVE3_PASSED_CHECKS: runtime-ready,synthetic-pdf-transform,output-pdf-verified,kill-switch
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '22'

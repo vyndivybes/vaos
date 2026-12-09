@@ -1,3 +1,4 @@
+import {buildFactoryControlLayer} from './factory-command-v5-control-layer.mjs';
 import {buildReferenceProductGeometry} from './factory-twin-product-viewer.mjs';
 import {utilityTopology,UTILITY_OVERLAY_GROUPS,UTILITY_COLORS} from './factory-command-v5-utility-model.mjs';
 import { loadTrimAsset, trimClipTime } from './factory-command-v5-trim-asset.mjs';
@@ -11,7 +12,7 @@ import {
 } from './vendor/babylon-factory-9.38.1.mjs';
 import {COMMAND_FACILITIES, COMMAND_MATERIAL_FLOW, getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {INDUSTRIAL_HALL, INDUSTRIAL_LAYOUT, INDUSTRIAL_TRANSFER_LINES, industrialPlacementPose} from './factory-twin-industrial-layout.mjs';
-import {prepareIndustrialFactory, industrialDisplayZones} from './factory-twin-industrial-runtime.mjs';
+import {prepareIndustrialFactory, industrialDisplayZones, buildIndustrialHall} from './factory-twin-industrial-runtime.mjs';
 import {createFactoryQualityController} from './factory-command-v5-model.mjs';
 
 const VIEW = {alpha:1.02,beta:.78,radius:61};
@@ -25,7 +26,7 @@ const TAGS = [
 ];
 const hex = value => Color3.FromHexString(value);
 
-export async function mountCommandScene({host,fallback,diagnostic,focus,onInspect=()=>{},
+export async function mountCommandScene({host,fallback,diagnostic,focus,onInspect=()=>{},onSelect=()=>{},onControlInspect=()=>{},onControlState=()=>{},
   reducedMotion=false,onXRStatus=()=>{},onProductView=()=>{}}={}) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-label','Interactive Babylon.js factory model. Use the department directory for keyboard selection.');
@@ -86,23 +87,16 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       mesh.receiveShadows=mat===slab||mat===aisle;
       return mesh;
     }
-    box('concrete',44,.26,28,0,-.15,0,slab);
-    box('floating base',44.12,.48,28.12,0,-.515,0,steel);
-    for(const side of [-1,1]) {
-      box('edge strip',44.16,.07,.068,0,-.29,side*14.06,cyan);
-      box('edge strip',.068,.07,28.16,side*22.06,-.29,0,cyan);
-      box('safety line',44,.018,.043,0,.018,side*1.2,warm);
-      box('safety line',.043,.018,28,side*1.2,.018,0,warm);
+    // Identical metric hall geometry to the legacy Three.js renderer.
+    buildIndustrialHall({
+      box:(w,h,d,x,y,z,mat)=>{const mesh=box('shared industrial hall',w*SCALE,h*SCALE,d*SCALE,x*SCALE,y*SCALE,z*SCALE,mat);mesh.receiveShadows=true;return mesh;},
+      material:(value,opt={})=>material('shared hall material','#'+value.toString(16).padStart(6,'0'),opt.metalness??.08,opt.roughness??.6)
+    });
+    box('floating base',44.12,.48,28.12,0,-.65,0,steel);
+    for(const side of [-1,1]){
+      box('edge strip',44.16,.07,.068,0,-.42,side*14.06,cyan);
+      box('edge strip',.068,.07,28.16,side*22.06,-.42,0,cyan);
     }
-    box('cross aisle',44,.015,2.4,0,.004,0,aisle);
-    box('cross aisle',2.4,.015,28,0,.005,0,aisle);
-    for(const x of [-22,-14,-7,0,7,14,22]) box('steel column',.17,3.4,.18,x,1.7,-14,steel);
-    for(const z of [-8,-2,4,10,14]) box('steel column',.17,3.4,.18,-22,1.7,z,steel);
-    box('rear glazing',44,3.15,.075,0,1.64,-14,glazing);
-    box('end glazing',.075,3.15,28,-22,1.64,0,glazing);
-    box('rear beam',44,.21,.26,0,3.42,-14,steel);
-    box('end beam',.26,.21,28,-22,3.42,0,steel);
-    for(const x of [-17,-10,-3,4,11,18]) box('high-bay light',4.6,.10,.10,x,3.26,-13.82,cyan);
     const outsideGrid=[];
     for(let i=-46;i<=46;i+=2){
       outsideGrid.push([new Vector3(i,-.78,-46),new Vector3(i,-.78,46)]);
@@ -121,7 +115,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     }));
     const containers=new Map(sources);
     const groups=[],trimGroups=new Map();
-    const activePads=new Map();
+    const activePads=new Map(),screenMeshes=new Map();
+    let controlLayer=null,plcSample=null;
     let desActive=null,desFrame=null;
     let trimState=null,trimElapsed=0,trimPlaying=true;
     let trimContainer=null;
@@ -145,9 +140,11 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         const {min,max}=root.getHierarchyBoundingVectors();
         root.position.addInPlaceFromFloats(asset.x-(min.x+max.x)/2,-min.y,asset.z-(min.z+max.z)/2);
       }
+      const screens=[];screenMeshes.set(asset.id,screens);
       for(const mesh of root.getChildMeshes()){
         mesh.metadata={equipmentId:asset.id,zoneId:asset.zoneId,assetId:asset.assetId};
         mesh.isPickable=mesh.getTotalVertices()>0;
+        if(mesh.isPickable&&/touchscreen|HMI display/i.test(mesh.name))screens.push(mesh);
         if(mesh.isPickable&&mesh.material?.alpha===1)shadow.addShadowCaster(mesh);
       }
       for(const anim of entry.animationGroups){
@@ -167,7 +164,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     const desMaterial=material('modeled activity','#39eec7',0,.7,'#39eec7',.48);
     function applyDesAnimations(){
       for(const {anim,id} of groups){
-        const directive=desAnimationDirective(id,desFrame,{playing:trimPlaying,reducedMotion});
+        const directive=id==='AUTOCLAVE-1'&&plcSample?'RESET':desAnimationDirective(id,desFrame,{playing:trimPlaying,reducedMotion});
         if(directive==='PLAY')anim.play(true);
         else {
           anim.pause();
@@ -177,7 +174,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     }
     function setDesFrame(frame){
       const next=frame?new Set(frame.active):null;
-      desFrame=frame;
+      desFrame=frame;controlLayer?.setFrame(frame);
       for(const id of next??[]){
         if(activePads.has(id))continue;
         const asset=INDUSTRIAL_LAYOUT.find(p=>p.id===id);
@@ -211,6 +208,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     });
     buildFactoryLogistics({assetContainer:containers.get('CONVEYOR'),bounds:prepared.bounds,box,material,shadow});
     const cellSupport=buildFactoryCellSupport({box,material,shadow});
+    controlLayer=buildFactoryControlLayer({box,material,bounds:prepared.bounds,screenMeshes,notify:onControlState});
+    host.dataset.controlBoards=String(INDUSTRIAL_LAYOUT.length);
     await loadStudio();
     async function loadStudio(){
       const url=new URL('./assets/factory-studio/vaos_studio_panels.glb',import.meta.url).href;
@@ -271,6 +270,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     layer.className='command-cutaway-callouts';
     layer.setAttribute('aria-hidden','true');
     host.append(layer);
+    let labelMode='rooms';
     const labels=TAGS.map(([text,id,offset])=>{
       const asset=INDUSTRIAL_LAYOUT.find(p=>p.assetId===id)??cellSupport.find(p=>p.assetId===id)??INDUSTRIAL_TRANSFER_LINES.find(p=>p.id===id)??{x:-9.2,z:-7.55};
       const y=id==='BRIDGE_CRANE'?4.5:id.endsWith('ROLLER-01')?1.05:1.4;
@@ -279,8 +279,14 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       const line=document.createElement('i');
       layer.append(line,label);
       const anchor=new Vector3(asset.x,y,asset.z);
-      return {label,line,anchor,end:anchor.add(new Vector3(...offset))};
+      return {label,line,anchor,end:anchor.add(new Vector3(...offset)),mode:'equipment'};
     });
+    for(const room of roomData.values()){
+      const label=document.createElement('span'),line=document.createElement('i');
+      label.className='command-cutaway-label';label.textContent=room.label;layer.append(line,label);
+      const anchor=new Vector3(room.x,.08,room.z);labels.push({label,line,anchor,end:new Vector3(room.x,1.15,room.z+room.d/2),mode:'rooms'});
+    }
+    host.dataset.roomLabels=String(roomData.size);
     let selected='overview',cameraMode='overview',cad=null,xr=null,disposed=false,product=null;
     const xrExperience=navigator.xr ? WebXRDefaultExperience.CreateAsync(scene,{disableDefaultUI:true}).then(instance=>{
       if(disposed){instance.dispose();return null;}
@@ -296,14 +302,17 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     const point=(world)=>Vector3.Project(world,Matrix.IdentityReadOnly,scene.getTransformMatrix(),camera.viewport.toGlobal(engine.getRenderWidth(),engine.getRenderHeight()));
     function drawLabels(){
       const width=host.clientWidth,height=host.clientHeight;
-      layer.hidden=cameraMode!=='overview'||width<680;
+      layer.hidden=!['overview','plan'].includes(cameraMode)||width<680||labelMode==='off';
       if(layer.hidden)return;
       const sx=width/engine.getRenderWidth(),sy=height/engine.getRenderHeight();
+      const occupied=[];
       for(const item of labels){
+        if(item.mode!==labelMode){item.label.hidden=item.line.hidden=true;continue;}
         const p=point(item.end),a=point(item.anchor),x=p.x*sx,y=p.y*sy;
-        const hidden=p.z<0||p.z>1||x<74||x>width-74||y<66||y>height-40;
+        const hidden=p.z<0||p.z>1||x<74||x>width-74||y<66||y>height-40||occupied.some(q=>Math.abs(q.x-x)<115&&Math.abs(q.y-y)<25);
         item.label.hidden=item.line.hidden=hidden;
         if(hidden)continue;
+        occupied.push({x,y});
         const dx=a.x*sx-x,dy=a.y*sy-y;
         item.label.style.left=x+'px';item.label.style.top=y+'px';
         item.line.style.left=x+'px';item.line.style.top=y+'px';
@@ -347,7 +356,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       pointerStart=null;
       const hit=event.pickInfo?.pickedMesh?.metadata;
       if(distance<6&&hit?.equipmentId){
-        onInspect(hit.zoneId,hit);
+        if(hit.controlBoard)onControlInspect(hit.zoneId,hit);else onInspect(hit.zoneId,hit);
       }
     });
     const graphics=createFactoryQualityController();
@@ -451,6 +460,9 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       reset:()=>select('overview'),
       showPlan:()=>select('overview',{plan:true}),
       setDesFrame,
+      readControlState:id=>controlLayer?.read(id)??null,
+      setLabelMode(mode){if(['rooms','equipment','off'].includes(mode))labelMode=mode;},
+      setPlcSample(sample){plcSample=sample;controlLayer?.setPlcSample(sample);applyDesAnimations();},
       setTrimMotion(motion) {
         trimState=motion;
         host.dataset.trimPhase=motion?.phase??'Idle';
@@ -458,6 +470,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       },
       setPlaying(next) {
         trimPlaying=next;
+        controlLayer?.setPlaying(next);
         applyDesAnimations();
       },
       setQuality(quality) {

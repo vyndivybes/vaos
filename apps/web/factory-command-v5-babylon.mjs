@@ -12,10 +12,10 @@ import {
 } from './vendor/babylon-factory-9.38.1.mjs';
 import {COMMAND_FACILITIES, COMMAND_MATERIAL_FLOW, getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {INDUSTRIAL_HALL, INDUSTRIAL_LAYOUT, INDUSTRIAL_TRANSFER_LINES, industrialPlacementPose} from './factory-twin-industrial-layout.mjs';
-import {prepareIndustrialFactory, industrialDisplayZones, buildIndustrialHall} from './factory-twin-industrial-runtime.mjs';
+import {prepareIndustrialFactory, industrialDisplayZones, buildIndustrialHall, industrialBabylonOverview} from './factory-twin-industrial-runtime.mjs';
 import {createFactoryQualityController} from './factory-command-v5-model.mjs';
 
-const VIEW = {alpha:1.02,beta:.78,radius:61};
+const VIEW = industrialBabylonOverview(1.5);
 const SCALE = INDUSTRIAL_HALL.displayMetresPerUnit;
 const TAGS = [
   ['Prepreg cleanroom','COLD_ROOM',[0,5,-4]], ['Moulding','FRAME_PRESS',[-3,5,1]],
@@ -39,7 +39,11 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     scene = new Scene(engine);
     scene.useRightHandedSystem = true;
     scene.clearColor = new Color4(.025,.051,.078,1);
-    const camera = new ArcRotateCamera('factory-orbit',VIEW.alpha,VIEW.beta,VIEW.radius,new Vector3(0,1,0),scene);
+    const hostAspect=()=>host.clientWidth/Math.max(1,host.clientHeight);
+    const initial=industrialBabylonOverview(hostAspect());
+    const camera = new ArcRotateCamera('factory-orbit',initial.alpha,initial.beta,initial.radius,new Vector3(...initial.target),scene);
+    camera.fov=initial.fov;
+    let framedAspect=hostAspect(),framedRadius=initial.radius;
     camera.lowerRadiusLimit=8;
     camera.upperRadiusLimit=100;
     camera.lowerBetaLimit=.16;
@@ -321,7 +325,13 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         item.line.style.rotate=Math.atan2(dy,dx)+'rad';
       }
     }
-    const overviewRadius=()=>Math.min(95,VIEW.radius*Math.max(1,1.10/(host.clientWidth/Math.max(1,host.clientHeight))));
+    const overviewPose=()=>industrialBabylonOverview(hostAspect());
+    function frameOverview(plan=false){
+      const v=overviewPose();
+      camera.setTarget(new Vector3(...v.target));
+      camera.alpha=plan?Math.PI/2:v.alpha;camera.beta=plan?.02:v.beta;camera.radius=v.radius;
+      framedAspect=hostAspect();framedRadius=v.radius;
+    }
     function select(id,{walk=false,plan=false,assetId,equipmentId,departmentName}={}){
       closeProduct();
       selected=id;
@@ -342,9 +352,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         overlay.position.set(x,.035,z);overlay.scaling.set(room.w,1,room.d);
         focus.textContent=(departmentName??room.name)+(walk?' · Eye-level concept view':' · Scenario layout');
       }else{
-        camera.setTarget(new Vector3(0,1,0));
-        Object.assign(camera,VIEW,{radius:overviewRadius()});
-        if(plan){camera.alpha=Math.PI/2;camera.beta=.02;}
+        frameOverview(plan);
         focus.textContent=(plan?'Overhead concept view':'Factory overview')+' · 44 × 28 m scenario';
       }
       for(const node of fallback.querySelectorAll('[data-room]'))node.classList.toggle('is-selected',node.dataset.room===id);
@@ -375,7 +383,12 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     }
     const resize=()=>{
       applyQuality();engine.resize();
-      if(selected==='overview')camera.radius=Math.max(camera.radius,overviewRadius());
+      if(selected==='overview'&&Math.abs(hostAspect()-framedAspect)>.02){
+        const next=overviewPose();
+        // Preserve deliberate manual zoom/orbit; refit only the reference zoom.
+        if(Math.abs(camera.radius-framedRadius)<.15)camera.radius=next.radius;
+        framedRadius=next.radius;framedAspect=hostAspect();
+      }
     };
     observer=new ResizeObserver(resize);observer.observe(host);
     resize();select('overview');

@@ -183,11 +183,29 @@
      <a href="#command-manufacturing-workflow">Run DES / scrub machine states</a><a href="#command-softplc-form">Autoclave virtual PLC</a>
     </div>
     <p id="command-machine-state" role="status">Awaiting renderer.</p>
+    <details id="command-board-inspector"><summary>Virtual PCB / CAN-shaped register loopback</summary>
+     <p>Offline 11-bit identifier, eight application bytes, application CRC-8. No physical network, PCI device or machine write. Fault injection affects only the local diagnostic frame.</p>
+     <div class="command-product-controls"><label>Loopback <select id="command-board-fault"><option value="none">Normal</option><option value="corrupt">Corrupted payload</option><option value="offline">No frame</option></select></label><button id="command-board-run" type="button">Test virtual board</button></div>
+     <output id="command-board-status" aria-live="polite">Select equipment.</output>
+     <pre id="command-board-frame"></pre>
+    </details>
     <p>Indicator legend: <span class="command-signal-reference">reference</span> · <span class="command-signal-idle">idle</span> · <span class="command-signal-running">running</span> · <span class="command-signal-paused">paused</span> · <span class="command-signal-down">fault / down</span> · <span class="command-signal-complete">complete</span> · unavailable</p>
     <div class="command-product-controls">
      <label>ISO 4210 reference method <select id="command-lab-method"></select></label><button type="button" id="command-lab-focus">Inspect assigned rig</button><a href="#command-qa-form">Open QA evidence gate</a>
     </div>
     <p id="command-lab-status" role="status">Generic fixture preview; no approved test result.</p>
+    <div id="command-lab-experiment" class="command-science-lab">
+     <h3>Analytical laboratory reference experiment</h3>
+     <p id="command-lab-model"></p>
+     <div class="command-product-controls">
+      <label>Reference peak load (N) <input type="number" id="command-lab-load" min="1" max="1200" step="1" value="100"></label>
+      <button id="command-lab-run" type="button">Run reference experiment</button>
+      <button id="command-lab-clear" type="button">Clear experiment</button>
+     </div>
+     <label>Load/unload replay <input id="command-lab-progress" type="range" min="0" max="100" step="1" value="0" disabled></label>
+     <p id="command-lab-result" role="status">No experiment started.</p>
+     <p>Teaching models with synthetic stiffness and lever arms; not ISO 4210 test procedures, allowable loads, fatigue qualification or release evidence.</p>
+    </div>
    </section>
    <section id="command-motion-controls" class="command-panel" aria-label="Simulated machinery motion" hidden></section>
     <details class="command-panel command-utility-spine" id="command-utility-spine-panel"><summary>Utilities &amp; controls spine &middot; 300/month audit</summary><div id="command-utility-spine"></div></details>

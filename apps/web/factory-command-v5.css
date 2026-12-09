@@ -763,3 +763,9 @@ body[data-vaos-view="factory-command-v5"] .command-nav nav a.active {
 .command-signal-reference{color:#9cb4c9}.command-signal-idle{color:#a8bac8}.command-signal-running{color:#43e2a7}.command-signal-paused{color:#f7ba4d}.command-signal-down{color:#ff6873}.command-signal-complete{color:#64b5f6}
 #command-machine-state[data-state="running"]{color:#43e2a7}#command-machine-state[data-state="paused"]{color:#f7ba4d}#command-machine-state[data-state="down"]{color:#ff6873}
 #command-plc-replay[hidden]{display:none!important}
+
+/* Scientific reference controls; readable on desktop and mobile. */
+#command-board-inspector,.command-science-lab{margin-block:12px;padding:12px;border:1px solid var(--line,#28506b);border-radius:10px;overflow-wrap:anywhere}
+#command-board-frame{white-space:pre-wrap;overflow-wrap:anywhere}
+#command-lab-progress{width:min(100%,24rem)}
+#command-lab-load{max-width:9rem}

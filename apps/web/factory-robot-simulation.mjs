@@ -45,7 +45,7 @@ export function createRobotSimulation(){
  return {submit,step,snapshot};
 }
 export const robotSimulation=createRobotSimulation();
-export function mountRobotSimulationPanel(host){
+export function mountRobotSimulationPanel(host,{onFocus=()=>{}}={}){
  if(!host?.ownerDocument)return ()=>{};
  const doc=host.ownerDocument;
  const el=(tag,text)=>{const n=doc.createElement(tag);if(text)n.textContent=text;return n};
@@ -67,6 +67,7 @@ export function mountRobotSimulationPanel(host){
    button.addEventListener('click',()=>{const result=robotSimulation.submit(c.id,action,select.value,{fixtureReady:fixture?.checked===true});error.textContent=result.ok?'':result.reason;refresh();});
    controls.append(button);
   }
+  const focus=el('button','Locate robot in factory');focus.type='button';focus.addEventListener('click',()=>onFocus(c));controls.append(focus);
   card.append(controls,status,inventory,error);host.append(card);nodes.set(c.id,{status,inventory,buttons});
  }
  function refresh(){const state=robotSimulation.snapshot();for(const [id,n] of nodes){const s=state[id];n.status.textContent=s.status+(s.job?' · '+s.job.item+' · '+s.job.bin:'');n.inventory.textContent='Simulation inventory: '+(s.inventory.map(x=>x.item+' @ '+x.bin).join(', ')||'empty')+(s.handover?' · Handed over '+s.handover:'');for(const b of n.buttons)b.disabled=!!s.job;}}

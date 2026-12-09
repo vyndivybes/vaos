@@ -40,7 +40,8 @@ try{
   assert.match(await view.locator('[data-socket-id="vaea-cad"]').textContent(),/AWAITING HANDOFF/);
   assert.match(await view.locator('[data-socket-id="vaea-laminate"]').textContent(),/AWAITING HANDOFF/);
   assert.match(await view.locator('[data-socket-id="factory-process"]').textContent(),/SCENARIO AVAILABLE/);
-  assert.equal(await view.locator('[data-socket-id="vaea-cad"] a').getAttribute('href'),'/product-twin.html');
+  assert.match(await view.locator('[data-socket-id="shared-canvas"]').textContent(),/SCENARIO AVAILABLE/);
+  assert.equal(await view.locator('[data-socket-id="vaea-cad"] a').getAttribute('href'),'/factory-command-v5.html#command-product-panel');
   await view.locator('[data-socket-id="vaea-cad"] summary').click();
   assert.equal(await view.locator('[data-socket-id="vaea-cad"] details').evaluate(el=>el.open),true);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+4),'no horizontal overflow');

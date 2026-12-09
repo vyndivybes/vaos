@@ -12,7 +12,7 @@ import {
   PBRMaterial, PointerEventTypes, LoadAssetContainerAsync, VertexData, TransformNode, WebXRDefaultExperience
 } from './vendor/babylon-factory-9.38.1.mjs';
 import {COMMAND_FACILITIES, COMMAND_MATERIAL_FLOW, getCommandFacility} from './factory-command-v5-facilities.mjs';
-import {INDUSTRIAL_HALL, INDUSTRIAL_LAYOUT, INDUSTRIAL_TRANSFER_LINES, industrialPlacementPose} from './factory-twin-industrial-layout.mjs';
+import {INDUSTRIAL_HALL, INDUSTRIAL_LAYOUT, INDUSTRIAL_TRANSFER_LINES, industrialPlacementPose, INDUSTRIAL_FLOW_PATHS, INDUSTRIAL_CRANE_ANCHOR, INDUSTRIAL_LAYOUT_REVISION} from './factory-twin-industrial-layout.mjs';
 import {prepareIndustrialFactory, industrialDisplayZones, buildIndustrialHall, industrialBabylonOverview} from './factory-twin-industrial-runtime.mjs';
 import {createFactoryQualityController} from './factory-command-v5-model.mjs';
 
@@ -238,7 +238,6 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       }
     }
 
-    const route=COMMAND_MATERIAL_FLOW.map(id=>roomData.get(id)).filter(Boolean).map(room=>new Vector3(room.x,.036,room.z));
     const byEquipment=new Map(INDUSTRIAL_LAYOUT.map(p=>[p.id,p]));
     const lineRoute=ids=>ids.map(id=>{
       const p=byEquipment.get(id);
@@ -255,13 +254,21 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         utilityMeshes.push({edge,mesh});
       }
     }
-    const frameRoute=lineRoute(['KITTING-1','FRAME_LAYUP-3','FRAME_MOULDING-1','AUTOCLAVE-1']);
-    const forkRoute=lineRoute(['KITTING-1','FORK_LAYUP-2','FORK_MOULDING-1','AUTOCLAVE-1']);
-    const routeMesh=CreateLineSystem('Established production route',{lines:[route]},scene);
-    routeMesh.color=hex('#82ddf2');routeMesh.alpha=.43;routeMesh.isPickable=false;
-    const branches=CreateLineSystem('Frame and fork routing',{lines:[frameRoute,forkRoute],colors:[
-      frameRoute.map(()=>new Color4(.36,.96,1,.88)),forkRoute.map(()=>new Color4(1,.72,.25,.88))
-    ]},scene);
+    const commonRoutes=[...INDUSTRIAL_FLOW_PATHS.inbound,...INDUSTRIAL_FLOW_PATHS.finishing].map(lineRoute);
+    const branchPaths=[...INDUSTRIAL_FLOW_PATHS.frame,...INDUSTRIAL_FLOW_PATHS.fork].map(lineRoute);
+    const routeMesh=CreateLineSystem('Two-row process dependencies — schematic',{lines:commonRoutes},scene);
+    routeMesh.color=hex('#82ddf2');routeMesh.alpha=.55;routeMesh.isPickable=false;
+    const branches=CreateLineSystem('Frame and fork parallel routing',{lines:branchPaths,colors:branchPaths.map((path,i)=>path.map(()=>i<INDUSTRIAL_FLOW_PATHS.frame.length?new Color4(.36,.96,1,.88):new Color4(1,.72,.25,.88)))},scene);
+    host.dataset.layoutRevision=INDUSTRIAL_LAYOUT_REVISION;
+    // Mark only the actual dedicated layup rows; leave the cross-aisles open.
+    for(const [prefix,color] of [['FRAME_LAYUP-','#63eadb'],['FORK_LAYUP-','#e1b956']]){
+      const cells=INDUSTRIAL_LAYOUT.filter(p=>p.id.startsWith(prefix));
+      const minX=Math.min(...cells.map(p=>p.x-prepared.bounds[p.assetId].size[0]/2))-.12;
+      const maxX=Math.max(...cells.map(p=>p.x+prepared.bounds[p.assetId].size[0]/2))+.12;
+      const z=cells[0].z,d=prepared.bounds[cells[0].assetId].size[2]/2+.12;
+      const outline=CreateLineSystem(prefix+' dedicated row boundary',{lines:[[[minX,z-d],[maxX,z-d],[maxX,z+d],[minX,z+d],[minX,z-d]].map(([x,z])=>new Vector3(x,.04,z))]},scene);
+      outline.color=hex(color);outline.isPickable=false;
+    }
     branches.isPickable=false;
     const footprintLines=[...roomData.values()].map(room=>{
       const x=room.w/2,z=room.d/2;
@@ -280,7 +287,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     host.append(layer);
     let labelMode='rooms';
     const labels=TAGS.map(([text,id,offset])=>{
-      const asset=INDUSTRIAL_LAYOUT.find(p=>p.assetId===id)??cellSupport.find(p=>p.assetId===id)??INDUSTRIAL_TRANSFER_LINES.find(p=>p.id===id)??{x:-9.2,z:-7.55};
+      const asset=INDUSTRIAL_LAYOUT.find(p=>p.assetId===id)??cellSupport.find(p=>p.assetId===id)??INDUSTRIAL_TRANSFER_LINES.find(p=>p.id===id)??INDUSTRIAL_CRANE_ANCHOR;
       const y=id==='BRIDGE_CRANE'?4.5:id.endsWith('ROLLER-01')?1.05:1.4;
       const label=document.createElement('span');
       label.className='command-cutaway-label';label.textContent=text;
@@ -293,6 +300,13 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       const label=document.createElement('span'),line=document.createElement('i');
       label.className='command-cutaway-label';label.textContent=room.label;layer.append(line,label);
       const anchor=new Vector3(room.x,.08,room.z);labels.push({label,line,anchor,end:new Vector3(room.x,1.15,room.z+room.d/2),mode:'rooms'});
+    }
+    for(const [prefix,text] of [['FRAME_LAYUP-','ROW 01 · FRAME LAYUP (4 parallel cells)'],['FORK_LAYUP-','ROW 02 · FORK LAYUP (2 parallel cells)']]){
+      const cells=INDUSTRIAL_LAYOUT.filter(p=>p.id.startsWith(prefix));
+      const x=cells.reduce((sum,p)=>sum+p.x,0)/cells.length,z=cells[0].z;
+      const label=document.createElement('span'),line=document.createElement('i');
+      label.className='command-cutaway-label';label.textContent=text;layer.append(line,label);
+      const anchor=new Vector3(x,.06,z);labels.unshift({label,line,anchor,end:new Vector3(x,2.2,z),mode:'rooms'});
     }
     host.dataset.roomLabels=String(roomData.size);
     let selected='overview',cameraMode='overview',cad=null,xr=null,disposed=false,product=null;
@@ -346,7 +360,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       camera.inertialPanningX=camera.inertialPanningY=0;
       overlay.setEnabled(!!room);
       if(room){
-        const asset=assetId==='BRIDGE_CRANE'?{x:-9.2,z:-7.55}:
+        const asset=assetId==='BRIDGE_CRANE'?INDUSTRIAL_CRANE_ANCHOR:
           cellSupport.find(p=>p.id===equipmentId)??INDUSTRIAL_TRANSFER_LINES.find(p=>p.id===equipmentId)??INDUSTRIAL_LAYOUT.find(p=>p.id===equipmentId)??INDUSTRIAL_LAYOUT.find(p=>p.assetId===assetId&&p.zoneId===id);
         const x=asset?.x??room.x,z=asset?.z??room.z;
         camera.setTarget(new Vector3(x,1.05,z));

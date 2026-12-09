@@ -21,40 +21,40 @@ export const INDUSTRIAL_LAYOUT=Object.freeze([
     "id": "AUTOCLAVE-1",
     "assetId": "AUTOCLAVE",
     "zoneId": "curing",
-    "x": -6.7,
-    "z": -10.8,
+    "x": 14.5,
+    "z": -3.3,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "CLEAN-01",
     "assetId": "CLEANROOM",
     "zoneId": "preparation",
-    "x": -18.5,
-    "z": -6.6,
+    "x": -6.7,
+    "z": -10.8,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "FRAME_LAYUP-1",
     "assetId": "LAYUP_STATION",
     "zoneId": "jigs-moulds",
-    "x": -13,
-    "z": -6.6,
+    "x": -18.5,
+    "z": -3.2,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "FRAME_LAYUP-2",
     "assetId": "LAYUP_STATION",
     "zoneId": "jigs-moulds",
-    "x": -8.9,
-    "z": -6.6,
+    "x": -13.9,
+    "z": -3.2,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "FORK_LAYUP-1",
     "assetId": "LAYUP_STATION",
     "zoneId": "jigs-moulds",
-    "x": -4.7,
-    "z": -6.6,
+    "x": -13.9,
+    "z": 3.4,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
@@ -62,14 +62,14 @@ export const INDUSTRIAL_LAYOUT=Object.freeze([
     "assetId": "LAYUP_STATION",
     "zoneId": "preparation",
     "x": -18.5,
-    "z": -2.9,
+    "z": -6.6,
     "representation": "GENERIC_WORKCELL_REPRESENTATION"
   },
   {
     "id": "FRAME_LAYUP-3",
     "assetId": "LAYUP_STATION",
     "zoneId": "jigs-moulds",
-    "x": -13,
+    "x": -9.7,
     "z": -3.2,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
@@ -77,7 +77,7 @@ export const INDUSTRIAL_LAYOUT=Object.freeze([
     "id": "FRAME_LAYUP-4",
     "assetId": "LAYUP_STATION",
     "zoneId": "jigs-moulds",
-    "x": -8.9,
+    "x": -5.6,
     "z": -3.2,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
@@ -85,8 +85,8 @@ export const INDUSTRIAL_LAYOUT=Object.freeze([
     "id": "FORK_LAYUP-2",
     "assetId": "LAYUP_STATION",
     "zoneId": "jigs-moulds",
-    "x": -4.7,
-    "z": -3.2,
+    "x": -9.7,
+    "z": 3.4,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
@@ -101,16 +101,16 @@ export const INDUSTRIAL_LAYOUT=Object.freeze([
     "id": "FRAME_MOULDING-1",
     "assetId": "FRAME_PRESS",
     "zoneId": "jigs-moulds",
-    "x": -13.9,
-    "z": 3.4,
+    "x": 4.5,
+    "z": -3.3,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "FRAME_MOULDING-2",
     "assetId": "FRAME_PRESS",
     "zoneId": "jigs-moulds",
-    "x": -9.7,
-    "z": 3.4,
+    "x": 9,
+    "z": -3.3,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
@@ -133,24 +133,24 @@ export const INDUSTRIAL_LAYOUT=Object.freeze([
     "id": "DEMOULDING-1",
     "assetId": "LAYUP_STATION",
     "zoneId": "frame-dressing",
-    "x": -13.9,
-    "z": 7.2,
+    "x": 18.5,
+    "z": 3.5,
     "representation": "GENERIC_WORKCELL_REPRESENTATION"
   },
   {
     "id": "UTIL-01",
     "assetId": "UTILITY_SKID",
     "zoneId": "tool-booth",
-    "x": -9.3,
-    "z": 7.2,
+    "x": -8.9,
+    "z": -6.6,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "TOOLS-01",
     "assetId": "STORAGE_RACK",
     "zoneId": "tool-booth",
-    "x": -4.9,
-    "z": 7.2,
+    "x": -13,
+    "z": -6.6,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
@@ -165,80 +165,80 @@ export const INDUSTRIAL_LAYOUT=Object.freeze([
     "id": "PPE-01",
     "assetId": "PERSONNEL_SAFETY",
     "zoneId": "office-room",
-    "x": -13.9,
-    "z": 11,
+    "x": -4.7,
+    "z": -6.6,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "DEMOULDING-2",
     "assetId": "LAYUP_STATION",
     "zoneId": "frame-dressing",
-    "x": -8.9,
-    "z": 11,
+    "x": 14,
+    "z": 3.5,
     "representation": "GENERIC_WORKCELL_REPRESENTATION"
   },
   {
     "id": "MACHINING-1",
     "assetId": "CNC_TRIM",
     "zoneId": "frame-dressing",
-    "x": 4.5,
-    "z": -10.7,
+    "x": 9,
+    "z": 3.5,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "ROBOT-01",
     "assetId": "ROBOT_CELL",
     "zoneId": "frame-dressing",
-    "x": 9.2,
-    "z": -10.7,
+    "x": 4.5,
+    "z": 3.5,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "INSPECTION-1",
     "assetId": "NDT_METROLOGY",
     "zoneId": "frame-qa",
-    "x": 13.6,
-    "z": -10.7,
+    "x": 9,
+    "z": 7.2,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "TEST-01",
     "assetId": "TEST_LAB",
     "zoneId": "iso-lab",
-    "x": 17.9,
-    "z": -10.7,
+    "x": -13.9,
+    "z": 7.2,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "PAINTING-1",
     "assetId": "PAINT_BOOTH",
     "zoneId": "paint-booth",
-    "x": 4.5,
-    "z": -6.7,
+    "x": 14,
+    "z": 7.2,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "DRYING-1",
     "assetId": "DRYING_OVEN",
     "zoneId": "paint-booth",
-    "x": 9.2,
-    "z": -6.7,
+    "x": 18.5,
+    "z": 7.2,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "TEST-02",
     "assetId": "TEST_LAB",
     "zoneId": "iso-lab",
-    "x": 13.6,
-    "z": -6.7,
+    "x": -9.3,
+    "z": 7.2,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "TEST-03",
     "assetId": "TEST_LAB",
     "zoneId": "iso-lab",
-    "x": 17.9,
-    "z": -6.7,
+    "x": -4.9,
+    "z": 7.2,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
@@ -246,31 +246,31 @@ export const INDUSTRIAL_LAYOUT=Object.freeze([
     "assetId": "ASSEMBLY_BAY",
     "zoneId": "production",
     "x": 4.5,
-    "z": -3.3,
+    "z": -6.7,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "ASSEMBLY-2",
     "assetId": "ASSEMBLY_BAY",
     "zoneId": "production",
-    "x": 9,
-    "z": -3.3,
+    "x": 9.2,
+    "z": -6.7,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "ASSEMBLY-3",
     "assetId": "ASSEMBLY_BAY",
     "zoneId": "production",
-    "x": 13.5,
-    "z": -3.3,
+    "x": 13.6,
+    "z": -6.7,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "ASSEMBLY-4",
     "assetId": "ASSEMBLY_BAY",
     "zoneId": "production",
-    "x": 18,
-    "z": -3.3,
+    "x": 17.9,
+    "z": -6.7,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
@@ -278,23 +278,23 @@ export const INDUSTRIAL_LAYOUT=Object.freeze([
     "assetId": "NDT_METROLOGY",
     "zoneId": "quality",
     "x": 4.5,
-    "z": 3.5,
+    "z": -10.7,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "FINISHED-01",
     "assetId": "STORAGE_RACK",
     "zoneId": "finished",
-    "x": 9,
-    "z": 3.5,
+    "x": 9.2,
+    "z": -10.7,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "DISPATCH-1",
     "assetId": "PACK_DISPATCH",
     "zoneId": "dispatch",
-    "x": 14,
-    "z": 3.5,
+    "x": 13.6,
+    "z": -10.7,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
@@ -302,22 +302,22 @@ export const INDUSTRIAL_LAYOUT=Object.freeze([
     "assetId": "CONVEYOR",
     "zoneId": "dispatch",
     "x": 18.5,
-    "z": 3.5,
+    "z": -10.7,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "TEST-04",
     "assetId": "TEST_LAB",
     "zoneId": "iso-lab",
-    "x": 4.5,
-    "z": 7.2,
+    "x": -8.9,
+    "z": 11,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "SURFACE_PREP-1",
     "assetId": "LAYUP_STATION",
     "zoneId": "frame-dressing",
-    "x": 9,
+    "x": 4.5,
     "z": 7.2,
     "representation": "GENERIC_WORKCELL_REPRESENTATION"
   },
@@ -325,8 +325,8 @@ export const INDUSTRIAL_LAYOUT=Object.freeze([
     "id": "PPE-02",
     "assetId": "PERSONNEL_SAFETY",
     "zoneId": "quality",
-    "x": 14,
-    "z": 7.2,
+    "x": -4.9,
+    "z": 11,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   }
 ].map(Object.freeze));
@@ -358,3 +358,15 @@ export const INDUSTRIAL_TRANSFER_LINES=Object.freeze([
  Object.freeze({id:'FORK-ROLLER-01',assetId:'ROLLER_TRANSFER',zoneId:'production',x:10.8,z:12.5,label:'Line 2 Â· Carbon forks'})
 ]);
 export const INDUSTRIAL_TRANSFER_MODULES=5;
+
+// Directed schematic process paths, not certified material handling routes.
+// The four frame and two fork workcells are parallel alternatives, not sequential stages.
+const freezePaths=paths=>Object.freeze(paths.map(path=>Object.freeze(path)));
+export const INDUSTRIAL_FLOW_PATHS=Object.freeze({
+ inbound:freezePaths([['RCV-01','STORE-01','COLD_STORAGE-1','PLY_CUTTING-1','CLEAN-01','KITTING-1']]),
+ frame:freezePaths([1,2,3,4].map(i=>['KITTING-1','FRAME_LAYUP-'+i,'FRAME_MOULDING-'+(i<=2?1:2),'AUTOCLAVE-1'])),
+ fork:freezePaths([1,2].map(i=>['KITTING-1','FORK_LAYUP-'+i,'FORK_MOULDING-1','AUTOCLAVE-1'])),
+ finishing:freezePaths([['AUTOCLAVE-1','DEMOULDING-1','MACHINING-1','SURFACE_PREP-1','INSPECTION-1','PAINTING-1','DRYING-1'],['AUTOCLAVE-1','DEMOULDING-2','MACHINING-1'],...[1,2,3,4].map(i=>['DRYING-1','ASSEMBLY-'+i,'FINAL-QA-01']),['FINAL-QA-01','FINISHED-01','DISPATCH-1','OUT-01']])
+});
+export const INDUSTRIAL_LAYOUT_REVISION='TWO_ROW_FLOW_V1';
+export const INDUSTRIAL_CRANE_ANCHOR=Object.freeze({x:14.5,z:-3.3});

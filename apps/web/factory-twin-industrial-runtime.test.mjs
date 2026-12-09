@@ -35,3 +35,25 @@ test('browser evidence snapshot exactly matches qualification output and denies 
  const committed=JSON.parse(readFileSync(new URL('../../factory-twin/evidence/enhanced-des-constrained-summary.json',import.meta.url),'utf8'));
  assert.deepEqual(CONSTRAINED_300_EVIDENCE,committed);assert.equal(committed.productionWriteAuthorized,false);assert.equal(committed.operationalAcceptanceGranted,false);
 });
+
+test('dedicated frame and fork rows preserve all 41 equipment identities and shared cure',async()=>{
+ const {INDUSTRIAL_FLOW_PATHS}=await import('./factory-twin-industrial-layout.mjs');
+ const frame=INDUSTRIAL_LAYOUT.filter(p=>/^FRAME_LAYUP-\d$/.test(p.id));
+ const fork=INDUSTRIAL_LAYOUT.filter(p=>/^FORK_LAYUP-\d$/.test(p.id));
+ assert.equal(frame.length,4);assert.equal(fork.length,2);
+ assert.equal(new Set(frame.map(p=>p.z)).size,1);
+ assert.equal(new Set(fork.map(p=>p.z)).size,1);
+ assert.ok(frame[0].z< -1.2&&fork[0].z>1.2);
+ assert.ok(frame.every((p,i)=>i===0||p.x>frame[i-1].x));
+ assert.ok(fork.every((p,i)=>i===0||p.x>fork[i-1].x));
+ assert.equal(INDUSTRIAL_FLOW_PATHS.frame.length,4);
+ assert.equal(INDUSTRIAL_FLOW_PATHS.fork.length,2);
+ for(const route of [...INDUSTRIAL_FLOW_PATHS.frame,...INDUSTRIAL_FLOW_PATHS.fork]){
+  assert.equal(route[0],'KITTING-1');
+  assert.equal(route.at(-1),'AUTOCLAVE-1');
+  assert.equal(route.filter(id=>id.includes('LAYUP')).length,1,'parallel stations are alternatives');
+ }
+ const ids=new Set(INDUSTRIAL_LAYOUT.map(p=>p.id));
+ for(const path of [...INDUSTRIAL_FLOW_PATHS.inbound,...INDUSTRIAL_FLOW_PATHS.frame,...INDUSTRIAL_FLOW_PATHS.fork,...INDUSTRIAL_FLOW_PATHS.finishing])assert.ok(path.every(id=>ids.has(id)));
+ assert.equal(prepared.layout.issues.length,0);
+});

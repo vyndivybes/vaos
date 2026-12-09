@@ -73,7 +73,7 @@ export function buildFactoryCellSupport({box,material,shadow}) {
  dust('riser',.24,1.01,.24,0,2.5,.79,steel);
  dust('cleanout flange',.28,.065,.28,0,2.91,.79,dark);
 
- const utility=asset('UTIL-CURE-01','PROCESS_UTILITY','curing',cure.x, -13.18,'Curing air and vacuum services',
+ const utility=asset('UTIL-CURE-01','PROCESS_UTILITY','curing',cure.x, cure.z-1.35,'Curing air and vacuum services',
   'Illustrative services for the cure bay. Sizing, pressure, vacuum performance, instrumentation and route approval are pending.');
  utility('plant air distribution',5.4,.085,.085,0,3.24,0,air);
  utility('vacuum distribution',5.4,.085,.085,0,3.08,0,green);

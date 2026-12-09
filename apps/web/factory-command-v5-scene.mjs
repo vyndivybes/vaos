@@ -1,4 +1,5 @@
 import {prepareIndustrialFactory,industrialDisplayZones,mountIndustrialFactory,buildIndustrialHall,INDUSTRIAL_THREE_INITIAL,industrialOverview,industrialThreeEye} from './factory-twin-industrial-runtime.mjs';
+import {INDUSTRIAL_FLOW_PATHS,INDUSTRIAL_LAYOUT,INDUSTRIAL_HALL} from './factory-twin-industrial-layout.mjs';
 import {createCommandXR} from './factory-command-v5-xr.mjs';
 import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {assessFactoryFirstFrame,describeFactoryFirstFrame} from './factory-twin-frame-health.mjs';
@@ -209,11 +210,11 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   labels.push(texture);
  }
  // 13-stage material-flow route and luminous carrier pulses.
- const flowPoints=[];
- for(const id of COMMAND_MATERIAL_FLOW){
-  const r=getSceneFacility(id);
-  if(r)flowPoints.push(new THREE.Vector3(r.x,.032,r.z));
- }
+ const placements=new Map(INDUSTRIAL_LAYOUT.map(p=>[p.id,p]));
+ const scale=INDUSTRIAL_HALL.displayMetresPerUnit;
+ const asPoints=ids=>ids.map(id=>{const p=placements.get(id);return new THREE.Vector3(p.x/scale,.032,p.z/scale)});
+ const representative=[...INDUSTRIAL_FLOW_PATHS.inbound[0],...INDUSTRIAL_FLOW_PATHS.frame[0].slice(1),...INDUSTRIAL_FLOW_PATHS.finishing[0].slice(1),...INDUSTRIAL_FLOW_PATHS.finishing[2].slice(1),...INDUSTRIAL_FLOW_PATHS.finishing.at(-1).slice(1)];
+ const flowPoints=asPoints(representative);
  const flowLengths=[0];
  for(let i=1;i<flowPoints.length;i++){
   flowLengths.push(flowLengths[i-1]+flowPoints[i-1].distanceTo(flowPoints[i]));

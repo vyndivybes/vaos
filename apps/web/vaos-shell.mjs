@@ -509,7 +509,7 @@ bindCommandRail();
 // Shared visual enhancement; never block operational navigation.
 
 // Decorative only: never gate authenticated navigation.
-try { if(document.body.dataset.vaosView&&!['login','index'].includes(document.body.dataset.vaosView)){const link=document.createElement('link');link.rel='stylesheet';link.href='/galactic-gateway.css';document.head.append(link);document.body.dataset.galactic='workspace';let entry=false;try{entry=sessionStorage.getItem('vaos-galactic-arrival')==='1';sessionStorage.removeItem('vaos-galactic-arrival');}catch{}if(entry)document.body.dataset.galacticArrival='';mountGalacticScene(document.body,{entry,quiet:true});} } catch {}
+try { if(document.body.dataset.vaosView&&!['login','index'].includes(document.body.dataset.vaosView)){const link=document.createElement('link');link.rel='stylesheet';link.href='/galactic-gateway.css';document.head.append(link);document.body.dataset.galactic='workspace';let entry=false;try{entry=sessionStorage.getItem('vaos-galactic-arrival')==='1';sessionStorage.removeItem('vaos-galactic-arrival');}catch{}if(entry)document.body.dataset.galacticArrival='';const engineeringRendererOwnsGpu=['factory-command-v5','factory-twin','product-twin','spatial-command','engineering-viewer','visual-command','visual-intelligence'].includes(page)||!!document.querySelector('canvas,[data-jarvis-scene]');if(!engineeringRendererOwnsGpu)mountGalacticScene(document.body,{entry,quiet:true});} } catch {}
 
 // Shared visual effects must never gate application navigation.
 try { mountV3Motion(); } catch { /* retain static visual fallback */ }

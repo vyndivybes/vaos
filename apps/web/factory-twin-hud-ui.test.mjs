@@ -14,7 +14,10 @@ test('factory command HUD contains accessible scenario and running overlay contr
 });
 test('factory remains authenticated and static screen uses only vendored Three.js',async()=>{
  const js=await read('./factory-twin.mjs');
- assert.match(js,/\/api\/session/);
+ assert.match(js,/import\s*\{[^}]*requireTwinSession[^}]*\}\s*from\s*'\.\/twin-session\.mjs'/);
+ assert.match(js,/await requireTwinSession\(\)/);
+ const session=await read('./twin-session.mjs');
+ assert.match(session,/\/api\/session/);
  assert.match(js,/import\('\.\/vendor\/three\.module\.min\.js'\)/);
  assert.match(js,/buildIndustrialFactory/);
  assert.match(js,/performance\.now\(\)/);

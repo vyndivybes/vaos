@@ -31,3 +31,11 @@ test('all existing page entry points have a shared V3 motion path, including log
   assert.match(read('vaos-v3-motion.css'),/data-performance="low"/);
   assert.match(read('vaos-v3-motion.css'),/pointer-events:\s*none/);
 });
+
+test('native V3 loads the same theme preference engine and tokens',()=>{
+  const html=readFileSync(new URL('./v3/index.html',import.meta.url),'utf8');
+  for(const asset of ['/vaos-themes.css','/vaos-theme-engine.js'])assert.ok(html.includes(asset),asset);
+  const css=readFileSync(new URL('./vaos-v3-motion.css',import.meta.url),'utf8');
+  for(const token of ['--color-accent-DEFAULT','--color-surface-glass','--color-text-primary'])assert.ok(css.includes(token),token);
+  assert.match(css,/\.vaos-v3-arrival\s*\{[^}]*pointer-events:\s*none/);
+});

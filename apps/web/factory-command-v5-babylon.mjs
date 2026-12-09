@@ -1,4 +1,4 @@
-import {buildFactoryControlLayer} from './factory-command-v5-control-layer.mjs';
+import {buildFactoryControlLayer,shouldShowDesActivity} from './factory-command-v5-control-layer.mjs';
 import {buildReferenceProductGeometry} from './factory-twin-product-viewer.mjs';
 import {utilityTopology,UTILITY_OVERLAY_GROUPS,UTILITY_COLORS} from './factory-command-v5-utility-model.mjs';
 import { loadTrimAsset, trimClipTime } from './factory-command-v5-trim-asset.mjs';
@@ -172,6 +172,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         }
       }
     }
+    function syncActivityPads(){for(const [id,pad] of activePads)pad.setEnabled(shouldShowDesActivity(id,desFrame,trimPlaying,plcSample));}
     function setDesFrame(frame){
       const next=frame?new Set(frame.active):null;
       desFrame=frame;controlLayer?.setFrame(frame);
@@ -183,7 +184,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         pad.isPickable=false;
         activePads.set(id,pad);
       }
-      for(const [id,pad] of activePads)pad.setEnabled(!!next?.has(id));
+      syncActivityPads();
       applyDesAnimations();
       if(!!desActive?.has('MACHINING-1')!==!!next?.has('MACHINING-1')||!next||!desActive)trimElapsed=0;
       desActive=next;
@@ -378,7 +379,12 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     };
     observer=new ResizeObserver(resize);observer.observe(host);
     resize();select('overview');
-    scene.render();
+    function publishFrameEvidence(activeScene,view){
+      const meshes=String(activeScene.getActiveMeshes().length);
+      if(host.dataset.activeView!==view)host.dataset.activeView=view;
+      if(host.dataset.renderedMeshes!==meshes)host.dataset.renderedMeshes=meshes;
+    }
+    scene.render();publishFrameEvidence(scene,'factory');
     drawLabels();
     fallback.classList.remove('ft-screen-fallback');
     diagnostic.dataset.render='READY';
@@ -434,8 +440,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     }
     engine.runRenderLoop(()=>{
       if(document.hidden){graphics.reset();nextSample=performance.now()+2000;return;}
-      if(product){product.scene.render();return;}
-      scene.render();
+      if(product){product.scene.render();publishFrameEvidence(product.scene,'product');return;}
+      scene.render();publishFrameEvidence(scene,'factory');
       drawLabels();
       const now=performance.now();
       if(!xrActive&&now>=nextSample){nextSample=now+2000;if(graphics.sample(engine.getFps()))resize();}
@@ -462,7 +468,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       setDesFrame,
       readControlState:id=>controlLayer?.read(id)??null,
       setLabelMode(mode){if(['rooms','equipment','off'].includes(mode))labelMode=mode;},
-      setPlcSample(sample){plcSample=sample;controlLayer?.setPlcSample(sample);applyDesAnimations();},
+      setPlcSample(sample){plcSample=sample;controlLayer?.setPlcSample(sample);syncActivityPads();applyDesAnimations();},
       setTrimMotion(motion) {
         trimState=motion;
         host.dataset.trimPhase=motion?.phase??'Idle';
@@ -470,7 +476,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       },
       setPlaying(next) {
         trimPlaying=next;
-        controlLayer?.setPlaying(next);
+        controlLayer?.setPlaying(next);syncActivityPads();
         applyDesAnimations();
       },
       setQuality(quality) {
@@ -526,6 +532,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         for(const container of loadedContainers)container.dispose();
         scene.dispose();
         engine.dispose();
+        delete host.dataset.activeView;delete host.dataset.renderedMeshes;delete host.dataset.productView;
         canvas.remove();
       }
     };

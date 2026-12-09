@@ -13,6 +13,7 @@
   <script src="/vaos-theme-engine.js"></script>
   <link rel="stylesheet" href="/v3.css" />
   <script type="module" src="/v3.mjs"></script>
+  <script type="module" src="/v3-engineering-sockets.mjs"></script>
 </head>
 <body data-vaos-view="v3">
   <div id="v3-boot-splash" class="v3-boot-splash" aria-hidden="true">
@@ -30,6 +31,7 @@
         <button type="button" data-nav="command" class="v3-nav-btn is-active" title="Executive Command">CMD</button>
         <button type="button" data-nav="agents" class="v3-nav-btn" title="16 Digital Employees + JARVIS">AGT</button>
         <button type="button" data-nav="twin" class="v3-nav-btn" title="Carbon Factory Twin">3D</button>
+        <button type="button" data-nav="engineering" class="v3-nav-btn" title="Engineering progress and integration sockets">ENG</button>
         <button type="button" data-nav="finance" class="v3-nav-btn" title="VYNDI BI &amp; 36M Plan">FIN</button>
         <button type="button" data-nav="knowledge" class="v3-nav-btn" title="Neural Knowledge &amp; Academy">KNW</button>
         <button type="button" data-nav="market" class="v3-nav-btn" title="Market &amp; Workforce">MKT</button>
@@ -53,6 +55,7 @@
           <button type="button" data-nav="command" class="v3-pill is-active">Command</button>
           <button type="button" data-nav="agents" class="v3-pill">Agents (16+1)</button>
           <button type="button" data-nav="twin" class="v3-pill">Factory Twin</button>
+          <button type="button" data-nav="engineering" class="v3-pill">Engineering progress</button>
           <button type="button" data-nav="finance" class="v3-pill">Finance</button>
           <button type="button" data-nav="knowledge" class="v3-pill">Knowledge &amp; Academy</button>
           <button type="button" data-nav="market" class="v3-pill">Market &amp; Ops</button>
@@ -67,6 +70,7 @@
       <main class="v3-stage">
         <!-- 1. EXECUTIVE COMMAND -->
         <section id="view-command" class="v3-view is-active">
+          <div class="v3-engineering-banner v3-glass"><span><strong>Engineering development</strong> · Inspect current tools and pending VAEA handoffs.</span><button type="button" class="v3-btn-sm" data-nav="engineering">View progress &amp; sockets</button></div>
           <div class="v3-aerion-grid">
             <div class="v3-aerion-col">
               <article class="v3-card v3-glass" data-kpi-card tabindex="0" role="button" aria-expanded="false">
@@ -350,6 +354,17 @@
                 <div data-thread-output></div>
               </section>
             </div>
+          </div>
+        </section>
+        <section id="view-engineering" class="v3-view" aria-labelledby="v3-engineering-title">
+          <header class="v3-panel v3-glass v3-engineering-header">
+            <h2 id="v3-engineering-title" class="v3-panel-title">Engineering progress &amp; integration sockets</h2>
+            <p class="v3-panel-sub">Development snapshot · baseline ce63885 · 09 December 2026. This is not a live GitHub status feed or a production certification.</p>
+            <p id="v3-engineering-summary" role="status">Preparing the engineering integration register.</p>
+            <p class="v3-panel-sub">Current tools remain usable. Unaccepted Antigravity artifacts enter review sockets without replacing the working baseline. Physical manufacturing release remains HOLD.</p>
+          </header>
+          <div id="v3-engineering-sockets" class="v3-engineering-grid" aria-label="Engineering integration register">
+            <p class="v3-panel-sub">Engineering register unavailable if scripts are blocked. <a href="/factory-command-v5.html">Factory Command</a> · <a href="/product-twin.html">Product Twin</a>.</p>
           </div>
         </section>
       </main>

@@ -738,3 +738,24 @@ body[data-vaos-view="v3"] {
 .v3-twin-feature-nav strong { flex-basis: 100%; font-size: 12px; }
 .v3-twin-feature-nav .v3-btn-sm { margin: 0; text-decoration: none; min-height: 28px; display: inline-flex; align-items: center; }
 .v3-twin-feature-nav a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+
+/* Engineering progress: existing V3 tokens, responsive cards, no extra renderer. */
+.v3-engineering-banner {flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:12px;font-size:12px}
+.v3-engineering-banner .v3-btn-sm {margin:0;min-height:36px}
+#view-engineering {min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:12px}
+.v3-engineering-header {flex:0 0 auto}
+#v3-engineering-summary {font-size:13px;margin:0;font-weight:600;color:var(--color-text-primary,#e2e8f0)}
+.v3-engineering-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));align-items:stretch;gap:12px;flex:0 0 auto}
+.v3-socket-card {display:flex;flex-direction:column;gap:8px;min-width:0;overflow-wrap:anywhere}
+.v3-socket-heading {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+.v3-socket-card .v3-panel-sub {font-size:12px;line-height:1.5}
+.v3-socket-card .v3-btn-sm {align-self:flex-start;min-height:36px;display:inline-flex;align-items:center;text-decoration:none;margin-top:auto}
+.v3-socket-contract {font-size:12px;line-height:1.6}
+.v3-socket-contract summary {cursor:pointer}
+.v3-socket-card :is(a,summary):focus-visible,.v3-engineering-banner button:focus-visible {outline:2px solid currentColor;outline-offset:3px}
+@media(max-width:600px){.v3-engineering-grid {grid-template-columns:minmax(0,1fr)}.v3-engineering-banner {align-items:flex-start}.v3-socket-card {padding:12px}}
+
+/* The 3D background must never intercept active engineering controls. */
+.v3-engineering-banner,#view-engineering.is-active,.v3-twin-feature-nav {pointer-events:auto}
+#view-engineering.is-leaving {pointer-events:none}

@@ -30,6 +30,7 @@ const domains = [
  ['Twin','factory-command-v5',[
   ['Factory Twin',...primary[2].slice(1)],
   ['Advanced engineering twin','/factory-twin.html','factory-twin'],
+  ['Product Twin','/product-twin.html','product-twin'],
   ['CAD & engineering files','/engineering-viewer.html','engineering-viewer']
  ]],
  ['Brain','neural-knowledge',[

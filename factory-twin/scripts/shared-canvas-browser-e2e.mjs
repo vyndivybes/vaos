@@ -47,6 +47,10 @@ try{
    };
    await ready('factory');
    assert.equal(await host.getAttribute('data-control-boards'),'41');
+   assert.equal(await host.getAttribute('data-layout-revision'),'TWO_ROW_FLOW_V1');
+   assert.equal(await host.locator('.command-cutaway-label').filter({hasText:'ROW 01 · FRAME LAYUP (4 parallel cells)'}).count(),1);
+   assert.equal(await host.locator('.command-cutaway-label').filter({hasText:'ROW 02 · FORK LAYUP (2 parallel cells)'}).count(),1);
+
    assert.equal(await host.getAttribute('data-room-labels'),'17');
    assert.equal(await page.locator('#command-machine-id option').count(),41);
    assert.equal(await page.locator('#command-lab-method option').count(),7);

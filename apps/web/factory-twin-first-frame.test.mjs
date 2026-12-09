@@ -22,6 +22,10 @@ test('frame exceptions surface a diagnostic with an illustrated fallback',async(
 });
 test('a blank viewport is not disguised as authentication failure',async()=>{
  const src=await read('./factory-twin.mjs');
- assert.match(src,/AUTH_REQUIRED/);
+ assert.match(src,/await requireTwinSession\(\)/);
+ assert.match(src,/twinSessionMessage\(error\)/);
+ const session=await read('./twin-session.mjs');
+ assert.match(session,/AUTH_REQUIRED/);
+ assert.match(src,/Factory twin initialization failed/);
  assert.match(src,/firstFrameTimeout/);
 });

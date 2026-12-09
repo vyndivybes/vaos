@@ -749,3 +749,17 @@ body[data-vaos-view="factory-command-v5"] .command-nav nav a.active {
 .spine-load-form label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:.85rem;color:var(--muted,#9eb6c7)}
 .spine-load-form :is(input,select,button){min-width:0;width:100%;min-height:40px;padding:8px;border-radius:8px;border:1px solid var(--line,rgba(128,231,245,.22));background:var(--raised,#122238);color:var(--text,#edf6fc);font:inherit}
 .spine-load-form :is(input,select,button):focus-visible{outline:2px solid var(--mint,#21ecb3);outline-offset:2px}
+
+/* Product controls share the existing Factory Command renderer. */
+#command-product-panel { min-width:0; overflow:visible; }
+#command-product-panel[hidden] { display:none!important; }
+.command-product-controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.command-product-controls label { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+#command-product-clt { white-space:pre-wrap; overflow-wrap:anywhere; }
+
+/* Scenario control status, not live PLC signals. */
+#command-machine-controls {min-width:0;overflow:visible;}
+#command-machine-state {overflow-wrap:anywhere;}
+.command-signal-reference{color:#9cb4c9}.command-signal-idle{color:#a8bac8}.command-signal-running{color:#43e2a7}.command-signal-paused{color:#f7ba4d}.command-signal-down{color:#ff6873}.command-signal-complete{color:#64b5f6}
+#command-machine-state[data-state="running"]{color:#43e2a7}#command-machine-state[data-state="paused"]{color:#f7ba4d}#command-machine-state[data-state="down"]{color:#ff6873}
+#command-plc-replay[hidden]{display:none!important}

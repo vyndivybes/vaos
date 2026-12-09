@@ -141,10 +141,10 @@ test('P0D7 cancellation is contextual: idle Stop hidden, active voice has immedi
 
 test('Factory Twin exposes all existing feature destinations from V3 and the shared Twin directory',()=>{
  const shell=read('./vaos-shell.mjs'),html=read('./v3/index.html');
- assert.ok(shell.includes("['Product Twin','/product-twin.html','product-twin']"));
+ assert.ok(shell.includes("['Product Twin','/factory-command-v5.html#command-product-panel','product-twin']"));
  const nav=html.match(/<nav class="v3-twin-feature-nav v3-glass"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
  assert.ok(nav,'visible feature navigation must exist');
- const expected=["/factory-command-v5.html","/factory-command-v5.html#command-facilities-title","/factory-command-v5.html#command-motion-controls","/product-twin.html","/factory-command-v5.html#ops-title","/product-twin.html#clt-status","/factory-twin.html#ft-inspect-preview","/factory-command-v5.html#command-utility-spine-panel","/factory-command-v5.html#command-bi-heading","/v3/#finance","/v3/#gov","/factory-twin.html#ft-standard-gates"];
+ const expected=["/factory-command-v5.html","/factory-command-v5.html#command-facilities-title","/factory-command-v5.html#command-motion-controls","/factory-command-v5.html#command-product-panel","/factory-command-v5.html#ops-title","/factory-command-v5.html#command-product-clt","/factory-command-v5.html#ops-qa-form","/factory-command-v5.html#command-utility-spine-panel","/factory-command-v5.html#command-bi-heading","/factory-command-v5.html#command-approved-plan","/factory-command-v5.html#command-vyndi-snapshot-btn","/factory-command-v5.html#command-qa-form"];
  const actual=[...nav.matchAll(/href="([^"]+)"/g)].map(match=>match[1]);
  assert.deepEqual(actual,expected);
  for(const href of expected){
@@ -153,4 +153,25 @@ test('Factory Twin exposes all existing feature destinations from V3 and the sha
   if(anchor)assert.ok(target.includes('id="'+(pathname==='/v3/'?'view-'+anchor:anchor)+'"'),href+' target exists');
  }
  assert.match(read('./v3.css'),/\.v3-twin-feature-nav[\s\S]*?flex-wrap:\s*wrap/);
+});
+
+
+test('product engineering mounts in Factory Command existing canvas without a second engine or render loop',()=>{
+ const html=read('./factory-command-v5.html'),render=read('./factory-command-v5-babylon.mjs'),ui=read('./factory-command-v5.mjs');
+ assert.match(html,/id="command-product-panel"/);
+ assert.match(html,/data-tab="product"/);
+ assert.equal((render.match(/new Engine\(/g)||[]).length,1);
+ assert.equal((render.match(/engine\.runRenderLoop\(/g)||[]).length,1);
+ assert.match(render,/if\(product\)\{product\.scene\.render\(\);publishFrameEvidence\(product\.scene,'product'\);return;\}/);
+ assert.match(render,/product\?\.scene\.dispose\(\)/);
+ assert.match(ui,/scene\?\.showProduct\?\.\(/);
+ assert.match(ui,/NO|ENGINE_UNAVAILABLE|No result fabricated/);
+});
+
+
+test('canonical factory directory keeps all twelve engineering destinations in Factory Command',()=>{
+ const html=read('./v3/index.html'),nav=html.match(/<nav class="v3-twin-feature-nav v3-glass"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+ assert.ok(nav);const links=[...nav.matchAll(/href="([^"]+)"/g)].map(x=>x[1]);
+ assert.equal(links.length,12);assert.ok(links.every(href=>href.startsWith('/factory-command-v5.html')));
+ assert.match(read('./factory-command-v5-business-ui.mjs'),/summarizeV3EnterpriseBi\(lastPacket,requestedPeriod/);
 });

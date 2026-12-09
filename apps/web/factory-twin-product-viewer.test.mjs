@@ -94,3 +94,15 @@ test('stress view fails closed without verified solver evidence', () => {
   assert.equal(s.units, 'MPa');
   assert.equal(LOADS.Nx, FULL_LOADS.Nx); // sanity: fixtures consistent
 });
+
+
+test('shared canvas reference geometry filters components, clips triangles and admits only bounded ply overlays',async()=>{
+ const {buildReferenceProductGeometry:g}=await import('./factory-twin-product-viewer.mjs');
+ assert.equal(g().length,13);
+ assert.equal(g({component:'frame'}).length,8);
+ assert.equal(g({component:'fork'}).length,3);
+ const clipped=g({section:.2,ply:3});
+ assert.ok(clipped.some(m=>m.kind==='ply-3'));
+ assert.ok(clipped.every(m=>m.positions.every((v,i)=>Number.isFinite(v)&&(i%3!==0||v<=.200000001))&&m.indices.every(i=>i>=0&&i<m.positions.length/3)));
+ assert.ok(!g({ply:99}).some(m=>m.kind.startsWith('ply-')));
+});

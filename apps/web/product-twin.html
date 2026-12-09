@@ -136,7 +136,7 @@ function rebuildPlyOverlay(upto) {
 // viewer state model (real module) + optional real CLT engine (repo-root serving)
 let engine = null, engineStatus = 'NOT_LOADED';
 try {
-  const mod = await import('../../packages/composite-laminate/index.mjs');
+  const mod = await import('./factory-twin-clt-engine.mjs');
   engine = { analyzeLaminate: mod.analyzeLaminate };
   engineStatus = 'LOADED';
 } catch (e) { engineStatus = 'UNAVAILABLE'; }

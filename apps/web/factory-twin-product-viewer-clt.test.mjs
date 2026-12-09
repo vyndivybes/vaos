@@ -42,3 +42,13 @@ test('adapter mm->m conversion matches direct engine call', () => {
     assert.ok(Math.abs(viaAdapter.abd.A[i][j] - direct.A[i][j]) <= 1e-9 * Math.max(1, Math.abs(direct.A[i][j])), `A[${i}][${j}] mismatch`);
   }
 });
+
+
+test('browser CLT distribution is byte-equivalent to the canonical analytical engine', async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const source=await readFile(new URL('../../packages/composite-laminate/laminate.mjs',import.meta.url),'utf8');
+ const browser=await readFile(new URL('./factory-twin-clt-engine.mjs',import.meta.url),'utf8');
+ assert.equal(browser.replace(/\r\n/g,'\n'),source.replace(/\r\n/g,'\n'));
+ const engine=await import('./factory-twin-clt-engine.mjs');
+ assert.equal(typeof engine.analyzeLaminate,'function');
+});

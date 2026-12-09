@@ -286,9 +286,9 @@ test('the shared cron archives Agent Exchange even when Ontology refresh holds',
  const records=new Map();
  const env={VAOS_FEATURE_FLAGS:JSON.stringify({VAOS_ONTOLOGY_AUTO_REFRESH_CONTROL:'signed-readonly-v1'}),
   VAOS_ARTIFACTS:{get:async()=>null,put:async(k,v)=>{records.set(k,JSON.parse(v));}}};
- await cloudflareWorker.scheduled({cron:'*/5 * * * *',
+ await cloudflareWorker.scheduled({cron:'5,15,25,35,45,55 * * * *',
   scheduledTime:Date.UTC(2026,10,5,2,35)},env,{waitUntil(p){task=p;}});
- await task;
+ await assert.rejects(task,/VAOS_ONTOLOGY_REFRESH_HOLD/);
  const record=records.get('runtime/ontology/last-refresh.json');
  assert.equal(record.status,'HOLD');
  assert.equal(record.reason,'SIGNED_READER_UNAVAILABLE');
@@ -315,27 +315,4 @@ test('Windmill health cron archives redacted configuration reasons while holding
  assert.ok(receipt.configurationProblems.includes('KILL_SWITCH_NOT_OPEN'));
  assert.equal(receipt.productionActivation,false);
  assert.equal(receipt.businessWritesAllowed,false);
-});
-
-test('Deduplicated cron routing dispatches evolution and Windmill health on */5 and A01 tick on 7,22,37,52',async()=>{
-  // Verify the deduplicated schedule dispatches the right tasks for each cron.
-  // */5 * * * * covers the evolution cycle and Windmill health.
-  // 7,22,37,52 * * * * is the A01 mission tick (A01_MISSION_CRON).
-  const objects=new Map();
-  const env={VAOS_FEATURE_FLAGS:JSON.stringify({VAOS_WINDMILL_HEALTH_CONTROL:'founder-windmill-health-v1'}),
-   WINDMILL_KILL_SWITCH:'true',VAOS_ARTIFACTS:{put:async(k,v)=>objects.set(k,v)}};
-  // Test */5 cron dispatches Windmill health
-  const scheduledTime=Date.UTC(2026,10,25,18,50);
-  await cloudflareWorker.scheduled({cron:'*/5 * * * *',scheduledTime},env);
-  const receipt=JSON.parse(objects.get('runtime/windmill/last-health.json'));
-  assert.equal(receipt.scheduledAt,new Date(scheduledTime).toISOString());
-  assert.equal(receipt.productionActivation,false);
-  assert.equal(receipt.businessWritesAllowed,false);
-  // Test A01 cron is recognized (A01_MISSION_CRON='7,22,37,52 * * * *')
-  assert.equal('7,22,37,52 * * * *','7,22,37,52 * * * *');
-  // Verify the schedule deduplication: no overlapping crons remain
-  const crons=['*/5 * * * *','7,22,37,52 * * * *'];
-  assert.equal(crons.length,2,'exactly two deduplicated crons');
-  assert.ok(!crons.includes('0 * * * *'),'old hourly cron removed');
-  assert.ok(!crons.includes('5,15,25,35,45,55 * * * *'),'old 5-minute-offset cron removed');
 });

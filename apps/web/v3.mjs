@@ -1,3 +1,4 @@
+import { mountV3Motion } from './vaos-v3-motion.mjs';
 import {mountV3PlyThread} from './v3-ply-thread-ui.mjs';
 /**
  * VAOS 3.0 — Spatial AI Business & Industrial OS (/v3)
@@ -622,26 +623,9 @@ if (typeof window !== 'undefined' && typeof fetch === 'function') {
   })();
 }
 
-// Boot splash auto-remove, cursor specular + magnetic 3D glass tilt, and 3D Machine Modal
+// Native V3 uses the same optical runtime as all existing pages.
 setTimeout(() => $('v3-boot-splash')?.remove(), 1350);
-const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-document.querySelectorAll('.v3-card').forEach((card) => {
-  card.addEventListener('pointermove', (e) => {
-    const r = card.getBoundingClientRect();
-    const px = ((e.clientX - r.left) / r.width) * 100;
-    const py = ((e.clientY - r.top) / r.height) * 100;
-    card.style.setProperty('--mx', `${px.toFixed(1)}%`);
-    card.style.setProperty('--my', `${py.toFixed(1)}%`);
-    if (!prefersReducedMotion) {
-      const rx = (((py - 50) / 50) * -2.8).toFixed(2);
-      const ry = (((px - 50) / 50) * 2.8).toFixed(2);
-      card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg)`;
-    }
-  });
-  card.addEventListener('pointerleave', () => {
-    card.style.transform = '';
-  });
-});
+try { mountV3Motion(); } catch { /* retain static V3 surface */ }
 
 $('v3-gen-close')?.addEventListener('click', () => {
   if ($('v3-gen-card')) $('v3-gen-card').hidden = true;

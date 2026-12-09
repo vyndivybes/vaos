@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import {motionVector, motionAllowed} from './vaos-v3-motion.mjs';
+
+test('V3 glass response is centered and bounded at the edges',()=>{
+  const rect={left:10,top:20,width:100,height:80};
+  assert.deepEqual(motionVector(rect,60,60),{x:50,y:50,rx:0,ry:0});
+  assert.deepEqual(motionVector(rect,-100,200),{x:0,y:100,rx:-2.8,ry:-2.8});
+  assert.equal(motionVector({left:0,top:0,width:0,height:10},1,1),null);
+});
+test('motion admission rejects touch, reduced motion, low effects and hidden documents',()=>{
+  const base={fine:true,reduced:false,low:false,hidden:false,pointerType:'mouse'};
+  assert.equal(motionAllowed(base),true);
+  for(const override of [{fine:false},{reduced:true},{low:true},{hidden:true},{pointerType:'touch'}]){
+    assert.equal(motionAllowed({...base,...override}),false);
+  }
+});
+test('all existing page entry points have a shared V3 motion path, including login and native V3',()=>{
+  const dir=new URL('./',import.meta.url);
+  const read=p=>readFileSync(new URL(p,dir),'utf8');
+  for(const p of readdirSync(dir).filter(p=>p.endsWith('.html'))){
+    const html=read(p);
+    const entry=p==='index.html'||p==='login.html'?'app.mjs':'vaos-shell.mjs';
+    assert.ok(html.includes('/'+entry),p);
+    assert.match(read(entry),/mountV3Motion\(/,entry);
+  }
+  assert.match(read('v3/index.html'),/src="\/v3.mjs"/);
+  assert.match(read('v3.mjs'),/mountV3Motion\(/);
+  assert.match(read('vaos-v3-motion.css'),/prefers-reduced-motion: reduce/);
+  assert.match(read('vaos-v3-motion.css'),/data-performance="low"/);
+  assert.match(read('vaos-v3-motion.css'),/pointer-events:\s*none/);
+});
+
+test('native V3 loads the same theme preference engine and tokens',()=>{
+  const html=readFileSync(new URL('./v3/index.html',import.meta.url),'utf8');
+  for(const asset of ['/vaos-themes.css','/vaos-theme-engine.js'])assert.ok(html.includes(asset),asset);
+  const css=readFileSync(new URL('./vaos-v3-motion.css',import.meta.url),'utf8');
+  for(const token of ['--color-accent-DEFAULT','--color-surface-glass','--color-text-primary'])assert.ok(css.includes(token),token);
+  assert.match(css,/\.vaos-v3-arrival\s*\{[^}]*pointer-events:\s*none/);
+});

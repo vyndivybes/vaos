@@ -1,0 +1,162 @@
+/* VAOS V3 optical depth, shared by existing routes and native V3.
+   Decorative only: do not alter functional DOM, route or renderer geometry. */
+html[data-vaos-v3-motion] {
+  --v3-optical-accent: var(--color-accent-DEFAULT,#4ade80);
+  --v3-optical-light: color-mix(in srgb,var(--v3-optical-accent) 20%,transparent);
+  --v3-optical-border: color-mix(in srgb,var(--v3-optical-accent) 54%,transparent);
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion: no-preference) and (forced-colors:none) {
+  html[data-vaos-v3-motion]:not([data-performance="low"]) [data-vaos-v3-surface] {
+    outline:1px solid var(--v3-optical-border);
+    outline-offset:1px;
+    box-shadow: 0 16px 40px rgb(0 0 0 / .38), inset 0 1px 0 var(--v3-optical-light);
+  }
+  html[data-vaos-v3-motion]:not([data-performance="low"]) [data-vaos-v3-tilt] {
+    transform:perspective(900px) rotateX(var(--v3-motion-rx,0deg)) rotateY(var(--v3-motion-ry,0deg));
+    transition:transform 180ms cubic-bezier(.22,1,.36,1),outline-color 180ms ease;
+  }
+  html[data-vaos-v3-motion]:not([data-performance="low"]) .v3-card[data-vaos-v3-surface]::after {
+    background:radial-gradient(240px circle at var(--v3-motion-x,50%) var(--v3-motion-y,50%),var(--v3-optical-light),transparent 65%);
+    pointer-events: none;
+    opacity:1;
+  }
+}
+/* Native V3 also obeys the shared performance preference. */
+html[data-performance="low"] .v3-glass,
+html[data-motion="reduced"] .v3-glass {
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+html[data-performance="low"] :is(.v3-card,.v3-view,.v3-boot-splash),
+html[data-performance="low"] .v3-card::before,
+html[data-performance="low"] .v3-card::after {
+  animation:none!important;
+  transition:none!important;
+}
+html[data-performance="low"] .v3-card:hover {transform:none!important}
+html[data-performance="low"] .v3-boot-splash {display:none!important}
+@media (prefers-reduced-motion: reduce), (forced-colors:active) {
+  html[data-vaos-v3-motion] [data-vaos-v3-tilt] {transform:none!important;transition:none!important}
+  html[data-vaos-v3-motion] [data-vaos-v3-surface] {outline:revert;box-shadow:revert}
+}
+
+/* Theme-token bridge: native V3 and specialist shells share the material palette,
+   while the existing application grids and semantic status colours are retained. */
+html[data-vaos-v3-motion][data-theme],
+html[data-vaos-v3-motion][data-theme] body[data-vaos-view] {
+  --bg:var(--color-canvas-DEFAULT);
+  --surface:var(--color-surface-glass);
+  --surface-2:var(--color-surface-DEFAULT);
+  --border:var(--color-border-DEFAULT);
+  --text:var(--color-text-primary);
+  --muted:var(--color-text-secondary);
+  --accent:var(--color-accent-DEFAULT);
+  --u-canvas:var(--color-canvas-DEFAULT);
+  --u-surface:var(--color-surface-DEFAULT);
+  --u-text:var(--color-text-primary);
+  --u-muted:var(--color-text-secondary);
+  --u-accent:var(--color-accent-DEFAULT);
+  --u-on-accent:var(--color-accent-onAccent);
+  --shell-canvas:var(--color-canvas-DEFAULT);
+  --shell-surface:var(--color-surface-glass);
+  --shell-raised:var(--color-surface-DEFAULT);
+  --shell-line:var(--color-border-DEFAULT);
+  --shell-text:var(--color-text-primary);
+  --shell-muted:var(--color-text-secondary);
+  --shell-accent:var(--color-accent-DEFAULT);
+  --shell-accent-bg:var(--color-accent-subtle);
+  --v3-bg:var(--color-canvas-DEFAULT);
+  --v3-panel:var(--color-surface-DEFAULT);
+  --v3-glass:linear-gradient(155deg,var(--color-surface-glass),var(--color-surface-DEFAULT));
+  --v3-border:var(--color-border-DEFAULT);
+  --v3-emerald:var(--color-accent-DEFAULT);
+  --v3-text:var(--color-text-primary);
+  --v3-muted:var(--color-text-secondary);
+}
+html[data-vaos-v3-motion][data-theme] body[data-vaos-view]:not([data-vaos-view="login"]):not([data-vaos-view="index"]) {
+  color:var(--color-text-primary)!important;
+}
+html[data-vaos-v3-motion][data-theme] body[data-vaos-view]:not([data-vaos-view="login"]):not([data-vaos-view="index"]):not([data-galactic-renderer="webgl"]) {
+  background:radial-gradient(ellipse at 70% 0%,var(--color-accent-subtle),transparent 55%),var(--color-canvas-DEFAULT)!important;
+}
+html[data-vaos-v3-motion][data-theme] body[data-vaos-view] :is([data-vaos-header][data-vaos-ready],.workbench-v2-tools,.command-v2-toolbar,#vaos-visual-preferences) {
+  background:var(--color-surface-glass)!important;
+  border-color:var(--color-border-DEFAULT)!important;
+  color:var(--color-text-primary)!important;
+}
+html[data-vaos-v3-motion][data-theme] body[data-vaos-view] [data-vaos-header] .vaos-primary-nav :is(a,summary) {
+  background:var(--color-surface-DEFAULT)!important;
+  border-color:var(--color-border-DEFAULT)!important;
+  color:var(--color-text-primary)!important;
+}
+html[data-vaos-v3-motion][data-theme] body[data-vaos-view] [data-vaos-header] .vaos-primary-nav :is(a[aria-current="page"],a[data-active-domain="true"]) {
+  background:var(--color-accent-subtle)!important;
+  border-color:var(--color-accent-DEFAULT)!important;
+  color:var(--color-text-accent)!important;
+  box-shadow:inset 3px 0 var(--color-accent-DEFAULT)!important;
+}
+html[data-vaos-v3-motion][data-theme] body[data-vaos-view]:not([data-vaos-view="login"]):not([data-vaos-view="index"]) :is(.founder-panel,.wa-panel,.av-panel,.mission-lookup,.mission-report,.agent-roster-card,.agent-metric,.vc-command,.sp-panel,.sp-stat,.ft-card,.skill-card,.tenant-card,.vi-card,.mi-card,.ee-card,.canary-panel,.drill-panel,.sandbox-panel,.v3-glass:not(.v3-line-card):not(.v3-badge)) {
+  background:linear-gradient(155deg,var(--color-surface-glass),var(--color-surface-DEFAULT))!important;
+  border-color:var(--color-border-DEFAULT)!important;
+  color:var(--color-text-primary)!important;
+}
+html[data-vaos-v3-motion][data-theme] body[data-vaos-view] :is(.v3-brand-sub,.v3-panel-title,.v3-kpi-val,.v3-omni-input,.v3-controls,.v3-pill,.v3-nav-btn) {
+  color:var(--color-text-primary);
+}
+html[data-vaos-v3-motion][data-theme] body[data-vaos-view] :is(.v3-pill,.v3-nav-btn).is-active {
+  background:var(--color-accent-subtle);
+  color:var(--color-text-accent);
+  border-color:var(--color-accent-DEFAULT);
+}
+html[data-vaos-v3-motion][data-theme] body[data-vaos-view] #vaos-visual-preferences :is(select,button) {
+  color:var(--color-text-primary)!important;
+  background:var(--color-surface-DEFAULT)!important;
+  border-color:var(--color-border-DEFAULT)!important;
+}
+html[data-vaos-v3-motion][data-theme="executive-light"] body[data-vaos-view]:not([data-vaos-view="login"]):not([data-vaos-view="index"]) {
+  background:var(--color-canvas-DEFAULT)!important;
+}
+html[data-theme="executive-light"] [data-galactic-canvas] {display:none}
+body[data-vaos-view="v3"] .v3-header {flex-wrap:wrap;min-width:0}
+body[data-vaos-view="v3"] #vaos-visual-preferences {max-width:100%;flex-wrap:wrap}
+body[data-vaos-view="v3"] #vaos-visual-preferences select {max-width:100%;min-width:0}
+@media (max-width:760px) {
+  body[data-vaos-view="v3"] #vaos-visual-preferences {flex:1 1 100%;position:static}
+}
+/* A single reflective layer, opt-in only for unoccupied positioned surfaces. */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion: no-preference) and (forced-colors:none) {
+  html[data-vaos-v3-motion]:not([data-performance="low"]) [data-vaos-v3-specular]::after {
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events: none;
+    background:radial-gradient(240px circle at var(--v3-motion-x,50%) var(--v3-motion-y,50%),var(--v3-optical-light),transparent 65%);
+  }
+}
+/* Post-authentication arrival is decorative; it can never intercept a control. */
+.vaos-v3-arrival {
+  position:fixed;inset:0;z-index:90;pointer-events: none;
+  display:grid;place-content:center;justify-items:center;gap:18px;
+  background:radial-gradient(ellipse at center,#12332e,#05080b 72%);
+  color:#ecfdf5;font:600 12px/1.5 system-ui,sans-serif;letter-spacing:.16em;
+  animation:vaos-v3-arrival 850ms cubic-bezier(.22,1,.36,1) both;
+}
+.vaos-v3-arrival img {width:min(24vw,112px);height:auto;filter:drop-shadow(0 0 24px #4ade8055)}
+@keyframes vaos-v3-arrival {0%{opacity:1}48%{opacity:1}100%{opacity:0;visibility:hidden}}
+html[data-performance="low"] .vaos-v3-arrival {display:none!important}
+@media (prefers-reduced-motion: reduce), (forced-colors:active) {
+  .vaos-v3-arrival {display:none!important}
+  html[data-vaos-v3-motion] .v3-card:hover {transform:none!important}
+  html[data-vaos-v3-motion] .v3-card::before,html[data-vaos-v3-motion] .v3-card::after {animation:none!important;transition:none!important}
+}
+
+html[data-vaos-v3-motion][data-theme] body.cinematic-login .access-console {
+  border-color:var(--color-accent-DEFAULT)!important;
+}
+html[data-vaos-v3-motion][data-theme] body.cinematic-login .cinematic-authorize {
+  background:var(--color-accent-DEFAULT)!important;
+  color:var(--color-accent-onAccent)!important;
+}
+html[data-vaos-v3-motion][data-theme="executive-light"] :is(.v3-badge-ok,.v3-wp-ok) {
+  color:var(--color-status-success-DEFAULT);
+}
+html[data-vaos-v3-motion][data-theme="executive-light"] :is(.v3-badge-hold,.v3-wp-hold) {
+  color:var(--color-status-hold-DEFAULT);
+}

@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,existsSync} from 'node:fs';
-import {SOCKETS,resolveEngineeringSockets,validateSocketSubmission} from './v3-engineering-sockets.mjs';
+import {readFileSync,existsSync,lstatSync,realpathSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {dirname,resolve,sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {ENGINEERING_SOCKET_SUBMISSIONS} from './v3-engineering-artifact-registry.mjs';
+import {SOCKETS,resolveEngineeringSockets,validateSocketSubmission,validateSocketManifest} from './v3-engineering-sockets.mjs';
 const valid={schemaVersion:'VAOS_ENGINEERING_SOCKET_V1',socketId:'vaea-cad',kind:'product-geometry',revision:'R56',sha256:'a'.repeat(64),manifestPath:'engineering-artifacts/vaea-cad/R56/manifest.json',sourceCommit:'b'.repeat(40)};
 test('empty sockets preserve available development and never grant production authority',()=>{
  const rows=resolveEngineeringSockets([]);
@@ -34,5 +38,41 @@ test('all current engineering navigation links refer to shipped assets and progr
   const path=socket.href.split('#')[0];
   assert.ok(path.startsWith('/'));
   assert.ok(existsSync(new URL('.'+(path==='/v3/'?'/v3/index.html':path),import.meta.url)),socket.href);
+ }
+});
+
+test('typed manifests contain the exact deliverables, and never grant manufacturing release',()=>{
+ const socket=SOCKETS.find(x=>x.id===valid.socketId);
+ const manifest={schemaVersion:valid.schemaVersion,socketId:valid.socketId,kind:valid.kind,revision:valid.revision,sourceCommit:valid.sourceCommit,artifacts:socket.deliverables.map(name=>({name,sha256:'c'.repeat(64),bytes:10}))};
+ assert.equal(validateSocketManifest(valid,manifest).valid,true);
+ assert.equal(validateSocketManifest(valid,manifest).physicalRelease,false);
+ assert.equal(validateSocketManifest(valid,{...manifest,revision:'R57'}).valid,false);
+ assert.equal(validateSocketManifest(valid,{...manifest,artifacts:manifest.artifacts.slice(1)}).valid,false);
+ assert.equal(validateSocketManifest(valid,{...manifest,artifacts:manifest.artifacts.map((a,i)=>i===0?{...a,name:'../escape.step'}:a)}).valid,false);
+});
+test('every future registered artifact manifest and file must actually exist and match SHA-256',()=>{
+ const root=realpathSync(fileURLToPath(new URL('../../',import.meta.url)));
+ const registry=ENGINEERING_SOCKET_SUBMISSIONS;
+ assert.ok(Array.isArray(registry));
+ assert.equal(new Set(registry.map(x=>x.socketId)).size,registry.length);
+ const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+ function readSafe(path){
+  assert.ok(path.startsWith(root+sep),'file must stay inside repository');
+  assert.ok(lstatSync(path).isFile(),'regular artifact file required');
+  assert.equal(realpathSync(path),path,'no symbolic links in artifact path');
+  return readFileSync(path);
+ }
+ for(const submission of registry){
+  assert.equal(validateSocketSubmission(submission).valid,true);
+  const path=resolve(root,submission.manifestPath);
+  const bytes=readSafe(path);
+  assert.equal(hash(bytes),submission.sha256);
+  const manifest=JSON.parse(bytes);
+  assert.equal(validateSocketManifest(submission,manifest).valid,true);
+  for(const artifact of manifest.artifacts){
+   const data=readSafe(resolve(dirname(path),artifact.name));
+   assert.equal(data.length,artifact.bytes,artifact.name);
+   assert.equal(hash(data),artifact.sha256,artifact.name);
+  }
  }
 });

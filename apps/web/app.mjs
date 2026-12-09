@@ -2,6 +2,7 @@ import { mountV3Motion } from './vaos-v3-motion.mjs';
 import { mountGalacticScene } from './galactic-scene.mjs';
 import { resolveRoute } from './router.mjs';
 import { startSceneParallax } from './scene-parallax.mjs';
+import { mountV3Motion } from './vaos-v3-motion.mjs';
 
 const route = resolveRoute(window.location.pathname);
 if (route.redirect && window.location.pathname !== route.redirect) {
@@ -9,6 +10,7 @@ if (route.redirect && window.location.pathname !== route.redirect) {
 }
 
 startSceneParallax(document.querySelector('#cinematic-scene'));
+try { mountV3Motion(); } catch { /* Static login stays available. */ }
 try { mountGalacticScene(document.body); } catch { /* Decorative renderer must never block sign-in. */ }
 try { mountV3Motion(); } catch { /* retain static sign-in */ }
 

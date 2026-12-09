@@ -1,3 +1,4 @@
+import {labReferenceSample} from './factory-command-v5-scientific-lab.mjs';
 import {buildFactoryControlLayer,shouldShowDesActivity} from './factory-command-v5-control-layer.mjs';
 import {buildReferenceProductGeometry} from './factory-twin-product-viewer.mjs';
 import {utilityTopology,UTILITY_OVERLAY_GROUPS,UTILITY_COLORS} from './factory-command-v5-utility-model.mjs';
@@ -116,7 +117,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     const containers=new Map(sources);
     const groups=[],trimGroups=new Map();
     const activePads=new Map(),screenMeshes=new Map();
-    let controlLayer=null,plcSample=null;
+    let controlLayer=null,plcSample=null,labSample=null;
+    const labRigIds=new Set(INDUSTRIAL_LAYOUT.filter(p=>p.assetId==='TEST_LAB').map(p=>p.id));
     let desActive=null,desFrame=null;
     let trimState=null,trimElapsed=0,trimPlaying=true;
     let trimContainer=null;
@@ -154,7 +156,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
           const clip=anim.name.split('/').at(-1);
           trimGroups.set(clip,anim);
         }else{
-          if(reducedMotion)anim.pause();
+          if(reducedMotion||labRigIds.has(asset.id))anim.pause();
           groups.push({anim,id:asset.id});
         }
       }
@@ -164,6 +166,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     const desMaterial=material('modeled activity','#39eec7',0,.7,'#39eec7',.48);
     function applyDesAnimations(){
       for(const {anim,id} of groups){
+        if(labRigIds.has(id)){anim.pause();anim.goToFrame(anim.from+(anim.to-anim.from)*.5*(labSample?.rig===id?labSample.stroke:0));continue;}
         const directive=id==='AUTOCLAVE-1'&&plcSample?'RESET':desAnimationDirective(id,desFrame,{playing:trimPlaying,reducedMotion});
         if(directive==='PLAY')anim.play(true);
         else {
@@ -467,6 +470,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       showPlan:()=>select('overview',{plan:true}),
       setDesFrame,
       readControlState:id=>controlLayer?.read(id)??null,
+      setLabSample(input){const sample=input?labReferenceSample(input.method,input.peakN,input.progress):null;labSample=sample?.status==='SCENARIO'?sample:null;controlLayer?.setLabSample(labSample);applyDesAnimations();if(labSample){host.dataset.labRig=labSample.rig;host.dataset.labStroke=String(labSample.stroke);}else{delete host.dataset.labRig;delete host.dataset.labStroke;}return sample;},
       setLabelMode(mode){if(['rooms','equipment','off'].includes(mode))labelMode=mode;},
       setPlcSample(sample){plcSample=sample;controlLayer?.setPlcSample(sample);syncActivityPads();applyDesAnimations();},
       setTrimMotion(motion) {
@@ -532,7 +536,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         for(const container of loadedContainers)container.dispose();
         scene.dispose();
         engine.dispose();
-        delete host.dataset.activeView;delete host.dataset.renderedMeshes;delete host.dataset.productView;
+        delete host.dataset.activeView;delete host.dataset.renderedMeshes;delete host.dataset.productView;delete host.dataset.labRig;delete host.dataset.labStroke;
         canvas.remove();
       }
     };

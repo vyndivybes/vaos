@@ -255,6 +255,8 @@ function uncachedWorkspaceAsset(path, response) {
   const isWorkspaceHtml = [
     '/v3', '/v3/', '/v3/index.html',
     '/factory-command-v5', '/factory-command-v5.html',
+    '/factory-twin', '/factory-twin.html',
+    '/product-twin', '/product-twin.html',
     '/workspace', '/workspace.html',
     '/skills', '/skills.html',
     '/mission-status', '/mission-status.html',

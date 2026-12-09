@@ -542,7 +542,7 @@ async function init(){
   scheduleLoaded=true;$('command-product-ply').disabled=false;renderProduct();
   const output=$('command-product-clt');output.textContent='Synthetic schedule loaded · checking analytical engine…';
   let laminateEngine=null;
-  try{const mod=await import('../../packages/composite-laminate/index.mjs');laminateEngine={analyzeLaminate:mod.analyzeLaminate};}catch{}
+  try{const mod=await import('./factory-twin-clt-engine.mjs');laminateEngine={analyzeLaminate:mod.analyzeLaminate};}catch{}
   const viewer=createProductViewerState({components:[{id:'frame'},{id:'fork'}],schedule,laminateEngine,evidenceState:'SYNTHETIC'});
   const result=viewer.computeLaminate(schedule,{Nx:1000,Ny:0,Nxy:0,Mx:0,My:0,Mxy:0});
   output.textContent=result.status==='OK'&&result.abd?'ANALYTICAL_CLT · synthetic fixture · not certified\nA (N/m):\n'+result.abd.A.map(row=>row.map(v=>v.toExponential(3)).join(' ')).join('\n')+'\nD11 (N m): '+result.abd.D[0][0].toExponential(4):result.status+' · '+(result.detail||result.message||'No result fabricated');

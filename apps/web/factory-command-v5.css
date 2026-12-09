@@ -756,3 +756,10 @@ body[data-vaos-view="factory-command-v5"] .command-nav nav a.active {
 .command-product-controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
 .command-product-controls label { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
 #command-product-clt { white-space:pre-wrap; overflow-wrap:anywhere; }
+
+/* Scenario control status, not live PLC signals. */
+#command-machine-controls {min-width:0;overflow:visible;}
+#command-machine-state {overflow-wrap:anywhere;}
+.command-signal-reference{color:#9cb4c9}.command-signal-idle{color:#a8bac8}.command-signal-running{color:#43e2a7}.command-signal-paused{color:#f7ba4d}.command-signal-down{color:#ff6873}.command-signal-complete{color:#64b5f6}
+#command-machine-state[data-state="running"]{color:#43e2a7}#command-machine-state[data-state="paused"]{color:#f7ba4d}#command-machine-state[data-state="down"]{color:#ff6873}
+#command-plc-replay[hidden]{display:none!important}

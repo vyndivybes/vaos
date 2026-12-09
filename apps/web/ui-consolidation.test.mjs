@@ -144,7 +144,7 @@ test('Factory Twin exposes all existing feature destinations from V3 and the sha
  assert.ok(shell.includes("['Product Twin','/factory-command-v5.html#command-product-panel','product-twin']"));
  const nav=html.match(/<nav class="v3-twin-feature-nav v3-glass"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
  assert.ok(nav,'visible feature navigation must exist');
- const expected=["/factory-command-v5.html","/factory-command-v5.html#command-facilities-title","/factory-command-v5.html#command-motion-controls","/factory-command-v5.html#command-product-panel","/factory-command-v5.html#ops-title","/factory-command-v5.html#command-product-clt","/factory-twin.html#ft-inspect-preview","/factory-command-v5.html#command-utility-spine-panel","/factory-command-v5.html#command-bi-heading","/v3/#finance","/v3/#gov","/factory-twin.html#ft-standard-gates"];
+ const expected=["/factory-command-v5.html","/factory-command-v5.html#command-facilities-title","/factory-command-v5.html#command-motion-controls","/factory-command-v5.html#command-product-panel","/factory-command-v5.html#ops-title","/factory-command-v5.html#command-product-clt","/factory-command-v5.html#ops-qa-form","/factory-command-v5.html#command-utility-spine-panel","/factory-command-v5.html#command-bi-heading","/factory-command-v5.html#command-approved-plan","/factory-command-v5.html#command-vyndi-snapshot-btn","/factory-command-v5.html#command-qa-form"];
  const actual=[...nav.matchAll(/href="([^"]+)"/g)].map(match=>match[1]);
  assert.deepEqual(actual,expected);
  for(const href of expected){
@@ -166,4 +166,12 @@ test('product engineering mounts in Factory Command existing canvas without a se
  assert.match(render,/product\?\.scene\.dispose\(\)/);
  assert.match(ui,/scene\?\.showProduct\?\.\(/);
  assert.match(ui,/NO|ENGINE_UNAVAILABLE|No result fabricated/);
+});
+
+
+test('canonical factory directory keeps all twelve engineering destinations in Factory Command',()=>{
+ const html=read('./v3/index.html'),nav=html.match(/<nav class="v3-twin-feature-nav v3-glass"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+ assert.ok(nav);const links=[...nav.matchAll(/href="([^"]+)"/g)].map(x=>x[1]);
+ assert.equal(links.length,12);assert.ok(links.every(href=>href.startsWith('/factory-command-v5.html')));
+ assert.match(read('./factory-command-v5-business-ui.mjs'),/summarizeV3EnterpriseBi\(lastPacket,requestedPeriod/);
 });

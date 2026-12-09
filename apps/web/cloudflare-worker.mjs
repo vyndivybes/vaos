@@ -80,7 +80,7 @@ import jarvisLearningReview from './api/jarvis-learning-review.mjs';
 import academyEvidence from './api/academy-evidence.mjs';
 import durableMemory from './api/durable-memory.mjs';
 import intelligenceAcademy from './api/intelligence-academy.mjs';
-import { createEvolutionEngine } from '../../intelligence/evolution-engine.mjs';
+import { runAcademyStagingCycle } from '../../intelligence/academy/evolution-staging.mjs';
 import agentExchange from './api/agent-exchange.mjs';
 import agUiExchange from './api/ag-ui-exchange.mjs';
 import {runScheduledAgentExchange} from '../../platform/execution/jarvis-agent-exchange.mjs';
@@ -358,15 +358,19 @@ export default {
     // Dual-Loop Autonomous Intelligence Evolution Engine (piggybacks on existing hourly 0 * * * * cron; 24 runs/day, ₹0 free-tier).
     if (_controller?.cron === '0 * * * *') {
       const evoTask = (async () => {
-        const engine = createEvolutionEngine({ r2Bucket: env?.VAOS_ARTIFACTS || null });
-        await engine.restoreCheckpoint();
-        const res = await engine.runScheduledCycle({
+        // Bounded public synthetic train-only staging. Independent evaluator is
+        // intentionally not connected; no model call or autonomous promotion.
+        const res = await runAcademyStagingCycle({
+          r2Bucket: env?.VAOS_ARTIFACTS || null,
           ownerId: `cron-${_controller.scheduledTime || Date.now()}`,
-          providerAvailable: true,
         });
         console.log('VAOS_EVOLUTION_CYCLE', JSON.stringify({
           status: res.status,
           cyclesCompleted: res.checkpoint?.state?.cyclesCompleted ?? 0,
+          stagedSamples: res.cycle?.ingestStats?.accepted ?? 0,
+          examinationCycles: res.checkpoint?.state?.examinationCycles ?? 0,
+          modelInvocation: false,
+          targetRole: res.cycle?.targetRole ?? null,
           r2PersistenceActive: Boolean(env?.VAOS_ARTIFACTS),
           externalWriteAuthorized: false,
           physicalOtAuthorized: false,

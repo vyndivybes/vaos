@@ -19,6 +19,7 @@ import {currentSpatialMemory,isSpatialRecall} from './lib/spatial-view-memory.mj
 import {mountInlineJarvisMedia} from './lib/inline-jarvis-media.mjs';
 import {classifyJarvisStage} from './lib/jarvis-unified-composer.mjs';
 import {mountJarvisGenerativeSlot} from './lib/jarvis-generative-cards.mjs';
+import {consumeV3JarvisDraft} from './v3-jarvis-handoff.mjs';
 // Same signed VYNDI reads and repository evidence used by existing Founder Voice.
 // Business reads retain their original gates. Local tools require pairing and
 // exact clicked approval for effectful tasks; results cannot grant authority.
@@ -279,6 +280,15 @@ function init(){
  document.addEventListener('vaos-authenticated',event=>{
   const signedEmail=event?.detail?.email;
   authenticatedFounder=typeof signedEmail==='string'&&signedEmail.toLowerCase()==='shyamsundhar1982@gmail.com';
+  // A V3 transfer is a draft, never an automatic Ask or Send.
+  let transferredDraft=null;
+  try{transferredDraft=consumeV3JarvisDraft(window.sessionStorage,{isFounder:authenticatedFounder});}catch{}
+  if(transferredDraft&&!input.value.trim()){
+   input.value=transferredDraft;
+   voiceRequestPending=true;
+   input.focus();
+   state();
+  }
   const founderGreeting=founderLoginGreeting({email:signedEmail,hour:new Date().getHours()});
   const welcome=founderGreeting||'Welcome back. I am JARVIS. What would you like to work on?';
   if(!busy&&!lastAnswer){

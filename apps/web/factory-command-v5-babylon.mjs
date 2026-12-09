@@ -1,4 +1,6 @@
+import {utilityTopology,UTILITY_OVERLAY_GROUPS,UTILITY_COLORS} from './factory-command-v5-utility-model.mjs';
 import { loadTrimAsset, trimClipTime } from './factory-command-v5-trim-asset.mjs';
+import {desAnimationDirective} from './factory-command-v5-des-motion.mjs';
 import {buildFactoryCellSupport} from './factory-command-v5-cell-support.mjs';
 import {buildFactoryLogistics} from './factory-command-v5-logistics.mjs';
 import {
@@ -119,7 +121,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     const containers=new Map(sources);
     const groups=[],trimGroups=new Map();
     const activePads=new Map();
-    let desActive=null;
+    let desActive=null,desFrame=null;
     let trimState=null,trimElapsed=0,trimPlaying=true;
     let trimContainer=null;
     try {
@@ -162,8 +164,19 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
 
     host.dataset.trimClips=[...trimGroups.keys()].sort().join(',');
     const desMaterial=material('modeled activity','#39eec7',0,.7,'#39eec7',.48);
+    function applyDesAnimations(){
+      for(const {anim,id} of groups){
+        const directive=desAnimationDirective(id,desFrame,{playing:trimPlaying,reducedMotion});
+        if(directive==='PLAY')anim.play(true);
+        else {
+          anim.pause();
+          if(directive==='RESET')anim.goToFrame(anim.from);
+        }
+      }
+    }
     function setDesFrame(frame){
       const next=frame?new Set(frame.active):null;
+      desFrame=frame;
       for(const id of next??[]){
         if(activePads.has(id))continue;
         const asset=INDUSTRIAL_LAYOUT.find(p=>p.id===id);
@@ -173,10 +186,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         activePads.set(id,pad);
       }
       for(const [id,pad] of activePads)pad.setEnabled(!!next?.has(id));
-      for(const {anim,id} of groups){
-        if(next&&!next.has(id)){if(!desActive||desActive.has(id))anim.goToFrame(anim.from);anim.pause();}
-        else if(trimPlaying&&!reducedMotion)anim.play(true);
-      }
+      applyDesAnimations();
       if(!!desActive?.has('MACHINING-1')!==!!next?.has('MACHINING-1')||!next||!desActive)trimElapsed=0;
       desActive=next;
       applyTrimMotion();
@@ -226,6 +236,17 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       const p=byEquipment.get(id);
       return new Vector3(p.x,.048,p.z);
     });
+    // Conceptual dependency lines, not physical cable/pipe routes or certified clearance.
+    const utilityMeshes=[];
+    for(const group of UTILITY_OVERLAY_GROUPS){
+      for(const edge of utilityTopology(3,group)){
+        const from=byEquipment.get(edge.fromEquipmentId),to=byEquipment.get(edge.toEquipmentId);
+        const lines=[[new Vector3(from.x,3.65,from.z),new Vector3(to.x,3.65,to.z),new Vector3(to.x,2.8,to.z)]];
+        const mesh=CreateLineSystem('concept utility '+group+' '+edge.toEquipmentId,{lines},scene);
+        mesh.color=hex(UTILITY_COLORS[group]);mesh.alpha=.8;mesh.isPickable=false;mesh.setEnabled(false);
+        utilityMeshes.push({edge,mesh});
+      }
+    }
     const frameRoute=lineRoute(['KITTING-1','FRAME_LAYUP-3','FRAME_MOULDING-1','AUTOCLAVE-1']);
     const forkRoute=lineRoute(['KITTING-1','FORK_LAYUP-2','FORK_MOULDING-1','AUTOCLAVE-1']);
     const routeMesh=CreateLineSystem('Established production route',{lines:[route]},scene);
@@ -382,10 +403,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       },
       setPlaying(next) {
         trimPlaying=next;
-        for(const {anim,id} of groups){
-          if(next&&!reducedMotion&&(!desActive||desActive.has(id)))anim.play(true);
-          else anim.pause();
-        }
+        applyDesAnimations();
       },
       setQuality(quality) {
         if(graphics.select(quality))resize();
@@ -394,6 +412,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         routeMesh.setEnabled(mode==='flow');
         branches.setEnabled(mode==='flow');
         blueprint.setEnabled(mode==='blueprint');
+        for(const {edge,mesh} of utilityMeshes)mesh.setEnabled(mode==='utility-'+edge.group&&edge.phase<=(context.utilityPhase??1));
         const colors={bottleneck:'#ffb04e',quality:'#f482a7',ehs:'#73e5bb'};
         const active=mode==='bottleneck'?[context.bottleneckStage]:mode==='quality'?
           context.heldStages??[]:mode==='ehs'?['prepreg-storage','prepreg-laser','paint-booth','curing']:[];

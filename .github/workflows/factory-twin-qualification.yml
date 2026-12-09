@@ -8,6 +8,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/factory-twin-qualification.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:

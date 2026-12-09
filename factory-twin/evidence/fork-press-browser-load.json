@@ -1,0 +1,63 @@
+{
+  "asset": "apps/web/assets/vaos-fork-press.glb",
+  "note": "Loaded in Babylon.js 9.38.1. Headless Chrome did not composite GPU frames (renderFrames=0), which is an environment limitation; the asset load itself is proven: 19 meshes, 1464 vertices, 3 PBR materials, 5 animation groups with 48 keyframes each and 5 named moving components.",
+  "engine": "Babylon.js 9.38.1 (production vendor bundle) and @babylonjs/core 9.38.1",
+  "browser": "HeadlessChrome/158 (real browser, production vendor bundle)",
+  "meshCount": 19,
+  "loadedMeshCount": 19,
+  "totalVertices": 1464,
+  "materialCount": 3,
+  "animationGroupCount": 5,
+  "animations": [
+    {
+      "name": "CylinderRodAction",
+      "target": "CylinderRod",
+      "path": "translation",
+      "inputKeys": 48,
+      "interpolation": "LINEAR"
+    },
+    {
+      "name": "Fork_Prong_LAction",
+      "target": "Fork_Prong_L",
+      "path": "rotation",
+      "inputKeys": 48,
+      "interpolation": "LINEAR"
+    },
+    {
+      "name": "Fork_Prong_RAction",
+      "target": "Fork_Prong_R",
+      "path": "rotation",
+      "inputKeys": 48,
+      "interpolation": "LINEAR"
+    },
+    {
+      "name": "PressRamAction",
+      "target": "PressRam",
+      "path": "translation",
+      "inputKeys": 48,
+      "interpolation": "LINEAR"
+    },
+    {
+      "name": "UpperPlatenAction",
+      "target": "UpperPlaten",
+      "path": "translation",
+      "inputKeys": 48,
+      "interpolation": "LINEAR"
+    }
+  ],
+  "namedMovingComponents": [
+    "CylinderRod",
+    "Fork_Prong_L",
+    "Fork_Prong_R",
+    "PressRam",
+    "UpperPlaten"
+  ],
+  "allMeshesVisible": true,
+  "glbByteLength": 67284,
+  "gltfVersion": "2.0",
+  "nodeBufferByteLength": 50352,
+  "provenance": "PROTOTYPE_REFERENCE_ONLY",
+  "productionAuthorized": false,
+  "actuationEnabled": false,
+  "pass": true
+}

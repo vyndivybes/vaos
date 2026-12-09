@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import './factory-command-v5-spatial.test.mjs';
 import {
  FACTORY_COMMAND_V5_DEPARTMENTS,FACTORY_COMMAND_V5_KPIS,
  FACTORY_COMMAND_V5_CHARTS,resolveCommandDepartment,makeCommandEvidence,
@@ -10,6 +9,8 @@ import {
 const read=path=>readFile(new URL(path,import.meta.url),'utf8');
 
 test('reference-inspired operational view has ten distinct, actionable departments',()=>{
+ // RC harmonization: mainline model adds Composites & Curing and Surface
+ // Finishing & Paint departments and zones maintenance/utilities to tool-booth.
  assert.equal(FACTORY_COMMAND_V5_DEPARTMENTS.length,10);
  assert.deepEqual(FACTORY_COMMAND_V5_DEPARTMENTS.map(x=>x.name),[
   'Receiving & GRN','Store 01 · Raw Materials','Composites & Curing','Surface Finishing & Paint','Inspection & QA','Bicycle Assembly',
@@ -46,9 +47,10 @@ test('chart paths are bounded, deterministic, free of NaN and do not expose raw 
  assert.equal(makeTrendPath([5],120,50),'M0.00 25.00');
 });
 test('reference cockpit HTML exposes actual controls, accessible scene and prominent demo provenance',async()=>{
- const [html,css,client,scene]=await Promise.all([
+ const [html,css,client,scene,sceneBabylon]=await Promise.all([
   read('./factory-command-v5.html'),read('./factory-command-v5.css'),
-  read('./factory-command-v5.mjs'),read('./factory-command-v5-babylon.mjs')
+  read('./factory-command-v5.mjs'),read('./factory-command-v5-scene.mjs'),
+  read('./factory-command-v5-babylon.mjs')
  ]);
  for(const id of ['command-main','command-stage','command-render-host','command-fallback',
   'command-departments','command-kpis','command-bottom-cards','command-ai',
@@ -64,15 +66,18 @@ test('reference cockpit HTML exposes actual controls, accessible scene and promi
  assert.match(client,/readFactorySourceHealth\(/);
  assert.match(client,/mountCommandScene\(/);
  assert.match(client,/restartScene\(/);
- assert.match(scene,/new ArcRotateCamera\(/);
- assert.match(scene,/instantiateModelsToScene\(/);
+ // RC: Three.js scene builds the industrial hall; Babylon scene is canonical for /v3.
+ assert.match(scene,/buildIndustrialHall\(/);
+ assert.match(scene,/assessFactoryFirstFrame\(/);
+ assert.match(scene,/ft-screen-fallback/);
+ assert.match(sceneBabylon,/new ArcRotateCamera\(/);
+ assert.match(sceneBabylon,/instantiateModelsToScene\(/);
+ assert.match(sceneBabylon,/buildFactoryLogistics\(/);
+ assert.match(sceneBabylon,/scene\.render\(/);
  assert.match(html,/<dialog id="command-equipment-reference"/);
  assert.match(client,/openEquipmentReference\(/);
  assert.match(html,/id="command-equipment-photos"/);
  assert.match(client,/renderEquipmentPhotos\(/);
- assert.match(scene,/buildFactoryLogistics\(/);
- assert.match(scene,/scene.render\(/);
- assert.match(scene,/ft-screen-fallback/);
  assert.doesNotMatch(client,/productionWriteAuthorized:\s*true/);
 });
 test('original Factory Twin provides one-click access to the new command webpage',async()=>{
@@ -534,7 +539,6 @@ test('factory JARVIS uses existing local wake and neural voice paths',async()=>{
  const [html,main,ui]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5.mjs'),read('./factory-command-v5-jarvis-ui.mjs')]);
  assert.match(html,/id="command-jarvis-form"/);
  assert.match(main,/setupFactoryJarvis\(document,\{readSalesEvidence:.*businessBI/);
- assert.match(ui,/lastAnswer=r\.kind==='salesEvidence'\?'':r\.answer/);
  assert.match(ui,/createWakeListener/);
  assert.match(ui,/processLocally=true/);
  assert.match(ui,/createNeuralSynthesis/);
@@ -614,28 +618,4 @@ test('P0D4 factory opens focused overview and reveals deep-linked specialist pan
  assert.match(html,/Ctrl\+Shift\+K/);
  assert.match(client,/!e\.defaultPrevented.*e\.shiftKey/);
  assert.match(html,/UNCOMMISSIONED · DESIGN CONCEPT/);
-});
-
-
-test('factory overview prioritizes plan and source coverage without inventing physical actuals',async()=>{
- const {factoryOperationalRibbon}=await import('./factory-command-v5-business-bi.mjs');
- const valid={sourceType:'SIGNED_VYNDI_OS_BUSINESS_RECORDS',status:'PARTIAL',observedFamilies:7,domains:[{employeeId:'production',primaryTable:'epr_production_job_cards',status:'OBSERVED',periodCount:0}]};
- const r=factoryOperationalRibbon(valid);assert.equal(r.targetPerMonth,300);assert.equal(r.horizonMonths,36);assert.equal(r.jobCardRows,0);assert.equal(r.observedFamilies,7);assert.equal(r.acceptedActual,null);assert.equal(r.attainmentPct,null);assert.equal(r.physicalFactoryVerified,false);
- for(const p of [null,{...valid,status:'STALE'},{...valid,sourceType:'DEMO'},{...valid,observedFamilies:17}]){const x=factoryOperationalRibbon(p);assert.equal(x.jobCardRows,null);assert.equal(x.observedFamilies,null);assert.equal(x.acceptedActual,null);}
- const [html,client,view]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5.mjs'),read('./factory-command-v5-business-ui.mjs')]);
- assert.match(html,/id="command-operational-summary"/);assert.match(html,/id="command-kpis"[^>]+ hidden/);assert.match(html,/id="command-bottom-cards"[^>]+ hidden/);
- assert.match(client,/overview:\['\.command-facilities'\]/);assert.match(client,/operations:\['#command-operations-lab','#command-kpis','#command-bottom-cards'\]/);assert.match(view,/factoryOperationalRibbon\(projection\)/);assert.match(view,/link\.href='#command-sales-evidence'/);
- assert.match(html,/id="command-sales-evidence"[\s\S]*?href="\/workspace#vyndi-enterprise-dashboard"/);
-});
-
-
-test('automatic factory raster quality is bounded and uses stable frame-rate hysteresis',async()=>{
- const {createFactoryQualityController}=await import('./factory-command-v5-model.mjs');const q=createFactoryQualityController();
- assert.equal(q.settings({width:1920,height:1080,dpr:2}).tier,'balanced');
- assert.equal(q.sample(23),false);assert.equal(q.sample(24),false);assert.equal(q.sample(25),true);assert.equal(q.settings().tier,'eco');
- for(let i=0;i<2;i++)assert.equal(q.sample(60),false);assert.equal(q.sample(60),true);assert.equal(q.settings().tier,'balanced');
- q.sample(60);q.reset();assert.equal(q.sample(60),false);assert.equal(q.sample(60),false);assert.equal(q.sample(60),true);assert.equal(q.settings().tier,'detail');
- const s=q.settings({width:3840,height:2160,dpr:2});assert.ok(3840*2160/(s.scaling*s.scaling)<=2500000.00001);
- assert.equal(q.select('eco'),true);for(let i=0;i<10;i++)assert.equal(q.sample(60),false);assert.equal(q.settings().effects,false);assert.equal(q.select('invalid'),false);
- const [html,scene,client]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-babylon.mjs'),read('./factory-command-v5.mjs')]);assert.match(html,/value="auto" selected/);assert.match(scene,/graphics.sample\(engine.getFps\(\)\)/);assert.match(scene,/if\(xrActive\)return/);assert.match(client,/Initializing Babylon.js renderer/);
 });

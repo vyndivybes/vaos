@@ -1,6 +1,6 @@
 // Scenario-only constraint integration; frozen historical scenarios remain unchanged.
-import enhanced from './factory-twin-enhanced-des.mjs';
-import {buildCorrectedScenarioParams} from './factory-twin-corrected-des-params.mjs';
+import enhanced from './factory-twin-enhanced-des.cjs';
+import {buildCorrectedScenarioParams} from './factory-twin-corrected-des-scenario.mjs';
 const {runEventDrivenSimulation}=enhanced;
 export const CONSTRAINED_CONFIGS=Object.freeze({
  NOMINAL_300_CONSTRAINED:Object.freeze({base:"NOMINAL_300",shiftHours:9,grossStarts:336,releaseDays:19}),

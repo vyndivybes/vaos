@@ -1,6 +1,6 @@
 import {INDUSTRIAL_LIBRARY} from './factory-twin-industrial-library.mjs';
 import {createIndustrialGeometry,createIndustrialGlb} from './factory-twin-industrial-glb.mjs';
-import {INDUSTRIAL_HALL,INDUSTRIAL_LAYOUT,INDUSTRIAL_TRANSFER_LINES,INDUSTRIAL_TRANSFER_MODULES,validateIndustrialLayout,industrialPlacementPose} from './factory-twin-industrial-layout.mjs';
+import {INDUSTRIAL_HALL,INDUSTRIAL_LAYOUT,validateIndustrialLayout} from './factory-twin-industrial-layout.mjs';
 const S=INDUSTRIAL_HALL.displayMetresPerUnit;
 export function prepareIndustrialFactory(){
  const geometry=createIndustrialGeometry(),models={},bounds={};
@@ -9,12 +9,8 @@ export function prepareIndustrialFactory(){
   models[id]=model;bounds[id]=model.bounds;
  }
  const layout=validateIndustrialLayout(INDUSTRIAL_LAYOUT,bounds,INDUSTRIAL_HALL);
- const rollers=bounds.CONVEYOR.size;
- const transferBounds={size:[rollers[0]*INDUSTRIAL_TRANSFER_MODULES,Math.max(rollers[1],1.2),rollers[2]]};
- const transferLayout=validateIndustrialLayout([...INDUSTRIAL_LAYOUT,...INDUSTRIAL_TRANSFER_LINES],{...bounds,ROLLER_TRANSFER:transferBounds},INDUSTRIAL_HALL);
- if(transferLayout.status!=='SCENARIO')throw Error('Transfer-line layout held: '+JSON.stringify(transferLayout.issues));
  if(layout.status!=='SCENARIO')throw Error('Industrial layout held: '+JSON.stringify(layout.issues));
- return {models,bounds,layout,transferLayout};
+ return {models,bounds,layout};
 }
 export function industrialDisplayZones(rooms,bounds){
  return rooms.map(room=>{
@@ -22,8 +18,7 @@ export function industrialDisplayZones(rooms,bounds){
   const p=candidates.find(p=>p.id==='MACHINING-1'||p.id==='ASSEMBLY-1')??candidates[0];
   if(!p)return {...room};
   const b=bounds[p.assetId].size;
-  const {spanX,spanZ}=industrialPlacementPose(p,{size:b});
-  return {...room,x:p.x/S,z:p.z/S,w:(spanX+.5)/S,d:(spanZ+.5)/S};
+  return {...room,x:p.x/S,z:p.z/S,w:(b[0]+.5)/S,d:(b[2]+.5)/S};
  });
 }
 // Only the deterministic local GLB subset emitted by our own exporter is accepted.
@@ -56,8 +51,7 @@ export function mountIndustrialFactory({THREE,prepared,facilities,selectable,geo
   const nodes=json.nodes.map(n=>{const mesh=n.mesh===undefined?new THREE.Group():new THREE.Mesh(geos[n.mesh].g,geos[n.mesh].mat);mesh.name=n.name;if(n.translation)mesh.position.fromArray(n.translation);if(n.rotation)mesh.quaternion.fromArray(n.rotation);if(n.scale)mesh.scale.fromArray(n.scale);if(mesh.isMesh){mesh.castShadow=!mesh.material.transparent;mesh.receiveShadow=true;mesh.userData={zoneId:p.zoneId,equipment:true,equipmentId:p.id,assetId:p.assetId,partId:n.extras?.partId,simulatedOnly:true,representation:p.representation};selectable.push(mesh)}return mesh});
   json.nodes.forEach((n,i)=>{for(const child of n.children??[])nodes[i].add(nodes[child])});
   const root=new THREE.Group();root.name=p.id;root.add(nodes[0]);root.scale.setScalar(1/S);
-  const pose=industrialPlacementPose(p,prepared.bounds[p.assetId]);
-  root.rotation.y=pose.yaw;root.position.set(pose.x/S,pose.y/S,pose.z/S);
+  const b=prepared.bounds[p.assetId];root.position.set((p.x-(b.min[0]+b.max[0])/2)/S,-b.min[1]/S,(p.z-(b.min[2]+b.max[2])/2)/S);
   room.group.add(root);instances.set(p.id,root);
   for(const anim of json.animations??[]){const tracks=anim.channels.map(c=>{const sampler=anim.samplers[c.sampler],n=nodes[c.target.node],times=read(sampler.input),values=read(sampler.output);return c.target.path==='rotation'?new THREE.QuaternionKeyframeTrack(n.uuid+'.quaternion',times,values):new THREE.VectorKeyframeTrack(n.uuid+'.position',times,values)});const mixer=new THREE.AnimationMixer(root);mixer.clipAction(new THREE.AnimationClip(anim.name,-1,tracks)).play();mixers.push(mixer)}
  }

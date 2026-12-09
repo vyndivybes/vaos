@@ -1,9 +1,14 @@
 node_modules/
 .runtime-neural/
 .wrangler-dry-run/
+.wrangler/
+factory-twin/evidence/order11-shots/
+factory-twin/evidence/order11-recordings/
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
 dist/
 build/
 coverage/
@@ -17,3 +22,5 @@ apps/companion/.data/
 apps/companion/.runtime/
 **/__pycache__/
 eng.traineddata
+.dev.vars
+.dev.vars.*

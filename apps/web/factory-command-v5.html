@@ -10,11 +10,11 @@
  <link rel="stylesheet" href="/factory-command-v5.css">
  <link rel="stylesheet" href="/vaos-global-theme.css">
  <link rel="stylesheet" href="/vaos-shell.css">
+ <link rel="stylesheet" href="/vaos-universal-theme.css" />
+ <link rel="stylesheet" href="/vaos-themes.css" />
+ <link rel="stylesheet" href="/vaos-dashboard.css" />
  <script type="module" src="/vaos-shell.mjs"></script>
-  <link rel="stylesheet" href="/vaos-universal-theme.css" />
-  <link rel="stylesheet" href="/vaos-themes.css" />
-  <script src="/vaos-theme-engine.js"></script>
-  <link rel="stylesheet" href="/vaos-dashboard.css" />
+ <script src="/vaos-theme-engine.js"></script>
 </head>
 <body data-vaos-view="factory-command-v5">
  <svg class="icon-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -122,6 +122,14 @@
          <option value="bottleneck">Bottleneck heat</option>
          <option value="quality">Quality / NCR</option>
          <option value="ehs">Clean &amp; EHS</option>
+         <optgroup label="Utility dependencies · concept only">
+          <option value="utility-electrical">Electrical</option>
+          <option value="utility-pneumatic">Pneumatic</option>
+          <option value="utility-vacuum">Vacuum</option>
+          <option value="utility-thermal">Thermal</option>
+          <option value="utility-extraction">Extraction</option>
+          <option value="utility-controls">Controls</option>
+         </optgroup>
         </select>
         <label for="command-3d-light">Light</label>
         <select id="command-3d-light" aria-label="3D lighting mode">
@@ -728,7 +736,9 @@
  </dialog>
  <script type="module" src="/factory-command-v5-trial.mjs"></script>
  <script type="module" src="/factory-command-v5-utility-spine.mjs"></script>
- <script type="module" src="/factory-command-v5.mjs"></script>
+ <section id="bi-panel" aria-label="Production intelligence (planned vs simulated vs actual)"></section>
+<script type="module" src="/factory-command-v5.mjs"></script>
+<script type="module" src="/factory-command-v5-bi.mjs"></script>
  <script type="module" src="/lib/command-palette-index.mjs"></script>
  <script type="module">
   const viewBtn = document.getElementById('command-twin-view-toggle');

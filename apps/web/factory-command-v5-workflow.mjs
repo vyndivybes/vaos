@@ -1,7 +1,7 @@
 import engine from './factory-twin-enhanced-des.mjs';
 import {buildEnhancedScenarioParams} from './factory-twin-enhanced-scenario.mjs';
 import {getCommandFacility} from './factory-command-v5-facilities.mjs';
-import {buildDesMotionFrames} from './factory-command-v5-des-motion.mjs';
+import {buildDesMotionFrames,summarizeMachineryStates} from './factory-command-v5-des-motion.mjs';
 
 // Concept-layout links, not a one-to-one binding to commissioned devices.
 const zones={
@@ -32,6 +32,7 @@ export function runManufacturingWorkflow(scenario){
   admitted:result.admittedGrossStarts,unadmitted:result.unadmittedOrders,
   stages,assembly,example:result.finishedGenealogy[0]??null,
  motionFrames:buildDesMotionFrames(result.eventLog,params.workingDays*1440),
+  machineryStates:summarizeMachineryStates(buildDesMotionFrames(result.eventLog,params.workingDays*1440),result.eventLog),
   dispatch:{completed:byStage.get('DISPATCH').units,saleable:result.completedSaleableBicycles,
    sampled:result.destructiveSamplesTaken,scrapped:result.scrappedBikes,sampleInterval:params.destructiveSampleEveryN??null}};
 }
@@ -58,12 +59,12 @@ export function setupManufacturingWorkflow(root,selectFacility,onReplay=()=>{},m
    const exit=element('button','Return scene to reference motion');exit.type='button';
    const showFrame=()=>{
     const frame=e.motionFrames[Number(timeline.value)];
-    const text=`${e.scenario} · modeled minute ${frame.timeMin.toFixed(1)} · ${frame.ended?'horizon reached':frame.event?`${frame.event.kind.replaceAll('_',' ')} (${frame.event.equipmentId})`:'start'} · ${frame.active.join(', ')||'no mapped machines'} active`;
+    const text=`${e.scenario} · modeled minute ${frame.timeMin.toFixed(1)} · ${frame.ended?'horizon reached — preview stopped':frame.event?`${frame.event.kind.replaceAll('_',' ')} (${frame.event.equipmentId})`:'start'} · ${frame.active.join(', ')||'no mapped machines'} active · ${Object.entries(frame.states??{}).filter(([,state])=>state==='down'||state==='paused').map(([id,state])=>`${id}: ${state}`).join(', ')||'no mapped paused/down states'}`;
     readout.textContent=text;timeline.setAttribute('aria-valuetext',text);onReplay({frame,text});
    };
    timeline.oninput=showFrame;
    exit.onclick=()=>{onReplay(null);readout.textContent='Reference motion restored. Move the slider to return to the modeled timeline.';};
-   (motionControls??output).append(timelineLabel,readout,exit,element('p','Mint markers show modeled activity. Scrub to preview concept-model motion, not machine-speed playback or live equipment. Multiple changes at one minute are applied together.'));
+   (motionControls??output).append(timelineLabel,readout,exit,element('p','Mint markers show modeled activity. Paused/down mechanisms do not run. The autoclave door remains at its reference position during DES replay, not a certified interlock. Scrub to preview concept motion, not machine-speed playback or live equipment. Multiple changes at one minute are applied together.'));
    if(motionControls){
     motionControls.hidden=false;
     const link=element('a','View simulated machinery at the scene');link.href='#command-motion-controls';output.append(link);

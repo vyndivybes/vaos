@@ -364,7 +364,7 @@ html, body {
   z-index: 10;
   pointer-events: none;
 }
-.v3-rail, .v3-header, .v3-card, .v3-panel, .v3-waypoints, .v3-omni {
+.v3-rail, .v3-header, .v3-card, .v3-panel, .v3-waypoints, .v3-omni, .v3-line-card {
   pointer-events: auto;
 }
 .v3-focal-reticle {
@@ -402,7 +402,7 @@ html, body {
 .v3-part-btn { cursor: pointer; color: #e2e8f0; border: 1px solid rgba(74, 222, 128, 0.25); }
 .v3-mini-chart { width: 100%; height: 100%; max-height: 92px; display: block; }
 @media (max-width: 1100px) {
-  .v3-twin-grid { grid-template-columns: 1fr; overflow-y: auto; }
+  .v3-twin-grid { grid-template-columns: 1fr; grid-auto-rows: max-content; height: auto; overflow-y: auto; }
 }
 
 /* 3D Machine Turntable Modal */
@@ -680,3 +680,53 @@ body[data-vaos-view="v3"] {
   .v3-edge-active, .v3-edge-active-cyan, .v3-node-halo { animation: none !important; }
   .v3-drill-chip:hover { transform: none; }
 }
+
+/* Approved plan table stays within the accepted glass panel. */
+.v3-approved-plan{min-height:0;max-height:46vh;overflow:auto;overscroll-behavior:contain;padding:8px 10px;border:1px solid var(--v3-line,rgba(255,255,255,.12));border-radius:10px;font-size:12px}
+.v3-approved-plan p{margin:4px 0 12px;color:var(--v3-muted)}
+.v3-approved-plan-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap}
+.v3-approved-plan-table :is(th,td){padding:8px 12px;border-bottom:1px solid var(--v3-line,rgba(255,255,255,.12));text-align:right}
+.v3-approved-plan-table :is(th,td):first-child{text-align:left}
+.v3-approved-plan-table th{position:sticky;top:0;background:var(--v3-panel,#10221d);color:var(--v3-muted);font-weight:600}
+.v3-approved-plan:focus-visible{outline:2px solid var(--v3-accent,#4ade80);outline-offset:2px}
+
+
+/* V3 uses the canonical factory renderer; visible fallback if WebGL is unavailable. */
+#v3-scene-fallback{position:absolute;inset:0;width:100%;height:100%;padding:8vh 6vw;display:none;background:#08131b}
+#v3-scene-fallback.ft-screen-fallback{display:block}
+#v3-scene-fallback rect{fill:#132c32;stroke:#4a8c8b;stroke-width:.05}
+#v3-scene-fallback text{fill:#9abcb8;font-size:.24px;dominant-baseline:middle}
+#v3-scene-fallback .is-selected rect{fill:#265e4b;stroke:#4ade80;stroke-width:.13}
+.v3-scene-focus,.v3-scene-diagnostic{font-size:11px;color:var(--v3-muted,#94a3b8);max-width:100%;overflow-wrap:anywhere}
+.v3-scenario-evidence{min-width:0;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.v3-scenario-evidence p{margin:6px 0;color:var(--v3-muted,#94a3b8)}
+.v3-scenario-evidence meter{display:block;width:100%;height:12px;accent-color:#4ade80}
+.v3-3d-host .command-cutaway-callouts{display:none}
+
+/* Scenario engineering panel — same accepted Obsidian glass palette. */
+.v3-executive-dialog{width:min(1100px,94vw);max-height:88dvh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--v3-line,rgba(255,255,255,.15));border-radius:18px;padding:20px;background:#0b1519;color:#edf6f4}
+.v3-executive-dialog::backdrop{background:rgba(0,0,0,.72);backdrop-filter:blur(5px)}
+.v3-executive-dialog h2{font-size:clamp(16px,2vw,21px);margin:0}
+.v3-executive-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:12px;margin:14px 0;align-items:end}
+.v3-executive-form label{display:grid;gap:5px;color:#b6c8c5;font-size:12px;min-width:0}
+.v3-executive-form :is(input,select){font:inherit;min-width:0;width:100%;min-height:40px;border:1px solid rgba(255,255,255,.16);border-radius:8px;background:#101f26;color:#edf6f4;padding:7px}
+.v3-executive-form :is(input,select,button):focus-visible,.v3-scenario-table-wrap:focus-visible{outline:2px solid #4ade80;outline-offset:2px}
+.v3-scenario-table-wrap{overflow:auto;max-height:40vh;overscroll-behavior:contain}
+#v3-executive-output{font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+#v3-executive-status{color:#a7f3d0;font-size:12px}
+
+/* Evidence workbench: local, identity-scoped, responsive and keyboard accessible. */
+#v3-ply-thread{margin-top:16px;min-width:0}
+.v3-thread-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:10px;align-items:end;margin:12px 0}
+.v3-thread-form label,.v3-thread-detail label{display:grid;gap:4px;min-width:0;color:#b6c8c5;font-size:12px}
+#v3-ply-thread :is(input,select,textarea,button){font:inherit;min-width:0;max-width:100%;min-height:36px;padding:7px;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:#102027;color:#edf6f4}
+#v3-ply-thread :is(input,select,textarea):not(button){width:100%}
+#v3-ply-thread :is(input,select,textarea,button):focus-visible{outline:2px solid #4ade80;outline-offset:2px}
+.v3-thread-detail{font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.v3-thread-detail details{margin-top:12px;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px}
+.v3-thread-detail details>summary{cursor:pointer;font-weight:600;color:#a7f3d0}
+.v3-thread-detail details label{margin-top:8px}
+.v3-thread-detail textarea{resize:vertical;margin:8px 0}
+.v3-thread-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 12px}
+.v3-thread-facts dt{color:#a1b8b4}.v3-thread-facts dd{margin:0;font-variant-numeric:tabular-nums}
+

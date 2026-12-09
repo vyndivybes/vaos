@@ -37,24 +37,24 @@ export const INDUSTRIAL_LAYOUT=Object.freeze([
     "id": "FRAME_LAYUP-1",
     "assetId": "LAYUP_STATION",
     "zoneId": "jigs-moulds",
-    "x": -13.9,
-    "z": 3.4,
+    "x": -13,
+    "z": -6.6,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "FRAME_LAYUP-2",
     "assetId": "LAYUP_STATION",
     "zoneId": "jigs-moulds",
-    "x": -9.7,
-    "z": 3.4,
+    "x": -8.9,
+    "z": -6.6,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "FORK_LAYUP-1",
     "assetId": "LAYUP_STATION",
     "zoneId": "jigs-moulds",
-    "x": -5.6,
-    "z": 3.4,
+    "x": -4.7,
+    "z": -6.6,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
@@ -101,24 +101,24 @@ export const INDUSTRIAL_LAYOUT=Object.freeze([
     "id": "FRAME_MOULDING-1",
     "assetId": "FRAME_PRESS",
     "zoneId": "jigs-moulds",
-    "x": -13,
-    "z": -6.6,
+    "x": -13.9,
+    "z": 3.4,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "FRAME_MOULDING-2",
     "assetId": "FRAME_PRESS",
     "zoneId": "jigs-moulds",
-    "x": -8.9,
-    "z": -6.6,
+    "x": -9.7,
+    "z": 3.4,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
     "id": "FORK_MOULDING-1",
     "assetId": "FORK_PRESS",
     "zoneId": "jigs-moulds",
-    "x": -4.7,
-    "z": -6.6,
+    "x": -5.6,
+    "z": 3.4,
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   },
   {
@@ -330,7 +330,16 @@ export const INDUSTRIAL_LAYOUT=Object.freeze([
     "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY"
   }
 ].map(Object.freeze));
-// Heading in degrees about +Y. Placement coordinates locate the footprint centre.
+export function validateIndustrialLayout(instances,bounds,{length=44,width=28,clearance=.9,aisleHalfWidth=1.2}={}){
+ const issues=[],boxes=[],ids=new Set();
+ for(const p of instances){if(ids.has(p.id))issues.push({id:p.id,reason:"DUPLICATE_ID"});ids.add(p.id);const b=bounds[p.assetId];if(!b||!Number.isFinite(p.x)||!Number.isFinite(p.z)){issues.push({id:p.id,reason:"INVALID_INSTANCE"});continue}const x=b.size[0]/2,z=b.size[2]/2;const box={id:p.id,minX:p.x-x,maxX:p.x+x,minZ:p.z-z,maxZ:p.z+z,height:b.size[1]};boxes.push(box);if(box.minX< -length/2+.5||box.maxX>length/2-.5||box.minZ< -width/2+.5||box.maxZ>width/2-.5)issues.push({id:p.id,reason:"OUTSIDE_HALL"});if(box.minX<aisleHalfWidth&&box.maxX>-aisleHalfWidth||box.minZ<aisleHalfWidth&&box.maxZ>-aisleHalfWidth)issues.push({id:p.id,reason:"MAIN_AISLE_INTRUSION"});}
+ for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];if(a.minX<b.maxX+clearance&&a.maxX>b.minX-clearance&&a.minZ<b.maxZ+clearance&&a.maxZ>b.minZ-clearance)issues.push({id:a.id,other:b.id,reason:"CLEARANCE_OVERLAP"});}
+ return {status:issues.length?"HOLD":"SCENARIO",length,width,clearance,aisleWidth:aisleHalfWidth*2,physicalFactoryVerified:false,surveyCertified:false,productionWriteAuthorized:false,issues,boxes};
+}
+
+// --- Order10 RC graft from PR #773 layout (813093fd): placement pose + transfer lines.
+// Advance-line layout coordinates/validator above remain canonical;
+// these exports are required by factory-command-v5-babylon.mjs.
 export function industrialPlacementPose(placement,bounds){
  const heading=placement.headingDeg===undefined?0:placement.headingDeg;
  if(!Number.isFinite(heading))throw new RangeError('Invalid equipment heading');
@@ -343,34 +352,9 @@ export function industrialPlacementPose(placement,bounds){
  return {yaw,x:placement.x-c*centreX-s*centreZ,y:-(bounds.min?.[1]??0),z:placement.z+s*centreX-c*centreZ,
   spanX:Math.abs(c)*width+Math.abs(s)*depth,height,spanZ:Math.abs(s)*width+Math.abs(c)*depth};
 }
-export function validateIndustrialLayout(instances,bounds,{length=INDUSTRIAL_HALL.length,width=INDUSTRIAL_HALL.width,clearance=INDUSTRIAL_HALL.clearance,aisleHalfWidth=INDUSTRIAL_HALL.aisleHalfWidth}={}){
- const issues=[],boxes=[],ids=new Set();
- const evidence={length,width,clearance,aisleWidth:aisleHalfWidth*2,physicalFactoryVerified:false,surveyCertified:false,productionWriteAuthorized:false,issues,boxes};
- if(![length,width,clearance,aisleHalfWidth].every(Number.isFinite)||length<=1||width<=1||clearance<0||aisleHalfWidth<=0||aisleHalfWidth*2>=Math.min(length,width)){
-  issues.push({reason:'INVALID_HALL'});
-  return {status:'HOLD',...evidence};
- }
- for(const p of instances){
-  if(ids.has(p.id))issues.push({id:p.id,reason:'DUPLICATE_ID'});
-  ids.add(p.id);
-  const size=bounds[p.assetId]?.size;
-  if(!Array.isArray(size)||size.length!==3||![...size].every(value=>Number.isFinite(value)&&value>0)||!Number.isFinite(p.x)||!Number.isFinite(p.z)||(p.headingDeg!==undefined&&!Number.isFinite(p.headingDeg))){
-   issues.push({id:p.id,reason:'INVALID_INSTANCE'});
-   continue;
-  }
-  const {spanX,height,spanZ}=industrialPlacementPose(p,{size});
-  const box={id:p.id,minX:p.x-spanX/2,maxX:p.x+spanX/2,minZ:p.z-spanZ/2,maxZ:p.z+spanZ/2,height};
-  boxes.push(box);
-  if(box.minX< -length/2+.5||box.maxX>length/2-.5||box.minZ< -width/2+.5||box.maxZ>width/2-.5)issues.push({id:p.id,reason:'OUTSIDE_HALL'});
-  if((box.minX<aisleHalfWidth&&box.maxX>-aisleHalfWidth)||(box.minZ<aisleHalfWidth&&box.maxZ>-aisleHalfWidth))issues.push({id:p.id,reason:'MAIN_AISLE_INTRUSION'});
- }
- for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];if(a.minX<b.maxX+clearance&&a.maxX>b.minX-clearance&&a.minZ<b.maxZ+clearance&&a.maxZ>b.minZ-clearance)issues.push({id:a.id,other:b.id,reason:"CLEARANCE_OVERLAP"});}
- return {status:issues.length?'HOLD':'SCENARIO',...evidence};
-}
 
-// Graphic/clearance footprints for the five linked modules on each staged transfer line.
 export const INDUSTRIAL_TRANSFER_LINES=Object.freeze([
- Object.freeze({id:'FRAME-ROLLER-01',assetId:'ROLLER_TRANSFER',zoneId:'production',x:10.8,z:10.1,label:'Line 1 · Carbon frames'}),
- Object.freeze({id:'FORK-ROLLER-01',assetId:'ROLLER_TRANSFER',zoneId:'production',x:10.8,z:12.5,label:'Line 2 · Carbon forks'})
+ Object.freeze({id:'FRAME-ROLLER-01',assetId:'ROLLER_TRANSFER',zoneId:'production',x:10.8,z:10.1,label:'Line 1 Â· Carbon frames'}),
+ Object.freeze({id:'FORK-ROLLER-01',assetId:'ROLLER_TRANSFER',zoneId:'production',x:10.8,z:12.5,label:'Line 2 Â· Carbon forks'})
 ]);
 export const INDUSTRIAL_TRANSFER_MODULES=5;

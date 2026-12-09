@@ -70,11 +70,11 @@ cloudflare-worker.mjs
 !lib/generative-ui-registry.mjs
 !lib/fpa-planner.mjs
 !lib/factory-twin-next.mjs
-!lib/jarvis-generative-cards.mjs
 !lib/command-palette-index.mjs
-!lib/decision-queue-ui.mjs
-!lib/factory-twin-spatial-controls.mjs
-!lib/fpa-scenarios.mjs
 !lib/factory-equipment-twin.mjs
+!lib/factory-twin-spatial-controls.mjs
+!lib/jarvis-generative-cards.mjs
+!lib/decision-queue-ui.mjs
+!lib/fpa-scenarios.mjs
 !lib/factory-twin-spatial-overlays.mjs
 !lib/spatial-motion.mjs

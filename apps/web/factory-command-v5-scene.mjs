@@ -1,35 +1,9 @@
+import {prepareIndustrialFactory,industrialDisplayZones,mountIndustrialFactory,buildIndustrialHall} from './factory-twin-industrial-runtime.mjs';
 import {createCommandXR} from './factory-command-v5-xr.mjs';
-import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,COMMAND_OPERATIONAL_PLAN,buildCommandFacilities,buildCommandShell,getCommandFacility} from './factory-command-v5-facilities.mjs';
+import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {assessFactoryFirstFrame,describeFactoryFirstFrame} from './factory-twin-frame-health.mjs';
 import {stepFactoryCamera,clampFactoryCamera} from './factory-twin-cinematic.mjs';
 
-function addTwoLineEquipmentPack(THREE,plant){
- const pack=new THREE.Group();pack.name='twoLineEquipmentPack';
- const craneMat=new THREE.MeshStandardMaterial({color:0xf59e0b,metalness:0.45,roughness:0.35});
- const steelMat=new THREE.MeshStandardMaterial({color:0x64748b,metalness:0.75,roughness:0.3});
- const robotMat=new THREE.MeshStandardMaterial({color:0xea580c,metalness:0.35,roughness:0.32});
- const rollerMat=new THREE.MeshStandardMaterial({color:0x94a3b8,metalness:0.8,roughness:0.25});
- const girder=new THREE.Mesh(new THREE.BoxGeometry(8.5,0.28,0.42),craneMat);girder.position.set(-0.5,4.15,-5.2);pack.add(girder);
- const trolley=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.35,0.65),steelMat);trolley.position.set(0.4,3.92,-5.2);pack.add(trolley);
- const hoist=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1.3,8),steelMat);hoist.position.set(0.4,3.15,-5.2);pack.add(hoist);
- for(const z of [-1.2,1.6]){
-  const bed=new THREE.Mesh(new THREE.BoxGeometry(11.5,0.12,0.95),steelMat);bed.position.set(-1.5,0.72,z);pack.add(bed);
-  for(let x=-6.8;x<=3.8;x+=0.65){
-   const r=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.88,8),rollerMat);
-   r.rotation.x=Math.PI/2;r.position.set(x,0.81,z);pack.add(r);
-  }
- }
- for(const [rx,rz] of [[6.8,-3.2],[9.4,2.8]]){
-  const base=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.4,0.35,12),steelMat);base.position.set(rx,0.18,rz);pack.add(base);
-  const arm1=new THREE.Mesh(new THREE.BoxGeometry(0.22,1.15,0.22),robotMat);arm1.position.set(rx,0.88,rz);arm1.rotation.z=0.22;pack.add(arm1);
-  const arm2=new THREE.Mesh(new THREE.BoxGeometry(0.95,0.18,0.18),robotMat);arm2.position.set(rx+0.35,1.42,rz);arm2.rotation.z=-0.35;pack.add(arm2);
- }
- for(let i=0;i<3;i++){
-  const rig=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.35,0.75),steelMat);
-  rig.position.set(5.2+i*1.6,0.68,5.6);pack.add(rig);
- }
- plant.add(pack);
-}
 const INITIAL=Object.freeze({azimuth:.28,elevation:.92,distance:26.5,targetX:0,targetZ:.4});
 const setDiagnostic=(node,status,message)=>{
  if(!node)return;node.textContent=message;node.dataset.render=status;
@@ -54,7 +28,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  const safe=fallbackControls({fallback,focus});
  safe.reset();
  if(!host||!fallback||!diagnostic)return safe;
- let THREE,renderer;
+ let THREE,renderer,prepared;
+ try{prepared=prepareIndustrialFactory()}catch(error){setDiagnostic(diagnostic,'FAIL','Industrial layout validation held · Blueprint mode');return safe}
  try{
   THREE=await import('./vendor/three.module.min.js');
   renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
@@ -65,12 +40,11 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  let disposed=false,raf=0,playing=true,quality='balanced',contextLost=false,ready=false;
  let cameraState={...INITIAL},cameraTarget={...INITIAL},last=0,start=performance.now();
  let lastPointer=null,dragging=false;
- let depthX=0,depthY=0,targetDepthX=0,targetDepthY=0;
- const finePointer=window.matchMedia('(hover: hover) and (pointer: fine)');
  const scene=new THREE.Scene();
  scene.background=new THREE.Color(0x0f1e27);
  scene.fog=new THREE.FogExp2(0x0f1e27,.011);
- const facilities=COMMAND_FACILITIES.map(z=>({...z,group:new THREE.Group()}));
+ const facilities=industrialDisplayZones(COMMAND_FACILITIES,prepared.bounds).map(z=>({...z,group:new THREE.Group()}));
+ const getSceneFacility=id=>facilities.find(f=>f.id===id);
  const camera=new THREE.PerspectiveCamera(45,1,.1,130);
  const geometrySet=new Set(),materialSet=new Set(),textureSet=new Set(),selectable=[];
  const maxAnisotropy=Math.min(8,renderer.capabilities?.getMaxAnisotropy?.()||1);
@@ -101,16 +75,6 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   ctx.strokeRect(1,1,s-2,s-2);
   ctx.beginPath();ctx.moveTo(0,s/2);ctx.lineTo(s,s/2);ctx.moveTo(s/2,0);ctx.lineTo(s/2,s);ctx.stroke();
  },{repeatX:7,repeatY:4});
- // Worn Concrete Floor 001 by Poly Haven (CC0). Keep the procedural map as fallback.
- if(concreteTex){
-  const image=new Image();
-  image.onload=()=>{
-   const canvas=concreteTex.image;
-   canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
-   concreteTex.needsUpdate=true;
-  };
-  image.src=new URL('./assets/factory-concrete-polyhaven.jpg',import.meta.url).href;
- }
  const epoxyTex=makeCanvasTexture(128,(ctx,s)=>{
   ctx.fillStyle='#869a94';ctx.fillRect(0,0,s,s);
   for(let i=0;i<220;i++){
@@ -162,7 +126,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   if(kind==='glass'&&THREE.MeshPhysicalMaterial){
    return new THREE.MeshPhysicalMaterial({
     color,roughness:.12,metalness:.06,clearcoat:1,clearcoatRoughness:.08,reflectivity:.9,
-    transmission:.86,thickness:.08,ior:1.48,attenuationDistance:3,attenuationColor:new THREE.Color(0xc4e8f2),...rest
+    transparent:true,opacity:.36,depthWrite:false,...rest
    });
   }
   const params={color,metalness:.36,roughness:.5,...rest};
@@ -213,24 +177,11 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   geometry.rotateZ(Math.PI/2);
   return add(geometry,mat,x,y,z,g);
  };
- buildCommandShell({box,material});
- const aisle=material(0x4b5960,{kind:'concrete',roughness:.84,metalness:.04});
- const line=material(0xd8b454,{roughness:.5,metalness:.1});
- for(const {x,z,w,d} of COMMAND_OPERATIONAL_PLAN.aisles){
-  box(w,.018,d,x,-.015,z,aisle);
-  for(const side of [-1,1])box(w,.014,.036,x,.002,z+side*.64,line);
-  for(const x of [-11,-6,-1,4,9,13])box(.42,.012,.03,x,.003,z,line);
- }
- const segment=(a,b,radius,mat,group)=>{
-  const from=new THREE.Vector3(...a),to=new THREE.Vector3(...b);
-  const direction=to.clone().sub(from);
-  const center=from.clone().lerp(to,.5);
-  const mesh=add(new THREE.CylinderGeometry(radius,radius,direction.length(),12),mat,...center.toArray(),group);
-  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
- };
- const wheel=(x,y,z,mat,group)=>add(new THREE.TorusGeometry(.34,.034,10,24),mat,x,y,z,group);
+ buildIndustrialHall({box,material});
  for(const facility of facilities)scene.add(facility.group);
- buildCommandFacilities({box,cylinder,segment,wheel,material,zones:facilities,selectable});
+ let industrial;
+ try{industrial=mountIndustrialFactory({THREE,prepared,facilities,selectable,geometrySet,materialSet})}
+ catch(error){for(const g of geometrySet)g.dispose();for(const m of materialSet)m.dispose();for(const t of textureSet)t.dispose();envRT?.dispose();renderer.dispose();renderer.domElement.remove();setDiagnostic(diagnostic,'FAIL','Industrial GLB unavailable · '+String(error?.message||error).slice(0,90)+' · Blueprint mode');return safe}
  const labels=[];
  for(const room of facilities){
   const label=document.createElement('canvas');
@@ -251,8 +202,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   const texture=new THREE.CanvasTexture(label);
   texture.colorSpace=THREE.SRGBColorSpace;
   texture.anisotropy=maxAnisotropy;
-  const sign=add(new THREE.PlaneGeometry(3.47,.44),new THREE.MeshBasicMaterial({map:texture}),
-   room.x,.018,room.z+1.22,room.group);
+  const sign=add(new THREE.PlaneGeometry(Math.min(room.w,2.7),.38),new THREE.MeshBasicMaterial({map:texture}),
+   room.x,.018,room.z+room.d/2+.23,room.group);
   sign.rotation.x=-Math.PI/2;
   sign.castShadow=false;
   labels.push(texture);
@@ -260,7 +211,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  // 13-stage material-flow route and luminous carrier pulses.
  const flowPoints=[];
  for(const id of COMMAND_MATERIAL_FLOW){
-  const r=getCommandFacility(id);
+  const r=getSceneFacility(id);
   if(r)flowPoints.push(new THREE.Vector3(r.x,.032,r.z));
  }
  const flowLengths=[0];
@@ -338,8 +289,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
    renderer.toneMappingExposure=1.12;
   }else{
    scene.background.setHex(0x0f1e27);scene.fog.color.setHex(0x0f1e27);
-   ambient.intensity=.62;key.intensity=3.1;key.color.setHex(0xffe4bd);
-   fill.intensity=1.15;fill.color.setHex(0x75bde8);cleanLight.intensity=4.8;finishLight.intensity=4.2;
+   ambient.intensity=1.35;key.intensity=2.25;key.color.setHex(0xfff0d8);
+   fill.intensity=.68;fill.color.setHex(0x8ec2de);cleanLight.intensity=3.2;finishLight.intensity=2.8;
    renderer.toneMappingExposure=1.08;
   }
   drawRequested();
@@ -359,7 +310,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  let selected='overview',walkStop=null;
  function markZone(id,{walk=false}={}){
   selected=id;
-  const zone=getCommandFacility(id);
+  const zone=getSceneFacility(id);
   walkStop=walk?zone:null;
   safe.select(id);
   outline.visible=Boolean(zone);
@@ -381,15 +332,13 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   const {azimuth,elevation,distance,targetX,targetZ}=cameraState;
   camera.position.set(targetX+distance*Math.sin(azimuth)*Math.cos(elevation),
    distance*Math.sin(elevation)+1.8,targetZ+distance*Math.cos(azimuth)*Math.cos(elevation));
-  const depthStep=1-Math.exp(-dt*12);
-  depthX+=(targetDepthX-depthX)*depthStep;depthY+=(targetDepthY-depthY)*depthStep;
-  if(!walkStop&&!reducedMotion&&finePointer.matches){camera.position.x+=depthX*.65;camera.position.y+=depthY*.38;}
   camera.lookAt(targetX,.55,targetZ);
   if(walkStop){
-   const aisle=COMMAND_AISLES[walkStop.row===1?0:1];
+   const aisle=0;
    camera.position.set(walkStop.x-.28,1.56,aisle);
    camera.lookAt(walkStop.x,1.02,walkStop.z);
   }
+  if(playing&&!reducedMotion){industrial.update(dt);}
   if(playing&&!reducedMotion&&flowPoints.length>1){
    const phase=((now-start)%14000)/14000;
    pulses.forEach((pulse,index)=>{
@@ -410,7 +359,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
     if(result.status==='FAIL')throw new Error(describeFactoryFirstFrame(result));
     if(result.status==='READY'){
      ready=true;fallback.classList.remove('ft-screen-fallback');
-     setDiagnostic(diagnostic,'READY','THREE.JS 3D ACTIVE · Simulation only / no machine telemetry');
+     setDiagnostic(diagnostic,'READY','THREE.JS 3D ACTIVE · 41 scenario equipment instances · illustrative motion / no telemetry');
     }else{
      setDiagnostic(diagnostic,'PREPARING','3D initializing · '+describeFactoryFirstFrame(result));
     }
@@ -423,7 +372,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
    cancelAnimationFrame(raf);raf=0;return;
   }
   const moving=Object.keys(cameraState).some(k=>Math.abs(cameraState[k]-cameraTarget[k])>.004);
-  if(moving||Math.abs(targetDepthX-depthX)>.004||Math.abs(targetDepthY-depthY)>.004||(!ready)||(playing&&!reducedMotion))drawRequested();
+  if(moving||(!ready)||(playing&&!reducedMotion))drawRequested();
  }
  function drawRequested(){if(!raf&&!disposed&&!contextLost&&!document.hidden&&!xr.active)raf=requestAnimationFrame(draw)}
  function resize(){
@@ -435,15 +384,6 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  }
  const plant=new THREE.Group();
  for(const object of [...scene.children])if(!object.isLight)plant.add(object);
- addTwoLineEquipmentPack(THREE,plant);
- import('https://unpkg.com/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(({GLTFLoader})=>{
-  new GLTFLoader().load('/assets/vaos-training.glb',gltf=>{
-   if(disposed||!gltf?.scene)return;
-   gltf.scene.name='vaosTrainingGlb';
-   plant.add(gltf.scene);
-   drawRequested();
-  },undefined,()=>{});
- }).catch(()=>{});
  scene.add(plant);
  const xr=createCommandXR({THREE,renderer,scene,plant,camera,selectable,
   renderDesktop:drawRequested,notify:onXRStatus,inspect:id=>{markZone(id);onInspect(id)},overlay:xrOverlay});
@@ -459,12 +399,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   dragging=false;host.setPointerCapture?.(e.pointerId);
  }
  function onMove(e){
-  if(!lastPointer){
-   if(!walkStop&&!reducedMotion&&finePointer.matches&&e.pointerType!=='touch'){
-    const rect=host.getBoundingClientRect();targetDepthX=Math.max(-1,Math.min(1,2*(e.clientX-rect.left)/Math.max(1,rect.width)-1));targetDepthY=Math.max(-1,Math.min(1,2*(e.clientY-rect.top)/Math.max(1,rect.height)-1));drawRequested();
-   }return;
-  }
-  if(walkStop)return;
+  if(!lastPointer||walkStop)return;
   const dx=e.clientX-lastPointer.x,dy=e.clientY-lastPointer.y;
   if(Math.abs(e.clientX-lastPointer.startX)+Math.abs(e.clientY-lastPointer.startY)>4)dragging=true;
   lastPointer.x=e.clientX;lastPointer.y=e.clientY;
@@ -479,7 +414,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  function onUp(e){
   if(e.type==='pointerup'&&lastPointer&&!dragging){
    const hit=pointer(e);
-   if(hit?.equipment)onInspect(hit.zoneId);
+   if(hit?.equipment){markZone(hit.zoneId);onInspect(hit.zoneId,hit);if(focus)focus.textContent=hit.equipmentId+' · '+hit.assetId+' · Scenario only';}
    else if(hit?.zoneId&&!walkStop)onSelect(hit.zoneId);
   }
   lastPointer=null;dragging=false;
@@ -503,9 +438,6 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   drawRequested();
  }
  function onVisibility(){if(!document.hidden)drawRequested()}
- const resetDepth=()=>{targetDepthX=targetDepthY=0;drawRequested()};
- host.addEventListener('pointerleave',resetDepth);
- finePointer.addEventListener?.('change',resetDepth);
  host.addEventListener('pointerdown',onDown);
  host.addEventListener('pointermove',onMove);
  host.addEventListener('pointerup',onUp);
@@ -518,7 +450,6 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
  observer?.observe(host);
  renderer.shadowMap.needsUpdate=true;
  resize();
- setLightingMode('day');
  markZone('overview');
  let customCadMesh=null;
  function mountCadMesh(cadGeo,zoneId='curing'){
@@ -576,13 +507,12 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
    disposed=true;if(raf)cancelAnimationFrame(raf);
    observer?.disconnect();window.removeEventListener('resize',resize);
    document.removeEventListener('visibilitychange',onVisibility);
-   host.removeEventListener('pointerleave',resetDepth);finePointer.removeEventListener?.('change',resetDepth);
    host.removeEventListener('pointerdown',onDown);host.removeEventListener('pointermove',onMove);
    host.removeEventListener('pointerup',onUp);host.removeEventListener('pointercancel',onUp);
    host.removeEventListener('wheel',onWheel);
    renderer.domElement.removeEventListener('webglcontextlost',onLost);
    renderer.domElement.removeEventListener('webglcontextrestored',onRestored);
-   xr.dispose();
+   xr.dispose();industrial.dispose();
    scene.traverse(o=>{
     if(o.isMesh||o.isLine){
      if(o.geometry?.dispose)geometrySet.add(o.geometry);

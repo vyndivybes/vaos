@@ -1,0 +1,39 @@
+/* VAOS V3 optical depth, shared by existing routes and native V3.
+   Decorative only: do not alter functional DOM, route or renderer geometry. */
+html[data-vaos-v3-motion] {
+  --v3-optical-accent: var(--color-accent-DEFAULT,#4ade80);
+  --v3-optical-light: color-mix(in srgb,var(--v3-optical-accent) 20%,transparent);
+  --v3-optical-border: color-mix(in srgb,var(--v3-optical-accent) 54%,transparent);
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion: no-preference) and (forced-colors:none) {
+  html[data-vaos-v3-motion]:not([data-performance="low"]) [data-vaos-v3-surface] {
+    outline:1px solid var(--v3-optical-border);
+    outline-offset:1px;
+    box-shadow: 0 16px 40px rgb(0 0 0 / .38), inset 0 1px 0 var(--v3-optical-light);
+  }
+  html[data-vaos-v3-motion]:not([data-performance="low"]) [data-vaos-v3-tilt] {
+    transform:perspective(900px) rotateX(var(--v3-motion-rx,0deg)) rotateY(var(--v3-motion-ry,0deg));
+    transition:transform 180ms cubic-bezier(.22,1,.36,1),outline-color 180ms ease;
+  }
+  html[data-vaos-v3-motion]:not([data-performance="low"]) .v3-card[data-vaos-v3-surface]::after {
+    background:radial-gradient(240px circle at var(--v3-motion-x,50%) var(--v3-motion-y,50%),var(--v3-optical-light),transparent 65%);
+    pointer-events: none;
+    opacity:1;
+  }
+}
+/* Native V3 also obeys the shared performance preference. */
+html[data-performance="low"] .v3-glass,
+html[data-motion="reduced"] .v3-glass {
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+html[data-performance="low"] :is(.v3-card,.v3-card::before,.v3-card::after,.v3-view,.v3-boot-splash) {
+  animation:none!important;
+  transition:none!important;
+}
+html[data-performance="low"] .v3-card:hover {transform:none!important}
+html[data-performance="low"] .v3-boot-splash {display:none!important}
+@media (prefers-reduced-motion: reduce), (forced-colors:active) {
+  html[data-vaos-v3-motion] [data-vaos-v3-tilt] {transform:none!important;transition:none!important}
+  html[data-vaos-v3-motion] [data-vaos-v3-surface] {outline:revert;box-shadow:revert}
+}

@@ -95,7 +95,7 @@ html[data-vaos-v3-motion][data-theme] body[data-vaos-view] [data-vaos-header] .v
   color:var(--color-text-accent)!important;
   box-shadow:inset 3px 0 var(--color-accent-DEFAULT)!important;
 }
-html[data-vaos-v3-motion][data-theme] body[data-vaos-view]:not([data-vaos-view="login"]):not([data-vaos-view="index"]) :is(.founder-panel,.wa-panel,.av-panel,.mission-lookup,.mission-report,.agent-roster-card,.agent-metric,.vc-command,.sp-panel,.sp-stat,.ft-card,.skill-card,.tenant-card,.vi-card,.mi-card,.ee-card,.canary-panel,.drill-panel,.sandbox-panel,.v3-glass) {
+html[data-vaos-v3-motion][data-theme] body[data-vaos-view]:not([data-vaos-view="login"]):not([data-vaos-view="index"]) :is(.founder-panel,.wa-panel,.av-panel,.mission-lookup,.mission-report,.agent-roster-card,.agent-metric,.vc-command,.sp-panel,.sp-stat,.ft-card,.skill-card,.tenant-card,.vi-card,.mi-card,.ee-card,.canary-panel,.drill-panel,.sandbox-panel,.v3-glass:not(.v3-line-card):not(.v3-badge)) {
   background:linear-gradient(155deg,var(--color-surface-glass),var(--color-surface-DEFAULT))!important;
   border-color:var(--color-border-DEFAULT)!important;
   color:var(--color-text-primary)!important;
@@ -145,4 +145,18 @@ html[data-performance="low"] .vaos-v3-arrival {display:none!important}
   .vaos-v3-arrival {display:none!important}
   html[data-vaos-v3-motion] .v3-card:hover {transform:none!important}
   html[data-vaos-v3-motion] .v3-card::before,html[data-vaos-v3-motion] .v3-card::after {animation:none!important;transition:none!important}
+}
+
+html[data-vaos-v3-motion][data-theme] body.cinematic-login .access-console {
+  border-color:var(--color-accent-DEFAULT)!important;
+}
+html[data-vaos-v3-motion][data-theme] body.cinematic-login .cinematic-authorize {
+  background:var(--color-accent-DEFAULT)!important;
+  color:var(--color-accent-onAccent)!important;
+}
+html[data-vaos-v3-motion][data-theme="executive-light"] :is(.v3-badge-ok,.v3-wp-ok) {
+  color:var(--color-status-success-DEFAULT);
+}
+html[data-vaos-v3-motion][data-theme="executive-light"] :is(.v3-badge-hold,.v3-wp-hold) {
+  color:var(--color-status-hold-DEFAULT);
 }

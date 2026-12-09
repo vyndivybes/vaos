@@ -162,7 +162,7 @@ test('product engineering mounts in Factory Command existing canvas without a se
  assert.match(html,/data-tab="product"/);
  assert.equal((render.match(/new Engine\(/g)||[]).length,1);
  assert.equal((render.match(/engine\.runRenderLoop\(/g)||[]).length,1);
- assert.match(render,/if\(product\)\{product\.scene\.render\(\);return;\}/);
+ assert.match(render,/if\(product\)\{product\.scene\.render\(\);publishFrameEvidence\(product\.scene,'product'\);return;\}/);
  assert.match(render,/product\?\.scene\.dispose\(\)/);
  assert.match(ui,/scene\?\.showProduct\?\.\(/);
  assert.match(ui,/NO|ENGINE_UNAVAILABLE|No result fabricated/);

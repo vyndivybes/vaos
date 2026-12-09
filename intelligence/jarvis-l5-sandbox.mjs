@@ -5,7 +5,9 @@ import {evaluateActionPolicy,POLICY_DECISION} from '../platform/runtime/policy-e
 export function runJarvisL5Sandbox(){
  const routes=VYNDI_BRIDGE_ROUTES;
  const prepared=routes.filter(r=>r.state===VYNDI_BRIDGE_ROUTE_STATE.WRITE_PREPARED);
- if(prepared.length!==15||routes.length!==30||prepared.some(r=>r.executionEnabled||r.effectClass!=='mutation'))
+ const enabledWrites=routes.filter(r=>r.state===VYNDI_BRIDGE_ROUTE_STATE.WRITE_READY);
+ const readReady=routes.filter(r=>r.state===VYNDI_BRIDGE_ROUTE_STATE.READ_READY);
+ if(routes.length!==30||readReady.length!==15||(prepared.length+enabledWrites.length)!==15||prepared.some(r=>r.executionEnabled||r.effectClass!=='mutation'))
   throw Error('SANDBOX_CONTRACT_DRIFT');
  // The local journal is destroyed on return; there is no shared state or external adapter.
  const journal=[];
@@ -24,7 +26,7 @@ export function runJarvisL5Sandbox(){
  return Object.freeze({
   schemaVersion:'VAOS_JARVIS_L5_SANDBOX_V1',status:'SIMULATION_COMPLETE',
   mode:'ISOLATED_IN_MEMORY',authorityLevel:'L5_SIMULATED',
-  routeCount:routes.length,readReady:routes.length-prepared.length,
+  routeCount:routes.length,readReady:readReady.length,
   simulatedMutations:journal.length,productionMutations:0,
   externalCalls:0,inferenceCalls:0,persistedRecords:0,
   sourceAuthorityVerified:false,productionWriteAuthorized:false,

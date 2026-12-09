@@ -9,7 +9,7 @@ const webDir = path.dirname(fileURLToPath(import.meta.url));
 
 test('all 24 HTML entry points use the universal theme and shell; all 22 authenticated routes load global theme and header', async () => {
   const htmlFiles = (await readdir(webDir)).filter((f) => f.endsWith('.html')).sort();
-  assert.equal(htmlFiles.length, 24);
+  assert.equal(htmlFiles.length, 25);
   for (const file of htmlFiles) {
     const html = await readFile(path.join(webDir, file), 'utf8');
     assert.match(html, /vaos-universal-theme\.css/, `${file} missing vaos-universal-theme.css`);

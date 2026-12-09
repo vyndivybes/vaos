@@ -14,6 +14,67 @@ function checkRecord(payload){
   return{project:x.project,note:x.note,createdAt:x.createdAt};
  });
 }
+
+const REFERENCE_KEY='jarvis/founder/encrypted-reference-memory/v1.json';
+const REFERENCE_AAD=new TextEncoder().encode('vaos:founder:reference-memory:v1');
+const REFERENCE_LIMIT=12,REFERENCE_DAYS=60;
+const referenceKinds=new Set(['note','document','image','camera']);
+const referenceDigest=/^[a-f0-9]{64}$/;
+function validReference(row){
+ return !!row&&Object.keys(row).sort().join(',')==='createdAt,kind,note,project,sourceHash'&&PROJECTS.has(row.project)&&safeText(row.note)&&dateValid(row.createdAt)&&referenceKinds.has(row.kind)&&(row.kind==='note'?row.sourceHash===null:typeof row.sourceHash==='string'&&referenceDigest.test(row.sourceHash));
+}
+export function validateReferenceRequest(b){
+ if(!b||typeof b!=='object'||Array.isArray(b))return false;
+ const keys=Object.keys(b).sort().join(',');
+ if(b.operation==='REFERENCE_LIST')return keys==='operation,query'&&typeof b.query==='string'&&b.query.length<=90&&!/[\x00-\x1f\x7f]/.test(b.query);
+ if(b.operation==='REFERENCE_CLEAR')return keys==='confirm,operation,version'&&b.confirm===true&&(b.version===null||typeof b.version==='string'&&b.version.length<=200);
+ if(b.operation!=='REFERENCE_SAVE'||keys!=='confirm,kind,note,operation,project,sourceHash,version'||b.confirm!==true||!(b.version===null||typeof b.version==='string'&&b.version.length<=200))return false;
+ return validReference({project:b.project,note:b.note,kind:b.kind,sourceHash:b.sourceHash,createdAt:'2026-01-01T00:00:00.000Z'});
+}
+const refKeyValid=key=>key?.type==='secret'&&key.extractable===false&&key.algorithm?.name==='AES-GCM'&&key.algorithm.length===256&&key.usages?.includes('encrypt')&&key.usages?.includes('decrypt');
+const ref64=bytes=>btoa(String.fromCharCode(...bytes));
+const refBytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+export async function encryptReferenceNotes(notes,key){
+ if(!refKeyValid(key)||!Array.isArray(notes)||notes.length>REFERENCE_LIMIT||!notes.every(validReference))throw Error('REFERENCE_INVALID');
+ const iv=crypto.getRandomValues(new Uint8Array(12)),bytes=new TextEncoder().encode(JSON.stringify({schemaVersion:1,notes}));
+ const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:REFERENCE_AAD},key,bytes);
+ return {schemaVersion:1,iv:ref64(iv),ciphertext:ref64(new Uint8Array(encrypted))};
+}
+export async function decryptReferenceNotes(envelope,key){
+ if(!refKeyValid(key)||envelope?.schemaVersion!==1||typeof envelope.iv!=='string'||envelope.iv.length!==16||typeof envelope.ciphertext!=='string'||envelope.ciphertext.length>32000)throw Error('REFERENCE_INVALID');
+ const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:refBytes(envelope.iv),additionalData:REFERENCE_AAD},key,refBytes(envelope.ciphertext));
+ const record=JSON.parse(new TextDecoder().decode(bytes));
+ if(record?.schemaVersion!==1||!Array.isArray(record.notes)||record.notes.length>REFERENCE_LIMIT||!record.notes.every(validReference))throw Error('REFERENCE_INVALID');
+ return record.notes;
+}
+async function handleReferenceMemory(req,res,now){
+ let origin;try{origin=new URL(req.url).origin}catch{return fail(res,403,'ORIGIN_DENIED');}
+ if(req.headers?.origin!==origin)return fail(res,403,'ORIGIN_DENIED');
+ if(!/^application\/json(?:\s*;|$)/i.test(req.headers?.['content-type']||''))return fail(res,415,'JSON_REQUIRED');
+ const b=req.body;if(!validateReferenceRequest(b)||new URL(req.url).searchParams.size)return fail(res,422,'REFERENCE_INPUT_INVALID');
+ const bucket=req.env?.VAOS_ARTIFACTS,key=req.env?.VAOS_GOOGLE_VAULT_KEY;
+ if(typeof bucket?.get!=='function'||typeof bucket?.put!=='function'||!refKeyValid(key))return fail(res,503,'REFERENCE_ENCRYPTION_UNAVAILABLE');
+ try{
+  const object=await bucket.get(REFERENCE_KEY),version=object?.etag??null;
+  if(object&&(typeof version!=='string'||!version))throw Error('REFERENCE_VERSION_INVALID');
+  const stored=object?await decryptReferenceNotes(await object.json(),key):[];
+  const stamp=now();const timestamp=stamp.getTime();
+  if(!Number.isFinite(timestamp))throw Error('REFERENCE_CLOCK_INVALID');
+  const notes=stored.filter(x=>Date.parse(x.createdAt)<=timestamp&&timestamp-Date.parse(x.createdAt)<REFERENCE_DAYS*86400000);
+  const result=(rows,v,write=false)=>output(res,200,{data:{notes:rows,version:v,scope:'ENCRYPTED_FOUNDER_REFERENCE_V1',sourceAuthority:'USER_SAVED_UNVERIFIED',retentionDays:REFERENCE_DAYS,readOnly:!write,actionAuthorized:false,rawMediaStored:false,modelInvoked:false}});
+  if(b.operation==='REFERENCE_LIST'){
+   const term=b.query.trim().toLowerCase();
+   return result(notes.filter(n=>!term||[n.project,n.kind,n.note,n.sourceHash??''].some(x=>x.toLowerCase().includes(term))),version);
+  }
+  if(b.version!==version)return fail(res,409,'REFERENCE_VERSION_CONFLICT');
+  const next=b.operation==='REFERENCE_CLEAR'?[]:[...notes,{project:b.project,note:b.note,kind:b.kind,sourceHash:b.sourceHash,createdAt:stamp.toISOString()}].slice(-REFERENCE_LIMIT);
+  const encrypted=await encryptReferenceNotes(next,key);
+  const written=await bucket.put(REFERENCE_KEY,JSON.stringify(encrypted),{onlyIf:version?{etagMatches:version}:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'application/json'}});
+  if(!written?.etag)return fail(res,409,'REFERENCE_VERSION_CONFLICT');
+  return result(next,written.etag,true);
+ }catch{return fail(res,503,'REFERENCE_MEMORY_UNAVAILABLE');}
+}
+
 export function createJarvisProjectMemoryHandler({getSession=req=>verifySessionToken(parseCookies(req.headers?.cookie||'')[SESSION_COOKIE]),now=()=>new Date()}={}){
  return async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Content-Type-Options','nosniff');
@@ -21,6 +82,7 @@ export function createJarvisProjectMemoryHandler({getSession=req=>verifySessionT
   const session=getSession(req);
   if(!session)return fail(res,401,'UNAUTHENTICATED');
   if(session.email!==FOUNDER)return fail(res,403,'FOUNDER_ONLY');
+  if(req.method==='POST'&&['REFERENCE_LIST','REFERENCE_SAVE','REFERENCE_CLEAR'].includes(req.body?.operation))return handleReferenceMemory(req,res,now);
   const bucket=req.env?.VAOS_ARTIFACTS;
   if(!bucket||typeof bucket.get!=='function'||typeof bucket.put!=='function'||typeof bucket.delete!=='function')return fail(res,503,'MEMORY_STORAGE_UNAVAILABLE');
   let object,storedNotes=[],version=null;

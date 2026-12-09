@@ -4,14 +4,19 @@ import {VYNDI_BRIDGE_ROUTES,getVyndiBridgeRoute,getVyndiBridgeReadiness} from '.
 import {prepareVyndiBridgeEnvelope,createVyndiWriteBridgeAdapter} from '../execution/vyndi-write-bridge.mjs';
 
 const pilot={employeeId:'procurement',actionType:'PROCUREMENT.CREATE_PO',missionId:'FRAME-PROTOTYPES-2',intentId:'SANDBOX-001',idempotencyKey:'P2P-001',approvalRef:'REVIEW-001',input:{model:'VYNDI Altitude',variants:[{size:'M',qty:1},{size:'L',qty:1}]}};
-test('VYNDI bridge remains restricted: all write routes are disabled',()=>{
+test('VYNDI bridge remains restricted: fourteen non-Stage-4 write routes stay disabled',()=>{
  const r=getVyndiBridgeReadiness();
- // The enterprise BI, project schedule and finance statements additions are read-only.
- assert.equal(r.routeCount,28);
- assert.equal(r.readReady,13);
- assert.equal(r.writePrepared,15);
+ // The enterprise BI, project schedule and finance statements additions are read-only;
+ // Stage 4 commissions only PEOPLE.CHANGE_EMPLOYEE_MASTER behind approval.
+ assert.equal(r.routeCount,30);
+ assert.equal(r.readReady,15);
+ assert.equal(r.writePrepared,14);
+ assert.equal(r.writeReady,1);
  assert.deepEqual(r.gaps,[]);
- assert.equal(VYNDI_BRIDGE_ROUTES.filter(x=>x.effectClass==='mutation'&&x.executionEnabled).length,0);
+ assert.deepEqual(
+  VYNDI_BRIDGE_ROUTES.filter(x=>x.effectClass==='mutation'&&x.executionEnabled).map(x=>x.actionType),
+  ['PEOPLE.CHANGE_EMPLOYEE_MASTER'],
+ );
 });
 test('Procurement can observe shortages but not execute PO writes',async()=>{
  assert.equal(getVyndiBridgeRoute('PROCUREMENT.OBSERVE_SHORTAGE').executionEnabled,true);

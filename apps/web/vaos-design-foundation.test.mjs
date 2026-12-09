@@ -34,7 +34,7 @@ test('the VAOS navigation keeps four primary workspaces and specialist tools acc
     assert.ok(source.includes(destination), 'retains specialist route ' + destination);
   }
   assert.match(source, /toggle\.textContent = 'Find a tool'/);
-  assert.match(source, /if \(event\.key === 'Escape' && menu\.open\)/);
+  assert.match(source, /event\.key === 'Escape' && menu\.open && menu\.contains\(event\.target\)/);
 });
 
 test('VAOS shell does not change permissions, API routes or operational authority', async () => {
@@ -132,7 +132,7 @@ test('cinematic JARVIS landing composition is visible at laptop sizes without We
  assert.match(hero,/id="control-plane-status"/);
  assert.match(hero,/id="jarvis-hologram-toggle"[^>]*aria-pressed="false"/);
  assert.equal((html.match(/id="jarvis-hologram-stage"/g)||[]).length,1);
- assert.match(html,/href="\/factory-twin\.html"/);
+ assert.match(html,/href="\/factory-command-v5\.html"/);
  assert.match(html,/href="\/visual-command\.html"/);
  assert.match(css,/JARVIS visible command composition/);
  assert.match(css,/\.jarvis-orb-fallback/);
@@ -235,7 +235,7 @@ test('operational dashboard is the default and the 3D scene is not a decorative 
   assert.equal(html.split('id="'+id+'"').length-1,1,id+' is unique');
  }
  assert.ok(workbench.indexOf('workspace-brief')<workbench.indexOf('vaos-main-voice'));
- assert.ok(workbench.indexOf('jarvis-transcript')>=0 && workbench.indexOf('va-voice-compose')>workbench.indexOf('jarvis-transcript'));
+ assert.ok(workbench.indexOf('va-voice-compose')>=0 && workbench.indexOf('jarvis-transcript')>workbench.indexOf('va-voice-compose'),'command input is accessible before the transcript');
  assert.match(css,/\.jarvis-hologram-stage:not\(:has\(canvas\)\)/);
  assert.match(css,/\.jarvis-orb-fallback\{display:none!important\}/);
  assert.match(core,/toggle\.addEventListener\('click',\(\)=>\{autoStarted=true;void startRoom\(\);\}\)/);
@@ -266,4 +266,32 @@ test('task-oriented navigation keeps diagnostics out of daily navigation and rev
  assert.match(shell,/!terms.length/);
  assert.match(css,/Task-oriented navigation V3/);
  assert.match(css,/\.vaos-workspace-directory[^}]*max-height/);
+});
+
+test('cinematic renderer budgets pixels and surface effects for desktop, laptop and mobile',async()=>{
+ const {cinematicRenderBudget}=await import('./jarvis-hologram.mjs');
+ const phone=cinematicRenderBudget(390,844,3,'auto',16384);
+ const laptop=cinematicRenderBudget(1366,768,2,'auto',16384);
+ const desktop=cinematicRenderBudget(1920,1080,2,'ultra',16384);
+ assert.ok(phone.pixelRatio<=1.25);
+ assert.ok(laptop.pixelRatio<=1.5);
+ assert.ok(desktop.pixelRatio<=2);
+ assert.ok(desktop.shadows);
+ assert.equal(phone.shadows,false);
+ assert.ok(cinematicRenderBudget(1920,1080,3,'ultra',1024).pixelRatio<=1024/1920);
+ for(const b of [phone,laptop,desktop])assert.ok(b.pixelRatio>0);
+ const source=await read('./jarvis-hologram.mjs');
+ assert.match(source,/cinematicRenderBudget\(width,height/);
+ assert.match(source,/new THREE\.ShaderMaterial/);
+ assert.match(source,/shadowMap\.needsUpdate/);
+ assert.match(source,/disposeCommandRoom\(room\)/);
+});
+test('cinematic dashboard presents the scene alongside the single assistant on wide screens',async()=>{
+ const [html,css]=await Promise.all([read('./workspace.html'),read('./vaos-dashboard.css')]);
+ assert.match(css,/grid-template-areas:\s*"metrics assistant"\s*"scene assistant"\s*"charts assistant"\s*"twin assistant"/);
+ assert.match(css,/@media\s*\(min-width:\s*1100px\)/);
+ assert.match(css,/\.jarvis-hologram-stage:has\(canvas\)/);
+ assert.match(html,/Conceptual 3D navigation/);
+ assert.equal(html.split('id="vaos-main-voice"').length-1,1);
+ assert.equal(html.split('id="jarvis-hologram-stage"').length-1,1);
 });

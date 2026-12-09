@@ -44,17 +44,20 @@ const FINANCE={
 const PEOPLE={
  status:'What HR or recruitment records exist, separate from the 16 AI employees?',
 };
+const MAINTENANCE={
+ status:'What maintenance information can you currently verify from VYNDI OS?',
+};
 const LOOKUP=Object.freeze({
  missions:MISSION,engineering:ENGINEERING,inventory:INVENTORY,
  procurement:PROCUREMENT,production:PRODUCTION,commercial:COMMERCIAL,
- finance:FINANCE,people:PEOPLE,maintenance:PRODUCTION,governance:undefined,
+ finance:FINANCE,people:PEOPLE,maintenance:MAINTENANCE,governance:undefined,
 });
 function normalizedFocus(value){
  if(typeof value!=='string'||value.length<5||value.length>145||REJECT_CONTROL.test(value))return null;
  const m=value.match(FOLLOWUP);
  if(!m)return null;
  const phrase=m[1].trim().toLowerCase().replace(/^(?:its|their|the|that|those)\s+/,'').replace(/\s+/g,' ');
- if(!/^[a-z ]{4,60}$/.test(phrase))return null;
+ if(!/^[a-z ]{2,60}$/.test(phrase))return null;
  if(['blocker','blockers','obstacle','obstacles'].includes(phrase))return 'blockers';
  if(['status','progress','current status','latest status','current progress'].includes(phrase))return 'progress';
  if(['latest result','last result','latest completed result','latest evidence','saved evidence'].includes(phrase))return 'latest';
@@ -62,12 +65,14 @@ function normalizedFocus(value){
  if(['material','material qualification','prepreg','toray','toray prepreg'].includes(phrase))return 'material';
  if(['validation','engineering validation','remaining validation','release','testing'].includes(phrase))return 'validation';
  if(['geometry','revision','geometry revision','authoritative revision'].includes(phrase))return 'geometry';
- if(['inventory','stock','stock status','inventory status','available stock','stock balance'].includes(phrase))return 'status';
+ if(['inventory','stock','stock status','inventory status','available stock','stock balance'].includes(phrase))return 'domain:inventory';
  if(['shortage','shortages','material shortages'].includes(phrase))return 'shortages';
- if(['orders','customer orders','customers','pipeline','sales'].includes(phrase))return 'status';
- if(['finance','ledger','cash position','cash'].includes(phrase))return 'status';
- if(['hr','recruitment','personnel','workforce'].includes(phrase))return 'status';
- if(['production','job cards','production status'].includes(phrase))return 'status';
+ if(['orders','customer orders','customers','pipeline','sales','commercial'].includes(phrase))return 'domain:commercial';
+ if(['finance','ledger','cash position','cash'].includes(phrase))return 'domain:finance';
+ if(['hr','recruitment','personnel','workforce'].includes(phrase))return 'domain:people';
+ if(['production','job cards','production status'].includes(phrase))return 'domain:production';
+ if(['maintenance','equipment','asset condition','maintenance status'].includes(phrase))return 'domain:maintenance';
+ if(['procurement','suppliers','procurement status'].includes(phrase))return 'domain:procurement';
  return null;
 }
 export function createG6Conversation({now=()=>Date.now()}={}){
@@ -83,7 +88,12 @@ export function createG6Conversation({now=()=>Date.now()}={}){
  function resolve(question){
   if(typeof question!=='string')return {question,usedContext:false};
   const c=active(),focus=normalizedFocus(question);
-  const mapped=c&&c.turns<MAX_FOLLOWUPS&&focus?LOOKUP[c.domain]?.[focus]:null;
+  let mapped=null;
+  if(c&&c.turns<MAX_FOLLOWUPS&&focus){
+   // An explicitly named department is a new read, not a synonym for the previous department.
+   if(focus.startsWith('domain:'))mapped=LOOKUP[focus.slice(7)]?.status;
+   else mapped=LOOKUP[c.domain]?.[focus]??(focus==='progress'?LOOKUP[c.domain]?.status:null);
+  }
   return mapped?{question:mapped,usedContext:true}:{question,usedContext:false};
  }
  function remember(intent,status,{usedContext=false}={}){

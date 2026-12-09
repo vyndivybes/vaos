@@ -37,7 +37,7 @@ jobs:
           fi
       - name: Audit durable qualification and provider state without writes
         run: node scripts/qualification/audit-infisical-commissioning.mjs
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: infisical-commissioning-safe-hold-evidence

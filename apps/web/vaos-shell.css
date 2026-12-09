@@ -1616,6 +1616,7 @@ body.vaos-shell[data-vaos-view="engineering-viewer"] .engineering-viewport {
  border:1px solid var(--shell-line);border-radius:12px;
  background:var(--shell-canvas);touch-action:none;
 }
+body.vaos-shell[data-vaos-view="engineering-viewer"] .engineering-viewport[hidden] {display:none}
 body.vaos-shell[data-vaos-view="engineering-viewer"] .engineering-camera-controls {
  display:flex;gap:8px;flex-wrap:wrap;margin-block:12px;
 }
@@ -2002,5 +2003,65 @@ body.vaos-shell.workspace-body[data-jarvis-home] .workspace-hero:fullscreen .jar
 }
 @media(max-width:1099px),(max-height:649px){
  body.vaos-shell.workspace-body[data-jarvis-home] .control-main:fullscreen{overflow-y:auto}
+}
+
+/* Shared workspace hierarchy; keep legacy page and renderer layouts intact. */
+body[data-workspace-hierarchy] .vaos-skip-main {
+  position:fixed; inset:12px auto auto 12px; z-index:10000;
+  transform:translateY(calc(-100% - 24px));
+  padding:.75rem 1rem; border-radius:var(--borderRadius-md, 10px);
+  color:var(--color-text-primary); background:var(--color-surface-DEFAULT);
+}
+body[data-workspace-hierarchy] .vaos-skip-main:focus {transform:none}
+body.vaos-shell[data-workspace-hierarchy] :is(main *, [data-vaos-header] *):focus-visible,
+body.vaos-shell[data-workspace-hierarchy] :is(.vaos-skip-main,main):focus {
+  outline:2px solid var(--color-border-focus, Highlight) !important;
+  outline-offset:2px;
+}
+body.vaos-shell[data-workspace-hierarchy] main {min-inline-size:0;scroll-margin-block-start:1rem}
+body.vaos-shell[data-workspace-hierarchy] [data-vaos-header] .vaos-primary-nav a:is([aria-current="page"],[data-active-domain]) {
+  box-shadow:inset 0 -2px var(--color-border-focus);
+}
+body.vaos-shell[data-workspace-hierarchy] .vaos-workspace-directory {
+  color:var(--color-text-primary) !important;
+  background:var(--color-surface-DEFAULT) !important;
+  border-color:var(--color-border-strong) !important;
+  overscroll-behavior:contain;
+  max-block-size:min(65dvh, 34rem);
+}
+body.vaos-shell[data-workspace-hierarchy] .vaos-workspace-directory ul:not([hidden]) {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px;
+  border-block-start:1px solid var(--color-border-DEFAULT); padding-block:8px;
+}
+body.vaos-shell[data-workspace-hierarchy] .vaos-workspace-directory .vaos-workspace-group {
+  grid-column:1/-1; color:var(--color-text-secondary);
+  font-weight:700; letter-spacing:.04em;
+}
+body.vaos-shell[data-workspace-hierarchy] [data-vaos-header] .vaos-workspace-directory a {
+  color:var(--color-text-primary) !important; min-block-size:36px; overflow-wrap:anywhere;
+}
+body.vaos-shell[data-workspace-hierarchy] [data-vaos-header] .vaos-workspace-directory a[aria-current="page"] {
+  background:var(--color-surface-active); text-decoration:underline;
+  text-underline-offset:.2em;
+}
+body.vaos-shell[data-workspace-hierarchy] .vaos-workspace-directory :is(.task-nav-intro,.vaos-workspace-search-status) {
+  color:var(--color-text-secondary) !important;
+}
+@media(max-width:640px){
+  body.vaos-shell[data-workspace-hierarchy] [data-vaos-header] .vaos-primary-nav {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+    flex:1 0 100%; width:100%; gap:4px; overflow:visible;
+  }
+  body.vaos-shell[data-workspace-hierarchy] .vaos-primary-nav .vaos-workspace-menu {grid-column:1/-1}
+  body.vaos-shell[data-workspace-hierarchy] [data-vaos-header] .vaos-primary-nav > a,
+  body.vaos-shell[data-workspace-hierarchy] .vaos-workspace-menu > summary {min-block-size:44px}
+  body.vaos-shell[data-workspace-hierarchy] .vaos-workspace-menu[open] > .vaos-workspace-directory {
+    position:absolute; inset:calc(100% + 4px) 0 auto; inline-size:100%; max-inline-size:100%;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  body.vaos-shell[data-workspace-hierarchy] :is(.vaos-skip-main,.vaos-primary-nav,.vaos-primary-nav *,main) {
+    animation:none !important; transition:none !important; scroll-behavior:auto !important;
+  }
 }
 

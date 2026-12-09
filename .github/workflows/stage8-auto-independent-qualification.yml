@@ -40,7 +40,7 @@ jobs:
           VAOS_STAGE8_CUTOVER_APPROVAL_SIGNING_KEY: ${{ secrets.VAOS_STAGE8_CUTOVER_APPROVAL_SIGNING_KEY }}
         run: node scripts/qualification/stage8-cutover-signer.mjs
       - name: Preserve independently verified certificates
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: stage8-qualified-cutover-certificates
           path: |

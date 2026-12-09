@@ -1,3 +1,4 @@
+import {setupEnhancedReplay} from './factory-twin-enhanced-replay.mjs';
 import {FACTORY_ZONES,describeZone} from './factory-twin-model.mjs';
 import {buildFactoryHud,animatedFlowPosition} from './factory-twin-hud-model.mjs';
 import {buildIndustrialFactory} from './factory-twin-industrial-scene.mjs';
@@ -28,6 +29,16 @@ let virtualFlowRunning=true;
 let simulatedClockStart=0;
 let simulatedElapsed=0;
 let requestFactoryDraw=()=>{};
+let replayEquipmentState = new Map();
+let drawReplayEquipment = () => {};
+const replayMarkerIds = new Map([
+ ['PLY_CUTTING-1', 'CUT-01'], ['FRAME_LAYUP-1', 'LAY-01'],
+ ['FRAME_MOULDING-1', 'CURE-01'], ['MACHINING-1', 'TRIM-01'],
+ ['INSPECTION-1', 'QC-01'], ['PAINTING-1', 'PAINT-01'], ['ASSEMBLY-1', 'ASSY-01']
+]);
+const replayMarkerColors = new Map([
+ ['Running', 0x45dfbb], ['Paused', 0xf7ad56], ['Failed', 0xff627d], ['Maintenance', 0xf7ad56]
+]);
 let factoryOperationsV2=null;
 let relocateFactoryEquipment=()=>{};
 let teardownTruthTime=()=>{},teardownImmersive=()=>{};
@@ -207,6 +218,17 @@ async function mountFactory3D(){
  }
  function requestDraw(){if(!frame&&!disposed&&!contextLost)frame=requestAnimationFrame(render)}
  requestFactoryDraw=requestDraw;
+ drawReplayEquipment = () => {
+  for (const [machine, device] of replayMarkerIds) {
+   const equipmentMarker = equipmentMarkers.get(device);
+   const state = replayEquipmentState.get(machine);
+   equipmentMarker.material.color.setHex(replayMarkerColors.get(state) ?? 0xffe9a5);
+   if (state) equipmentMarker.userData.scenarioState = state;
+   else delete equipmentMarker.userData.scenarioState;
+  }
+  requestDraw();
+ };
+ drawReplayEquipment();
  relocateFactoryEquipment=entries=>{for(const item of entries){const marker=equipmentMarkers.get(item.id);if(marker)marker.position.set(item.x,.97,item.z)}requestDraw()};
  function resize(){
   const width=Math.max(1,host.clientWidth),height=Math.max(1,host.clientHeight);
@@ -605,6 +627,11 @@ async function start(){
  const response=await fetch('/api/session',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
  if(!response.ok||(await response.json()).authenticated!==true)throw Error('AUTH_REQUIRED');
  $('ft-session').hidden=true;$('ft-main').hidden=false;
+ const replay = $('ft-enhanced-replay');
+ if (replay) setupEnhancedReplay(replay, states => {
+  replayEquipmentState = states;
+  drawReplayEquipment();
+ });
  setupDirectory();setupPlanning();setupCommissioning();setupStandards();setupFactoryHud();choose(activeId);
  teardownImmersive=setupImmersiveView();
  teardownTruthTime=setupTruthTrustTime({readSourceHealth:readFactorySourceHealth});

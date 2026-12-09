@@ -19,15 +19,15 @@ export function speechConfiguration(env) {
   return { ready, provider: 'cloudflare-aura', profile: VOICE_PROFILE, dailyCharacterLimit: DAILY_CHARACTERS };
 }
 
-async function reserve(bucket, characters, time) {
+export async function reserveSpeechCharacters(bucket, characters, time, budgetKey = BUDGET_KEY) {
   const day = new Date(time).toISOString().slice(0, 10);
-  const previous = await bucket.get(BUDGET_KEY);
+  const previous = await bucket.get(budgetKey);
   const state = previous ? await previous.json() : { day, used: 0 };
   if (typeof state?.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(state.day) || state.day > day
       || !Number.isSafeInteger(state.used) || state.used < 0) fail('VOICE_TTS_BUDGET_UNAVAILABLE');
   const used = state.day === day ? state.used : 0;
   if (used + characters > DAILY_CHARACTERS) fail('VOICE_TTS_DAILY_LIMIT', 429);
-  const saved = await bucket.put(BUDGET_KEY, JSON.stringify({ day, used: used + characters }), {
+  const saved = await bucket.put(budgetKey, JSON.stringify({ day, used: used + characters }), {
     onlyIf: previous ? { etagMatches: previous.etag } : { etagDoesNotMatch: '*' },
     httpMetadata: { contentType: 'application/json' },
   });
@@ -67,7 +67,7 @@ export async function createAuraSpeech({ env, text, language = 'en-US', signal, 
       || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text)) fail('VOICE_TTS_TEXT_INVALID', 422);
   if (!['en', 'en-US', 'en-IN', 'en-GB'].includes(language)) fail('VOICE_TTS_LANGUAGE_UNAVAILABLE', 422);
   signal?.throwIfAborted();
-  try { await reserve(env.VAOS_ARTIFACTS, text.length, now()); }
+  try { await reserveSpeechCharacters(env.VAOS_ARTIFACTS, text.length, now()); }
   catch (error) {
     if (/^VOICE_TTS_/.test(error?.message || '')) throw error;
     fail('VOICE_TTS_BUDGET_UNAVAILABLE');

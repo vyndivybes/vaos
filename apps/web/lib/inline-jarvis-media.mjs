@@ -1,5 +1,13 @@
 import {createCameraSession} from './live-sense.mjs';
 
+// The media-analysis consent does not authorize sending its result to another provider.
+export function formatInlineMediaReadback(kind,text,sourceHash=null){
+ if(!['document','image','camera'].includes(kind)||typeof text!=='string'||!text.trim()||text.length>24000)throw Error('MEDIA_RESULT_INVALID');
+ const label={document:'document',image:'image',camera:'camera snapshot'}[kind];
+ if(sourceHash!==null&&(typeof sourceHash!=='string'||!(/^[a-f0-9]{64}$/.test(sourceHash))))throw Error('MEDIA_RESULT_INVALID');
+ return Object.freeze({answer:text,...(sourceHash?{reference:Object.freeze({kind,sourceHash})}:{}),spokenAnswer:'I have completed the '+label+' analysis. The findings and source evidence are on your screen. They are unverified and do not authorize any business or engineering change.'});
+}
+
 // No capture, upload, or model call at initialization. All submissions are
 // explicit, bounded, same-origin and read-only; this is not release authority.
 export function mountInlineJarvisMedia(root,{canOpen=()=>true,beforeOpen=()=>{},onChange=()=>{},onStatus=()=>{},onResult=()=>{}}={}){
@@ -97,14 +105,14 @@ export function mountInlineJarvisMedia(root,{canOpen=()=>true,beforeOpen=()=>{},
     if(!current(token))return;
     if(data.provenance?.excerptSha256!==converted.source.excerptSha256||typeof data.answer!=='string')throw Error('Excerpt provenance mismatch.');
     const evidence=Array.isArray(data.evidence)?data.evidence.filter(x=>Number.isInteger(x.line)&&typeof x.text==='string').slice(0,5):[];
-    onResult(data.answer+'\n\nUnverified excerpt SHA-256: '+data.provenance.excerptSha256+(evidence.length?'\n'+evidence.map(x=>'Line '+x.line+': '+x.text).join('\n'):''));
+    onResult(formatInlineMediaReadback('document',data.answer+'\n\nUnverified excerpt SHA-256: '+data.provenance.excerptSha256+(evidence.length?'\n'+evidence.map(x=>'Line '+x.line+': '+x.text).join('\n'):''),data.provenance.excerptSha256));
    }else{
     if(!window.confirm(mode==='camera'?'Send ONE camera snapshot to Workers AI for read-only interpretation?':'Send this selected image to Workers AI for read-only interpretation?'))return;
     const image=mode==='camera'?camera.capture():await imagePayload(file);
     const expected=await sha(Uint8Array.from(atob(image.split(',')[1]),c=>c.charCodeAt(0)));if(!current(token))return;
     const data=await request('ANALYZE_IMAGE',{image,question},abort.signal);if(!current(token))return;
     if(data.provenance?.imageSha256!==expected||typeof data.answer!=='string')throw Error('Image provenance mismatch.');
-    onResult(data.answer+'\n\nAnalyzed image SHA-256: '+expected);
+    onResult(formatInlineMediaReadback(mode==='camera'?'camera':'image',data.answer+'\n\nAnalyzed image SHA-256: '+expected,expected));
    }
    onStatus('Read-only, unverified source analysis. No engineering approval or business change.');
   }catch{if(current(token))onStatus('Source analysis unavailable or provenance could not be verified.');}

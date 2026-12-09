@@ -1,0 +1,641 @@
+/* Operating dashboard surfaces shared across the primary VAOS pages. */
+:root {
+  --dashboard-surface: var(--u-surface);
+  --dashboard-border: var(--u-border);
+  --dashboard-muted: var(--u-muted);
+  --dashboard-ink: var(--u-text);
+  --dashboard-accent: var(--u-accent);
+  --dashboard-radius: 12px;
+  --dashboard-gap: clamp(12px, 1.5vw, 20px);
+}
+
+body.vaos-shell :is(.founder-panel, .wa-panel, .wa-period-card, .av-panel,
+  .intelligence-public-panel, .private-case-panel, .inspector-section,
+  .command-equipment-panel, #founder-decision-queue) {
+  border-color: var(--dashboard-border);
+  border-radius: var(--dashboard-radius);
+  background-color: var(--dashboard-surface);
+  box-shadow: none;
+}
+
+body.vaos-shell :is(.premium-tabs, .va-command-tabs, #command-workspace-tabs) {
+  gap: 6px;
+  padding-block: 4px;
+}
+body.vaos-shell :is(.premium-tabs, .va-command-tabs, #command-workspace-tabs) button[aria-pressed="true"],
+body.vaos-shell .premium-tabs [aria-selected="true"] {
+  color: var(--dashboard-accent);
+  border-color: #40746f;
+}
+
+
+/* Command centre: actual source-backed metrics and charts; no decorative product preview. */
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout {
+  display: flex !important;
+  flex-direction: column;
+  gap: var(--dashboard-gap);
+  min-width: 0;
+}
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout > #command-view:not([hidden]) {
+  display: block !important;
+  order: 1;
+  position: relative;
+  pointer-events: auto;
+}
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view .workspace-workbench[data-room-hud][data-dashboard-workbench] {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr) !important;
+  grid-template-areas:
+    "metrics metrics"
+    "charts assistant"
+    "twin assistant";
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--dashboard-gap) !important;
+  padding: 0;
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  width: 100% !important;
+  max-width: none !important;
+  pointer-events: auto;
+}
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] > .workspace-brief {
+  grid-area: metrics !important;
+  overflow: visible !important;
+  padding: 12px !important;
+  box-shadow: none !important;
+}
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] .workspace-brief .fc-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 0 !important;
+}
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] .workspace-brief .fc-metrics > :is(a,button) {
+  min-height: 76px;
+  border: 0 !important;
+  border-inline-end: 1px solid var(--dashboard-border) !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  padding: 10px 14px !important;
+  box-shadow: none !important;
+}
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] .workspace-brief .fc-metrics > :last-child { border-inline-end: 0 !important; }
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] > .vaos-live-charts {
+  grid-area: charts !important;
+  min-width: 0;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 12px;
+  background: var(--dashboard-surface);
+  border: 1px solid var(--dashboard-border);
+  border-radius: var(--dashboard-radius);
+}
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] > .vaos-live-charts > :is(.va-home-chart,.fc-chart-card) {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 8px !important;
+  min-width: 0;
+}
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] > #vaos-main-voice {
+  grid-area: assistant !important;
+  display: flex !important;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+  width: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  overflow: visible !important;
+  box-sizing: border-box;
+  margin: 0 !important;
+  padding: 14px !important;
+  gap: 10px;
+  box-shadow: none !important;
+}
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] .jarvis-transcript {
+  min-height: 180px !important;
+  max-height: 45dvh;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] .va-voice-compose {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] .va-voice-compose > input:not([type="file"]) { flex: 1 1 100%; min-width: 0; }
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] .va-voice-compose > button { flex: 0 1 auto; }
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] > .vaos-workspace-twin-card {
+  grid-area: twin !important;
+  min-height: 64px !important;
+  height: auto !important;
+  margin: 0 !important;
+  display: flex;
+  align-items: center;
+  background: var(--u-raised) !important;
+  color: var(--dashboard-ink) !important;
+  border: 1px solid var(--dashboard-border) !important;
+  border-radius: var(--dashboard-radius);
+}
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .vaos-workspace-twin-card span {
+  padding: 12px 16px;
+  background: none;
+}
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .vaos-workspace-twin-card strong { color: var(--dashboard-accent); }
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .vaos-workspace-twin-card small { color: var(--dashboard-muted); margin-top: 4px; }
+/* Existing real WebGL scene stays available, subordinate to operations. */
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout > .workspace-hero[data-jarvis-scene] {
+  order: 2;
+  position: relative !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 12px !important;
+  overflow: visible;
+  background: var(--dashboard-surface) !important;
+  border: 1px solid var(--dashboard-border) !important;
+  border-radius: var(--dashboard-radius) !important;
+  box-shadow: none !important;
+}
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout .workspace-hero__row {
+  display: grid !important;
+  grid-template-columns: minmax(170px,.65fr) minmax(0,1.35fr);
+  align-items: center;
+  gap: var(--dashboard-gap);
+  min-height: 0;
+  height: auto;
+}
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout .jarvis-room-heading {
+  position: static !important;
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start;
+  width: auto;
+}
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout .jarvis-hologram-stage {
+  position: relative !important;
+  inset: auto !important;
+  height: clamp(150px, 19vw, 240px) !important;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 8px;
+}
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout .jarvis-hologram-controls { position: static !important; margin-top: 8px; }
+body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout .jarvis-room-stations { position: static !important; margin-top: 12px !important; gap: 8px; }
+[data-dashboard-layout] .vaos-action-index { display: none; }
+@media (max-width: 900px) {
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view .workspace-workbench[data-room-hud][data-dashboard-workbench] {
+    grid-template-columns: minmax(0,1fr) !important;
+    grid-template-areas: "metrics" "assistant" "charts" "twin";
+    grid-template-rows: auto;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] .workspace-brief .fc-metrics {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 6px !important;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] .workspace-brief .fc-metrics > :is(a,button) {
+    border: 1px solid var(--dashboard-border) !important;
+    border-radius: 8px !important;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout .workspace-hero__row { grid-template-columns: minmax(0,1fr); }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout .jarvis-room-stations { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 340px) {
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] .workspace-brief .fc-metrics { grid-template-columns: minmax(0,1fr) !important; }
+}
+
+/* Cinematic cockpit: one visual composition, real source cards and native assistant. */
+@media screen {
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout .jarvis-hologram-stage:has(canvas) {
+  display:block!important;
+  background:radial-gradient(ellipse at 48% 28%,#233e4a 0%,#101b27 50%,#080e17 95%)!important;
+  border:1px solid var(--u-border);
+  box-shadow:inset 0 0 24px rgb(0 0 0 / .24);
+  isolation:isolate;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout .jarvis-hologram-stage canvas {
+  display:block; width:100%; height:100%; max-width:100%; touch-action:pan-y;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout .jarvis-hologram-controls {
+  display:flex!important; align-items:center; flex-wrap:wrap; gap:6px; min-width:0; width:100%;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout .jarvis-room-stations {
+  display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; width:100%!important;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-stations a {
+  min-width:0; min-height:44px; white-space:normal; overflow-wrap:anywhere;
+ }
+ @media (min-width: 1100px) {
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] .jarvis-room-layout:has(> #command-view:not([hidden])) {
+   display:grid!important;
+   grid-template-columns:minmax(0,2.55fr) minmax(300px,1fr)!important;
+   grid-template-areas:
+     "metrics assistant"
+     "scene assistant"
+     "charts assistant"
+     "twin assistant";
+   grid-template-rows:auto auto auto auto;
+   align-items:start; gap:clamp(10px,1vw,16px);
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] .jarvis-room-layout > #command-view:not([hidden]),
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] #command-view:not([hidden]) .workspace-workbench[data-room-hud][data-dashboard-workbench] {
+   display:contents!important;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] .jarvis-room-layout > .workspace-hero[data-jarvis-scene] {
+   grid-area:scene!important; order:0; min-width:0; box-sizing:border-box; padding:10px!important;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] .jarvis-room-layout .workspace-hero__row {
+   display:block!important;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] .jarvis-room-layout .jarvis-room-heading {
+   display:flex!important; flex-direction:row; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:5px;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] .jarvis-room-layout .jarvis-hologram-stage {
+   height:clamp(190px,32dvh,420px)!important;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] .jarvis-room-layout .jarvis-room-stations {
+   grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] #command-view [data-dashboard-workbench] > #vaos-main-voice {
+   align-self:start; position:sticky!important; top:14px; max-height:none!important; min-height:0; overflow:visible!important;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] #command-view [data-dashboard-workbench] .jarvis-transcript {
+   flex:0 1 auto!important; min-height:120px!important; max-height:clamp(120px,26dvh,360px)!important;
+  }
+ }
+ @media (min-width: 1920px) {
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] .jarvis-room-layout .jarvis-hologram-stage { height:clamp(300px,38dvh,640px)!important; }
+ }
+ @media (max-width: 1099px) {
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view .workspace-workbench[data-room-hud][data-dashboard-workbench] {
+   grid-template-columns:minmax(0,1fr)!important;
+   grid-template-areas:"metrics" "assistant" "charts" "twin";
+   grid-template-rows:auto;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout .workspace-hero__row { grid-template-columns:minmax(0,1fr); }
+ }
+ @media (max-width: 600px) {
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout .jarvis-hologram-stage { height:clamp(175px,56vw,275px)!important; }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] .jarvis-transcript { min-height:120px!important; }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-hologram-controls :is(button,select,a) { min-height:44px!important; }
+ }
+ @media (prefers-reduced-motion: reduce) {
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-hologram-stage,
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-hologram-controls :is(button,select,a) { animation:none!important; transition:none!important; }
+ }
+}
+
+/* Enterprise BI is a source-first layer inside the canonical workspace brief. */
+#vyndi-enterprise-dashboard{min-width:0;width:100%;padding:clamp(10px,1.2vw,18px);box-sizing:border-box;color:var(--u-text,#e5edf5);background:var(--u-surface,#111923);border:1px solid var(--u-border,#293b49);border-radius:12px;margin-bottom:12px}
+#vyndi-enterprise-dashboard :is(h2,h3,p){margin:0 0 8px;overflow-wrap:anywhere}
+#vyndi-enterprise-dashboard h2{font-size:clamp(18px,2vw,26px)}
+#vyndi-enterprise-dashboard h3{font-size:16px;margin-top:16px}
+#vyndi-enterprise-dashboard a{color:var(--u-accent,#62c8b9);overflow-wrap:anywhere}
+#vyndi-enterprise-dashboard .ved-head,#vyndi-enterprise-dashboard .ved-filter,#vyndi-enterprise-dashboard .ved-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#vyndi-enterprise-dashboard .ved-head{justify-content:space-between}
+#vyndi-enterprise-dashboard .ved-filter label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#vyndi-enterprise-dashboard :is(button,input){font:inherit;min-height:44px;max-width:100%;border:1px solid var(--u-border,#293b49);border-radius:8px;padding:6px 10px;color:inherit;background:var(--u-raised,#172532);box-sizing:border-box}
+#vyndi-enterprise-dashboard button[aria-pressed="true"]{border-color:var(--u-accent,#62c8b9);color:var(--u-accent,#62c8b9)}
+#vyndi-enterprise-dashboard .ved-status{font-size:12px;color:var(--u-muted,#a9bbcc);margin-top:8px}
+#vyndi-enterprise-dashboard .ved-tabs{margin:10px 0}
+#vyndi-enterprise-dashboard .ved-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#vyndi-enterprise-dashboard .ved-tile{display:flex;flex-direction:column;gap:4px;padding:10px;min-width:0;border:1px solid var(--u-border,#293b49);border-radius:8px;overflow-wrap:anywhere}
+#vyndi-enterprise-dashboard .ved-tile strong{font-size:clamp(16px,1.7vw,24px);font-variant-numeric:tabular-nums}
+#vyndi-enterprise-dashboard .ved-tile small{color:var(--u-muted,#a9bbcc);font-size:12px}
+#vyndi-enterprise-dashboard .ved-scroll{overflow-x:auto;max-width:100%;margin:8px 0}
+#vyndi-enterprise-dashboard table{width:100%;border-collapse:collapse;text-align:left}
+#vyndi-enterprise-dashboard :is(th,td){padding:8px;border-bottom:1px solid var(--u-border,#293b49);vertical-align:top;white-space:normal}
+#vyndi-enterprise-dashboard .ved-bar-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(50px,2fr) minmax(90px,1fr);align-items:center;gap:6px;margin:6px 0}
+#vyndi-enterprise-dashboard .ved-track{height:10px;background:var(--u-raised,#172532);border-radius:4px}
+#vyndi-enterprise-dashboard .ved-track div{height:100%;background:var(--u-accent,#62c8b9);border-radius:4px}
+#vyndi-enterprise-dashboard .ved-track div.ved-negative{background:#bd7770}
+#vyndi-enterprise-dashboard .ved-plan-bars{display:flex;align-items:flex-end;gap:3px;overflow-x:auto;padding:8px 0}
+#vyndi-enterprise-dashboard .ved-month{flex:1 0 21px;min-width:0;text-align:center;font-size:10px}
+#vyndi-enterprise-dashboard .ved-month-track{height:110px;display:flex;flex-direction:column;justify-content:flex-end;border-top:1px solid var(--u-accent,#62c8b9);background:var(--u-raised,#172532)}
+#vyndi-enterprise-dashboard .ved-month-track div{background:var(--u-accent,#62c8b9)}
+@media(max-width:700px){#vyndi-enterprise-dashboard .ved-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#vyndi-enterprise-dashboard .ved-filter{align-items:stretch}#vyndi-enterprise-dashboard .ved-bar-row{grid-template-columns:minmax(75px,1fr) minmax(40px,1fr);font-size:12px}#vyndi-enterprise-dashboard .ved-bar-row strong{grid-column:1/-1}}
+@media(max-width:340px){#vyndi-enterprise-dashboard .ved-grid{grid-template-columns:minmax(0,1fr)}}
+
+#vyndi-enterprise-dashboard .ved-filter select{font:inherit;min-height:44px;max-width:100%;border:1px solid var(--u-border,#293b49);border-radius:8px;padding:6px 10px;color:inherit;background:var(--u-raised,#172532)}
+#vyndi-enterprise-dashboard .ved-projection-chart{display:block;width:100%;height:auto;min-height:150px;overflow:visible;background:var(--u-raised,#172532);border-radius:8px;margin:8px 0}
+#vyndi-enterprise-dashboard .ved-scroll{max-height:440px;overflow:auto;overscroll-behavior:contain}
+#vyndi-enterprise-dashboard table thead th{position:sticky;top:0;background:var(--u-surface,#111923);z-index:1}
+
+/* Founder visual acceptance correction: BI first, diagnostics on demand. */
+#vyndi-enterprise-dashboard{background:#101b28;color:#e9f1f8;border-color:#344a5d;padding:clamp(14px,2vw,26px)}
+#vyndi-enterprise-dashboard .ved-head h2{font-size:clamp(22px,2.5vw,32px);font-weight:700;letter-spacing:-.035em}
+#vyndi-enterprise-dashboard .ved-head small,#vyndi-enterprise-dashboard .ved-tile small,#vyndi-enterprise-dashboard .ved-status{color:#b8c8d7}
+#vyndi-enterprise-dashboard .ved-tile{background:#172636;border-color:#344a5d;min-height:92px;padding:14px}
+#vyndi-enterprise-dashboard .ved-tile strong{color:#f1f7fc;font-size:clamp(22px,2.5vw,34px);font-weight:650}
+#vyndi-enterprise-dashboard :is(button,input,select){background:#1c3040;color:#e9f1f8;border-color:#425d72}
+#vyndi-enterprise-dashboard button[aria-pressed="true"]{background:#173b41;border-color:#79cfc3;color:#b7f3e8}
+#vyndi-enterprise-dashboard a{color:#9ddbd3}
+#vyndi-enterprise-dashboard .ved-projection-chart{background:#172636;min-height:160px}
+#vyndi-enterprise-dashboard :is(th,td){color:#e1ebf4}
+#vyndi-enterprise-dashboard .ved-department-details,.ved-system-details{margin-top:12px;border:1px solid #344a5d;border-radius:8px;padding:10px 14px}
+#vyndi-enterprise-dashboard summary,.ved-system-details summary{cursor:pointer;color:#c9dbe8;font-weight:600;padding:8px 0}
+@media(max-width:700px){#vyndi-enterprise-dashboard .ved-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#vyndi-enterprise-dashboard .ved-tile{padding:9px;min-height:72px}#vyndi-enterprise-dashboard .ved-tile strong{font-size:clamp(17px,5vw,25px)}#vyndi-enterprise-dashboard .ved-filter{display:flex;flex-wrap:wrap}#vyndi-enterprise-dashboard .ved-projection-chart{min-height:0}}
+@media(max-width:360px){#vyndi-enterprise-dashboard .ved-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Cinematic industrial glass: stationary data, moving optical environment. */
+#vyndi-enterprise-dashboard{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(145deg,#172735 0%,#0b1623 60%,#101e2a 100%);box-shadow:inset 0 1px 0 #d1eaf026,0 16px 44px #050a1140}
+#vyndi-enterprise-dashboard:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 88% 0%,#64c8b922,transparent 48%),linear-gradient(115deg,transparent 40%,#afdbf00c 50%,transparent 64%);}
+#vyndi-enterprise-dashboard .ved-tile{background:linear-gradient(150deg,#263e4c 0%,#182b3a 45%,#132433 100%);box-shadow:inset 0 1px 0 #d1eaf021,0 5px 14px #050a112b;border-color:#51708085;transition:border-color .18s,box-shadow .18s}
+#vyndi-enterprise-dashboard .ved-tile:hover{border-color:#79cfc3;box-shadow:inset 0 1px 0 #d1eaf036,0 5px 16px #050a1160}
+#vyndi-enterprise-dashboard .ved-projection-chart{border:1px solid #47657685;background:linear-gradient(150deg,#152937,#0e1d2b);box-shadow:inset 0 1px 0 #d1eaf021}
+#vyndi-enterprise-dashboard .ved-capacity-chart,#vyndi-enterprise-dashboard .ved-calculator{padding:14px;border:1px solid #47657685;background:#142634;border-radius:10px;margin:8px 0}
+#vyndi-enterprise-dashboard .ved-calculator input{width:100px}
+#vyndi-enterprise-dashboard .ved-track{background:#253e4e}
+#vyndi-enterprise-dashboard .ved-track div{background:linear-gradient(90deg,#3b8b87,#80d1c2);box-shadow:0 0 7px #79cfc333}
+#vyndi-enterprise-dashboard .ved-scroll thead th{background:#142634}
+#vyndi-enterprise-dashboard :is(button,input,select):focus-visible{outline:2px solid #9de5db;outline-offset:3px}
+[data-jarvis-scene] .jarvis-hologram-stage{isolation:isolate;perspective:900px;box-shadow:inset 0 1px 0 #a9e8ec30,0 12px 30px #0005}
+[data-jarvis-scene] .jarvis-hologram-stage:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;border:1px solid #b1e6e53b;border-radius:inherit;background:radial-gradient(ellipse at var(--scene-light-x,50%) var(--scene-light-y,50%),#b5e8ed22,transparent 60%),linear-gradient(120deg,transparent 30%,#b4e7f011 45%,transparent 58%);transform:translate3d(calc(var(--scene-x,0px)*.45),calc(var(--scene-y,0px)*.45),0);}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){[data-jarvis-scene] .jarvis-hologram-stage:before{content:"";position:absolute;inset:4%;z-index:1;pointer-events:none;border:1px solid #96d8e32b;border-radius:10px;transform:translate3d(var(--scene-x,0px),var(--scene-y,0px),0) rotateX(var(--scene-rx,0deg)) rotateY(var(--scene-ry,0deg));box-shadow:inset 0 0 28px #b4e7f00d}}
+@media(prefers-reduced-motion:reduce){#vyndi-enterprise-dashboard .ved-tile{transition:none}[data-jarvis-scene] .jarvis-hologram-stage:after{transform:none}}
+
+/* Executive dashboard glass uses the scene engine's offsets on artwork only. */
+#vyndi-enterprise-dashboard .ved-head {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(160px,23%);
+  gap:clamp(18px,4vw,60px);
+  padding:clamp(20px,4vw,54px);
+  min-height:clamp(180px,23vw,284px);
+  margin-bottom:20px;
+  border:1px solid #496a83;
+  border-radius:18px;
+  background:#0b1625;
+  box-shadow:0 18px 40px #050a145e,inset 0 1px 0 #cbeaff33;
+}
+#vyndi-enterprise-dashboard .ved-glass {
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+  perspective:650px;
+  background:radial-gradient(ellipse at 78% 15%,#315b73 0,transparent 57%),linear-gradient(120deg,#0c1827 30%,#142943 100%);
+}
+#vyndi-enterprise-dashboard .ved-glass::before,
+#vyndi-enterprise-dashboard .ved-glass::after {
+  content:"";
+  position:absolute;
+  inset:-30% -8%;
+  transform-origin:72% 50%;
+}
+#vyndi-enterprise-dashboard .ved-glass::before {
+  background:repeating-linear-gradient(90deg,#80a9be24 0 1px,transparent 1px 42px),repeating-linear-gradient(0deg,#80a9be20 0 1px,transparent 1px 42px);
+  mask-image:linear-gradient(90deg,transparent 33%,black 78%);
+  transform:translate3d(calc(var(--scene-x,0px)*-.55),calc(var(--scene-y,0px)*-.55),0) rotateX(28deg);
+}
+#vyndi-enterprise-dashboard .ved-glass::after {
+  background:linear-gradient(126deg,transparent 45%,#70c5c620 52%,#b0f3e876 53%,#659dac28 55%,#659dac08 70%,#a0bde653 71%,transparent 72%);
+  transform:translate3d(var(--scene-x,0px),var(--scene-y,0px),0) rotateX(var(--scene-rx,0deg)) rotateY(var(--scene-ry,0deg));
+}
+#vyndi-enterprise-dashboard .ved-head h2 {
+  margin:5px 0 8px;
+  font-size:clamp(30px,5vw,66px);
+  line-height:1.04;
+}
+#vyndi-enterprise-dashboard .ved-head p {
+  max-width:46ch;
+  margin:0;
+  color:#d2e2ed;
+}
+#vyndi-enterprise-dashboard .ved-head-capacity {
+  display:grid;
+  align-content:center;
+  gap:4px;
+  padding:clamp(12px,2vw,22px);
+  background:#101d2be8;
+  border:1px solid #a8dce651;
+  border-radius:12px;
+  box-shadow:inset 0 1px 0 #b4edef32,0 8px 30px #050b1470;
+}
+#vyndi-enterprise-dashboard .ved-head-capacity strong {
+  color:#a9f3e6;
+  font-size:clamp(32px,5vw,62px);
+  line-height:1;
+  font-variant-numeric:tabular-nums;
+}
+#vyndi-enterprise-dashboard .ved-legend {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 18px;
+  padding:0;
+  margin:8px 0 12px;
+  list-style:none;
+  color:#c5d9e8;
+  font-size:.85rem;
+}
+#vyndi-enterprise-dashboard .ved-legend li::before {
+  content:"";
+  display:inline-block;
+  width:14px;
+  margin-right:6px;
+  vertical-align:middle;
+  border-top:3px solid #62c8b9;
+}
+#vyndi-enterprise-dashboard .ved-legend [data-series="scenario"]::before {border-top:3px dashed #dfb076}
+#vyndi-enterprise-dashboard .ved-legend [data-series="sales"]::before,
+#vyndi-enterprise-dashboard .ved-legend [data-series="record"]::before {width:7px;height:7px;border:0}
+#vyndi-enterprise-dashboard .ved-legend [data-series="sales"]::before {background:#92b5ef;border-radius:50%}
+#vyndi-enterprise-dashboard .ved-legend [data-series="record"]::before {background:#d6a8fc;transform:rotate(45deg)}
+@media (max-width:650px) {
+  #vyndi-enterprise-dashboard .ved-head {grid-template-columns:1fr;min-height:0}
+  #vyndi-enterprise-dashboard .ved-head-capacity {justify-self:start}
+}
+@media (prefers-reduced-motion:reduce),(pointer:coarse) {
+  #vyndi-enterprise-dashboard .ved-glass::before {transform:rotateX(28deg)}
+  #vyndi-enterprise-dashboard .ved-glass::after {transform:none}
+}
+
+/* Executive overview: forecast and capacity share the opening workspace. */
+#vyndi-enterprise-dashboard .ved-overview {
+  display:grid;
+  grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);
+  align-items:start;
+  gap:16px;
+  margin-top:16px;
+}
+#vyndi-enterprise-dashboard .ved-overview-card {
+  min-width:0;
+  padding:clamp(12px,2vw,24px);
+  border:1px solid #3d617a;
+  border-radius:16px;
+  background:linear-gradient(154deg,#192d40,#101d2c 72%);
+  box-shadow:inset 0 1px 0 #a2cad522,0 12px 28px #040b1555;
+}
+#vyndi-enterprise-dashboard .ved-overview-card h3 {
+  margin:0 0 12px;
+  color:#e5f2f8;
+  font-size:clamp(17px,2vw,24px);
+}
+#vyndi-enterprise-dashboard .ved-overview-card p {color:#bacddd}
+#vyndi-enterprise-dashboard .ved-overview-card .ved-capacity-chart {
+  border:0;
+  background:#0d1b29;
+  padding:10px;
+}
+#vyndi-enterprise-dashboard .ved-overview-factory .ved-grid {
+  grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));
+}
+#vyndi-enterprise-dashboard .ved-overview-factory .ved-bar-row {
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:6px 10px;
+}
+#vyndi-enterprise-dashboard .ved-overview-factory .ved-track {
+  grid-column:1/-1;
+  grid-row:2;
+}
+#vyndi-enterprise-dashboard .ved-overview-evidence > strong {
+  display:block;
+  color:#a9f3e6;
+  font-size:clamp(22px,4vw,42px);
+}
+#vyndi-enterprise-dashboard .ved-overview-evidence meter {
+  display:block;
+  width:100%;
+  accent-color:#62c8b9;
+}
+@media(max-width:1000px){
+  #vyndi-enterprise-dashboard .ved-overview {grid-template-columns:minmax(0,1fr)}
+}
+
+
+/* Operating composition v3 — VAOS 3.0 Obsidian-Emerald Glass. Source data remains in the existing BI and JARVIS DOM. */
+@media screen {
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #control-shell .control-main {
+  background:radial-gradient(ellipse at 80% 0%,rgba(34,197,94,.12),transparent 55%),#05080b!important;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .command-v2-toolbar h2 {
+  font-size:clamp(24px,2.3vw,39px)!important;letter-spacing:-.055em;font-weight:700;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] > .workspace-brief {
+  background:transparent!important;border:0!important;padding:0!important;border-radius:0!important;
+ }
+ #vyndi-enterprise-dashboard {
+  background:linear-gradient(150deg,rgba(13,25,30,.90),rgba(7,13,18,.95) 62%,rgba(10,20,25,.92))!important;
+  border-color:rgba(74,222,128,.24);border-radius:var(--stage-radius);padding:clamp(12px,1.5vw,24px);margin:0;
+  box-shadow:0 24px 65px #0006,inset 0 1px rgba(255,255,255,.07);
+ }
+ #vyndi-enterprise-dashboard .ved-head {
+  grid-template-columns:minmax(0,1fr) minmax(110px,24%);
+  gap:12px;min-height:0;margin-bottom:12px;padding:clamp(14px,2vw,28px);border-radius:14px;
+  background:rgba(7,14,19,.88);border-color:rgba(74,222,128,.24);
+ }
+ #vyndi-enterprise-dashboard .ved-glass {
+  background:radial-gradient(ellipse at 78% 15%,rgba(34,197,94,.22) 0,transparent 57%),linear-gradient(120deg,#060e12 30%,#0c1f24 100%);
+ }
+ #vyndi-enterprise-dashboard .ved-head h2 {font-size:clamp(28px,3.5vw,50px);line-height:.98;letter-spacing:-.06em}
+ #vyndi-enterprise-dashboard .ved-head p {font-size:.82rem;max-width:37ch;line-height:1.5}
+ #vyndi-enterprise-dashboard .ved-head-capacity {
+  border:0;border-left:1px solid rgba(74,222,128,.28);background:none;box-shadow:none;border-radius:0;padding:8px 0 8px 12px;
+ }
+ #vyndi-enterprise-dashboard .ved-head-capacity strong {font-size:clamp(34px,4.2vw,58px);color:#4ade80}
+ #vyndi-enterprise-dashboard .ved-head-capacity :is(small,span) {font-size:11px;line-height:1.35}
+ #vyndi-enterprise-dashboard .ved-tabs {
+  border-bottom:1px solid var(--stage-line);gap:0;margin:6px 0 12px;
+ }
+ #vyndi-enterprise-dashboard .ved-tabs button {border:0;border-radius:0;background:transparent;min-height:44px;padding:8px 13px}
+ #vyndi-enterprise-dashboard .ved-tabs button[aria-pressed="true"] {box-shadow:inset 0 -2px #4ade80;color:#4ade80;background:rgba(74,222,128,.08)}
+ #vyndi-enterprise-dashboard .ved-summary {
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-block:1px solid var(--stage-line);
+  background:rgba(6,12,16,.72);
+ }
+ #vyndi-enterprise-dashboard .ved-tile {
+  background:transparent;border:0;border-radius:0;box-shadow:none;min-height:0;padding:10px 12px;
+  border-inline-end:1px solid var(--stage-line);border-block-end:1px solid var(--stage-line);
+ }
+ #vyndi-enterprise-dashboard .ved-tile:hover {box-shadow:none;background:rgba(74,222,128,.05)}
+ #vyndi-enterprise-dashboard .ved-tile strong {font-size:clamp(19px,2.3vw,30px);letter-spacing:-.045em;line-height:1.1}
+ #vyndi-enterprise-dashboard .ved-tile small {font-size:11px;line-height:1.4}
+ #vyndi-enterprise-dashboard .ved-overview {grid-template-columns:minmax(0,1fr);gap:0;margin-top:10px}
+ #vyndi-enterprise-dashboard .ved-overview-card {
+  border:0;border-top:1px solid var(--stage-line);border-radius:0;background:transparent;box-shadow:none;padding:16px 0;
+ }
+ #vyndi-enterprise-dashboard .ved-overview-forecast {border-top:0;padding-top:6px}
+ #vyndi-enterprise-dashboard .ved-overview-forecast h3 {font-size:clamp(18px,2.2vw,27px);letter-spacing:-.04em}
+ #vyndi-enterprise-dashboard .ved-projection-chart {border:1px solid rgba(74,222,128,.16);border-radius:8px;background:linear-gradient(180deg,rgba(74,222,128,.05),#060d11);box-shadow:none;min-height:0}
+ #vyndi-enterprise-dashboard .ved-overview-card > summary {padding:6px 0;font-size:15px;min-height:44px;align-content:center}
+ #vyndi-enterprise-dashboard .ved-overview-factory .ved-capacity-chart {background:transparent;padding:5px 0}
+ #vyndi-enterprise-dashboard .ved-track {height:6px;background:rgba(74,222,128,.14)}
+ #vyndi-enterprise-dashboard .ved-track div {background:linear-gradient(90deg,#22c55e,#4ade80)}
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] > #vaos-main-voice {
+  border-color:var(--stage-line)!important;border-radius:var(--stage-radius)!important;
+  background:var(--stage-glass)!important;box-shadow:inset 0 1px rgba(255,255,255,.08),0 18px 45px #0006!important;
+  padding:14px!important;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #vaos-main-voice .va-voice-compose {
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  background:#060c10!important;border-color:rgba(74,222,128,.28)!important;border-radius:12px;padding:8px!important;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #vaos-main-voice .va-voice-compose > input:not([type="file"]) {
+  grid-column:1/-1!important;min-height:44px!important;width:100%;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #vaos-main-voice .va-voice-compose > button {
+  min-width:0;white-space:normal;min-height:44px!important;padding:6px!important;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #vaos-main-voice #vaos-voice-ask {background:#4ade80!important;color:#04130a!important}
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #vaos-main-voice .jarvis-transcript {
+  background:rgba(6,12,16,.84)!important;border:0!important;border-top:1px solid var(--stage-line)!important;border-radius:0!important;padding:12px 2px!important;
+ }
+ body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] .jarvis-room-layout > .workspace-hero[data-jarvis-scene] {
+  background:var(--stage-glass)!important;border-color:var(--stage-line)!important;
+ }
+ @media(min-width:1100px) {
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] #command-view [data-dashboard-workbench] > #vaos-main-voice {
+   align-self:start;max-height:calc(100dvh - 28px)!important;overflow-y:auto!important;overscroll-behavior:contain;
+  }
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout][data-command-room-v2] #command-view [data-dashboard-workbench] .workspace-brief .fc-metrics {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ }
+ @media(max-width:1099px) {
+  body.vaos-shell.workspace-body[data-jarvis-home][data-dashboard-layout] #command-view [data-dashboard-workbench] > #vaos-main-voice {position:static!important;overflow:visible!important;max-height:none!important}
+ }
+ @media(max-width:640px) {
+  #vyndi-enterprise-dashboard .ved-head {grid-template-columns:minmax(0,1fr)}
+  #vyndi-enterprise-dashboard .ved-head-capacity {border-left:0;border-top:1px solid var(--stage-line);padding:10px 0 0;width:100%}
+  #vyndi-enterprise-dashboard .ved-summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+ }
+ @media(max-width:340px) {#vyndi-enterprise-dashboard .ved-summary {grid-template-columns:minmax(0,1fr)}}
+ /* Factory cockpit: the real scene owns the viewport in VAOS 3.0 Obsidian-Emerald Glass. */
+ body[data-vaos-view="factory-command-v5"] .command-main:not([hidden]) {grid-template-rows:auto auto auto;align-content:start}
+ body[data-vaos-view="factory-command-v5"] .command-content {grid-template-columns:minmax(0,1fr) minmax(245px,26%);gap:12px;align-items:start}
+ body[data-vaos-view="factory-command-v5"]:not(.command-immersive) .command-center {grid-template-rows:auto;grid-auto-rows:auto;gap:12px;align-content:start}
+ body[data-vaos-view="factory-command-v5"]:not(.command-immersive) #command-stage {
+  height:clamp(350px,calc(100dvh - 210px),920px);min-height:0!important;
+  background:#050a0d;border-radius:16px;border-color:rgba(74,222,128,.30);box-shadow:0 24px 70px #0008,inset 0 1px rgba(74,222,128,.22);
+ }
+ body[data-vaos-view="factory-command-v5"] .command-right {grid-template-rows:auto;align-content:start;gap:10px}
+ body[data-vaos-view="factory-command-v5"] :is(.command-panel,.command-photo-panel,.command-top-strip) {
+  background:var(--stage-glass)!important;border-color:var(--stage-line)!important;box-shadow:0 16px 38px rgba(0,0,0,.45),inset 0 1px rgba(255,255,255,.07)!important;
+ }
+ body[data-vaos-view="factory-command-v5"] .command-photo-panel {display:block;padding:10px 14px}
+ body[data-vaos-view="factory-command-v5"] :is(.command-photo-panel,.command-operations)>summary {cursor:pointer;color:var(--stage-muted);min-height:44px;align-content:center;font-size:.82rem}
+ body[data-vaos-view="factory-command-v5"] .command-kpis {gap:8px;border-block:0}
+ body[data-vaos-view="factory-command-v5"] .command-kpi:not(.red) {border:1px solid rgba(74,222,128,.22);border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.06);background:linear-gradient(155deg,rgba(13,25,30,.88),rgba(7,13,18,.94))}
+ @media(max-width:1050px) {
+  body[data-vaos-view="factory-command-v5"] .command-content {grid-template-columns:minmax(0,1fr)}
+  body[data-vaos-view="factory-command-v5"]:not(.command-immersive) #command-stage {height:clamp(350px,60dvh,700px)}
+ }
+ @media(prefers-reduced-motion:reduce) {
+  #vyndi-enterprise-dashboard .ved-tile {transition:none}
+ }
+}
+
+@media screen {body[data-vaos-view="factory-command-v5"].command-immersive #command-stage {height:auto;min-height:0!important}}
+
+/* VAOS 3.0 Obsidian-Emerald Dashboard Surface Alignment (Zero Layout Overlap) */
+body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) {
+  background-color: #05080b;
+  color: #ecfdf5;
+}

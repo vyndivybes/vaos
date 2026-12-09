@@ -12,6 +12,8 @@
  <link rel="stylesheet" href="/vaos-shell.css">
  <script type="module" src="/vaos-shell.mjs"></script>
   <link rel="stylesheet" href="/vaos-universal-theme.css" />
+  <link rel="stylesheet" href="/vaos-themes.css" />
+  <script src="/vaos-theme-engine.js"></script>
 </head>
 <body class="vaos-shell" data-vaos-view="factory-twin">
  <header data-vaos-header class="ft-header"><a href="/workspace" class="ft-brand">VAOS <span>JARVIS</span></a><nav aria-label="Primary"><a href="/workspace">Workspace</a></nav></header>
@@ -20,7 +22,7 @@
   <section class="ft-heading" data-jarvis-scene><div><p class="ft-overline">VAOS / DIGITAL OPERATIONS / IMMERSIVE FACTORY TWIN</p><h1>VYNDI Factory <em>Digital Twin</em></h1>
    <p>Explore the proposed bicycle factory. Geometry is illustrative, not a surveyed floor plan. No real production data or equipment connectivity is asserted.</p></div>
    <strong class="ft-badge">STANDARD v1.0.0 ACTIVE · SIMULATION ONLY</strong></section>
-  <div class="ft-v5-launch"><a href="/factory-command-v5.html" aria-label="Open V5 immersive Factory Command dashboard">Launch V5 Immersive Factory Command <span>3D • 8 departments • JARVIS • evidence-aware scenario</span></a><p>New reference-style operations cockpit. Live machines and production figures remain unverified until authoritative sources are connected.</p></div>
+  <div class="ft-v5-launch"><a href="/factory-command-v5.html" aria-label="Open V5 immersive Factory Command dashboard">Launch V5 Immersive Factory Command <span>3D • 10 departments • JARVIS • evidence-aware scenario</span></a><p>New reference-style operations cockpit. Live machines and production figures remain unverified until authoritative sources are connected.</p></div>
   <section class="ft-ttt-grid" aria-label="Truth, trust and time: factory source integrity">
    <article class="ft-ttt-card ft-ttt-truth"><span class="ft-ttt-index">01 / TRUTH</span>
     <strong id="ft-ttt-truth">SCENARIO</strong><p>Every 3D workcell, flow and production KPI remains an engineering simulation.</p></article>
@@ -123,6 +125,22 @@
     <div class="ft-card"><p class="ft-overline">JARVIS AUTHORITY</p><p>3D inspection and interpretation only. Purchasing, production changes and external communication are not executable from this view.</p>
      <a href="/spatial-command.html">Open Spatial Command</a></div></aside>
   </section>
+<details class="ft-card ft-replay" id="ft-enhanced-replay">
+  <summary>Enhanced DES equipment replay</summary>
+  <p>Illustrative 44 &times; 28 m workspace. Select equipment to inspect its scenario trace. In the 3D view, linked markers turn green while running, amber when paused or in maintenance, and red on failure.</p>
+  <div class="ft-replay-controls">
+    <label>Scenario <select data-replay-scenario><option value="nominal">Nominal</option><option value="quality-stress">Quality stress</option></select></label>
+    <label>Scenario time <input type="range" min="0" max="1" step="any" value="0" data-replay-time disabled></label>
+    <output data-replay-clock></output>
+    <button type="button" data-replay-step disabled>Next equipment event</button>
+  </div>
+  <p role="status" data-replay-status></p>
+  <div class="ft-replay-plan" data-replay-plan aria-label="Equipment floor plan"></div>
+  <h3>Equipment inspector</h3>
+  <p data-replay-inspector></p>
+  <h3>JARVIS scenario evidence</h3>
+  <p data-replay-note></p>
+</details>
 <section class="ft-v4-command" aria-label="Factory Command Center V4 department and workspace navigation">
  <div class="ft-v4-command-heading"><div><p class="ft-overline">V4 / EIGHT FACTORY DEPARTMENTS</p><h2>Explore factory operations</h2><p>Choose a department to focus the conceptual 3D scene and inspect its proposed VYNDI OS authority. Simulation only; no certified machinery or live MES source.</p></div><span class="ft-v4-sim-tag">SIMULATION / SOURCE-AWARE</span></div>
  <div id="ft-v4-departments" class="ft-v4-department-grid" role="group" aria-label="Eight departments"></div>

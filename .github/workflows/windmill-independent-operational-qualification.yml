@@ -64,7 +64,7 @@ jobs:
             echo '::error::Missing separate read-only Windmill verifier credential'; exit 1
           fi
       - name: Retrieve prior GitHub execution evidence
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: windmill-synthetic-live-evidence
           repository: vyndivybes/vaos
@@ -75,7 +75,7 @@ jobs:
         run: node scripts/qualification/windmill-independent-live.mjs
       - name: Upload independent verification evidence
         if: success()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: windmill-independent-verification-evidence
           path: qualification-evidence/windmill/independent.json

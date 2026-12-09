@@ -26,7 +26,7 @@ export async function requestFactoryDesignGuidance(question, { fetcher = fetch, 
  return guidance ? 'Design guidance. '+guidance : 'No design skill matched this question.';
 }
 
-export function setupFactoryJarvis(root){
+export function setupFactoryJarvis(root,{readSalesEvidence=()=>null}={}){
  const $=id=>root.getElementById(id);
  const form=$('command-jarvis-form'),question=$('command-jarvis-question'),answer=$('command-jarvis-answer'),status=$('command-jarvis-status');
  const listen=$('command-jarvis-listen'),stop=$('command-jarvis-stop'),speak=$('command-jarvis-speak'),auto=$('command-jarvis-auto');
@@ -40,6 +40,7 @@ export function setupFactoryJarvis(root){
  const fmt=n=>n===null?'unavailable':Number(n.toFixed(2)).toLocaleString('en-IN');
  const money=n=>n===null?'unavailable':new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n);
  const readers={
+  salesEvidence:readSalesEvidence,
   materialBalance:()=>{const v=fields('command-des-form');return v?formatDesMaterialBalance(simulateStochasticFactoryDes({...v,replications:10})):null},
   capacity:()=>{const b=capacity(),r=b&&simulateCarbonFactory(b);return r?.status==='SCENARIO'?r.goodBicyclesPerShift+' good bicycles per shift, '+r.projectedGoodPerMonth+' per month. Limiting factor: '+r.constraint+'.':null},
   investment:()=>{const b=capacity(),v=fields('command-investment-form'),c=b&&simulateCarbonFactory(b);if(!v||c?.status!=='SCENARIO')return null;
@@ -83,10 +84,11 @@ export function setupFactoryJarvis(root){
    designRequest=null;
    r={answer:advice,panel:null};
   }else r=answerFactoryQuery(q,readers);
-  lastAnswer=r.answer;answer.textContent=r.answer;
+  // Business figures stay in the page; neural readback may use a remote provider.
+  lastAnswer=r.kind==='salesEvidence'?'':r.answer;answer.textContent=r.answer;
   panelLink.hidden=!r.panel;if(r.panel)panelLink.href='#'+r.panel;else panelLink.removeAttribute('href');
-  speak.disabled=false;
-  if(auto.checked&&readAloud())return;
+  speak.disabled=!lastAnswer;
+  if(lastAnswer&&auto.checked&&readAloud())return;
   wake.resume();
  }
  form.onsubmit=e=>{e.preventDefault();wake.pause();submit(question.value)};

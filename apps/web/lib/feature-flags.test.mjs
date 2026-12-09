@@ -98,3 +98,11 @@ test('daily workforce reuses the idle A01 tick with no new cron or variable bind
  assert.equal(featureControl({},'VAOS_DAILY_WORKFORCE_CONTROL'),undefined);
  assert.equal(config.triggers.crons.length,4);
 });
+
+
+test('manual encrypted historical index admits only its explicit approved control',async()=>{
+ const config=JSON.parse(await readFile(new URL('../../../wrangler.jsonc',import.meta.url),'utf8'));
+ assert.equal(featureControl(config.vars,'VAOS_HISTORICAL_INDEX_CONTROL'),'founder-manual-encrypted-v1');
+ assert.equal(featureControl({},'VAOS_HISTORICAL_INDEX_CONTROL'),undefined);
+ assert.equal(featureControl({VAOS_HISTORICAL_INDEX_CONTROL:'off',VAOS_FEATURE_FLAGS:config.vars.VAOS_FEATURE_FLAGS},'VAOS_HISTORICAL_INDEX_CONTROL'),'off');
+});

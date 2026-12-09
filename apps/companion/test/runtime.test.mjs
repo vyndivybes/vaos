@@ -7,7 +7,7 @@ import {existsSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import http from 'node:http';
-import ExcelJS from 'exceljs';
+
 import {PDFDocument} from 'pdf-lib';
 import {chromium} from 'playwright';
 import {createCompanion} from '../server.mjs';
@@ -41,7 +41,10 @@ test('real Word, Excel, PDF, OCR, browser research/form/download and reviewed sk
     const inspected=spawnSync(process.env.VAOS_COMPANION_PYTHON,[fileURLToPath(new URL('./inspect_word.py',import.meta.url)),path],{encoding:'utf8'});
     assert.equal(inspected.status,0);assert.match(JSON.parse(inspected.stdout).text,/VAOS acceptance.*Verified report content/);
    }
-   if(format==='xlsx'){const book=new ExcelJS.Workbook();await book.xlsx.readFile(path);assert.equal(book.worksheets[0].getCell('A2').value,'Verified report content');}
+   if(format==='xlsx'){
+    const inspected=spawnSync(process.env.VAOS_COMPANION_PYTHON,['-c','import sys,zipfile,xml.etree.ElementTree as E; n={"m":"http://schemas.openxmlformats.org/spreadsheetml/2006/main"}; z=zipfile.ZipFile(sys.argv[1]); root=E.fromstring(z.read("xl/worksheets/sheet1.xml")); print(next(c.find("m:is/m:t",n).text for c in root.findall(".//m:c",n) if c.get("r")=="A2"))',path],{encoding:'utf8'});
+    assert.equal(inspected.status,0,inspected.stderr);assert.equal(inspected.stdout.trim(),'Verified report content');
+   }
    if(format==='pdf'){const pdf=await PDFDocument.load(bytes);assert.equal(pdf.getPageCount(),1);}
   }
   const browser=await chromium.launch({headless:true,executablePath:chromePath});

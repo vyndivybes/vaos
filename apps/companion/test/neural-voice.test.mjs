@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createNeuralVoice,cleanupNeuralAudio} from '../neural-voice.mjs';
 import {createNeuralSynthesis,NeuralUtterance,neuralSpeechFailureMessage} from '../../web/lib/local-neural-speech.mjs';
-import {historicalQuery,formatHistoricalAnswer} from '../../web/lib/conversation-memory-ui.mjs';
+import {historicalQuery,formatHistoricalAnswer,formatHistoricalSpokenAnswer} from '../../web/lib/conversation-memory-ui.mjs';
 
 test('historical questions select bounded local keyword recall and label excerpts without asserting current facts',()=>{
  assert.equal(historicalQuery('JARVIS, what did we decide about rotor steel?'),'rotor steel');
@@ -54,4 +54,26 @@ test('neural preview preserves safe provider failures and distinguishes browser 
  const player=createNeuralSynthesis({transport:{request:async()=>new Blob([Buffer.alloc(48)],{type:'audio/mpeg'})},makeAudio:()=>({play:async()=>{throw Object.assign(Error('not permitted'),{name:'NotAllowedError'});},pause(){}}),urls:{createObjectURL:()=> 'blob:test',revokeObjectURL(){}}});
  const u=new NeuralUtterance('Hello');u.onerror=e=>observed=e;
  player.speak(u);await new Promise(r=>setImmediate(r));assert.equal(observed.code,'NEURAL_PLAYBACK_BLOCKED');assert.match(neuralSpeechFailureMessage(observed.code),/browser blocked/i);player.dispose();
+});
+
+
+test('historical recall recognizes explicit JARVIS and VAOS wake prefixes',()=>{
+ assert.equal(historicalQuery('Hey JARVIS, what did we decide about rotor steel?'),'rotor steel');
+ assert.equal(historicalQuery('Hey VAOS, recall rotor steel'),'rotor steel');
+ assert.equal(historicalQuery('How many current orders exist?'),null);
+});
+
+
+test('historical speech is concise and does not transmit private excerpts or provenance to hosted synthesis',()=>{
+ const row={text:'PRIVATE_ROTOR_NOTE',createdAt:'2026-12-05T12:00:00Z',citation:{contentHash:'a'.repeat(64),authority:'USER_SUPPLIED_UNVERIFIED',sourceLabel:'PRIVATE_SOURCE',conversationId:'PRIVATE_CONVERSATION',messageId:'PRIVATE_MESSAGE'}};
+ const data={authority:'UNTRUSTED_HISTORICAL_REFERENCE',actionAuthorized:false,policyMutable:false,results:[row,row,row,row]};
+ assert.match(formatHistoricalAnswer(data),/PRIVATE_ROTOR_NOTE/);
+ const spoken=formatHistoricalSpokenAnswer(data);
+ assert.match(spoken,/3 matching historical excerpts/);
+ assert.match(spoken,/not verified current facts/);
+ assert.doesNotMatch(spoken,/PRIVATE_|SHA-256|a{64}/);
+ assert.ok(spoken.length<=450);
+ assert.match(formatHistoricalSpokenAnswer({...data,results:[]}),/no matching saved excerpts/);
+ assert.throws(()=>formatHistoricalSpokenAnswer({...data,actionAuthorized:true}),/HISTORY_RESPONSE_INVALID/);
+ assert.equal(historicalQuery('Recall ???'),null);
 });

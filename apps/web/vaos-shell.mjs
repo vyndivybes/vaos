@@ -1,3 +1,4 @@
+import { mountGalacticScene } from './galactic-scene.mjs';
 import { startSceneParallax } from './scene-parallax.mjs';
 
 startSceneParallax(document.querySelector('[data-jarvis-scene]'));
@@ -41,7 +42,8 @@ const diagnostics = [
  ['A03 signed-read trial','/jarvis-a03-canary.html','jarvis-a03-canary'],
  ['A06–A10 qualification drills','/jarvis-a06-a10.html','jarvis-a06-a10'],
  ['Slack connection','/slack-qualification.html','slack-qualification'],
- ['L5 Autonomy Lab','/jarvis-l5-sandbox.html','jarvis-l5-sandbox']
+ ['L5 Autonomy Lab','/jarvis-l5-sandbox.html','jarvis-l5-sandbox'],
+ ['Tenant admin','/tenants.html','tenants']
 ];
 const workspaces = [...domains.map(([label,owner,links])=>[label,owner==='workspace'?[primary[0],...links]:links]),['Diagnostics & settings',diagnostics]];
 const header = document.querySelector('[data-vaos-header]');
@@ -81,7 +83,7 @@ search.autocomplete = 'off';
 const status = document.createElement('p');
 status.className = 'vaos-workspace-search-status';
 status.setAttribute('role', 'status');
-const intro=document.createElement('p');intro.className='task-nav-intro';intro.textContent='Search by task, tool or system. Everyday work is in Command, Operations, Twin and Brain.';
+const intro=document.createElement('p');intro.className='task-nav-intro';intro.textContent='Browse tools by workspace, or search by task or system.';
 const diagnosticToggle=document.createElement('button');diagnosticToggle.type='button';diagnosticToggle.className='task-nav-diagnostics';diagnosticToggle.textContent='Show diagnostics & settings';diagnosticToggle.setAttribute('aria-pressed','false');
 let showDiagnostics=false;
 diagnosticToggle.addEventListener('click',()=>{showDiagnostics=!showDiagnostics;diagnosticToggle.setAttribute('aria-pressed',String(showDiagnostics));diagnosticToggle.textContent=showDiagnostics?'Hide diagnostics & settings':'Show diagnostics & settings';filterWorkspaces();});
@@ -92,16 +94,17 @@ function filterWorkspaces() {
   let total = 0;
   for (const list of directory.querySelectorAll('ul')) {
     let visible = 0;
+    const isDiagnostic = list.dataset.diagnostic === 'true';
     for (const row of list.querySelectorAll('li:not(.vaos-workspace-group)')) {
-      const haystack = (list.getAttribute('aria-label') + ' ' + row.textContent).toLowerCase();
-      row.hidden = !((terms.length>0 || (showDiagnostics&&list.dataset.diagnostic==='true')) && terms.every(term => haystack.includes(term)));
+      const haystack = (list.getAttribute('aria-label') + ' ' + row.textContent + ' ' + (row.dataset.keywords || '')).toLowerCase();
+      row.hidden = !((terms.length > 0 || showDiagnostics) && (isDiagnostic ? showDiagnostics : terms.length > 0) && terms.every(term => haystack.includes(term)));
       if (!row.hidden) visible++;
     }
     list.hidden = visible === 0;
     total += visible;
   }
-  status.textContent = !terms.length&&!showDiagnostics?'':total === 0 ? 'No matching tools' : total + (total === 1 ? ' tool' : ' tools');
-  intro.hidden=terms.length>0||showDiagnostics;
+  status.textContent = !terms.length && !showDiagnostics ? '' : total === 0 ? 'No matching tools' : total + (total === 1 ? ' tool' : ' tools');
+  intro.hidden = terms.length > 0 || showDiagnostics;
 }
 search.addEventListener('input', filterWorkspaces);
 menu.addEventListener('toggle', () => {
@@ -133,6 +136,23 @@ menu.append(toggle, directory);
 nav.append(menu);
 
 const existing = header.querySelector('nav');
+const main = document.querySelector('main');
+if (main && ['workspace', 'founder-console', 'visual-intelligence', 'factory-command-v5'].includes(page)) {
+  document.body.dataset.workspaceHierarchy = '';
+  main.id ||= 'vaos-main';
+  main.tabIndex = -1;
+  const skip = document.createElement('a');
+  skip.className = 'vaos-skip-main';
+  skip.href = `#${main.id}`;
+  skip.textContent = 'Skip to main content';
+  header.before(skip);
+  skip.addEventListener('click', event => {
+    if (main.hidden) return;
+    event.preventDefault();
+    main.focus();
+    main.scrollIntoView({block:'start'});
+  });
+}
 if (existing) {
   existing.hidden = true;
   existing.after(nav);
@@ -145,7 +165,7 @@ for (const dup of document.querySelectorAll('details.va-page-links')) {
 }
 
 function visibleDirectoryLinks() {
-  return [...directory.querySelectorAll('li:not([hidden]) > a')];
+  return [...directory.querySelectorAll('ul:not([hidden]) li:not([hidden]) > a')];
 }
 
 document.addEventListener('keydown', event => {
@@ -156,7 +176,7 @@ document.addEventListener('keydown', event => {
     search.focus();
     return;
   }
-  if (menu.open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+  if (!event.defaultPrevented && menu.open && menu.contains(event.target) && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
     const items = visibleDirectoryLinks();
     if (!items.length) return;
     event.preventDefault();
@@ -175,10 +195,17 @@ document.addEventListener('keydown', event => {
     }
     return;
   }
-  if (event.key === 'Escape' && menu.open) {
+  if (!event.defaultPrevented && event.key === 'Escape' && menu.open && menu.contains(event.target)) {
+    event.preventDefault();
     menu.open = false;
     toggle.focus();
   }
+});
+document.addEventListener('focusin', event => {
+  if (menu.open && !menu.contains(event.target)) menu.open = false;
+});
+document.addEventListener('pointerdown', event => {
+  if (menu.open && !menu.contains(event.target)) menu.open = false;
 });
 
 let toastHost = null;
@@ -224,8 +251,33 @@ export function vaosNotify(message, { level = 'info', durationMs = 4500 } = {}) 
   return dismiss;
 }
 
+export function registerPaletteGroup(groupLabel, entries = []) {
+  if (typeof groupLabel !== 'string' || !groupLabel.trim() || !Array.isArray(entries) || !entries.length) return null;
+  const label = groupLabel.trim();
+  const existing = [...directory.querySelectorAll('ul')].find((u) => u.getAttribute('aria-label') === label);
+  if (existing) existing.remove();
+  const list = document.createElement('ul');
+  list.setAttribute('aria-label', label);
+  const heading = document.createElement('li');
+  heading.className = 'vaos-workspace-group';
+  heading.textContent = label;
+  list.append(heading);
+  for (const item of entries) {
+    if (!item || typeof item.label !== 'string' || typeof item.href !== 'string') continue;
+    const row = document.createElement('li');
+    if (typeof item.keywords === 'string' && item.keywords.trim()) row.dataset.keywords = item.keywords.trim();
+    const link = createLink([item.label, item.href, '']);
+    row.append(link);
+    list.append(row);
+  }
+  directory.append(list);
+  filterWorkspaces();
+  return list;
+}
+
 if (typeof window !== 'undefined') {
   window.vaosNotify = vaosNotify;
+  window.vaosRegisterPaletteGroup = registerPaletteGroup;
 }
 
 document.addEventListener('click', event => {
@@ -315,6 +367,50 @@ function bindKnowledgeStudioV2(){
 bindCommandRoomV2();
 bindKnowledgeStudioV2();
 
+function bindV3BrandEmblem(){
+ if(!page||page==='login'||page==='index')return;
+ const logoSrc="/assets/vayu-shastr-3d-logo.png";
+ const mark=header?.querySelector('.brand-mark,.header-emblem,.va-app-emblem');
+ if(mark){
+  mark.classList.add('v3-shell-logo-badge');
+  const existingImg=mark.querySelector('img');
+  if(existingImg){
+   existingImg.src=logoSrc;
+   existingImg.alt="";
+   existingImg.setAttribute('width','32');
+   existingImg.setAttribute('height','32');
+  }else{
+   mark.textContent="";
+   const img=document.createElement('img');
+   img.src=logoSrc;
+   img.alt="";
+   img.setAttribute('width','32');
+   img.setAttribute('height','32');
+   mark.append(img);
+  }
+ }else{
+  const brand=header?.querySelector('.header-brand,.va-app-brand,.brand,.vc-brand,.av-home,.command-brand,.sp-brand');
+  if(brand&&!brand.querySelector('.v3-shell-logo-badge')){
+   const badge=document.createElement('span');
+   badge.className='v3-shell-logo-badge';
+   badge.setAttribute('aria-hidden','true');
+   const img=document.createElement('img');
+   img.src=logoSrc;
+   img.alt="";
+   img.setAttribute('width','32');
+   img.setAttribute('height','32');
+   badge.append(img);
+   const legacyImg=brand.querySelector('img');
+   if(legacyImg){
+    legacyImg.replaceWith(badge);
+   }else{
+    brand.prepend(badge);
+   }
+  }
+ }
+}
+bindV3BrandEmblem();
+
 /* Universal Command Shell V2: navigation is a presentation-only projection. */
 function bindUniversalWorkbenchV2(){
  if(!page||page==='workspace'||!header)return;
@@ -377,7 +473,36 @@ function bindContextNavigation(){
  if(page==='factory-command-v5'){
   document.querySelector('.command-nav > .vaos-primary-nav')?.after(context);
  }else{
-  const toolbar=document.querySelector('.workbench-v2-tools');toolbar?.after(context);
+  const toolbar=document.querySelector('.workbench-v2-tools');toolbar?.append(context);
  }
 }
 bindContextNavigation();
+
+/* One native navigation rail. Compact mode changes width, not route access. */
+function bindCommandRail(){
+ if(!page||!header||(!document.body.hasAttribute('data-workbench-v2')&&page!=='workspace'))return;
+ const railToggle=document.createElement('button');
+ railToggle.type='button';
+ railToggle.className='vaos-rail-toggle';
+ railToggle.textContent='Compact navigation';
+ railToggle.setAttribute('aria-pressed','false');
+ let compact=false;
+ try{compact=sessionStorage.getItem('vaos-command-rail')==='compact';}catch{}
+ function apply(){
+  document.body.dataset.commandRail=compact?'compact':'expanded';
+  railToggle.setAttribute('aria-pressed',String(compact));
+  railToggle.textContent=compact?'Expand navigation':'Compact navigation';
+ }
+ railToggle.addEventListener('click',()=>{
+  compact=!compact;
+  apply();
+  try{sessionStorage.setItem('vaos-command-rail',compact?'compact':'expanded');}catch{}
+  window.dispatchEvent(new Event('resize'));
+ });
+ nav.prepend(railToggle);
+ apply();
+}
+bindCommandRail();
+
+// Decorative only: never gate authenticated navigation.
+try { if(document.body.dataset.vaosView&&!['login','index'].includes(document.body.dataset.vaosView)){const link=document.createElement('link');link.rel='stylesheet';link.href='/galactic-gateway.css';document.head.append(link);document.body.dataset.galactic='workspace';let entry=false;try{entry=sessionStorage.getItem('vaos-galactic-arrival')==='1';sessionStorage.removeItem('vaos-galactic-arrival');}catch{}if(entry)document.body.dataset.galacticArrival='';mountGalacticScene(document.body,{entry,quiet:true});} } catch {}

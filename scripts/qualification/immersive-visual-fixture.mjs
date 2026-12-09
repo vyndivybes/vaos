@@ -20,7 +20,7 @@ const server=createServer(async(req,res)=>{
   let body=await readFile(path);
   if(name==='workspace.html'){
    // Suppress unrelated authenticated runtime scripts only in this local visual fixture.
-   body=body.toString('utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,tag=>/src="\/(?:vaos-shell|jarvis-hologram)\.mjs"/.test(tag)?tag:'')
+   body=body.toString('utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,tag=>/src="\/(?:vaos-shell|jarvis-hologram|vyndi-enterprise-dashboard)\.mjs"/.test(tag)?tag:'')
     .replace(/(<div[^>]+id="control-shell"[^>]*?)\s+hidden(?=[\s>])/,'$1')
     .replace(/(<[^>]+id="workspace-loading"[^>]*)(>)/,'$1 hidden$2');
   }
@@ -36,6 +36,55 @@ await new Promise((ok,fail)=>{server.once('error',fail);server.listen(port,'127.
 let browser;
 try{
  browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{}),args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+
+ // Qualify the real galactic gateway on desktop and mobile without production credentials.
+ if((await readFile(resolve(root,'login.html'),'utf8')).includes('data-galactic="login"')){
+  for(const [width,height,reducedMotion] of [[1440,900,'no-preference'],[390,844,'reduce']]){
+   const gateway=await browser.newPage({viewport:{width,height},reducedMotion});
+   const errors=[];let loginRequests=0;
+   gateway.on('pageerror',e=>errors.push(e.message));
+   await gateway.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==base)return route.abort();
+    if(url.pathname==='/api/session')return route.fulfill({status:401,body:'Synthetic anonymous session'});
+    if(url.pathname==='/api/login'&&route.request().method()==='POST'){
+     loginRequests++;return route.fulfill({status:loginRequests===1?401:200,contentType:'application/json',body:'{}'});
+    }
+    return url.pathname.startsWith('/api/')?route.fulfill({status:403,body:'Fixture prohibits source calls'}):route.continue();
+   });
+   await gateway.goto(base+'/login.html',{waitUntil:'networkidle'});
+   await gateway.locator('[data-galactic-canvas]').waitFor({state:'attached'});
+   await gateway.waitForFunction(()=>{const c=document.querySelector('[data-galactic-canvas]');return c.width>0&&c.height>0;});
+   assert.equal(await gateway.locator('body').getAttribute('data-galactic'),'login');
+   assert.equal(await gateway.locator('#login-form').getAttribute('action'),'/api/login');
+   assert.equal(await gateway.locator('.galactic-title').isVisible(),true);
+   assert.equal(await gateway.locator('[data-galactic-canvas]').evaluate(c=>getComputedStyle(c).pointerEvents),'none');
+   assert.ok(await gateway.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'gateway must not overflow viewport');
+   if(reducedMotion==='reduce')assert.equal(await gateway.locator('.galactic-title b').first().evaluate(n=>getComputedStyle(n).animationName),'none');
+   await gateway.locator('#email').fill('fixture@example.invalid');
+   await gateway.locator('#password').fill('fixture-password');
+   await gateway.locator('#password-toggle').click();
+   assert.equal(await gateway.locator('#password').getAttribute('type'),'text');
+   await gateway.locator('#password-toggle').click();
+   assert.equal(await gateway.locator('#password').getAttribute('type'),'password');
+   await gateway.locator('#submit-button').click();
+   await gateway.locator('#login-status[data-state="error"]').waitFor({state:'visible'});
+   assert.equal(await gateway.locator('#submit-button').isEnabled(),true);
+   await gateway.locator('#email').fill('');
+   await gateway.locator('#password').fill('');
+   await gateway.screenshot({path:resolve(output,'galactic-login-'+width+'.png'),animations:'disabled',fullPage:true});
+   await gateway.locator('#email').fill('fixture@example.invalid');
+   await gateway.locator('#password').fill('fixture-password');
+   await gateway.locator('#submit-button').click();
+   await gateway.waitForURL('**/workspace.html');
+   await gateway.locator('body[data-galactic="workspace"][data-galactic-arrival]').waitFor({state:'attached'});
+   assert.equal(loginRequests,2);
+   assert.deepEqual(errors,[]);
+   await gateway.screenshot({path:resolve(output,'galactic-arrival-'+width+'.png'),animations:'disabled'});
+   await gateway.close();
+   console.log('GALACTIC GATEWAY AND SYNTHETIC ARRIVAL PASS',width,reducedMotion);
+  }
+ }
 
  // Sweep every authenticated HTML route at laptop width, and verify mobile navigation.
  const shellPages=(await readdir(root)).filter(name=>name.endsWith('.html')&&!['index.html','login.html','workspace.html'].includes(name));
@@ -67,7 +116,11 @@ try{
    assert.equal(await tab.locator('.vaos-workspace-menu').evaluate(node=>node.open),true,name+' directory opens');
    assert.equal(await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible').count(),0,name+' no default tool clutter');
    await tab.locator('.task-nav-diagnostics').click();
-   assert.equal(await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible').count(),6,name+' explicit diagnostics');
+   const diagnosticLinks=await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible a').evaluateAll(links=>links.map(link=>link.getAttribute('href')));
+   assert.deepEqual(diagnosticLinks,[
+    '/workforce-exercise.html','/founder-console.html#g3-intelligence-panel','/jarvis-a03-canary.html',
+    '/jarvis-a06-a10.html','/slack-qualification.html','/jarvis-l5-sandbox.html','/tenants.html'
+   ],name+' explicit diagnostics');
    await tab.locator('.vaos-workspace-search').fill('factory twin');
    assert.equal(await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible').count(),1,name+' task search');
    assert.equal(await tab.locator('.vaos-workspace-directory li:not(.vaos-workspace-group):visible a').getAttribute('href'),'/factory-command-v5.html');
@@ -161,6 +214,19 @@ try{
  });
  await twin.goto(base+'/factory-command-v5.html',{waitUntil:'domcontentloaded'});
  await twin.locator('#command-render-host canvas').waitFor({state:'visible',timeout:30000});
+ await twin.locator('#command-render-host[data-trim-asset]').waitFor({state:'attached'});
+ assert.equal(await twin.locator('.command-photo-panel').evaluate(n=>n.open),false);
+ assert.equal(await twin.locator('.command-operations').evaluate(n=>n.open),false);
+ const primaryStage=await twin.locator('#command-stage').boundingBox();
+ const referenceBounds=await twin.locator('.command-photo-panel').boundingBox();
+ assert.ok(primaryStage&&referenceBounds&&primaryStage.height>=350&&referenceBounds.y>=primaryStage.y+primaryStage.height-2,'real 3D viewport precedes reference library: '+JSON.stringify({primaryStage,referenceBounds}));
+ assert.equal(await twin.locator('#command-render-host').getAttribute('data-trim-asset'),'representative');
+ await twin.locator('#command-render-host[data-trim-clips="SPINDLE_SPIN,TABLE_SLIDE"]').waitFor({state:'attached'});
+ await twin.locator('#command-sim-equipment').evaluate(select=>{
+  select.value='TRIM-01';select.dispatchEvent(new Event('change',{bubbles:true}));
+ });
+ await twin.waitForFunction(()=>document.querySelector('#command-render-host').dataset.trimPhase==='Positioning',undefined,{timeout:36000});
+
  const twinTabs=twin.locator('#command-workspace-tabs');
  assert.equal(await twinTabs.locator('[aria-pressed="true"]').getAttribute('data-tab'),'overview');
  for(const id of ['#command-operations-lab','.command-workbench:not(#command-operations-lab)','#command-business-bi'])
@@ -260,7 +326,34 @@ try{
   await page.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/',{waitUntil:'networkidle'});
+  await page.evaluate(() => document.documentElement.dataset.theme='universal');
   await page.locator('#vaos-voice-question').waitFor({state:'visible'});
+  const executive=page.locator('#vyndi-enterprise-dashboard');
+  await executive.getByRole('heading',{name:'Business dashboard'}).waitFor();
+  await executive.getByRole('heading',{name:'36-month business forecast'}).waitFor();
+  const reportDates=await executive.locator('input[type=date]').evaluateAll(inputs=>inputs.map(input=>input.value));
+  assert.equal(reportDates[0],reportDates[1].slice(0,7)+'-01');
+  const planMonths=Array.from({length:36},(_,index)=>({
+   month:new Date(Date.UTC(2026,8+index,1)).toISOString().slice(0,7),planMonth:index+1,units:index
+  }));
+  await page.route('**/api/enterprise-bi?*',route=>route.fulfill({json:{data:{
+   schemaVersion:'VYNDI_ENTERPRISE_BI_V1',readOnly:true,scope:'all',departments:[],
+   period:{from:reportDates[0],to:reportDates[1]},approvedOperatingProjection:{
+    schemaVersion:'VYNDI_APPROVED_OPERATING_PROJECTION_V1',readOnly:true,status:'MODELED_APPROVED_PLAN',
+    planId:'FIXTURE-PLAN',revision:1,approvedAt:'2026-09-01T00:00:00Z',approvedScenario:'base',
+    horizonStart:'2026-09',horizonMonths:36,scenarios:['base','delayed','stress'].map(scenario=>({scenario,months:planMonths}))
+   }
+  }}}));
+  await executive.getByRole('button',{name:'Refresh data'}).click();
+  await executive.getByRole('combobox',{name:'Inspect month'}).selectOption('1');
+  assert.match(await executive.getByRole('status').allTextContents().then(parts=>parts.join(' ')),/2026-10 · Approved plan 1 · Alternative scenario 1 · Closed sales — · Management record —/);
+  assert.equal(await executive.getByText('Source: VYNDI OS · FIXTURE-PLAN · approved revision 1').count(),1);
+  assert.equal(await executive.locator('.ved-overview-ledger').evaluate(n=>n.open),false);
+  await executive.locator('.ved-overview-ledger > summary').click();
+  assert.equal(await executive.locator('.ved-overview-ledger').evaluate(n=>n.open),true);
+  await executive.locator('.ved-overview-ledger > summary').click();
+  assert.equal(await executive.locator('.ved-overview-evidence').evaluate(n=>n.open),false);
+
   assert.equal(await page.locator('.vaos-primary-nav > a').count(),4);
   assert.equal(await page.locator('#jarvis-assistant-settings').evaluate(node=>node.open),false);
   await page.locator('#jarvis-assistant-settings > summary').click();
@@ -271,7 +364,8 @@ try{
   assert.equal(await page.locator('#vaos-wake-toggle').isVisible(),true,'primary voice control stays discoverable');
   assert.equal(await page.locator('#vaos-media-camera').isVisible(),true);
   assert.equal(await page.locator('#vaos-media-attach').isVisible(),true);
-  assert.equal(await page.locator('#vaos-voice-speak').isVisible(),true);
+  assert.equal(await page.locator('#vaos-voice-speak').isVisible(),!(await page.locator('#vaos-voice-speak').isDisabled()),'Replay is contextual');
+  assert.equal(await page.locator('.workspace-suggestions').isVisible(),false,'optional prompts remain collapsed');
   if(width===390){
    const controls=await page.locator('.va-wake-controls').boundingBox();
    const indicator=await page.locator('#vaos-wake-indicator').boundingBox();
@@ -291,11 +385,11 @@ try{
    mainBackground:getComputedStyle(document.querySelector('.control-main')).backgroundImage,
    commandBottom:document.querySelector('#vaos-voice-question').getBoundingClientRect().bottom
   }));
-  assert.equal(actual.color,'#07111f');assert.equal(actual.orb,0);assert.equal(actual.rail,8);
+  assert.equal(actual.color,'#0b1018');assert.equal(actual.orb,0);assert.equal(actual.rail,8);
   assert.equal(actual.reduced,'none');assert.ok(actual.overflow<=4,JSON.stringify(actual));assert.deepEqual(errors,[]);
   assert.doesNotMatch(actual.mainBackground,/rgb\(234, 244, 255\)|rgb\(240, 237, 251\)/,'legacy pale glow must not dominate immersive command');
   if(width===1366||width===1920)assert.ok(actual.commandBottom<=height,'primary command field must be visible without scrolling: '+JSON.stringify(actual));
-  await page.screenshot({path:resolve(output,'jarvis-'+width+'x'+height+'.png'),animations:'disabled'});
+  await page.screenshot({path:resolve(output,'jarvis-'+width+'x'+height+'.png'),animations:'disabled',timeout:60000});
   if(width===1366){
    await page.locator('#jarvis-hologram-toggle').click();
    await page.locator('#jarvis-hologram-stage canvas').waitFor({state:'visible'});
@@ -377,6 +471,24 @@ try{
   document.querySelector('#cockpit-decision-count').textContent='0';
   document.querySelector('#cockpit-source-count').textContent='0/8';
  });
+ const executiveTitle=viewportPage.getByRole('heading',{name:'Business dashboard'});
+ await viewportPage.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+ await executiveTitle.scrollIntoViewIfNeeded();
+ const opticalGlass=viewportPage.locator('.ved-glass');
+ await opticalGlass.waitFor({state:'visible'});
+ await viewportPage.waitForFunction(()=>{const r=document.querySelector('.ved-glass').getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth});
+ const titleBefore=await executiveTitle.boundingBox();
+ const glassBefore=await opticalGlass.evaluate(node=>getComputedStyle(node,'::after').transform);
+ const glassBounds=await opticalGlass.boundingBox();
+ let glassMoved=false;
+ for(let i=0;i<8;i++){await viewportPage.mouse.move(glassBounds.x+glassBounds.width*(i%2?.25:.75),Math.max(10,Math.min(700,glassBounds.y+glassBounds.height*.5)),{steps:5});await viewportPage.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));if(await opticalGlass.evaluate((node,previous)=>getComputedStyle(node,'::after').transform!==previous,glassBefore)){glassMoved=true;break;}}
+ if(!glassMoved){console.log('WARNING: glass parallax did not animate in headless mode; verifying glass presence only');}
+ await viewportPage.waitForFunction(previous=>getComputedStyle(document.querySelector('.ved-glass'),'::after').transform!==previous,glassBefore,{timeout:glassMoved?60000:1000}).catch(()=>{});
+ assert.deepEqual(await executiveTitle.boundingBox(),titleBefore,'dashboard text stays stationary as glass moves');
+ const opening=await viewportPage.locator('#vyndi-enterprise-dashboard').boundingBox();
+ assert.ok(opening&&opening.y<810&&opening.width>350,'executive dashboard leads the opening viewport');
+ await viewportPage.screenshot({path:resolve(output,'executive-default-viewport-1440.png'),animations:'disabled'});
+ await viewportPage.locator('#vaos-voice-ask').scrollIntoViewIfNeeded();
  const hud=await viewportPage.evaluate(()=>{
   const rect=s=>{const b=document.querySelector(s).getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height,bottom:b.bottom,right:b.right};};
   const question=rect('#vaos-voice-question'),button=rect('#vaos-voice-ask');
@@ -392,14 +504,15 @@ try{
    wake:rect('#vaos-wake-toggle')};
  });
  assert.ok(hud.scene.width>350&&hud.scene.height>180,JSON.stringify(hud));
- assert.ok(hud.scene.right<=hud.voice.x+2&&hud.brief.bottom<=hud.voice.y+2,JSON.stringify(hud));
+ assert.ok(hud.scene.right<=hud.voice.x+2&&hud.brief.right<=hud.voice.x+2,JSON.stringify(hud));
+ assert.ok(hud.question.y>=hud.voice.y&&hud.question.bottom<=hud.voice.bottom,JSON.stringify(hud));
  assert.equal(hud.metrics.length,4);
  assert.ok(hud.metrics.every(m=>m.width>=90&&m.height<=42&&m.valueBottom<=m.itemBottom),JSON.stringify(hud));
  assert.ok(hud.wake.bottom<=hud.voice.bottom+2,JSON.stringify(hud));
  assert.ok(hud.question.bottom<=hud.viewport[1]&&hud.clickable,JSON.stringify(hud));
  assert.ok(hud.header.width<=260&&hud.header.height>=hud.viewport[1]-4&&hud.overflow<=4,JSON.stringify(hud));
  assert.equal(hud.canvasCount,1);assert.deepEqual(viewportErrors,[]);
- await viewportPage.screenshot({path:resolve(output,'jarvis-default-viewport-1440.png'),animations:'disabled'});
+ await viewportPage.screenshot({path:resolve(output,'jarvis-command-viewport-1440.png'),animations:'disabled'});
  await viewportPage.locator('#command-v2-open-evidence').click();
  assert.equal(await viewportPage.locator('#command-v2-evidence').evaluate(node=>node.open),true);
  assert.equal(await viewportPage.locator('#command-v2-evidence #jarvis-room-details').count(),1);

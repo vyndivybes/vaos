@@ -1,6 +1,6 @@
 import {initializeFounderCockpit} from './founder-cockpit.mjs';
 import { resolveCommand } from './command-router.mjs?v=20261008-q2-workforce';
-import {showGroupDashboard} from './group-dashboard.mjs?v=20261012-group';
+import {showGroupDashboard} from './group-dashboard.mjs?v=20261204-operations';
 import {renderModuleDashboard} from './module-dashboard.mjs';
 import {currentSpatialMemory} from './lib/spatial-view-memory.mjs';
 
@@ -1131,7 +1131,15 @@ async function bootstrap() {
     shell.hidden = true;
     loading.hidden = false;
     loading.querySelector('strong').textContent = 'VAOS control plane unavailable';
-    loading.querySelector('span').textContent = `Diagnostic: ${error?.message || 'CONTROL_PLANE_UNAVAILABLE'} · No unauthorised workspace data has been displayed.`;
+    const detailEl = loading.querySelector('#workspace-loading-detail') || loading.querySelector('span:not(.loading-emblem)');
+    if (detailEl) {
+      detailEl.textContent = `Diagnostic: ${error?.message || 'CONTROL_PLANE_UNAVAILABLE'} · No unauthorised workspace data has been displayed.`;
+    }
+    const retryBtn = loading.querySelector('#workspace-loading-retry');
+    if (retryBtn) {
+      retryBtn.hidden = false;
+      retryBtn.onclick = () => window.location.reload();
+    }
   }
 }
 

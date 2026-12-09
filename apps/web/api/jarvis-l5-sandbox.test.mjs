@@ -25,13 +25,13 @@ test('L5 sandbox routes all fifteen prepared business actions in memory only',()
  assert.equal(run.status,'SIMULATION_COMPLETE');
  assert.equal(run.mode,'ISOLATED_IN_MEMORY');
  assert.equal(run.authorityLevel,'L5_SIMULATED');
- assert.equal(run.simulatedMutations,15);
+ assert.equal(run.simulatedMutations,14);
  assert.equal(run.productionMutations,0);
  assert.equal(run.externalCalls,0);
  assert.equal(run.inferenceCalls,0);
  assert.equal(run.persistedRecords,0);
  assert.equal(run.routeCount,30);
- assert.equal(new Set(run.actions.map(x=>x.actionType)).size,15);
+ assert.equal(new Set(run.actions.map(x=>x.actionType)).size,14);
  assert.ok(run.actions.every(x=>x.policyDecision==='PREPARE_ONLY'&&x.simulatedDecision==='SIMULATED_IN_MEMORY'&&x.productionExecutionEnabled===false));
  assert.equal(run.productionWriteAuthorized,false);
 });
@@ -43,8 +43,8 @@ test('founder sees simulated action receipts without production authorization',a
  assert.equal(res.status,200);
  assert.equal(res.headers.get('cache-control'),'no-store');
  const d=(await res.json()).data;
- assert.equal(d.actions.length,15);assert.equal(d.productionWriteAuthorized,false);
- assert.equal(d.actions.filter(x=>x.simulatedDecision==='SIMULATED_IN_MEMORY').length,15);
+ assert.equal(d.actions.length,14);assert.equal(d.productionWriteAuthorized,false);
+ assert.equal(d.actions.filter(x=>x.simulatedDecision==='SIMULATED_IN_MEMORY').length,14);
 });
 test('absent feature flag holds before simulation',async()=>{
  const h=harness({});

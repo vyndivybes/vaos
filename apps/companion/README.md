@@ -20,7 +20,7 @@ Close the process or choose Stop companion to stop tasks and pause routines. Dis
 | --- | --- |
 | Speech | Browser recording, actual microphone-level waveform, local faster-whisper CPU transcription, review before Ask VAOS, Stop/discard and stale-result guards. English model; maximum recording 30 seconds and decoded upload 60 seconds. Audio uploads are removed after processing, and transcripts are not persisted in job metadata. |
 | Business conversation | Existing authenticated VAOS read-only question classification and evidence routes. The local page does not proxy account cookies or acquire authority to dispatch business writes. |
-| Documents | Word through python-docx, workbooks through ExcelJS and PDFs through pdf-lib. Files are created inside the companion data directory and downloaded through authenticated artifact requests. PDF standard fonts currently support Latin text. |
+| Documents | Word through python-docx, workbooks through JSZip (MIT option; bounded native OOXML report writer) and PDFs through pdf-lib. Files are created inside the companion data directory and downloaded through authenticated artifact requests. PDF standard fonts currently support Latin text. |
 | Browser | Playwright public-page text research, reviewed multi-step field filling/button actions, and downloads. Fresh isolated browser contexts; selected origin only, DNS pinned to a checked public IPv4 address, no service workers or web sockets. Private addresses are denied. Effectful tasks targeting VAOS/VYNDI or Workers domains are denied. Receipts describe browser actions, not independently certified business completion. |
 | OCR | Tesseract with a locally installed English language pack. PNG/JPEG selection and browser-selected one-frame screen capture. Camera and continuous screen monitoring are not started. OCR does not establish visual understanding of diagrams. |
 | Memory | Explicit save/edit/search/delete in local SQLite. Delete uses secure-delete with rollback journaling. Derived files the user already generated/downloaded are separate artifacts. |
@@ -47,7 +47,7 @@ Fixture-based voice and browser checks are not live microphone, speaker or physi
 
 ## Third-party notices
 
-Direct components use permissive licenses: faster-whisper and its selected tiny.en model, python-docx, ExcelJS, pdf-lib and Three.js use MIT; PyAutoGUI uses BSD; Playwright and Tesseract.js use Apache-2.0; SQLite is public domain. Preserve the notices in `licenses/` and `apps/web/vendor/THREE-LICENSE.txt`. Package/browser/model dependencies retain their respective licenses. `scripts/sync-companion-assets.mjs` copies the installed JavaScript notices and the exact Three.js assets; rerun it after dependency changes. No source, branding or assets from another assistant application are used.
+Direct components use permissive licenses: faster-whisper and its selected tiny.en model, python-docx, JSZip (MIT option; bounded native OOXML report writer), pdf-lib and Three.js use MIT; PyAutoGUI uses BSD; Playwright and Tesseract.js use Apache-2.0; SQLite is public domain. Preserve the notices in `licenses/` and `apps/web/vendor/THREE-LICENSE.txt`. Package/browser/model dependencies retain their respective licenses. `scripts/sync-companion-assets.mjs` copies the installed JavaScript notices and the exact Three.js assets; rerun it after dependency changes. No source, branding or assets from another assistant application are used.
 
 ## Reviewed browser and skill boundaries
 

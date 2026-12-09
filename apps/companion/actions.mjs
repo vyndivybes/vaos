@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {readFile,writeFile,stat,unlink} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {createRequire} from 'node:module';
-import ExcelJS from 'exceljs';
+import {createReportXlsx} from './report-xlsx.mjs';
 import {PDFDocument,StandardFonts,rgb} from 'pdf-lib';
 import {createWorker} from 'tesseract.js';
 import {pythonOperation} from './python.mjs';
@@ -35,13 +35,7 @@ export function createActions({dataDir,store,python,modelDir,chromePath,allowLoo
   if(kind==='document.create'){
    const title=text(input.title,200),body=text(input.body);
    if(input.format==='docx')return artifact('docx',path=>pythonOperation('document.word',{title,body,output:path},{python,signal}));
-   if(input.format==='xlsx')return artifact('xlsx',async path=>{
-    const workbook=new ExcelJS.Workbook(),sheet=workbook.addWorksheet('Report');
-    sheet.addRow([title]);sheet.getRow(1).font={bold:true,size:16};
-    for(const line of body.split('\n'))sheet.addRow(line.split('\t'));
-    sheet.columns.forEach(col=>{col.width=32;});
-    await workbook.xlsx.writeFile(path);
-   });
+   if(input.format==='xlsx')return artifact('xlsx',async path=>writeFile(path,await createReportXlsx({title,body})));
    if(input.format==='pdf')return artifact('pdf',async path=>{
     const pdf=await PDFDocument.create(),font=await pdf.embedFont(StandardFonts.Helvetica);
     let page=pdf.addPage(),y=790;

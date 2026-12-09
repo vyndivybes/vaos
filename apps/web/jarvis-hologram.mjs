@@ -15,6 +15,15 @@ export function commandRoomProfile(quality='auto'){
  return {...(Object.hasOwn(profiles,quality)?profiles[quality]:profiles.auto)};
 }
 
+/** Adaptive GPU budget: bounded physical pixels, optional static architectural shadows. */
+export function cinematicRenderBudget(width,height,dpr=1,quality='auto',limit=16384){
+ const w=Math.max(1,Number(width)||1),h=Math.max(1,Number(height)||1);
+ const tier=['auto','high','ultra'].includes(quality)?quality:'auto';
+ const phone=w<600;
+ const cap=phone?1.25:tier==='ultra'?2:tier==='high'?1.75:1.5;
+ const pixelRatio=Math.min(Math.max(.1,Number(dpr)||1),cap,Math.sqrt(3200000/(w*h)),Math.max(1,Number(limit)||1)/Math.max(w,h));
+ return {pixelRatio,shadows:!phone&&tier!=='auto'};
+}
 export function commandRoomStations(links=[]){
  return Array.from({length:8},(_,i)=>{
   const angle=(i+.5)*Math.PI/4;
@@ -109,7 +118,16 @@ function buildCommandRoom(THREE,profile,stations){
  for(const r of [2.02,2.12,3.22,3.32,4.38,4.48,5.48])ring(r,.012,-1.08,r===2.12||r===4.48?cyan:faint);
  disc(1.94,.20,-.96,metal);disc(1.79,.13,-.79,dark);disc(1.55,.12,-.66,trim);disc(1.32,.10,-.55,dark);
  ring(1.88,.035,-.84,amber);ring(1.74,.018,-.70,cyan);ring(1.52,.035,-.58,cyan);ring(1.28,.018,-.49,amber);
- const beam=new THREE.MeshBasicMaterial({color:0x79dfff,transparent:true,opacity:.075,depthWrite:false,side:THREE.DoubleSide});
+ // Soft procedural projection volume. This is a visual effect, not a sensor reading.
+ const beam=new THREE.ShaderMaterial({
+  uniforms:{uBeamColor:{value:new THREE.Color(0x79dfff)}},
+  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader:`uniform vec3 uBeamColor;varying vec2 vUv;
+   void main(){float fade=smoothstep(0.0,0.16,vUv.y)*(1.0-smoothstep(0.60,1.0,vUv.y));
+   float rays=0.50+0.50*pow(abs(sin(vUv.x*37.6991)),3.0);
+   gl_FragColor=vec4(uBeamColor,fade*(0.025+0.075*rays));}`,
+  transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending
+ });
  mesh(new THREE.CylinderGeometry(.16,.84,1.72,32,1,true),beam,0,.38,0);
  // Instanced console supports and repeated architectural ribs.
  const legs=new THREE.InstancedMesh(new THREE.BoxGeometry(.13,.52,.20),metal,16);
@@ -156,14 +174,19 @@ function buildCommandRoom(THREE,profile,stations){
  ring(3.62,.075,3.30,dark);ring(3.49,.023,3.22,cyan);
  ring(2.23,.09,3.42,trim);ring(2.10,.024,3.34,amber);
  const hemi=new THREE.HemisphereLight(0xe5edf2,0x333b43,1.15);room.add(hemi);
- const key=new THREE.DirectionalLight(0xffefda,2.5);key.position.set(-3,7,4);room.add(key);
+ const key=new THREE.DirectionalLight(0xffefda,2.5);key.position.set(-3,7,4);
+ key.castShadow=true;key.shadow.mapSize.set(1024,1024);
+ Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:.5,far:22});
+ key.shadow.normalBias=.035;key.shadow.bias=-.00015;room.add(key);
  const fill=new THREE.PointLight(0x9bd9ec,17,12);fill.position.set(0,2.4,0);room.add(fill);
  const rim=new THREE.DirectionalLight(0xc3e4f0,1.35);rim.position.set(3,3,-6);room.add(rim);
+ // Opaque architectural geometry participates in shadows; translucent HUD and display surfaces do not.
+ room.traverse(o=>{if(o.isMesh&&o.material?.isMeshStandardMaterial){o.castShadow=o.material!==floor;o.receiveShadow=true;}});
  return room;
 }
 function disposeCommandRoom(room){
  const geometries=new Set(),materials=new Set(),textures=new Set();
- room?.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of [].concat(o.material)){materials.add(m);for(const key of ['map','emissiveMap','roughnessMap','normalMap','bumpMap'])if(m[key])textures.add(m[key]);}if(o.isInstancedMesh)o.dispose();});
+ room?.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of [].concat(o.material)){materials.add(m);for(const key of ['map','emissiveMap','roughnessMap','normalMap','bumpMap'])if(m[key])textures.add(m[key]);}if(o.isInstancedMesh)o.dispose();if(o.isLight&&o.shadow)o.shadow.dispose();});
  for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const texture of textures)texture.dispose();
 }
 
@@ -253,7 +276,9 @@ function bindHologram(){
    const gl=renderer.getContext(),dims=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
    const limit=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),dims[0],dims[1]);
    if(!Number.isFinite(limit)||limit<=0)return;
-   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,limit/Math.max(width,height)));
+   const budget=cinematicRenderBudget(width,height,window.devicePixelRatio||1,quality?.value,limit);
+   renderer.shadowMap.enabled=budget.shadows;renderer.shadowMap.needsUpdate=budget.shadows;
+   renderer.setPixelRatio(budget.pixelRatio);
    renderer.setSize(width,height,false);material.uniforms.uPixelRatio.value=renderer.getPixelRatio();const framing=commandRoomCamera(width,height);camera.aspect=width/height;camera.fov=framing.fov;camera.position.set(...framing.eye);camera.lookAt(...framing.target);camera.updateProjectionMatrix();drawSoon();
   }
   try{
@@ -261,9 +286,11 @@ function bindHologram(){
    if(current!==revision)return;
    renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
    renderer.domElement.setAttribute('aria-hidden','true');
+   renderer.outputColorSpace=THREE.SRGBColorSpace;
    renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
+   renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
    const profile=commandRoomProfile(quality?.value);
-   scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(39,1,.1,60);
+   scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x0b1018,.022);camera=new THREE.PerspectiveCamera(39,1,.1,60);
    const stations=commandRoomStations(stationLinks.map(link=>({label:link.querySelector('strong')?.textContent,description:link.querySelector('small')?.textContent})));
    try{environmentTarget=roomEnvironment(THREE,renderer);scene.environment=environmentTarget.texture;}catch{/* Direct scene lighting remains available. */}
    room=buildCommandRoom(THREE,profile,stations);scene.add(room);
@@ -303,7 +330,7 @@ function bindHologram(){
    stage.addEventListener('pointermove',pointer,{passive:true});stage.addEventListener('pointerleave',resetPointer);stage.addEventListener('click',selectStation);
    resize();
    toggle.setAttribute('aria-pressed','true');toggle.textContent='Exit 3D room';
-   notice.textContent='Interactive navigation · select a station to open its workspace.';
+   notice.textContent='Conceptual 3D navigation · select a station to open its workspace.';
   }catch{
    dispose();if(current===revision)stop('3D unavailable; dashboard controls remain available.');
   }finally{if(current===revision)toggle.disabled=false;}

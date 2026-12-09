@@ -37,7 +37,7 @@ test('Stage 9 synthetic sandbox uses one model with M and L variants, never sepa
  assert.equal(env.target.authority,'submitDraftPurchaseOrder');
  assert.equal(env.executionEnabled,false);
  assert.deepEqual(env.input.variants.map(x=>[x.size,x.quantity]),[['M',1],['L',1]]);
- assert.equal(getVyndiBridgeReadiness().writePrepared,15);
+ assert.equal(getVyndiBridgeReadiness().writePrepared,14);
 });
 test('simulated draft->checker->posting/readback is in-memory only; real bridge always rejects write',async()=>{
  let liveTransportCalls=0;

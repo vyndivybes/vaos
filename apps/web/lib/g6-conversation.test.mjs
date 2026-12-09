@@ -195,3 +195,26 @@ test('G6 explicit spoken stop cancels playback but never automatically issues a 
  assert.deepEqual(decisions,[{kind:'STOP'}]);
  assert.equal(listen.isActive(),false);
 });
+
+
+test('G6 explicit departmental follow-ups route to the named fresh read, not the previous department',()=>{
+ const cases=[
+  ['maintenance','What about the status?','maintenance'],
+  ['maintenance','What about finance?','finance'],
+  ['finance','And the stock status?','inventory'],
+  ['inventory','And maintenance?','maintenance'],
+  ['production','What about HR?','people'],
+  ['finance','And progress?','finance'],
+  ['inventory','And procurement?','procurement'],
+  ['missions','And progress?','missions'],
+ ];
+ for(const [previous,question,expected] of cases){
+  const memory=createG6Conversation();
+  assert.equal(memory.remember({kind:'INSIGHT',domain:previous},'OBSERVED'),true);
+  const resolved=memory.resolve(question);
+  assert.equal(resolved.usedContext,true,question);
+  const intent=classifyDashboardQuestion(resolved.question);
+  assert.equal(intent.kind,'INSIGHT',question);
+  assert.equal(intent.domain,expected,question);
+ }
+});

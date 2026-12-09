@@ -24,10 +24,16 @@ test('root and explicit login routes expose the same scene and sign-in controls'
   assert.equal(load('./index.html'), canonical);
 });
 
-test('login layout uses a single column on narrow displays and static art for reduced motion', () => {
+test('login uses an opaque themed form surface and visible field boundaries', () => {
   const css = load('./login-cinematic.css');
-  assert.match(css, /@media \(max-width: 820px\)/);
-  assert.match(css, /prefers-reduced-motion: reduce/);
+  assert.match(css, /\.access-console\s*\{[^}]*background:\s*var\(--color-surface-DEFAULT,[^)]+\)\s*!important/);
+  assert.match(css, /input:not\(\[type="checkbox"\]\)\s*\{[^}]*border:\s*1px solid var\(--login-field-edge\)/);
+});
+
+test('login collapses to one column on narrow screens and suppresses decorative motion when requested', () => {
+  const css = load('./login-cinematic.css');
+  assert.match(css, /@media \(max-width: 820px\)\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\)\s*!important/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\[data-galactic-canvas\][^{]*\{\s*display:\s*none/);
 });
 
 test('parallax eases toward the latest pointer position and stops when motion is reduced', () => {
@@ -130,4 +136,14 @@ test('P0D6 pointer lighting releases pending frames outside visible scene and re
  move();assert.equal(frames.size,0);
  doc.hidden=false;events.get('doc:visibilitychange')();move();assert.equal(frames.size,1);
  events.get('pagehide')();assert.equal(frames.size,0);
+});
+
+ test('galactic gateway preserves native login and uses local decorative renderer',()=>{const html=load('./login.html');assert.match(html,/galactic-gateway\.css/);assert.match(html,/data-galactic="login"/);assert.match(html,/action="\/api\/login"/);assert.match(load('./app.mjs'),/mountGalacticScene/);assert.match(load('./vaos-shell.mjs'),/vaos-galactic-arrival/);assert.match(load('./galactic-scene.mjs'),/prefers-reduced-motion/);assert.match(load('./galactic-gateway.css'),/pointer-events:none/);});
+
+
+test('galactic raster budget remains bounded across mobile and 4K displays',async()=>{
+ const {galacticRasterSize}=await import('./galactic-scene.mjs');
+ for(const [w,h,dpr,quiet] of [[390,844,3,false],[3840,2160,2,true],[7680,4320,2,false],[0,NaN,Infinity,false]]){const r=galacticRasterSize(w,h,dpr,quiet);assert.ok(r.width>=1&&r.height>=1&&r.width*r.height<=1400000);}
+ assert.deepEqual(galacticRasterSize(800,600,1,true),{width:800,height:600});
+ assert.match(load('./galactic-scene.mjs'),/1000\/30-1/);assert.match(load('./galactic-scene.mjs'),/if\(e.persisted\)/);assert.match(load('./galactic-gateway.css'),/not\(\[data-galactic-renderer="webgl"\]\)/);assert.match(load('./vaos-universal-theme.css'),/min-width:1000px\) and \(min-height:660px\)/);
 });

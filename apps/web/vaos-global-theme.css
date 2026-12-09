@@ -9,18 +9,18 @@
 }
 :root{
  color-scheme:dark;
- --vaos-bg:#0b141a;
- --vaos-surface:#101d26;
- --vaos-panel:#152531;
- --vaos-elevated:#1b303f;
- --vaos-line:#1f394a;
- --vaos-ink:#edf6fc;
- --vaos-muted:#9eb6c7;
- --vaos-accent:#38d9c8;
- --vaos-accent-hover:#6be8da;
- --vaos-gold:#f0b857;
- --vaos-focus:#f0ce98;
- --vaos-radius:12px;
+ --vaos-bg:#05080b;
+ --vaos-surface:rgba(11,21,26,.86);
+ --vaos-panel:rgba(14,27,33,.84);
+ --vaos-elevated:rgba(18,34,41,.90);
+ --vaos-line:rgba(74,222,128,.22);
+ --vaos-ink:#ecfdf5;
+ --vaos-muted:#94a3b8;
+ --vaos-accent:#4ade80;
+ --vaos-accent-hover:#86efac;
+ --vaos-gold:#f97316;
+ --vaos-focus:#4ade80;
+ --vaos-radius:14px;
  --vaos-control-radius:8px;
  --vaos-control-min:44px;
  --vaos-focus-width:2px;
@@ -28,13 +28,16 @@
  --vaos-interaction-quick:140ms;
  --vaos-interaction-standard:220ms;
  --vaos-motion-ease:cubic-bezier(.22,1,.36,1);
- --vaos-shadow:0 12px 32px rgba(2,8,14,.42);
- --vaos-font:Manrope,'Segoe UI',system-ui,sans-serif
+ --vaos-shadow:0 18px 44px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.07);
+ --vaos-font:'Plus Jakarta Sans',Manrope,'Segoe UI',system-ui,sans-serif
 }
 body{
  font-family:var(--vaos-font);
  color:var(--vaos-ink);
- background:radial-gradient(ellipse at 68% -18%,rgba(56,217,200,.10) 0,transparent 52%),var(--vaos-bg);
+ background:
+  radial-gradient(ellipse at 68% -18%,rgba(74,222,128,.12) 0,transparent 52%),
+  radial-gradient(circle at 18% 82%,rgba(56,189,248,.07) 0,transparent 42%),
+  var(--vaos-bg);
  -webkit-font-smoothing:antialiased;
  text-rendering:optimizeLegibility
 }
@@ -70,9 +73,31 @@ body.va-premium{
  color:var(--vaos-ink);
  letter-spacing:-.01em
 }
-:is(.vc-command,.vc-stage,.av-panel,.av-import,.av-evidence,.panel,.card){
+:is(.vc-command,.vc-stage,.av-panel,.av-import,.av-evidence,.panel,.card,.founder-panel){
  border-color:var(--vaos-line);
- box-shadow:var(--vaos-shadow)
+ backdrop-filter:blur(14px);
+ -webkit-backdrop-filter:blur(14px);
+ box-shadow:var(--vaos-shadow);
+ transition:border-color var(--vaos-interaction-quick) var(--vaos-motion-ease),transform var(--vaos-interaction-quick) var(--vaos-motion-ease)
+}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}
+}
+/* Global immersive glass surface layer across all VAOS workspaces */
+body.vaos-shell{
+ --shell-canvas:#05080b;
+ --shell-surface:rgba(11,21,26,.86);
+ --shell-raised:rgba(15,29,35,.88);
+ --shell-line:rgba(74,222,128,.22);
+ --shell-text:#ecfdf5;
+ --shell-muted:#94a3b8;
+ --shell-accent:#4ade80;
+ --shell-accent-bg:rgba(74,222,128,.14);
+ background:
+  radial-gradient(ellipse at 68% -18%,rgba(74,222,128,.12) 0,transparent 52%),
+  radial-gradient(circle at 18% 82%,rgba(56,189,248,.07) 0,transparent 42%),
+  #05080b!important;
+ color:#ecfdf5!important
 }
 :is(.vc-stage-heading,.av-panel-head){
  background:linear-gradient(110deg,var(--vaos-elevated),var(--vaos-surface));
@@ -108,4 +133,66 @@ body::before{
 @media (prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}
  [data-jarvis-scene] > *{transform:none!important}
+}
+
+.vaos-immersive-intro {
+ display: grid;
+ grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+ align-items: center;
+ gap: clamp(14px, 3vw, 32px);
+}
+.vaos-immersive-intro figure { position: relative; margin: 0; min-width: 0; overflow: hidden; border: 1px solid var(--vaos-line); border-radius: var(--vaos-radius); }
+.vaos-immersive-intro img { display: block; width: 100%; aspect-ratio: 16 / 7; object-fit: cover; }
+.vaos-immersive-intro figcaption { position: absolute; inset: auto 0 0; padding: 12px; background: linear-gradient(transparent, #050a14); }
+.vaos-immersive-intro figcaption a { color: var(--vaos-ink); }
+@media (max-width: 700px) {
+ .vaos-immersive-intro { grid-template-columns: minmax(0, 1fr); }
+}
+
+.vaos-workspace-twin-card {
+ position: relative;
+ display: flex;
+ align-items: end;
+ min-height: clamp(155px, 18vw, 240px);
+ margin-top: 12px;
+ overflow: hidden;
+ color: var(--vaos-ink);
+ border: 1px solid var(--vaos-line);
+ border-radius: var(--vaos-radius);
+ background: var(--vaos-bg);
+ text-decoration: none;
+}
+.vaos-workspace-twin-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vaos-workspace-twin-card span { position: relative; width: 100%; padding: 28px 14px 12px; background: linear-gradient(transparent, #050a14); }
+.vaos-workspace-twin-card small { display: block; color: #c5dbe9; }
+
+/* Approved cinematic shell: decorative optical depth, never transform information. */
+body.vaos-shell{
+ background-image:radial-gradient(ellipse at 72% 0%,rgba(22,101,52,.28) 0,transparent 48%),radial-gradient(ellipse at 12% 85%,rgba(14,74,92,.22) 0,transparent 48%)!important;
+ background-color:#05080b!important;
+}
+body.vaos-shell :is(.vc-stage,.av-panel,.panel,.card,.founder-panel,.va-panel){
+ background-image:linear-gradient(135deg,rgba(74,222,128,.05),transparent 42%,rgba(56,189,248,.035));
+ border-color:rgba(74,222,128,.22);
+ box-shadow:0 14px 38px #02060880,inset 0 1px 0 rgba(255,255,255,.07);
+}
+body.vaos-shell [data-vaos-header]{
+ background-image:linear-gradient(115deg,rgba(74,222,128,.06),transparent 40%,rgba(56,189,248,.04));
+ border-bottom:1px solid rgba(74,222,128,.24);
+}
+body.vaos-shell::after{
+ content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;
+ background:radial-gradient(ellipse at 70% 12%,rgba(74,222,128,.09),transparent 55%),linear-gradient(125deg,transparent 35%,rgba(134,239,172,.035) 49%,transparent 63%);
+ transform:translate3d(var(--scene-x,0px),var(--scene-y,0px),0) scale(1.08);
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ body.vaos-shell :is(.vc-stage,.av-panel,.panel,.card,.founder-panel,.va-panel):hover{border-color:rgba(74,222,128,.45)}
+}
+@media (max-width:760px),(prefers-reduced-motion:reduce),(hover:none){
+ body.vaos-shell::after{transform:none}
+ body.vaos-shell :is(.vc-stage,.av-panel,.panel,.card,.founder-panel,.va-panel){backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+@media (forced-colors:active){
+ body.vaos-shell::after{display:none}
+ body.vaos-shell :is(.vc-stage,.av-panel,.panel,.card,.founder-panel,.va-panel){border:1px solid CanvasText;box-shadow:none;background-image:none}
 }

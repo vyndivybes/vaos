@@ -451,3 +451,95 @@ test('U03B: inline media has explicit consent, read-only response checks and sha
  assert.match(media,/camera.stop\(\)/);
  assert.match(voice,/media\?\.clear\(\)/);
 });
+
+
+test('consolidated composer preserves inline media and hides unavailable replay, with optional prompts inside settings',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const html=await readFile(new URL('./workspace.html',import.meta.url),'utf8');
+ const js=await readFile(new URL('./main-voice.mjs',import.meta.url),'utf8');
+ assert.match(html,/id="vaos-voice-speak"[^>]*\bhidden\b/);
+ assert.match(js,/speech\.hidden=speech\.disabled/);
+ const start=html.indexOf('id="jarvis-assistant-settings"'),end=html.indexOf('</details>',start);
+ const optional=html.indexOf('class="fc-prompts workspace-suggestions"');
+ assert.ok(start>=0&&optional>start&&optional<end);
+ for(const id of ['vaos-voice-question','vaos-media-camera','vaos-media-attach','vaos-wake-toggle','vaos-voice-ask'])assert.equal([...html.matchAll(new RegExp('id="'+id+'"','g'))].length,1,id);
+});
+
+
+test('historical voice recall requires an explicit wake and is not accepted from ambient speech',async()=>{
+ const {advanceWakeTurn}=await import('./lib/hey-vaos.mjs');
+ const {historicalQuery}=await import('./lib/conversation-memory-ui.mjs');
+ const question='What did we decide about finance?';
+ assert.equal(isDirectBusinessQuestion(question),false);
+ const validate=q=>Boolean(historicalQuery(q));
+ assert.equal(advanceWakeTurn(null,question,validate,{acceptDirectQuestion:isDirectBusinessQuestion}).event,'IGNORED');
+ assert.equal(advanceWakeTurn(null,'Hey JARVIS, '+question,validate,{acceptDirectQuestion:isDirectBusinessQuestion}).event,'SUBMIT');
+});
+
+
+test('inline media keeps private source content and hashes on screen, not in neural readback',async()=>{
+ const {formatInlineMediaReadback}=await import('./lib/inline-jarvis-media.mjs');
+ for(const kind of ['document','image','camera']){
+  const content='PRIVATE_SOURCE_DETAIL\nSHA-256 '+ 'a'.repeat(64);
+  const result=formatInlineMediaReadback(kind,content);
+  assert.equal(result.answer,content);
+  assert.match(result.spokenAnswer,/findings and source evidence are on your screen/i);
+  assert.match(result.spokenAnswer,/unverified/i);
+  assert.doesNotMatch(result.spokenAnswer,/PRIVATE_SOURCE_DETAIL|SHA-256|a{64}/);
+  assert.ok(result.spokenAnswer.length<300);
+ }
+ assert.throws(()=>formatInlineMediaReadback('video','content'),/MEDIA_RESULT_INVALID/);
+ assert.throws(()=>formatInlineMediaReadback('document',' '),/MEDIA_RESULT_INVALID/);
+ assert.throws(()=>formatInlineMediaReadback('image','x'.repeat(24001)),/MEDIA_RESULT_INVALID/);
+ const {readFile}=await import('node:fs/promises');
+ const voice=await readFile(new URL('./main-voice.mjs',import.meta.url),'utf8');
+ assert.match(voice,/onResult:result=>\{lastAnswer=result.answer;spokenAnswer=result.spokenAnswer;answerLanguage='en'/);
+ assert.match(voice,/beforeOpen:\(\)=>\{[^\n]+lastAnswer='';spokenAnswer='';/);
+});
+
+
+test('general knowledge has its own route, never automatic ambient submission or business evidence label',()=>{
+ for(const q of ['What is machine learning?','Explain digital twin','General knowledge: why is the sky blue?']){
+  const intent=classifyDashboardQuestion(q);assert.equal(intent.kind,'GENERAL');assert.equal(shouldUseAdaptiveAnswer(intent,true),false);assert.equal(isDirectBusinessQuestion(q),false);
+ }
+ assert.equal(classifyDashboardQuestion('What is our production status?').domain,'production');
+ assert.equal(classifyDashboardQuestion('General knowledge: approve supplier payment').kind,'DENY');
+ const d={schemaVersion:'VAOS_GENERAL_KNOWLEDGE_V1',sourceSystem:'VAOS_GENERAL_KNOWLEDGE',readOnly:true,actionAuthorized:false,businessEffectsExecuted:false,sourceVerified:false,status:'GENERAL_GUIDANCE',mode:'CURATED_CONCEPT',modelInvoked:false,answer:'A public educational explanation.'};
+ assert.match(formatReadOnlyResult('GENERAL',d).answer,/conceptual explanation/);assert.throws(()=>formatReadOnlyResult('GENERAL',{...d,sourceVerified:true}));assert.throws(()=>formatReadOnlyResult('GENERAL',{...d,actionAuthorized:true}));
+});
+
+
+test('explicit public knowledge mode never falls through to private enterprise reads',()=>{
+ for(const q of ['General knowledge: what is our inventory?','Public knowledge: show production status','General knowledge: what is the latest sales figure?'])assert.equal(classifyDashboardQuestion(q).kind,'DENY',q);
+});
+
+
+test('integrated intelligence isolates private archive and public allowlisted research requests',async()=>{
+ const {parseIntegratedLookup,formatIntegratedLookup,readIntegratedLookup}=await import('./lib/conversation-memory-ui.mjs');
+ const p=parseIntegratedLookup('Recall Gmail: carbon frame');assert.deepEqual(p,{kind:'ARCHIVE',source:'gmail',query:'carbon frame'});
+ assert.equal(parseIntegratedLookup('Recall Drive: x').kind,'INVALID');assert.equal(parseIntegratedLookup('Research public: https://other.example').kind,'INVALID');assert.equal(isDirectBusinessQuestion('Recall Gmail: production'),false);
+ const data={source:'gmail',results:[{source:'gmail',id:'a',sourceRef:'gmail:a',label:'PRIVATE_TITLE',excerpt:'PRIVATE_EXCERPT'}],scanned:1,hasMore:true,archiveComplete:false,readOnly:true,actionAuthorized:false};
+ const result=await readIntegratedLookup(p,{fetcher:async(url,options)=>{assert.equal(url,'/api/historical-knowledge-search');assert.deepEqual(JSON.parse(options.body),{source:'gmail',query:'carbon frame'});return {ok:true,json:async()=>({data})}}});assert.match(result.answer,/PRIVATE_EXCERPT/);assert.doesNotMatch(result.spokenAnswer,/PRIVATE_TITLE|PRIVATE_EXCERPT|gmail:a/);assert.match(result.answer,/More index pages/);
+ assert.throws(()=>formatIntegratedLookup(p,{...data,archiveComplete:true}));assert.throws(()=>formatIntegratedLookup(p,{...data,results:[{...data.results[0],source:'drive'}]}));
+ const research=parseIntegratedLookup('Research public: bis-home');const r=await readIntegratedLookup(research,{fetcher:async(url,options)=>{assert.equal(url,'/api/voice-insight');assert.deepEqual(JSON.parse(options.body),{operation:'PUBLIC_RESEARCH',sourceId:'bis-home'});return {ok:true,json:async()=>({data:{provider:'firecrawl',sourceId:'bis-home',sourceUrl:'https://www.bis.gov.in/',retrievedAt:'2026-12-05T12:00:00Z',excerpt:'UNTRUSTED_TEXT',evidenceClass:'UNVERIFIED_EXTERNAL_CONTEXT',readOnly:true,actionAuthorized:false}})}}});assert.match(r.answer,/UNTRUSTED_TEXT/);assert.doesNotMatch(r.spokenAnswer,/UNTRUSTED_TEXT/);
+});
+
+
+test('explicit wake interruptions support general knowledge and social replies without admitting writes',async()=>{
+ const {isCinematicWakeQuestion}=await import('./main-voice.mjs');
+ assert.equal(isCinematicWakeQuestion(classifyDashboardQuestion('What is machine learning?')),true);
+ assert.equal(isCinematicWakeQuestion(classifyDashboardQuestion('How are you?')),true);
+ assert.equal(isCinematicWakeQuestion(classifyDashboardQuestion('General knowledge: approve supplier payment'),true,true),false);
+ assert.equal(isCinematicWakeQuestion({kind:'INSIGHT',domain:'unsupported'},true,true),false);
+ assert.equal(isCinematicWakeQuestion({kind:'INSIGHT',domain:'production'},true,false),true);
+ assert.equal(isDirectBusinessQuestion('What is machine learning?'),false);
+});
+
+test('encrypted references have a distinct private lookup route and never enter hosted speech',async()=>{
+ const {parseIntegratedLookup,readIntegratedLookup}=await import('./lib/conversation-memory-ui.mjs');
+ const plan=parseIntegratedLookup('Recall memory: fork');assert.deepEqual(plan,{kind:'REFERENCE',query:'fork'});
+ assert.equal(parseIntegratedLookup('Recall memory: x').kind,'INVALID');assert.equal(isDirectBusinessQuestion('Recall memory: production'),false);
+ const data={scope:'ENCRYPTED_FOUNDER_REFERENCE_V1',sourceAuthority:'USER_SAVED_UNVERIFIED',retentionDays:60,actionAuthorized:false,rawMediaStored:false,modelInvoked:false,readOnly:true,version:'e1',notes:[{project:'VYNDI',kind:'document',note:'PRIVATE_FORK_NOTE',sourceHash:'a'.repeat(64),createdAt:'2026-12-05T12:00:00.000Z'}]};
+ const result=await readIntegratedLookup(plan,{fetcher:async(url,options)=>{assert.equal(url,'/api/jarvis-project-memory');assert.deepEqual(JSON.parse(options.body),{operation:'REFERENCE_LIST',query:'fork'});return {ok:true,json:async()=>({data})}}});assert.match(result.answer,/PRIVATE_FORK_NOTE/);assert.doesNotMatch(result.spokenAnswer,/PRIVATE_FORK_NOTE|aaaaaaaa/);
+ const {formatInlineMediaReadback}=await import('./lib/inline-jarvis-media.mjs');const r=formatInlineMediaReadback('document','Extracted answer','a'.repeat(64));assert.deepEqual(r.reference,{kind:'document',sourceHash:'a'.repeat(64)});assert.doesNotMatch(r.spokenAnswer,/Extracted answer|aaaaaaaa/);
+});

@@ -278,6 +278,43 @@ export async function verifyDurableMemoryRoundtrip({
   };
 }
 
+
+const CHECKPOINT_SCOPE='ENCRYPTED_FOUNDER_CONVERSATION_V1';
+const CHECKPOINT_SOURCE='HISTORICAL_CONVERSATION_UNVERIFIED';
+const CHECKPOINT_THREAD=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const checkpointVersionValid=v=>v===null||typeof v==='string'&&v.length>0&&v.length<=200;
+const checkpointRowsValid=rows=>Array.isArray(rows)&&rows.length>=2&&rows.length<=8&&rows.length%2===0&&rows.every((r,i)=>r&&Object.keys(r).sort().join(',')==='role,text'&&r.role===(i%2?'jarvis':'user')&&typeof r.text==='string'&&r.text.trim()===r.text&&r.text.length>0&&r.text.length<=400);
+const sameCheckpoint=(a,b)=>a.threadId===b.threadId&&a.version===b.version&&a.history.length===b.history.length&&a.history.every((t,i)=>t.role===b.history[i]?.role&&t.text===b.history[i]?.text);
+function checkpointProjection(history){
+ return history.slice(-8).map(({role,text})=>{
+  const clean=String(text||'').trim();
+  return {role,text:clean.length>400?(clean.slice(0,185)+' [excerpt] '+clean.slice(-200)).trim():clean};
+ });
+}
+async function callCheckpoint(fetcher,payload){
+ try{
+  const response=await fetcher('/api/jarvis-project-memory',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+  if(!response.ok)return {ok:false,reason:response.status===409?'VERSION_CONFLICT':'CHECKPOINT_UNAVAILABLE',status:response.status};
+  const d=(await response.json())?.data;
+  if(!d||d.scope!==CHECKPOINT_SCOPE||d.sourceAuthority!==CHECKPOINT_SOURCE||d.actionAuthorized!==false||d.modelInvoked!==false||d.readOnly!==(payload.operation==='CONVERSATION_LOAD')||!checkpointVersionValid(d.version)||
+    !(d.threadId===null?Array.isArray(d.history)&&d.history.length===0:typeof d.threadId==='string'&&CHECKPOINT_THREAD.test(d.threadId)&&d.version!==null&&checkpointRowsValid(d.history)))return {ok:false,reason:'INVALID_CHECKPOINT_RECEIPT'};
+  return {ok:true,threadId:d.threadId,history:d.history,version:d.version};
+ }catch{return {ok:false,reason:'CHECKPOINT_UNAVAILABLE'};}
+}
+export async function manageConversationCheckpoint({operation,threadId,history,version=null,confirm=false,fetcher=globalThis.fetch}={}){
+ if(operation==='CONVERSATION_LOAD')return callCheckpoint(fetcher,{operation});
+ if(confirm!==true||!['CONVERSATION_SAVE','CONVERSATION_CLEAR'].includes(operation)||!checkpointVersionValid(version))return {ok:false,reason:'CONFIRMATION_REQUIRED'};
+ if(operation==='CONVERSATION_SAVE'&&(!CHECKPOINT_THREAD.test(threadId||'')||!checkpointRowsValid(history)))return {ok:false,reason:'INVALID_OR_EMPTY_CONTEXT'};
+ const wanted={threadId:operation==='CONVERSATION_SAVE'?threadId:null,history:operation==='CONVERSATION_SAVE'?history:[]};
+ const request=operation==='CONVERSATION_SAVE'?{operation,confirm:true,version,threadId,history}:{operation,confirm:true,version};
+ const written=await callCheckpoint(fetcher,request);
+ if(!written.ok)return written;
+ if(!written.version||!sameCheckpoint(written,{...wanted,version:written.version}))return {ok:false,reason:'WRITE_UNVERIFIED'};
+ const readback=await callCheckpoint(fetcher,{operation:'CONVERSATION_LOAD'});
+ if(!readback.ok||!sameCheckpoint(written,readback))return {ok:false,reason:'READBACK_UNVERIFIED'};
+ return readback;
+}
+
 export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetcher = globalThis.fetch } = {}) {
   if (!doc?.body || doc.getElementById('v8-jarvis-console')) return false;
 
@@ -312,7 +349,10 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
     </div>
     <div class="vj-controls">
       <button type="button" id="vj-handsfree">\u25B6 Start Hands-Free</button>
-      <button type="button" id="vj-memory-verify">Save & Verify Memory</button>
+      <button type="button" id="vj-memory-verify">Test memory</button>
+      <button type="button" id="vj-context-save">Save context</button>
+      <button type="button" id="vj-context-restore">Restore context</button>
+      <button type="button" id="vj-context-clear">Clear saved context</button>
       <select id="vj-mic-lang" aria-label="Mic Language" title="Speech recognition accent">
         <option value="en-US">Mic: en-US</option>
         <option value="en-GB">Mic: en-GB</option>
@@ -340,6 +380,7 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
 
   let threadId = uuid();
   const chatHistory = [];
+  let contextVersion=null;
   let handsFreeActive = false;
   let speaking = false;
   let busy = false;
@@ -592,6 +633,51 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
       addMsg('jarvis', `Memory check stalled at ${out.stage || 'read'}: ${JSON.stringify(out)}`);
       setStatus('Memory check failed');
     }
+  });
+
+  const checkpointButtons=['vj-context-save','vj-context-restore','vj-context-clear'].map(id=>doc.getElementById(id));
+  function allowCheckpoint(message){
+    return !busy&&typeof win?.confirm==='function'&&win.confirm(message)===true;
+  }
+  async function withCheckpoint(action){
+    if(busy)return;
+    busy=true;stopHandsFree('Managing encrypted context...');
+    checkpointButtons.forEach(b=>{if(b)b.disabled=true;});
+    try{await action();}catch{setStatus('Checkpoint unavailable');}
+    finally{busy=false;checkpointButtons.forEach(b=>{if(b)b.disabled=false;});}
+  }
+  checkpointButtons[0]?.addEventListener('click',()=>{
+    if(!allowCheckpoint('Save the last four completed conversation turns (up to 400 characters per message, longer messages excerpted) in encrypted founder storage? Do not save credentials or confidential secrets. Existing saved context may be replaced.'))return;
+    const snapshot=checkpointProjection(chatHistory);
+    void withCheckpoint(async()=>{
+      const r=await manageConversationCheckpoint({operation:'CONVERSATION_SAVE',threadId,history:snapshot,version:contextVersion,confirm:true,fetcher});
+      if(r.ok){contextVersion=r.version;setStatus('Encrypted context saved and read back');}
+      else setStatus('Save not verified: '+r.reason+(r.reason==='VERSION_CONFLICT'?' (restore saved context first)':''));
+    });
+  });
+  checkpointButtons[1]?.addEventListener('click',()=>{
+    if(!allowCheckpoint('Restore saved historical context? This replaces the current in-memory conversation if a checkpoint exists. Restored material is not verified live evidence.'))return;
+    void withCheckpoint(async()=>{
+      const r=await manageConversationCheckpoint({operation:'CONVERSATION_LOAD',fetcher});
+      if(!r.ok){setStatus('Restore unavailable: '+r.reason);return;}
+      contextVersion=r.version;
+      if(!r.history.length){setStatus('No saved context within recall window');return;}
+      threadId=r.threadId;chatHistory.splice(0,chatHistory.length,...r.history);
+      feedEl.replaceChildren();
+      addMsg('jarvis','Restored historical context. It is not verified live evidence.');
+      r.history.forEach(t=>addMsg(t.role,t.text));
+      setStatus('Historical context restored');
+    });
+  });
+  checkpointButtons[2]?.addEventListener('click',()=>{
+    if(!allowCheckpoint('Clear the saved encrypted conversation checkpoint? Your current on-screen conversation will remain.'))return;
+    void withCheckpoint(async()=>{
+      const current=await manageConversationCheckpoint({operation:'CONVERSATION_LOAD',fetcher});
+      if(!current.ok){setStatus('Clear unavailable: '+current.reason);return;}
+      const r=await manageConversationCheckpoint({operation:'CONVERSATION_CLEAR',version:current.version,confirm:true,fetcher});
+      if(r.ok){contextVersion=r.version;setStatus('Saved context cleared and read back');}
+      else setStatus('Clear not verified: '+r.reason);
+    });
   });
 
   formEl.addEventListener('submit', async (e) => {

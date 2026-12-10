@@ -122,3 +122,14 @@ test('live KPI patch refuses unexpected source and leaves offline preview artifa
  const changed=await serveV8Home({...args,env:{VAOS_V8_HOME_CONTROL:V8_LIVE_PARITY_CONTROL},assetFetcher:async()=>new Response(original.replace('function nxKpiHtml()','function unexpectedKpiHtml()'),{headers:{'content-type':'text/html'}})});
  assert.equal(changed.status,503);
 });
+
+
+test('live KPI source snapshots use one bounded freshness window with no automatic source dispatch',async()=>{
+ const raw=await readFile(new URL('../vaos-v8.html',import.meta.url),'utf8');
+ const {applyV8KpiFunctionalPatch}=await import('./v8-kpi-functional.mjs');
+ const html=applyV8KpiFunctionalPatch(raw);
+ assert.match(html,/function expireBusinessSnapshot/);
+ assert.match(html,/Math.min\(\.\.\.times\)\+900001/);
+ assert.match(html,/scheduleBusinessExpiry\(\);if\(!opened\)render/);
+ assert.match(html,/Source snapshot expired/);
+});

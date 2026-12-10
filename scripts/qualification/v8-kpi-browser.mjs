@@ -17,7 +17,9 @@ try{
  for(const [width,height] of [[1440,900],[390,844]]){
   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  let unavailable=false,financeReads=0;
+  let unavailable=false,financeReads=0,departmentReads=0;
+  const source=(sourceTable,periodEventCount)=>({sourceTable,status:'OBSERVED',periodEventCount,currentSourceCount:periodEventCount,currentAttentionCount:0,undatedCount:0,excludedTrainingCount:0,unclassifiedOriginCount:0,records:[],statusDistribution:[]});
+  const department=(employeeId,sourceTable,count)=>({employeeId,status:'OBSERVED',sources:[source(sourceTable,count)]});
   await page.route('**/*',async route=>{
    const u=new URL(route.request().url());
    if(u.origin!==base)return route.abort();
@@ -26,6 +28,11 @@ try{
    if(u.pathname==='/api/finance-scorecard'){
     financeReads++;if(unavailable)return route.fulfill({status:503,body:'Fixture unavailable'});
     return route.fulfill({json:{data:{schemaVersion:'VAOS_FINANCIAL_SCORECARD_V1',readOnly:true,source:'VYNDI_OS_POSTED_FINANCIAL_STATEMENTS',status:'POSTED_ACTUALS',from:u.searchParams.get('from'),to:u.searchParams.get('to'),observedAt:new Date().toISOString(),revenueInr:123456,closingCashInr:78901,unitManufacturingCostInr:2345}}});
+   }
+   if(u.pathname==='/api/enterprise-bi'){
+    departmentReads++;
+    if(unavailable)return route.fulfill({status:503,body:'Fixture unavailable'});
+    return route.fulfill({json:{data:{schemaVersion:'VYNDI_ENTERPRISE_BI_V1',readOnly:true,scope:'all',period:{from:u.searchParams.get('from'),to:u.searchParams.get('to')},observedAt:new Date().toISOString(),departments:[department('qa','vyndi_quality_ncrs',0),department('production','epr_production_job_cards',7)]}}});
    }
    if(u.pathname.startsWith('/api/'))return route.fulfill({status:503,body:'Isolated fixture unavailable'});
    try{const file=resolve(root,decodeURIComponent(u.pathname).replace(/^\//,''));if(!file.startsWith(root+sep))throw Error('outside root');return route.fulfill({contentType:mime[extname(file)]||'application/octet-stream',body:await readFile(file)});}catch{return route.fulfill({status:404,body:'Fixture asset unavailable'});}
@@ -58,6 +65,32 @@ try{
    await card('m1_revenue').locator('button.kpi-inspect').click();
    assert.match(await page.locator('#detail').textContent(),/Unknown does not mean zero|unavailable/i);
    assert.equal(await page.locator('#v8-inspector-launcher,#actions [data-go]').count(),0);
+   await page.locator('#close').click();
+   unavailable=false;
+   await page.locator('#tabs [data-tab="2"]').click();
+   await card('dept_qa').waitFor({state:'visible'});
+   assert.equal(await page.locator('[data-kpi-card^="dept_"]').count(),16);
+   await page.locator('[data-m1-refresh]').first().click();
+   await page.waitForFunction(()=>document.querySelector('[data-kpi-card="dept_production"] .val')?.textContent.trim()==='7');
+   assert.equal((await value('dept_qa').textContent()).trim(),'0');
+   assert.equal((await value('dept_maintenance').textContent()).trim(),'—');
+   await card('dept_production').locator('button.kpi-inspect').click();
+   assert.match(await page.locator('#detail').textContent(),/epr_production_job_cards/);
+   assert.match(await page.locator('#detail').textContent(),/Period records/);
+   assert.equal(await page.locator('#actions [data-go],#v8-inspector-launcher').count(),0);
+   await page.locator('#close').click();
+   await page.screenshot({path:resolve(output,'departments-'+width+'.png'),fullPage:true});
+   // Resume after the admitted 15-minute age limit. No additional API request is needed.
+   const readsBeforeExpiry=departmentReads;
+   await page.clock.install();
+   await page.clock.fastForward(16*60*1000);
+   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+   await page.waitForFunction(()=>document.querySelector('[data-kpi-card="dept_production"] .val')?.textContent.trim()==='—',{},{timeout:5000});
+   assert.equal((await value('dept_qa').textContent()).trim(),'—');
+   assert.equal(departmentReads,readsBeforeExpiry);
+   await card('dept_production').locator('button.kpi-inspect').click();
+   assert.match(await page.locator('#detail').textContent(),/HOLD|STALE|unavailable/i);
+   assert.equal((await page.locator('#detail .val').textContent()).trim(),'—');
    await page.locator('#close').click();
    await page.locator('#nav [data-go="factory:0"]').click();
    await card('nx-sale').waitFor({state:'visible'});

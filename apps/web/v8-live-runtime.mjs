@@ -1,3 +1,4 @@
+import { mountJarvisHandsFreeConsole } from './v8-jarvis-console.mjs';
 // M11 P3: Live parity runtime bridge for V8 homepage.
 // Preserves vaos-v8.html visual design while enforcing fail-closed session verification,
 // durable logout revocation, legacy workspace rollback, and qualified native 3D twin handoff.
@@ -184,6 +185,7 @@ export function bootV8LiveRuntime() {
     if (b.dataset?.m34Native === '1') { e.preventDefault(); e.stopImmediatePropagation(); mountInlineNative3D(document); }
     else if (b.dataset?.m34Dispose === '1' || b.hasAttribute('data-nx-flat')) disposeInlineNative3D(document);
   }, true);
+  mountJarvisHandsFreeConsole({ doc: document });
   mountV8LiveControls({
     doc: document,
     navigate,

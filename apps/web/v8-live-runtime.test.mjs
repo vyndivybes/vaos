@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verifyLiveSession, performLiveLogout, mountV8LiveControls, injectV8ViewportFix, mountInlineNative3D, disposeInlineNative3D, toggleTwinFullscreen, attachFullscreenButton } from './v8-live-runtime.mjs';
+import { verifyLiveSession, performLiveLogout, mountV8LiveControls, mountV8ToolsDrawer, openV8ToolsDrawer, injectV8ViewportFix, mountInlineNative3D, disposeInlineNative3D, toggleTwinFullscreen, attachFullscreenButton } from './v8-live-runtime.mjs';
 
 test('verifyLiveSession returns LIVE for authenticated session and redirects on 401/403', async () => {
   const redirects = [];
@@ -86,7 +86,7 @@ test('inline Native 3D mount and viewport fix toggle cleanly', () => {
   assert.equal(injectV8ViewportFix(doc), true);
   assert.equal(mountInlineNative3D(doc), true);
   assert.equal(host.style.display, 'block');
-  assert.equal(m.get('v8-native-3d-frame').src, '/factory-twin');
+  assert.equal(m.get('v8-native-3d-frame').src, '/factory-command-v5');
   assert.equal(disposeInlineNative3D(doc), true);
   assert.equal(host.style.display, 'none');
 });

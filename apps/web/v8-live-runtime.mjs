@@ -52,6 +52,113 @@ export async function performLiveLogout({ fetcher = globalThis.fetch, redirect =
   }
 }
 
+
+export const V8_DRAWER_MODULES = Object.freeze([
+  { group: '3D & Engineering', items: [
+    { label: 'Factory Command V5', href: '/factory-command-v5.html', desc: 'Carbon bike 3D factory twin & DES' },
+    { label: 'Product Twin (R56)', href: '/product-twin.html', desc: 'VYNDI Altitude R56 frame & fork' },
+    { label: 'Engineering Viewer', href: '/engineering-viewer.html', desc: 'CAD STEP & GLB file inspector' },
+  ]},
+  { group: 'Operations & Intelligence', items: [
+    { label: 'Mission Status', href: '/mission-status.html', desc: 'Runnable missions & queue state' },
+    { label: 'Agent Supervision', href: '/agent-supervision.html', desc: '16-agent runtime & hold gates' },
+    { label: 'Workforce Analytics', href: '/workforce-analytics.html', desc: 'Department KPIs & BI scorecards' },
+    { label: 'Visual Intelligence', href: '/visual-intelligence.html', desc: 'Executive analytics & charts' },
+    { label: 'Market Intelligence', href: '/market-intelligence.html', desc: 'Public market & case bridge' },
+    { label: 'Neural Knowledge', href: '/neural-knowledge.html', desc: 'VEDM graph & federated search' },
+    { label: 'Prelaunch Workspace', href: '/prelaunch-workspace.html', desc: 'Startup readiness & 16-role prep' },
+    { label: 'Agent Exchange', href: '/agent-exchange.html', desc: 'Daily & weekly agent digest' },
+  ]},
+  { group: 'Multimodal & Admin', items: [
+    { label: 'Camera & Files', href: '/jarvis-multimodal.html', desc: 'Read-only image & doc inspection' },
+    { label: 'Skills & Voice', href: '/skills.html', desc: 'Governed skill registry & tasks' },
+    { label: 'Multi-Tenant Admin', href: '/tenants.html', desc: 'Tenant registry & onboarding' },
+  ]},
+  { group: 'Qualification & Lab Drills', items: [
+    { label: 'Slack Qualification', href: '/slack-qualification.html', desc: 'Slack connection readiness' },
+    { label: 'A03 Source Canary', href: '/jarvis-a03-canary.html', desc: 'Signed VYNDI read canary' },
+    { label: 'A06-A10 Drills', href: '/jarvis-a06-a10.html', desc: 'Offline synthetic qualification' },
+    { label: 'L5 Autonomy Lab', href: '/jarvis-l5-sandbox.html', desc: 'Synthetic L5 simulation lab' },
+    { label: 'Workforce Exercise', href: '/workforce-exercise.html', desc: '16 preparation handler tests' },
+  ]},
+]);
+
+export function openV8ToolsDrawer(doc, { navigate = path => window.location.assign(path), initialHref = null } = {}) {
+  const drawer = doc?.getElementById?.('drawer');
+  const detail = doc?.getElementById?.('detail');
+  const actions = doc?.getElementById?.('actions');
+  if (!drawer || !detail) return false;
+
+  const list = doc.createElement('div');
+  list.id = 'v8-drawer-directory';
+  list.style.cssText = 'display:grid;gap:12px;margin-bottom:14px';
+
+  const frameWrap = doc.createElement('div');
+  frameWrap.id = 'v8-drawer-preview';
+  frameWrap.style.cssText = 'display:none;margin-top:8px';
+
+  const loadModule = (href, label) => {
+    const iframe = doc.createElement('iframe');
+    iframe.src = href;
+    iframe.title = label;
+    iframe.style.cssText = 'width:100%;height:62vh;border:1px solid rgba(128,231,245,.2);border-radius:10px;background:#070c12';
+    frameWrap.style.display = 'block';
+    frameWrap.replaceChildren ? frameWrap.replaceChildren(iframe) : (frameWrap.innerHTML = '', frameWrap.appendChild(iframe));
+    if (actions) {
+      const openBtn = doc.createElement('button');
+      openBtn.type = 'button';
+      openBtn.textContent = 'Open ' + label + ' full page';
+      openBtn.addEventListener('click', () => navigate(href));
+      actions.replaceChildren ? actions.replaceChildren(openBtn) : (actions.innerHTML = '', actions.appendChild(openBtn));
+    }
+  };
+
+  for (const section of V8_DRAWER_MODULES) {
+    const groupEl = doc.createElement('div');
+    const heading = doc.createElement('div');
+    heading.textContent = section.group;
+    heading.style.cssText = 'font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.7;margin-bottom:6px';
+    groupEl.appendChild(heading);
+
+    const grid = doc.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:6px';
+    for (const item of section.items) {
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.dataset.v8DrawerHref = item.href;
+      btn.textContent = item.label;
+      btn.title = item.desc;
+      btn.style.cssText = 'text-align:left;padding:8px 10px;border-radius:8px;cursor:pointer';
+      btn.addEventListener('click', () => loadModule(item.href, item.label));
+      grid.appendChild(btn);
+    }
+    groupEl.appendChild(grid);
+    list.appendChild(groupEl);
+  }
+
+  detail.replaceChildren ? detail.replaceChildren(list, frameWrap) : (detail.innerHTML = '', detail.appendChild(list), detail.appendChild(frameWrap));
+  if (actions && !initialHref) {
+    actions.replaceChildren ? actions.replaceChildren() : (actions.innerHTML = '');
+  }
+  drawer.classList?.add?.('open');
+  drawer.setAttribute?.('aria-hidden', 'false');
+  if (initialHref) loadModule(initialHref, initialHref);
+  return true;
+}
+
+export function mountV8ToolsDrawer({ doc, navigate } = {}) {
+  const bar = doc?.querySelector?.('.topcontrols');
+  if (!bar || doc.getElementById('v8-tools-drawer-btn')) return false;
+  const btn = doc.createElement('button');
+  btn.id = 'v8-tools-drawer-btn';
+  btn.type = 'button';
+  btn.textContent = 'Tools & modules';
+  btn.title = 'Open nestled VAOS modules, 3D twins, and lab drills';
+  btn.addEventListener('click', () => openV8ToolsDrawer(doc, { navigate }));
+  bar.appendChild(btn);
+  return true;
+}
+
 export function mountV8LiveControls({ doc, onLogout, navigate }) {
   const bar = doc?.querySelector?.('.topcontrols');
   if (!bar) return false;
@@ -89,7 +196,7 @@ export function attachNativeTwinLauncher(doc) {
   const statusEl = doc?.getElementById?.('m34-native-status');
   if (!statusEl || doc.getElementById('v8-open-native-3d')) return false;
   const isProduct = Boolean(doc.getElementById('m34-product-canvas'));
-  const target = isProduct ? '/product-twin.html' : '/factory-twin.html';
+  const target = isProduct ? '/product-twin.html' : '/factory-command-v5.html';
   const btn = doc.createElement('button');
   btn.id = 'v8-open-native-3d';
   btn.type = 'button';
@@ -114,7 +221,7 @@ export function injectV8ViewportFix(doc) {
 export function mountInlineNative3D(doc) {
   const host = doc?.getElementById?.('m34-native-host'), fb = doc?.getElementById?.('m34-native-fallback');
   if (!host) return false;
-  const target = doc.getElementById('m34-product-canvas') ? '/product-twin' : '/factory-twin';
+  const target = doc.getElementById('m34-product-canvas') ? '/product-twin' : '/factory-command-v5';
   if (fb) fb.style.display = 'none';
   host.style.display = 'block';
   if (!doc.getElementById('v8-native-3d-frame')) {
@@ -186,6 +293,7 @@ export function bootV8LiveRuntime() {
     else if (b.dataset?.m34Dispose === '1' || b.hasAttribute('data-nx-flat')) disposeInlineNative3D(document);
   }, true);
   mountJarvisHandsFreeConsole({ doc: document });
+  mountV8ToolsDrawer({ doc: document, navigate });
   mountV8LiveControls({
     doc: document,
     navigate,

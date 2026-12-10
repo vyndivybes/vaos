@@ -236,6 +236,19 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/tenants': tenantsApi,
 });
 
+
+const LEGACY_V8_REDIRECTS = new Map([
+  ['/v3', '/v8'],
+  ['/v3/', '/v8'],
+  ['/v3/index.html', '/v8'],
+  ['/visual-command', '/v8'],
+  ['/visual-command.html', '/v8'],
+  ['/spatial-command', '/v8'],
+  ['/spatial-command.html', '/v8'],
+  ['/factory-twin', '/factory-command-v5.html'],
+  ['/factory-twin.html', '/factory-command-v5.html'],
+]);
+
 function loginRedirect(request) {
   return Response.redirect(new URL('/login', request.url), 307);
 }

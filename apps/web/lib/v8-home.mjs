@@ -1,6 +1,7 @@
 // M11: exact V8 candidate is accessible to an authenticated founder only.
 // Preview mode stays sandbox-isolated; live-parity mode enables strict same-origin APIs,
 // fail-closed session/logout controls, and native 3D twin handoff without altering vaos-v8.html on disk.
+import {applyV8KpiFunctionalPatch} from './v8-kpi-functional.mjs';
 export const V8_HOME_CONTROL='founder-preview-default-v1';
 export const V8_LIVE_PARITY_CONTROL='founder-live-parity-v1';
 export const V8_ISOLATED_CSP="sandbox allow-scripts allow-downloads; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
@@ -60,7 +61,8 @@ export async function serveV8Home({request,kind,readSession,assetFetcher,env={}}
  headers.delete('set-cookie');headers.delete('etag');headers.delete('last-modified');
  if(request.method==='HEAD')return new Response(null,{status:200,headers});
  if(liveParity){
-  const html=await asset.text();
+  let html;
+  try{html=applyV8KpiFunctionalPatch(await asset.text());}catch{return hold(503,'Approved V8 KPI source mismatch');}
   if(!/<\/body>/i.test(html))return hold(503,'Approved V8 asset malformed');
   headers.delete('content-length');
   return new Response(html.replace(/<\/body>/i,LIVE_RUNTIME_TAG+'</body>'),{status:200,headers});

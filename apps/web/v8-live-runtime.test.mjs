@@ -167,6 +167,7 @@ test('requesting an iframe does not prove a live WebGL frame or operational tele
 });
 
 import { readFileSync } from 'node:fs';
+import { applyV8KpiFunctionalPatch } from './lib/v8-kpi-functional.mjs';
 
 test('metric inspectors never hydrate into a generic specialist launcher', () => {
   const detail = { dataset: { v8InspectorKind: 'metric' }, textContent: 'Revenue Not queried Disconnected', querySelector: () => null };
@@ -181,7 +182,7 @@ test('unmatched unavailable data does not fall back to factory or mission links'
 });
 
 test('V8 KPI renderers expose data-first cards, distinct metric keys and explicit inspection', () => {
-  const html = readFileSync(new URL('./vaos-v8.html', import.meta.url), 'utf8');
+  const html = applyV8KpiFunctionalPatch(readFileSync(new URL('./vaos-v8.html', import.meta.url), 'utf8'));
   assert.match(html, /<article class="kpi" data-kpi-card/);
   assert.match(html, /<article class="nx-kpi nx-glass" data-kpi-card/);
   assert.doesNotMatch(html, /<button class="(?:kpi|nx-kpi nx-glass)"/);

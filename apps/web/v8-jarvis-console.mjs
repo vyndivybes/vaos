@@ -278,6 +278,61 @@ export async function verifyDurableMemoryRoundtrip({
   };
 }
 
+
+const CHECKPOINT_SCOPE='ENCRYPTED_FOUNDER_CONVERSATION_V1';
+const CHECKPOINT_SOURCE='HISTORICAL_CONVERSATION_UNVERIFIED';
+const CHECKPOINT_THREAD=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const checkpointVersionValid=v=>v===null||typeof v==='string'&&v.length>0&&v.length<=200;
+const checkpointRowsValid=rows=>Array.isArray(rows)&&rows.length>=2&&rows.length<=8&&rows.length%2===0&&rows.every((r,i)=>r&&Object.keys(r).sort().join(',')==='role,text'&&r.role===(i%2?'jarvis':'user')&&typeof r.text==='string'&&r.text.trim()===r.text&&r.text.length>0&&r.text.length<=400);
+const sameCheckpoint=(a,b)=>a.threadId===b.threadId&&a.version===b.version&&a.history.length===b.history.length&&a.history.every((t,i)=>t.role===b.history[i]?.role&&t.text===b.history[i]?.text);
+function checkpointProjection(history){
+ return history.slice(-8).map(({role,text})=>{
+  const clean=String(text||'').trim();
+  return {role,text:clean.length>400?(clean.slice(0,185)+' [excerpt] '+clean.slice(-200)).trim():clean};
+ });
+}
+async function callCheckpoint(fetcher,payload){
+ try{
+  const response=await fetcher('/api/jarvis-project-memory',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+  if(!response.ok)return {ok:false,reason:response.status===409?'VERSION_CONFLICT':'CHECKPOINT_UNAVAILABLE',status:response.status};
+  const d=(await response.json())?.data;
+  if(!d||d.scope!==CHECKPOINT_SCOPE||d.sourceAuthority!==CHECKPOINT_SOURCE||d.actionAuthorized!==false||d.modelInvoked!==false||d.readOnly!==(payload.operation==='CONVERSATION_LOAD')||!checkpointVersionValid(d.version)||
+    !(d.threadId===null?Array.isArray(d.history)&&d.history.length===0:typeof d.threadId==='string'&&CHECKPOINT_THREAD.test(d.threadId)&&d.version!==null&&checkpointRowsValid(d.history)))return {ok:false,reason:'INVALID_CHECKPOINT_RECEIPT'};
+  return {ok:true,threadId:d.threadId,history:d.history,version:d.version};
+ }catch{return {ok:false,reason:'CHECKPOINT_UNAVAILABLE'};}
+}
+export async function manageConversationCheckpoint({operation,threadId,history,version=null,confirm=false,fetcher=globalThis.fetch}={}){
+ if(operation==='CONVERSATION_LOAD')return callCheckpoint(fetcher,{operation});
+ if(confirm!==true||!['CONVERSATION_SAVE','CONVERSATION_CLEAR'].includes(operation)||!checkpointVersionValid(version))return {ok:false,reason:'CONFIRMATION_REQUIRED'};
+ if(operation==='CONVERSATION_SAVE'&&(!CHECKPOINT_THREAD.test(threadId||'')||!checkpointRowsValid(history)))return {ok:false,reason:'INVALID_OR_EMPTY_CONTEXT'};
+ const wanted={threadId:operation==='CONVERSATION_SAVE'?threadId:null,history:operation==='CONVERSATION_SAVE'?history:[]};
+ const request=operation==='CONVERSATION_SAVE'?{operation,confirm:true,version,threadId,history}:{operation,confirm:true,version};
+ const written=await callCheckpoint(fetcher,request);
+ if(!written.ok)return written;
+ if(!written.version||!sameCheckpoint(written,{...wanted,version:written.version}))return {ok:false,reason:'WRITE_UNVERIFIED'};
+ const readback=await callCheckpoint(fetcher,{operation:'CONVERSATION_LOAD'});
+ if(!readback.ok||!sameCheckpoint(written,readback))return {ok:false,reason:'READBACK_UNVERIFIED'};
+ return readback;
+}
+
+const NEURAL_PROFILE='gemini-3.8-flash-lite-tts-puck';
+export async function requestNeuralSpeech({text,accepted=false,language='en-GB',fetcher=globalThis.fetch,signal}={}){
+ if(accepted!==true)return {ok:false,reason:'NEURAL_CONSENT_REQUIRED'};
+ if(typeof text!=='string'||!text.trim()||text.length>600||!['en','en-US','en-IN','en-GB'].includes(language))return {ok:false,reason:'NEURAL_INPUT_OUTSIDE_BOUNDS'};
+ try{
+  signal?.throwIfAborted();
+  const admission=await fetcher('/api/voice-speech',{method:'GET',credentials:'same-origin',cache:'no-store',signal});
+  const data=admission.ok?(await admission.json())?.data:null;
+  if(data?.ready!==true||data.provider!=='google-gemini'||data.profile!==NEURAL_PROFILE)return {ok:false,reason:'NEURAL_ADMISSION_UNAVAILABLE'};
+  signal?.throwIfAborted();
+  const response=await fetcher('/api/voice-speech',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify({speechProcessingAccepted:true,text,language}),signal});
+  if(!response.ok||!/^audio\/wav(?:;|$)/i.test(response.headers.get('content-type')||'')||response.headers.get('x-vaos-voice-provider')!=='google-gemini'||response.headers.get('x-vaos-voice-profile')!==NEURAL_PROFILE)return {ok:false,reason:response.status===429?'NEURAL_QUOTA_LIMIT':'NEURAL_AUDIO_UNVERIFIED'};
+  const blob=await response.blob();
+  if(blob.size<44||blob.size>1048576)return {ok:false,reason:'NEURAL_AUDIO_UNVERIFIED'};
+  return {ok:true,blob,profile:NEURAL_PROFILE};
+ }catch{return {ok:false,reason:'NEURAL_UNAVAILABLE'};}
+}
+
 export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetcher = globalThis.fetch } = {}) {
   if (!doc?.body || doc.getElementById('v8-jarvis-console')) return false;
 
@@ -312,7 +367,11 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
     </div>
     <div class="vj-controls">
       <button type="button" id="vj-handsfree">\u25B6 Start Hands-Free</button>
-      <button type="button" id="vj-memory-verify">Save & Verify Memory</button>
+      <button type="button" id="vj-neural-consent" aria-pressed="false">Enable neural voice</button>
+      <button type="button" id="vj-memory-verify">Test memory</button>
+      <button type="button" id="vj-context-save">Save context</button>
+      <button type="button" id="vj-context-restore">Restore context</button>
+      <button type="button" id="vj-context-clear">Clear saved context</button>
       <select id="vj-mic-lang" aria-label="Mic Language" title="Speech recognition accent">
         <option value="en-US">Mic: en-US</option>
         <option value="en-GB">Mic: en-GB</option>
@@ -340,12 +399,16 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
 
   let threadId = uuid();
   const chatHistory = [];
+  let contextVersion=null;
   let handsFreeActive = false;
   let speaking = false;
   let busy = false;
   let recognition = null;
   let activeAudio = null;
-  let geminiSpeechReady = null;
+  let neuralConsent=false;
+  let speechAbort=null;
+  let activeAudioUrl=null;
+  let speechGeneration=0;
 
   const setStatus = (t) => { if (statusEl) statusEl.textContent = t; };
   const addMsg = (role, text) => {
@@ -390,87 +453,56 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
   }
   voiceSelect?.addEventListener('change', () => {
     try { win?.localStorage?.setItem?.(VOICE_PREF_KEY, voiceSelect.value); } catch {}
-    speakText('Voice calibrated, sir. Ready when you are.');
+    setStatus('Browser voice preference saved; neural playback uses Gemini only');
   });
 
-  async function checkGeminiSpeech() {
-    if (geminiSpeechReady !== null) return geminiSpeechReady;
-    try {
-      const res = await fetcher('/api/voice-speech', { method: 'GET', credentials: 'same-origin', cache: 'no-store' });
-      const json = await res.json().catch(() => null);
-      geminiSpeechReady = Boolean(res.ok && json?.data?.ready);
-      if (!geminiSpeechReady && json?.data?.reason) setStatus('Browser voice (' + json.data.reason + ')');
-    } catch {
-      geminiSpeechReady = false;
-    }
-    return geminiSpeechReady;
+  const neuralBtn=doc.getElementById('vj-neural-consent');
+  function cancelSpeech(){
+    speechGeneration++;
+    speechAbort?.abort();speechAbort=null;
+    try{activeAudio?.pause?.();}catch{}
+    activeAudio=null;
+    if(activeAudioUrl){win?.URL?.revokeObjectURL?.(activeAudioUrl);activeAudioUrl=null;}
+    speaking=false;
   }
+  neuralBtn?.addEventListener('click',()=>{
+    if(neuralConsent){
+      neuralConsent=false;cancelSpeech();
+      neuralBtn.textContent='Enable neural voice';neuralBtn.setAttribute('aria-pressed','false');
+      setStatus('Neural voice disabled; text only');
+      if(handsFreeActive)startListening();
+      return;
+    }
+    if(typeof win?.confirm!=='function'||!win.confirm('Enable Gemini neural speech for this browser session? Spoken response text is sent to the configured Google Gemini provider, subject to verified free-tier admission. You may disable it at any time.'))return;
+    neuralConsent=true;neuralBtn.textContent='Disable neural voice';neuralBtn.setAttribute('aria-pressed','true');
+    setStatus('Neural voice permitted; provider checked per request');
+  });
 
-  async function speakText(text, onDone) {
-    const finish = () => {
-      speaking = false;
-      setTimeout(() => onDone?.(), 450);
+  async function speakText(text,onDone){
+    cancelSpeech();
+    const generation=speechGeneration;
+    const finish=(message)=>{
+      if(generation!==speechGeneration)return;
+      if(activeAudioUrl){win?.URL?.revokeObjectURL?.(activeAudioUrl);activeAudioUrl=null;}
+      activeAudio=null;speechAbort=null;speaking=false;
+      if(message)setStatus(message);
+      setTimeout(()=>{if(generation===speechGeneration)onDone?.();},450);
     };
-
-    try { activeAudio?.pause?.(); } catch {}
-    activeAudio = null;
-
-    if (await checkGeminiSpeech()) {
-      try {
-        speaking = true;
-        setStatus('Speaking (Gemini Neural)...');
-        const res = await fetcher('/api/voice-speech', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({
-            speechProcessingAccepted: true,
-            text: String(text || '').slice(0, 600),
-            language: micLangSelect?.value || 'en-GB',
-          }),
-        });
-        if (res.status === 429) geminiSpeechReady = false;
-        if (res.ok && win?.Audio && win?.URL?.createObjectURL) {
-          const blob = await res.blob();
-          const url = win.URL.createObjectURL(blob);
-          const audio = new win.Audio(url);
-          activeAudio = audio;
-          audio.onended = () => { win.URL.revokeObjectURL(url); finish(); };
-          audio.onerror = () => { win.URL.revokeObjectURL(url); finish(); };
-          try {
-            await audio.play();
-            return;
-          } catch (playErr) {
-            win.URL.revokeObjectURL(url);
-            throw playErr;
-          }
-        }
-      } catch {}
-      speaking = false;
-    }
-
-    const synth = win?.speechSynthesis;
-    const Utterance = win?.SpeechSynthesisUtterance;
-    if (!synth || !Utterance) { finish(); return; }
-    try {
-      synth.cancel();
-      speaking = true;
-      setStatus('Speaking...');
-      const u = new Utterance(text);
-      const voices = synth.getVoices?.() || [];
-      const voice = pickJarvisVoice(voices, voiceSelect?.value || getSavedVoice());
-      if (voice) {
-        u.voice = voice;
-        u.lang = voice.lang || 'en-GB';
-      }
-      u.rate = 1.0;
-      u.pitch = 1.0;
-      u.onend = finish;
-      u.onerror = finish;
-      synth.speak(u);
-    } catch {
-      finish();
-    }
+    if(!neuralConsent){finish('Text only: enable neural voice to hear responses');return;}
+    if(!win?.Audio||!win?.URL?.createObjectURL){finish('Neural playback unavailable; full response displayed');return;}
+    speaking=true;speechAbort=new AbortController();
+    setStatus('Checking neural voice admission...');
+    const result=await requestNeuralSpeech({text,accepted:neuralConsent,language:micLangSelect?.value||'en-GB',fetcher,signal:speechAbort.signal});
+    if(generation!==speechGeneration)return;
+    if(!result.ok){finish(result.reason==='NEURAL_INPUT_OUTSIDE_BOUNDS'?'Full response displayed; too long for safe neural playback':'Neural voice unavailable; full response displayed');return;}
+    try{
+      activeAudioUrl=win.URL.createObjectURL(result.blob);
+      const audio=new win.Audio(activeAudioUrl);activeAudio=audio;
+      audio.onended=()=>finish();
+      audio.onerror=()=>finish('Neural playback failed; full response displayed');
+      await audio.play();
+      if(generation===speechGeneration)setStatus('Speaking (Gemini Neural)');
+    }catch{finish('Neural playback failed; full response displayed');}
   }
 
   function startListening() {
@@ -529,10 +561,8 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
     handsFreeBtn.classList.remove('active');
     handsFreeBtn.textContent = '\u25B6 Start Hands-Free';
     try { recognition?.stop?.(); } catch {}
-    try { activeAudio?.pause?.(); } catch {}
-    activeAudio = null;
+    cancelSpeech();
     try { win?.speechSynthesis?.cancel?.(); } catch {}
-    speaking = false;
     setStatus(msg);
   }
 
@@ -592,6 +622,51 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
       addMsg('jarvis', `Memory check stalled at ${out.stage || 'read'}: ${JSON.stringify(out)}`);
       setStatus('Memory check failed');
     }
+  });
+
+  const checkpointButtons=['vj-context-save','vj-context-restore','vj-context-clear'].map(id=>doc.getElementById(id));
+  function allowCheckpoint(message){
+    return !busy&&typeof win?.confirm==='function'&&win.confirm(message)===true;
+  }
+  async function withCheckpoint(action){
+    if(busy)return;
+    busy=true;stopHandsFree('Managing encrypted context...');
+    checkpointButtons.forEach(b=>{if(b)b.disabled=true;});
+    try{await action();}catch{setStatus('Checkpoint unavailable');}
+    finally{busy=false;checkpointButtons.forEach(b=>{if(b)b.disabled=false;});}
+  }
+  checkpointButtons[0]?.addEventListener('click',()=>{
+    if(!allowCheckpoint('Save the last four completed conversation turns (up to 400 characters per message, longer messages excerpted) in encrypted founder storage? Do not save credentials or confidential secrets. Existing saved context may be replaced.'))return;
+    const snapshot=checkpointProjection(chatHistory);
+    void withCheckpoint(async()=>{
+      const r=await manageConversationCheckpoint({operation:'CONVERSATION_SAVE',threadId,history:snapshot,version:contextVersion,confirm:true,fetcher});
+      if(r.ok){contextVersion=r.version;setStatus('Encrypted context saved and read back');}
+      else setStatus('Save not verified: '+r.reason+(r.reason==='VERSION_CONFLICT'?' (restore saved context first)':''));
+    });
+  });
+  checkpointButtons[1]?.addEventListener('click',()=>{
+    if(!allowCheckpoint('Restore saved historical context? This replaces the current in-memory conversation if a checkpoint exists. Restored material is not verified live evidence.'))return;
+    void withCheckpoint(async()=>{
+      const r=await manageConversationCheckpoint({operation:'CONVERSATION_LOAD',fetcher});
+      if(!r.ok){setStatus('Restore unavailable: '+r.reason);return;}
+      contextVersion=r.version;
+      if(!r.history.length){setStatus('No saved context within recall window');return;}
+      threadId=r.threadId;chatHistory.splice(0,chatHistory.length,...r.history);
+      feedEl.replaceChildren();
+      addMsg('jarvis','Restored historical context. It is not verified live evidence.');
+      r.history.forEach(t=>addMsg(t.role,t.text));
+      setStatus('Historical context restored');
+    });
+  });
+  checkpointButtons[2]?.addEventListener('click',()=>{
+    if(!allowCheckpoint('Clear the saved encrypted conversation checkpoint? Your current on-screen conversation will remain.'))return;
+    void withCheckpoint(async()=>{
+      const current=await manageConversationCheckpoint({operation:'CONVERSATION_LOAD',fetcher});
+      if(!current.ok){setStatus('Clear unavailable: '+current.reason);return;}
+      const r=await manageConversationCheckpoint({operation:'CONVERSATION_CLEAR',version:current.version,confirm:true,fetcher});
+      if(r.ok){contextVersion=r.version;setStatus('Saved context cleared and read back');}
+      else setStatus('Clear not verified: '+r.reason);
+    });
   });
 
   formEl.addEventListener('submit', async (e) => {

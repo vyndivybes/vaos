@@ -75,6 +75,66 @@ async function handleReferenceMemory(req,res,now){
  }catch{return fail(res,503,'REFERENCE_MEMORY_UNAVAILABLE');}
 }
 
+
+const CONVERSATION_KEY='jarvis/founder/encrypted-conversation-checkpoint/v1.json';
+const CONVERSATION_AAD=new TextEncoder().encode('vaos:founder:conversation-checkpoint:v1');
+const CONVERSATION_DAYS=60,CONVERSATION_LIMIT=8;
+const THREAD_ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const checkpointVersion=v=>v===null||typeof v==='string'&&v.length>0&&v.length<=200;
+const checkpointText=v=>typeof v==='string'&&v.length>0&&v.length<=400&&v.trim()===v&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(v)&&!SENSITIVE.test(v);
+const checkpointHistory=rows=>Array.isArray(rows)&&rows.length>=2&&rows.length<=CONVERSATION_LIMIT&&rows.length%2===0&&rows.every((r,i)=>r&&Object.keys(r).sort().join(',')==='role,text'&&r.role===(i%2?'jarvis':'user')&&checkpointText(r.text));
+function validConversationCheckpoint(record){
+ return record&&Object.keys(record).sort().join(',')==='history,schemaVersion,threadId,updatedAt'&&record.schemaVersion===1&&dateValid(record.updatedAt)&&
+  (record.threadId===null?Array.isArray(record.history)&&record.history.length===0:typeof record.threadId==='string'&&THREAD_ID.test(record.threadId)&&checkpointHistory(record.history));
+}
+function validateConversationRequest(b){
+ if(!b||typeof b!=='object'||Array.isArray(b))return false;
+ const keys=Object.keys(b).sort().join(',');
+ if(b.operation==='CONVERSATION_LOAD')return keys==='operation';
+ if(b.operation==='CONVERSATION_CLEAR')return keys==='confirm,operation,version'&&b.confirm===true&&checkpointVersion(b.version);
+ return b.operation==='CONVERSATION_SAVE'&&keys==='confirm,history,operation,threadId,version'&&b.confirm===true&&checkpointVersion(b.version)&&
+   typeof b.threadId==='string'&&THREAD_ID.test(b.threadId)&&checkpointHistory(b.history);
+}
+async function encryptConversationCheckpoint(record,key){
+ if(!refKeyValid(key)||!validConversationCheckpoint(record))throw Error('CONVERSATION_INVALID');
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:CONVERSATION_AAD},key,new TextEncoder().encode(JSON.stringify(record)));
+ return {schemaVersion:1,iv:ref64(iv),ciphertext:ref64(new Uint8Array(encrypted))};
+}
+async function decryptConversationCheckpoint(envelope,key){
+ if(!refKeyValid(key)||envelope?.schemaVersion!==1||typeof envelope.iv!=='string'||envelope.iv.length!==16||typeof envelope.ciphertext!=='string'||envelope.ciphertext.length>32000)throw Error('CONVERSATION_INVALID');
+ const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:refBytes(envelope.iv),additionalData:CONVERSATION_AAD},key,refBytes(envelope.ciphertext));
+ const record=JSON.parse(new TextDecoder().decode(bytes));
+ if(!validConversationCheckpoint(record))throw Error('CONVERSATION_INVALID');
+ return record;
+}
+async function handleConversationCheckpoint(req,res,now){
+ let url;try{url=new URL(req.url)}catch{return fail(res,403,'ORIGIN_DENIED');}
+ if(req.headers?.origin!==url.origin)return fail(res,403,'ORIGIN_DENIED');
+ if(!/^application\/json(?:\s*;|$)/i.test(req.headers?.['content-type']||''))return fail(res,415,'JSON_REQUIRED');
+ const b=req.body;
+ if(!validateConversationRequest(b)||url.searchParams.size)return fail(res,422,'CONVERSATION_INPUT_INVALID');
+ const bucket=req.env?.VAOS_ARTIFACTS,key=req.env?.VAOS_GOOGLE_VAULT_KEY;
+ if(typeof bucket?.get!=='function'||typeof bucket?.put!=='function'||!refKeyValid(key))return fail(res,503,'CONVERSATION_ENCRYPTION_UNAVAILABLE');
+ try{
+  const object=await bucket.get(CONVERSATION_KEY),version=object?.etag??null;
+  if(object&&(!checkpointVersion(version)||version===null))throw Error('CONVERSATION_VERSION_INVALID');
+  const stored=object?await decryptConversationCheckpoint(await object.json(),key):null;
+  const stamp=now(),timestamp=stamp.getTime();
+  if(!Number.isFinite(timestamp)||stored&&Date.parse(stored.updatedAt)>timestamp)throw Error('CONVERSATION_CLOCK_INVALID');
+  const empty={schemaVersion:1,threadId:null,history:[],updatedAt:stamp.toISOString()};
+  const current=stored&&timestamp-Date.parse(stored.updatedAt)<CONVERSATION_DAYS*86400000?stored:empty;
+  const result=(record,v,write=false)=>output(res,200,{data:{threadId:record.threadId,history:record.history,version:v,scope:'ENCRYPTED_FOUNDER_CONVERSATION_V1',sourceAuthority:'HISTORICAL_CONVERSATION_UNVERIFIED',recallWindowDays:CONVERSATION_DAYS,actionAuthorized:false,modelInvoked:false,readOnly:!write}});
+  if(b.operation==='CONVERSATION_LOAD')return result(current,version);
+  if(b.version!==version)return fail(res,409,'CONVERSATION_VERSION_CONFLICT');
+  const next=b.operation==='CONVERSATION_CLEAR'?empty:{...empty,threadId:b.threadId,history:b.history};
+  const encrypted=await encryptConversationCheckpoint(next,key);
+  const written=await bucket.put(CONVERSATION_KEY,JSON.stringify(encrypted),{onlyIf:version?{etagMatches:version}:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'application/json'}});
+  if(!checkpointVersion(written?.etag)||!written?.etag)return fail(res,409,'CONVERSATION_VERSION_CONFLICT');
+  return result(next,written.etag,true);
+ }catch{return fail(res,503,'CONVERSATION_CHECKPOINT_UNAVAILABLE');}
+}
+
 export function createJarvisProjectMemoryHandler({getSession=req=>verifySessionToken(parseCookies(req.headers?.cookie||'')[SESSION_COOKIE]),now=()=>new Date()}={}){
  return async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Content-Type-Options','nosniff');
@@ -83,6 +143,7 @@ export function createJarvisProjectMemoryHandler({getSession=req=>verifySessionT
   if(!session)return fail(res,401,'UNAUTHENTICATED');
   if(session.email!==FOUNDER)return fail(res,403,'FOUNDER_ONLY');
   if(req.method==='POST'&&['REFERENCE_LIST','REFERENCE_SAVE','REFERENCE_CLEAR'].includes(req.body?.operation))return handleReferenceMemory(req,res,now);
+  if(req.method==='POST'&&['CONVERSATION_LOAD','CONVERSATION_SAVE','CONVERSATION_CLEAR'].includes(req.body?.operation))return handleConversationCheckpoint(req,res,now);
   const bucket=req.env?.VAOS_ARTIFACTS;
   if(!bucket||typeof bucket.get!=='function'||typeof bucket.put!=='function'||typeof bucket.delete!=='function')return fail(res,503,'MEMORY_STORAGE_UNAVAILABLE');
   let object,storedNotes=[],version=null;

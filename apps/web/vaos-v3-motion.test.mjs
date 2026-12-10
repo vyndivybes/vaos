@@ -17,7 +17,7 @@ test('motion admission rejects touch, reduced motion, low effects and hidden doc
     assert.equal(motionAllowed({...base,...override}),false);
   }
 });
-test('all existing page entry points have a shared V3 motion path, including login and native V3',()=>{
+test('all existing page entry points have a shared V3 motion path, including login and frozen V8',()=>{
   const dir=new URL('./',import.meta.url);
   const read=p=>readFileSync(new URL(p,dir),'utf8');
   for(const p of readdirSync(dir).filter(p=>p.endsWith('.html'))){
@@ -31,24 +31,34 @@ test('all existing page entry points have a shared V3 motion path, including log
     assert.ok(html.includes('/'+entry),p);
     assert.match(read(entry),/mountV3Motion\(/,entry);
   }
-  assert.match(read('v3/index.html'),/src="\/v3.mjs"/);
+  assert.match(read('../../archive/legacy-web/v3/index.html'),/src="\/v3.mjs"/);
+  const v8=read('vaos-v8.html');
+  assert.match(v8,/motion=matchMedia\('\(prefers-reduced-motion:reduce\)'\)\.matches/);
+  assert.match(v8,/if\(motion\|\|e\.pointerType==='touch'\)return/);
   assert.match(read('v3.mjs'),/mountV3Motion\(/);
   assert.match(read('vaos-v3-motion.css'),/prefers-reduced-motion: reduce/);
   assert.match(read('vaos-v3-motion.css'),/data-performance="low"/);
   assert.match(read('vaos-v3-motion.css'),/pointer-events:\s*none/);
 });
 
-test('native V3 loads the same theme preference engine and tokens',()=>{
-  const html=readFileSync(new URL('./v3/index.html',import.meta.url),'utf8');
+test('archived V3 retains shared tokens and canonical V8 exposes its own theme and motion controls',()=>{
+  const html=readFileSync(new URL('../../archive/legacy-web/v3/index.html',import.meta.url),'utf8');
   for(const asset of ['/vaos-themes.css','/vaos-theme-engine.js'])assert.ok(html.includes(asset),asset);
+  const v8=readFileSync(new URL('./vaos-v8.html',import.meta.url),'utf8');
+  for(const control of ['theme','motion'])assert.ok(v8.includes('id="'+control+'"'));
+  for(const token of ['--accent:','--surface:','--text:'])assert.ok(v8.includes(token),token);
+  assert.match(v8,/classList\.toggle\('light'\)/);
+  assert.match(v8,/classList\.toggle\('reduced',motion\)/);
   const css=readFileSync(new URL('./vaos-v3-motion.css',import.meta.url),'utf8');
   for(const token of ['--color-accent-DEFAULT','--color-surface-glass','--color-text-primary'])assert.ok(css.includes(token),token);
   assert.match(css,/\.vaos-v3-arrival\s*\{[^}]*pointer-events:\s*none/);
 });
 
-test('V3 dashboard is discoverable from workspace toolbar and shared navigation',()=>{
+test('legacy dashboard entry remains discoverable and points to the V8 redirect',()=>{
   const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
   assert.match(read('workspace.html'),/<a\b[^>]*href="\/v3\/"[^>]*>V3 dashboard<\/a>/);
   assert.match(read('vaos-shell.mjs'),/\['V3 dashboard',\s*'\/v3\/',\s*'v3'\]/);
-  assert.match(read('v3/index.html'),/<body\b[^>]*data-vaos-view="v3"/);
+  assert.match(read('../../archive/legacy-web/v3/index.html'),/<body\b[^>]*data-vaos-view="v3"/);
+  assert.match(read('cloudflare-worker.mjs'),/\['\/v3\/', '\/v8'\]/);
+  assert.match(read('vaos-v8.html'),/id="nav"/);
 });

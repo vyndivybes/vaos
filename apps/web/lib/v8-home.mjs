@@ -8,7 +8,7 @@ export const V8_LIVE_CSP="default-src 'self'; script-src 'self' 'unsafe-inline';
 const FOUNDER='shyamsundhar1982@gmail.com';
 const PREVIEW=new Set(['/v8','/v8/index.html','/vaos-v8','/vaos-v8.html']);
 const WORKSPACE=new Set(['/workspace','/workspace.html']);
-const LIVE_RUNTIME_TAG='<script type="module" src="/v8-live-runtime.mjs"></script>';
+const LIVE_RUNTIME_TAG='<script type="module" src="/v8-live-runtime.mjs?v=20261210"></script>';
 function normalizedPath(url){
  let path=url.pathname;
  try{path=decodeURIComponent(path)}catch{return path;}

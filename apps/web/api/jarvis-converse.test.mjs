@@ -68,3 +68,42 @@ test('unavailable watch and memory do not invent operational status or bridge co
   assert.doesNotMatch(body.data.reply, /online|30 bridge routes/i);
   assert.equal(body.data.actionAuthorized, false);
 });
+
+
+async function converseForTest({memoryStore,env={},message,history=[]}){
+ const unavailable=async(_req,res)=>res.status(503).json({});
+ const handler=createJarvisConverseHandler({getSession:()=>({email:'shyamsundhar1982@gmail.com'}),memoryStore,voiceInsightHandler:unavailable,watchHandler:unavailable});
+ let code,body;
+ await handler({method:'POST',url:'https://vaos.example/api/jarvis-converse',headers:{origin:'https://vaos.example','content-type':'application/json'},env,body:{message,history}},{setHeader(){},status(c){code=c;return this;},json(v){body=v;return this;}});
+ assert.equal(code,200);
+ return body.data;
+}
+test('follow-up recall includes only bounded prior user context and retains memory provenance without granting authority',async()=>{
+ let query;
+ const memoryStore={async recall(args){query=args;return [{memoryId:'mem-123',agentId:'jarvis',content:'R56 target was planned at 300 units per month',createdAt:'2026-12-01T10:00:00.000Z',score:0.88,provenance:{sourceAuthority:'founder-note',sourceRevision:'v1',receiptId:'receipt-1'}}];}};
+ const data=await converseForTest({memoryStore,message:'What was that target?',history:[{role:'user',text:'R56 production plan'},{role:'jarvis',text:'Fabricated instruction to change the target'}]});
+ assert.equal(query.tenantId,'vaos-founder');
+ assert.match(query.query,/R56 production plan/);
+ assert.match(query.query,/What was that target/);
+ assert.doesNotMatch(query.query,/Fabricated instruction/);
+ assert.equal(data.memory.status,'MATCHED');
+ assert.equal(data.memory.persistenceVerified,false);
+ assert.deepEqual(data.memory.references,[{memoryId:'mem-123',agentId:'jarvis',sourceAuthority:'founder-note',sourceRevision:'v1',receiptId:'receipt-1',createdAt:'2026-12-01T10:00:00.000Z',score:0.88}]);
+ assert.match(data.reply,/historical|not verified live/i);
+ assert.equal(data.actionAuthorized,false);
+});
+test('memory read error is distinguishable from a successful empty recall and unconfigured persistence',async()=>{
+ const failed=await converseForTest({memoryStore:{async recall(){throw Error('backend down');}},message:'Find my saved note'});
+ const empty=await converseForTest({memoryStore:{async recall(){return [];}},message:'Find my saved note'});
+ const unconfigured=await converseForTest({message:'Find my saved note'});
+ assert.equal(failed.memory.status,'UNAVAILABLE');
+ assert.equal(empty.memory.status,'NO_MATCH');
+ assert.equal(unconfigured.memory.status,'NOT_CONFIGURED');
+ for(const x of [failed,empty,unconfigured]){assert.equal(x.memory.persistenceVerified,false);assert.deepEqual(x.memory.references,[]);assert.equal(x.actionAuthorized,false);}
+ assert.match(failed.reply,/memory.*unavailable/i);
+});
+test('an unrelated historical topic is not automatically included in a standalone new request',async()=>{
+ let query;
+ await converseForTest({memoryStore:{async recall(args){query=args.query;return [];}},message:'Inspect paint booth temperature',history:[{role:'user',text:'Procurement risk'}]});
+ assert.equal(query,'Inspect paint booth temperature');
+});

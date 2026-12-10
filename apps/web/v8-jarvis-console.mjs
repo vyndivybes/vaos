@@ -56,7 +56,13 @@ export function normalizeRecognizedTranscript(alternatives = []) {
 
 export function shapeJarvisReply(raw = '') {
   return String(raw || '')
+    .replace(/Authorized VYNDI OS source:\s*/gi, '')
+    .replace(/\s*These counts are not verified[\s\S]*$/i, '')
+    .replace(/\s*This is not proof of no risk\.[\s\S]*$/i, '')
+    .replace(/\s*Records may include[\s\S]*$/i, '')
+    .replace(/\s*The source read covers[\s\S]*$/i, '')
     .replace(/\s*This model-assisted read-only draft does not approve execution or change mission status\.?/gi, '')
+    .replace(/^(?:Certainly|Sure|Of course|Absolutely|Great question)[,!.]\s+/i, '')
     .trim();
 }
 
@@ -112,6 +118,7 @@ async function fetchVoiceInsight(question, fetcher) {
 export async function askJarvis({
   instruction,
   threadId = uuid(),
+  history = [],
   fetcher = globalThis.fetch,
 } = {}) {
   const clean = String(instruction || '').trim();
@@ -133,6 +140,22 @@ export async function askJarvis({
       reply: 'Loud and clear, sir. Signal is crisp ? go ahead whenever you are ready.',
     };
   }
+  try {
+    const convApiRes = await fetcher('/api/jarvis-converse', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ message: clean.slice(0, 1000), history: Array.isArray(history) ? history.slice(-8) : [] }),
+    });
+    if (convApiRes.ok) {
+      const convJson = await convApiRes.json().catch(() => null);
+      const reply = convJson?.data?.reply;
+      if (typeof reply === 'string' && reply.trim()) {
+        return { ok: true, threadId, reply: shapeJarvisReply(reply), model: convJson?.data?.model || null };
+      }
+    }
+  } catch {}
+
   if (/\b(?:production|status|health|watch|telemetry|bridge|drift)\b/i.test(clean)) {
     const brief = await fetchOperationalBrief(fetcher);
     if (brief) return { ok: true, threadId, reply: brief };
@@ -140,7 +163,9 @@ export async function askJarvis({
 
   if (clean.length >= 5) {
     const insight = await fetchVoiceInsight(clean, fetcher);
-    if (insight) return { ok: true, threadId, reply: shapeJarvisReply(insight) };
+    if (insight && !/^That request does not match a commissioned read-only VAOS source/i.test(insight)) {
+      return { ok: true, threadId, reply: shapeJarvisReply(insight) };
+    }
   }
 
   let activeThreadId = threadId;
@@ -320,6 +345,7 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
   const closeBtn = doc.getElementById('vj-close');
 
   let threadId = uuid();
+  const chatHistory = [];
   let handsFreeActive = false;
   let speaking = false;
   let busy = false;
@@ -516,7 +542,10 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
     try { recognition?.stop?.(); } catch {}
     addMsg('user', text);
     setStatus('Reviewing telemetry...');
-    const res = await askJarvis({ instruction: text, threadId, fetcher });
+    const res = await askJarvis({ instruction: text, threadId, history: chatHistory, fetcher });
+    chatHistory.push({ role: 'user', text });
+    if (res.reply) chatHistory.push({ role: 'jarvis', text: res.reply });
+    if (chatHistory.length > 16) chatHistory.splice(0, chatHistory.length - 16);
     threadId = res.threadId || threadId;
     addMsg('jarvis', res.reply);
     busy = false;

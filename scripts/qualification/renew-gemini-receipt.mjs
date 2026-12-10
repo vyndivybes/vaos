@@ -14,7 +14,7 @@ import {
 
 export const DEFAULT_GEMINI_ACCOUNT_REF = 'gen-lang-client-0540190752';
 export const DEFAULT_GEMINI_CREDENTIAL_SHA256 = '6b2a60499b65bca7f01f10244db8d785858e1681ecbbb9723cb17276dc81537f';
-export const DEFAULT_GEMINI_ALLOWED_MODELS = Object.freeze(['gemini-3.6-flash']);
+export const DEFAULT_GEMINI_ALLOWED_MODELS = Object.freeze(['gemini-3.6-flash', 'gemini-3.8-flash-lite-tts']);
 export const R2_BUCKET = 'vaos-qualification-artifacts';
 export const R2_KEY = 'qualification/zero-cost/gemini/credential-authorization.json';
 const MAX_TTL_MS = 3600000;

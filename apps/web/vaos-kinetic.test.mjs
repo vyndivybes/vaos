@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
@@ -10,6 +11,11 @@ test('all VAOS HTML workspaces load the shared application shell',async()=>{
  assert.ok(pages.length>=17,'all existing workspaces should remain available');
  for(const page of pages){
   const html=await read('./'+page);
+  if(page==='vaos-v8.html'){
+   // The isolated, founder-approved V8 artifact keeps its own locked shell and stylesheet.
+   assert.equal(createHash('sha256').update(html).digest('hex'),'efdc20ae2f6f23a120bc10d235492901676063f45b8731e3ec9afe68c151b54c');
+   continue;
+  }
   const styles=[...html.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi)].map(match=>match[0]);
   assert.ok(styles.length>=1,page+' has styles');
   const themeIndex = styles.findIndex(link => link.includes('/vaos-universal-theme.css'));
@@ -52,6 +58,10 @@ test('all authenticated entry points inherit the shared V2 command shell without
  const [shell,css]=await Promise.all([read('./vaos-shell.mjs'),read('./vaos-universal-theme.css')]);
  for(const page of pages){
   const html=await read('./'+page);
+  if(page==='vaos-v8.html'){
+   assert.equal(createHash('sha256').update(html).digest('hex'),'efdc20ae2f6f23a120bc10d235492901676063f45b8731e3ec9afe68c151b54c');
+   continue;
+  }
   assert.ok(html.includes('data-vaos-view="'+page.replace('.html','')+'"'),page+' identifies its workspace');
  }
  assert.match(shell,/function bindUniversalWorkbenchV2/);

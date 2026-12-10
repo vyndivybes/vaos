@@ -286,7 +286,7 @@ test('the shared cron archives Agent Exchange even when Ontology refresh holds',
  const records=new Map();
  const env={VAOS_FEATURE_FLAGS:JSON.stringify({VAOS_ONTOLOGY_AUTO_REFRESH_CONTROL:'signed-readonly-v1'}),
   VAOS_ARTIFACTS:{get:async()=>null,put:async(k,v)=>{records.set(k,JSON.parse(v));}}};
- await cloudflareWorker.scheduled({cron:'5,15,25,35,45,55 * * * *',
+ await cloudflareWorker.scheduled({cron:'*/5 * * * *',
   scheduledTime:Date.UTC(2026,10,5,2,35)},env,{waitUntil(p){task=p;}});
  await assert.rejects(task,/VAOS_ONTOLOGY_REFRESH_HOLD/);
  const record=records.get('runtime/ontology/last-refresh.json');
@@ -315,4 +315,32 @@ test('Windmill health cron archives redacted configuration reasons while holding
  assert.ok(receipt.configurationProblems.includes('KILL_SWITCH_NOT_OPEN'));
  assert.equal(receipt.productionActivation,false);
  assert.equal(receipt.businessWritesAllowed,false);
+});
+
+test('M11 V8 route goes through canonical session and preserves the original workspace',async()=>{
+ let sessionReads=0,assetReads=0;
+ const app=createCloudflareApp({apiHandlers:{'/api/session':(req,res)=>{sessionReads++;return req.headers.cookie==='fixture=founder'?res.status(200).json({authenticated:true,email:'shyamsundhar1982@gmail.com'}):res.status(401).json({authenticated:false});}},assetFetcher:request=>{
+  assetReads++;return new Response('fixture V8',{headers:{'content-type':'text/html'}});
+ }});
+ assert.equal((await app.fetch(new Request('https://vaos.example/vaos-v8.html'))).status,307);
+ assert.equal(assetReads,0);
+ const auth=await app.fetch(new Request('https://vaos.example/v8',{headers:{cookie:'fixture=founder'}}));
+ assert.equal(auth.status,200);assert.equal(auth.headers.get('x-vaos-workspace-mode'),'V8_ISOLATED_CANDIDATE');
+ assert.equal(await auth.text(),'fixture V8');assert.equal(sessionReads,2);
+ const legacy=await app.fetch(new Request('https://vaos.example/workspace'));
+ assert.equal(legacy.status,200);assert.equal(sessionReads,2);
+});
+
+test('legacy V3/visual/spatial/factory-twin routes 307 redirect to V8 and Factory Command V5', async () => {
+  const app = createCloudflareApp({ assetFetcher });
+  for (const path of ['/v3', '/v3/', '/v3/index.html', '/visual-command', '/visual-command.html', '/spatial-command', '/spatial-command.html']) {
+    const res = await app.fetch(new Request('https://vaos.example' + path));
+    assert.equal(res.status, 307, path);
+    assert.equal(new URL(res.headers.get('location')).pathname, '/v8', path);
+  }
+  for (const path of ['/factory-twin', '/factory-twin.html']) {
+    const res = await app.fetch(new Request('https://vaos.example' + path));
+    assert.equal(res.status, 307, path);
+    assert.equal(new URL(res.headers.get('location')).pathname, '/factory-command-v5.html', path);
+  }
 });

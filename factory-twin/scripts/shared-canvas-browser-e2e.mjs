@@ -47,10 +47,41 @@ try{
    };
    await ready('factory');
    assert.equal(await host.getAttribute('data-control-boards'),'41');
+   assert.equal(await host.getAttribute('data-layout-revision'),'CENTRAL_TOOL_SPINE_V2');
+   assert.equal(await host.locator('.command-cutaway-label').filter({hasText:'CENTRAL TOOL CONTROL'}).count(),1);
+   assert.equal(await host.locator('.command-cutaway-label').filter({hasText:'ROW 01 · FRAME LAYUP (4 parallel cells)'}).count(),1);
+   assert.equal(await host.locator('.command-cutaway-label').filter({hasText:'ROW 02 · FORK LAYUP (2 parallel cells)'}).count(),1);
+
    assert.equal(await host.getAttribute('data-room-labels'),'17');
    assert.equal(await page.locator('#command-machine-id option').count(),41);
    assert.equal(await page.locator('#command-lab-method option').count(),7);
+   // Measure the real Babylon camera against the original Three.js equation.
+   await page.waitForFunction(()=>document.querySelector('#command-render-host')?.dataset.factoryCamera);
+   const actual=JSON.parse(await host.getAttribute('data-factory-camera'));
+   const d=Math.max(26.5,37/Math.max(.8,actual.aspect));
+   const expected=[1.5*d*Math.sin(.28)*Math.cos(.92),1.5*(d*Math.sin(.92)+1.8),1.5*(.4+d*Math.cos(.28)*Math.cos(.92))];
+   assert.equal(actual.mode,'overview');
+   assert.ok(Math.abs(actual.fov-Math.PI/4)<1e-8);
+   for(let axis=0;axis<3;axis++)assert.ok(Math.abs(actual.eye[axis]-expected[axis])<.05,JSON.stringify({actual,expected,axis}));
+   await writeFile(resolve(output,'factory-camera-parity-'+width+'.json'),JSON.stringify({actual,expected,scope:'REFERENCE_VIEW_SCENARIO_NOT_SURVEY'},null,2));
    await host.screenshot({path:resolve(output,'factory-'+width+'.png')});
+   assert.equal(await host.getAttribute('data-robot-cells'),'3');
+   assert.equal(await page.locator('#command-robot-cells [data-robot-cell]').count(),3);
+   for(const [id,button] of [['ply','Sort into ply tray'],['store','Receive and stack']]){
+    const cell=page.locator('[data-robot-cell="'+id+'"]');
+    await cell.getByRole('button',{name:button,exact:true}).click();
+    await cell.getByRole('status').filter({hasText:/^STORED$/}).waitFor({timeout:12000});
+    await cell.getByRole('button',{name:'Request and hand over',exact:true}).click();
+    await cell.getByRole('status').filter({hasText:/^HANDOVER_COMPLETE$/}).waitFor({timeout:12000});
+    assert.match(await cell.textContent(),/Handed over/);
+   }
+   const painter=page.locator('[data-robot-cell="paint"]');
+   await painter.getByRole('checkbox').check();
+   await painter.getByRole('button',{name:'Simulate coating',exact:true}).click();
+   await painter.getByRole('status').filter({hasText:/^INSPECTION_HOLD$/}).waitFor({timeout:12000});
+   await page.screenshot({path:resolve(output,'robot-scenario-'+width+'.png'),fullPage:true});
+   assert.equal(await host.locator('canvas').count(),1);
+
    await page.locator('#command-product-open').click();
    await ready('product');
    await page.locator('#command-product-component').selectOption('fork');
@@ -65,6 +96,23 @@ try{
    await page.locator('#command-lab-method').selectOption('3');
    await page.locator('#command-lab-focus').click();
    assert.match(await page.locator('#command-lab-status').textContent(),/NO_APPROVED_TEST_RECORD/);
+   await page.locator('#command-lab-run').click();
+   assert.match(await page.locator('#command-lab-result').textContent(),/displacementMm 7.500 mm/);
+   assert.equal(await host.getAttribute('data-lab-rig'),'TEST-03');
+   assert.ok(Number(await host.getAttribute('data-lab-stroke'))>0);
+   await page.locator('#command-lab-progress').evaluate(n=>{n.value='100';n.dispatchEvent(new Event('input',{bubbles:true}));});
+   assert.match(await page.locator('#command-lab-result').textContent(),/COMPLETE/);
+   assert.equal(await host.getAttribute('data-lab-stroke'),'0');
+   await page.locator('#command-board-inspector summary').click();
+   await page.locator('#command-board-run').click();
+   assert.match(await page.locator('#command-board-status').textContent(),/DECODED.*complete.*ANALYTICAL_LAB_REFERENCE/);
+   await page.locator('#command-board-fault').selectOption('corrupt');
+   assert.match(await page.locator('#command-board-status').textContent(),/REJECTED.*APPLICATION_CRC/);
+   await page.locator('#command-board-fault').selectOption('offline');
+   assert.match(await page.locator('#command-board-status').textContent(),/REJECTED.*INVALID_FRAME/);
+   await page.locator('#command-board-fault').selectOption('none');
+   await page.locator('#command-lab-clear').click();
+   assert.equal(await host.getAttribute('data-lab-rig'),null);
    await page.locator('#command-machine-controls a[href="#command-manufacturing-workflow"]').click();
    await page.locator('#command-manufacturing-workflow button[type=submit]').click();
    const slider=page.locator('#command-motion-controls input[type=range]');

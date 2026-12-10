@@ -9,7 +9,8 @@ export function createVoiceSpeechHandler({getSession=req=>verifySessionToken(par
   if(req.env?.VAOS_VOICE_CONTROL!=='founder-readonly-browser-v1')return json(403,{error:'VOICE_DISABLED'});
   if(req.method==='GET')return json(200,{data:await speechConfiguration(req.env)});
   if(req.method!=='POST')return json(405,{error:'METHOD_NOT_ALLOWED'});
-  if(req.headers?.origin!==new URL(req.url).origin)return json(403,{error:'ORIGIN_DENIED'});
+  const origin=URL.canParse(req.url)?new URL(req.url).origin:null;
+  if(!origin||req.headers?.origin!==origin)return json(403,{error:'ORIGIN_DENIED'});
   if(!/^application\/json(?:;|$)/i.test(req.headers?.['content-type']||''))return json(415,{error:'JSON_REQUIRED'});
   const b=req.body;
   if(b?.speechProcessingAccepted!==true)return json(403,{error:'VOICE_TTS_CONSENT_REQUIRED'});

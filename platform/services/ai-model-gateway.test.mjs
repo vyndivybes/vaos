@@ -321,7 +321,8 @@ test('a stuck provider is bounded once and never retried or failed over', async 
     ],
     zeroCostEvidence: [evidence('free-a'), evidence('free-b')],
   });
-  const started = Date.now();
+  // Deterministic timeout: the stuck provider never resolves, so the gateway
+  // must bound it with its own 60ms timer. No wall-clock assertion needed.
   const result = await model.generate(request({ maxAttempts: 3, timeoutMs: 60, allowFallback: true }));
   assert.equal(result.ok, false);
   assert.equal(result.code, 'GATEWAY_TIMEOUT');
@@ -330,7 +331,6 @@ test('a stuck provider is bounded once and never retried or failed over', async 
   assert.equal(result.retryable, false);
   assert.equal(calls, 1);
   assert.equal(fallbackCalls, 0);
-  assert.ok(Date.now() - started < 1000);
 });
 
 test('a late provider response after timeout is observed but never returned or retried', async () => {

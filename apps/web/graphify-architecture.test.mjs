@@ -58,19 +58,21 @@ test('Focus and query are bounded and never imply operational authority',()=>{
  assert.equal(projectGraphifyArchitecture({focus:'unknown'}).nodes.length,full.nodes.length);
 });
 
-test('Graphify architecture view appears within both knowledge and analytics dashboards',async()=>{
- const [spatial,neural,spatialJs,neuralJs,ui,css,three]=await Promise.all([
-  read('./spatial-command.html'),read('./neural-knowledge.html'),
-  read('./spatial-command.mjs'),read('./neural-knowledge-ui.mjs'),
+test('Graphify architecture view survives spatial retirement in live knowledge and analytics dashboards',async()=>{
+ const [spatial,neural,analytics,spatialJs,neuralJs,analyticsJs,ui,css,three,worker]=await Promise.all([
+  read('../../archive/legacy-web/spatial-command.html'),read('./neural-knowledge.html'),read('./visual-intelligence.html'),
+  read('./spatial-command.mjs'),read('./neural-knowledge-ui.mjs'),read('./visual-intelligence.mjs'),
   read('./graphify-architecture-ui.mjs'),read('./graphify-architecture.css'),
-  read('./graphify-architecture-three.mjs')
+  read('./graphify-architecture-three.mjs'),read('./cloudflare-worker.mjs')
  ]);
- for(const html of [spatial,neural]){
+ assert.match(worker,/\['\/spatial-command\.html', '\/v8'\]/);
+ for(const html of [spatial,neural,analytics]){
   assert.match(html,/id="graphify-code-lens/);
   assert.match(html,/graphify-architecture\.css/);
   assert.match(html,/not business(?:-data)? lineage|not live business|not operational/i);
  }
- for(const js of [spatialJs,neuralJs])assert.match(js,/mountGraphifyArchitecture/);
+ for(const js of [spatialJs,neuralJs,analyticsJs])assert.match(js,/mountGraphifyArchitecture/);
+ assert.match(ui,/businessLink\.href='\/visual-intelligence\.html'/);
  assert.match(ui,/createElementNS/);
  assert.match(ui,/textContent/);
  assert.doesNotMatch(ui,/innerHTML\s*=/);

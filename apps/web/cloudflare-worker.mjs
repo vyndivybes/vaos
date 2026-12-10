@@ -11,6 +11,7 @@ import { runCloudflareInfisicalHealth, isCloudflareInfisicalHealthEnabled } from
 import login from './api/login.mjs';
 import {hardenedRevocationRequired,checkHardenedRevocation} from './lib/session-revocation.mjs';
 import session from './api/session.mjs';
+import {classifyV8Route,serveV8Home} from './lib/v8-home.mjs';
 import factoryDigitalThread from './api/factory-digital-thread.mjs';
 import factoryVyndiSnapshot from './api/factory-vyndi-snapshot.mjs';
 import factoryTelemetryIngest from './api/factory-telemetry-ingest.mjs';
@@ -63,6 +64,7 @@ import jarvisDataAgent from './api/jarvis-data-agent.mjs';
 import jarvisAutonomyInvestigate from './api/jarvis-autonomy-investigate.mjs';
 import jarvisL5Sandbox from './api/jarvis-l5-sandbox.mjs';
 import jarvisOperationalWatch from './api/jarvis-operational-watch.mjs';
+import jarvisConverse from './api/jarvis-converse.mjs';
 import {runHourlyJarvisWatch} from '../../platform/execution/jarvis-operational-watch.mjs';
 import {runWindmillProviderHealth} from '../../platform/execution/windmill-production-health.mjs';
 import {runHourlyVyndiInternalDraftSync} from '../../platform/execution/jarvis-internal-draft-sync.mjs';
@@ -193,6 +195,7 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/jarvis-autonomy-investigate': jarvisAutonomyInvestigate,
   '/api/jarvis-l5-sandbox': jarvisL5Sandbox,
   '/api/jarvis-operational-watch': jarvisOperationalWatch,
+  '/api/jarvis-converse': jarvisConverse,
   '/api/market-case-studies': marketCaseStudies,
   '/api/market-public-intelligence': marketPublicIntelligence,
   '/api/market-case-bridge': marketCaseBridge,
@@ -235,6 +238,19 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/tenants': tenantsApi,
 });
 
+
+const LEGACY_V8_REDIRECTS = new Map([
+  ['/v3', '/v8'],
+  ['/v3/', '/v8'],
+  ['/v3/index.html', '/v8'],
+  ['/visual-command', '/v8'],
+  ['/visual-command.html', '/v8'],
+  ['/spatial-command', '/v8'],
+  ['/spatial-command.html', '/v8'],
+  ['/factory-twin', '/factory-command-v5.html'],
+  ['/factory-twin.html', '/factory-command-v5.html'],
+]);
+
 function loginRedirect(request) {
   return Response.redirect(new URL('/login', request.url), 307);
 }
@@ -255,6 +271,8 @@ function uncachedWorkspaceAsset(path, response) {
   const isWorkspaceHtml = [
     '/v3', '/v3/', '/v3/index.html',
     '/factory-command-v5', '/factory-command-v5.html',
+    '/factory-twin', '/factory-twin.html',
+    '/product-twin', '/product-twin.html',
     '/workspace', '/workspace.html',
     '/skills', '/skills.html',
     '/mission-status', '/mission-status.html',
@@ -315,8 +333,30 @@ export function createCloudflareApp({
       const url = new URL(request.url);
       const path = url.pathname;
 
+      const legacyTarget = LEGACY_V8_REDIRECTS.get(path);
+      if (legacyTarget) {
+        return Response.redirect(new URL(legacyTarget, request.url), 307);
+      }
       if (path === '/' || isLegacyRoute(path)) {
         return loginRedirect(request);
+      }
+
+      const v8Route=classifyV8Route(request,runtimeEnv);
+      if(v8Route){
+        const response=await serveV8Home({request,kind:v8Route,assetFetcher,env:runtimeEnv,readSession:async original=>{
+          const handler=apiHandlers['/api/session'];
+          if(!handler)throw Error('SESSION_VERIFIER_UNAVAILABLE');
+          if(hardenedRevocationRequired(runtimeEnv)){
+            const checked=await checkHardenedRevocation(original.headers.get('cookie')||'',runtimeEnv?.VAOS_ARTIFACTS);
+            if(checked.revoked)return null;
+          }
+          const sessionRequest=new Request(new URL('/api/session',original.url),{method:'GET',headers:original.headers});
+          const verified=await invokeCloudflareHandler(handler,sessionRequest,runtimeEnv);
+          if(verified.status===401||verified.status===403)return null;
+          if(verified.status!==200)throw Error('SESSION_VERIFIER_UNAVAILABLE');
+          return verified.json();
+        }});
+        if(response)return response;
       }
 
       if (path === '/api' || path.startsWith('/api/')) {
@@ -353,7 +393,9 @@ export function createCloudflareApp({
   });
 }
 
-export default {
+import { dispatchScheduledRoutes } from './lib/scheduled-routing.mjs';
+
+const logicalWorker = {
   async scheduled(_controller, env, ctx) {
     // Dual-Loop Autonomous Intelligence Evolution Engine (piggybacks on existing hourly 0 * * * * cron; 24 runs/day, ₹0 free-tier).
     if (_controller?.cron === '0 * * * *') {
@@ -375,7 +417,7 @@ export default {
           externalWriteAuthorized: false,
           physicalOtAuthorized: false,
         }));
-      })();
+      })().catch(() => console.warn('VAOS_EVOLUTION_CYCLE_HOLD'));
       if (ctx?.waitUntil) ctx.waitUntil(evoTask);
     }
     // Dedicated Windmill GET-only production health, with no code or business job dispatch.
@@ -643,3 +685,9 @@ export default {
   },
 };
 
+export default {
+  ...logicalWorker,
+  async scheduled(controller, env, ctx) {
+    return dispatchScheduledRoutes(controller, env, ctx, logicalWorker.scheduled);
+  },
+};

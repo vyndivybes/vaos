@@ -738,3 +738,33 @@ body[data-vaos-view="v3"] {
 .v3-twin-feature-nav strong { flex-basis: 100%; font-size: 12px; }
 .v3-twin-feature-nav .v3-btn-sm { margin: 0; text-decoration: none; min-height: 28px; display: inline-flex; align-items: center; }
 .v3-twin-feature-nav a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+
+/* Engineering progress: existing V3 tokens, responsive cards, no extra renderer. */
+.v3-engineering-banner {flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:12px;font-size:12px}
+.v3-engineering-banner .v3-btn-sm {margin:0;min-height:36px}
+#view-engineering {min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:12px}
+.v3-engineering-header {flex:0 0 auto}
+#v3-engineering-summary {font-size:13px;margin:0;font-weight:600;color:var(--color-text-primary,#e2e8f0)}
+.v3-engineering-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));align-items:stretch;gap:12px;flex:0 0 auto}
+.v3-socket-card {display:flex;flex-direction:column;gap:8px;min-width:0;overflow-wrap:anywhere}
+.v3-socket-heading {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+.v3-socket-card .v3-panel-sub {font-size:12px;line-height:1.5}
+.v3-socket-card .v3-btn-sm {align-self:flex-start;min-height:36px;display:inline-flex;align-items:center;text-decoration:none;margin-top:auto}
+.v3-socket-contract {font-size:12px;line-height:1.6}
+.v3-socket-contract summary {cursor:pointer}
+.v3-socket-card :is(a,summary):focus-visible,.v3-engineering-banner button:focus-visible {outline:2px solid currentColor;outline-offset:3px}
+@media(max-width:600px){.v3-engineering-grid {grid-template-columns:minmax(0,1fr)}.v3-engineering-banner {align-items:flex-start}.v3-socket-card {padding:12px}}
+
+/* The 3D background must never intercept active engineering controls. */
+.v3-engineering-banner,#view-engineering.is-active,.v3-twin-feature-nav {pointer-events:auto}
+#view-engineering.is-leaving {pointer-events:none}
+
+/* Recovery links must work even when V3 modules or WebGL fail. */
+.v3-boot-splash {pointer-events:none}
+.v3-main {min-width:0}
+.v3-main > .twin-access-links {flex:0 0 auto;pointer-events:auto}
+.twin-access-links{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:6px;min-width:0;border:1px solid rgba(74,222,128,.25);border-radius:10px;background:#0b171d}
+.twin-access-links a{display:inline-flex;align-items:center;min-height:32px;padding:4px 9px;color:#ddf9e6;font-size:12px;text-decoration:none;border:1px solid rgba(74,222,128,.3);border-radius:7px;white-space:normal}
+.twin-access-links a:focus-visible{outline:2px solid #4ade80;outline-offset:2px}
+@media(max-width:960px){.v3-shell{height:100dvh;width:100%;min-width:0}.v3-rail{flex:0 0 48px;width:48px;min-height:0;overflow-y:auto}.v3-rail-nav{padding:2px;flex-shrink:0}.v3-nav-btn{width:34px;height:34px}.v3-main{min-width:0;padding:6px;gap:6px}.v3-header{flex:0 0 auto;flex-wrap:wrap;min-width:0;gap:6px}.v3-header .v3-pill-bar{max-width:100%;overflow-x:auto;flex-wrap:nowrap;border-radius:10px}.v3-pill{flex-shrink:0}.v3-badges{flex-wrap:wrap}.v3-main > .twin-access-links{flex-wrap:nowrap;overflow-x:auto}.v3-main > .twin-access-links a{flex:0 0 auto;min-height:40px}.v3-stage{min-height:0;overflow:auto}.v3-view.is-active{min-width:0;overflow:auto;overscroll-behavior:contain}.v3-twin-grid,.v3-aerion-grid,.v3-split{grid-template-columns:minmax(0,1fr);height:auto;flex:0 0 auto}.v3-twin-feature-nav{min-width:0}.v3-omni-wrap{flex:0 0 auto}.v3-omni-input{min-width:0}}

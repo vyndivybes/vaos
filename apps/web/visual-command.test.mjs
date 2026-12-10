@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
 
-test('authenticated workspace links to the visual command centre',()=>{
+test('authenticated workspace retains the legacy visual-command link and archive contract',()=>{
  const workspace=read('./workspace.html');
- const page=read('./visual-command.html');
+ const page=read('../../archive/legacy-web/visual-command.html');
  assert.match(workspace,/href="\/visual-command\.html"/);
  assert.match(page,/id="vc-main" hidden/);
  assert.match(page,/id="business-intelligence"/);
@@ -18,7 +18,7 @@ test('visual browser module is present in the static Cloudflare asset closure',(
  const ignore=read('./.assetsignore');
  const worker=read('./cloudflare-worker.mjs');
  assert.match(ignore,/!lib\/visual-command-model\.mjs/);
- assert.match(worker,/\/visual-command\.html/);
+ assert.match(worker,/\['\/visual-command\.html', '\/v8'\]/);
 });
 
 test('visual switching is session gated and reuses the existing BI entrypoint',()=>{

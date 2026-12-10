@@ -27,12 +27,12 @@ test('premium dashboard is a visual-first overview rather than one bare chart',(
  assert.match(css,/\.av-dashboard-card/);
  assert.match(css,/prefers-reduced-motion/);
 });
-test('visual command routes illustration-style dashboard while retaining existing modes',()=>{
+test('archived visual command routes illustration-style dashboard while retaining existing modes',()=>{
  const ids=new Set(VISUAL_MODES.map(x=>x.id));
  assert.ok(ids.has('overview'));
  assert.equal(resolveVisualMode('Show executive visual cockpit')?.id,'overview');
  for(const mode of ['bi','sankey','factory','simulation','heatmap','waterfall','funnel','timeline','logistics'])assert.ok(ids.has(mode));
- const visualCommand=read('./visual-command.html');
+ const visualCommand=read('../../archive/legacy-web/visual-command.html');
  assert.match(visualCommand,/visual-intelligence\.html\?viz=overview/);
 });
 test('overview is explicitly scenario-only and never labels synthetic metrics as live',()=>{

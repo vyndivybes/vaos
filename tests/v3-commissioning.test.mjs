@@ -33,8 +33,8 @@ test('V3 handoff graph uses canonical workforce identities at both ends', () => 
   assert.deepEqual([...keys].sort(), [...allowed].sort());
 });
 
-test('Defects 2, 7, 9, 11, 12: v3.html has zero hardcoded revenue, zero iframes, 300/mo benchmark, Academy, and separated approvals', () => {
-  const html = fs.readFileSync(new URL('../apps/web/v3/index.html', import.meta.url), 'utf8');
+test('Defects 2, 7, 9, 11, 12: archived V3 HTML has zero hardcoded revenue, zero iframes, 300/mo benchmark, Academy, and separated approvals', () => {
+  const html = fs.readFileSync(new URL('../archive/legacy-web/v3/index.html', import.meta.url), 'utf8');
   assert.ok(!html.includes('14.8 Cr'), 'Hardcoded financial claim must be removed');
   assert.ok(!html.includes('<iframe'), 'Obsolete iframe handler must be removed');
   assert.ok(!html.includes('workspace-classic'), 'Stale workspace-classic reference must be removed');
@@ -239,12 +239,12 @@ test('V3 Academy telemetry distinguishes recorded scheduler cycles from examinat
 });
 
 
-test('V3 spatial view shares the canonical renderer and valid facility waypoint IDs',async()=>{
+test('Archived V3 spatial view shares the canonical renderer and valid facility waypoint IDs',async()=>{
  const {V3_FACTORY_WAYPOINTS,projectV3FactoryScenario}=await import('../apps/web/v3-spatial-evidence.mjs');
  const {COMMAND_FACILITIES}=await import('../apps/web/factory-command-v5-facilities.mjs');
  const ids=new Set(COMMAND_FACILITIES.map(r=>r.id));
  assert.ok(Object.values(V3_FACTORY_WAYPOINTS).every(id=>id==='overview'||ids.has(id)));
- const html=fs.readFileSync(new URL('../apps/web/v3/index.html',import.meta.url),'utf8');
+ const html=fs.readFileSync(new URL('../archive/legacy-web/v3/index.html',import.meta.url),'utf8');
  const src=fs.readFileSync(new URL('../apps/web/v3.mjs',import.meta.url),'utf8');
  assert.match(src,/import\('\.\/factory-command-v5-babylon\.mjs'\)/);
  assert.doesNotMatch(src,/from ['"]\.\/factory-command-v5-scene\.mjs/);

@@ -1,0 +1,37 @@
+name: VAOS Gemini Zero-Cost Receipt Renewal
+
+on:
+  schedule:
+    - cron: '5,50 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vaos-gemini-receipt-renewal
+  cancel-in-progress: false
+
+jobs:
+  renew-gemini-receipt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Sign and upload 1-hour Gemini zero-cost receipt to R2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VAOS_COST_AUTHORITY_PRIVATE_JWK: ${{ secrets.VAOS_COST_AUTHORITY_PRIVATE_JWK }}
+        run: node scripts/qualification/renew-gemini-receipt.mjs

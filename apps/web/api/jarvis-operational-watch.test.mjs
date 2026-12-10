@@ -29,6 +29,7 @@ test('real autonomy watch reports 16 persisted roles and the exact 30 bridge con
  assert.equal(out.employeeCount,16);assert.equal(out.agents.length,16);
  assert.equal(out.bridge.readReady,15);assert.equal(out.bridge.writePrepared,14);
  assert.equal(out.bridge.productionWriteRoutesEnabled,1);
+ assert.equal(out.holds.includes('BRIDGE_CONTRACT_DRIFT'),false);
  assert.equal(out.productionWriteAuthorized,false);
  assert.equal(out.fullyAutonomous,false);
  assert.equal(out.autonomousReadMonitoring,'ENABLED_IN_CONTRACT');

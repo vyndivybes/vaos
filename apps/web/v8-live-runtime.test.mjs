@@ -1,0 +1,134 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { verifyLiveSession, performLiveLogout, mountV8LiveControls, mountV8ToolsDrawer, openV8ToolsDrawer, V8_DRAWER_MODULES, injectV8ViewportFix, mountInlineNative3D, disposeInlineNative3D, toggleTwinFullscreen, attachFullscreenButton } from './v8-live-runtime.mjs';
+
+test('verifyLiveSession returns LIVE for authenticated session and redirects on 401/403', async () => {
+  const redirects = [];
+  const ok = await verifyLiveSession({
+    fetcher: async () => new Response(JSON.stringify({ authenticated: true, email: 'shyamsundhar1982@gmail.com' }), { status: 200 }),
+    redirect: p => redirects.push(p),
+  });
+  assert.equal(ok.status, 'LIVE');
+  assert.equal(ok.session.email, 'shyamsundhar1982@gmail.com');
+  assert.deepEqual(redirects, []);
+
+  const unauth = await verifyLiveSession({
+    fetcher: async () => new Response('unauthorized', { status: 401 }),
+    redirect: p => redirects.push(p),
+  });
+  assert.equal(unauth.status, 'UNAUTHENTICATED');
+  assert.deepEqual(redirects, ['/login']);
+
+  const outage = await verifyLiveSession({
+    fetcher: async () => new Response('down', { status: 503 }),
+    redirect: p => redirects.push(p),
+  });
+  assert.equal(outage.status, 'HOLD');
+  assert.equal(outage.reason, 'SESSION_VERIFIER_UNAVAILABLE');
+  assert.deepEqual(redirects, ['/login']);
+});
+
+test('performLiveLogout redirects only on verified sign-out and fails closed on 503 revocation outage', async () => {
+  const redirects = [];
+  const hold = await performLiveLogout({
+    fetcher: async () => new Response(JSON.stringify({ error: 'logout_revocation_unavailable' }), { status: 503 }),
+    redirect: p => redirects.push(p),
+  });
+  assert.equal(hold.ok, false);
+  assert.equal(hold.reason, 'LOGOUT_REVOCATION_UNAVAILABLE');
+  assert.deepEqual(redirects, []);
+
+  const done = await performLiveLogout({
+    fetcher: async (url, init) => {
+      assert.equal(url, '/api/logout');
+      assert.equal(init.method, 'POST');
+      return new Response(JSON.stringify({ authenticated: false }), { status: 200 });
+    },
+    redirect: p => redirects.push(p),
+  });
+  assert.equal(done.ok, true);
+  assert.deepEqual(redirects, ['/login']);
+});
+
+test('mountV8LiveControls mounts legacy rollback and sign-out buttons idempotently', async () => {
+  const byId = new Map();
+  const children = [];
+  const makeEl = () => {
+    const listeners = {};
+    return {
+      listeners,
+      addEventListener(evt, fn) { listeners[evt] = fn; },
+    };
+  };
+  const bar = { appendChild(el) { children.push(el); byId.set(el.id, el); } };
+  const doc = {
+    querySelector: sel => (sel === '.topcontrols' ? bar : null),
+    getElementById: id => byId.get(id) || null,
+    createElement: () => makeEl(),
+  };
+  const navs = [];
+  let logouts = 0;
+  assert.equal(mountV8LiveControls({ doc, navigate: p => navs.push(p), onLogout: async () => { logouts++; return { ok: true }; } }), true);
+  assert.equal(mountV8LiveControls({ doc, navigate: p => navs.push(p), onLogout: async () => ({ ok: true }) }), true);
+  assert.equal(children.length, 2);
+  byId.get('v8-legacy-workspace').listeners.click();
+  assert.deepEqual(navs, ['/workspace.html?legacy=1']);
+  await byId.get('v8-sign-out').listeners.click();
+  assert.equal(logouts, 1);
+});
+
+test('inline Native 3D mount and viewport fix toggle cleanly', () => {
+  const m = new Map();
+  const host = { style: { display: 'none' }, children: [], replaceChildren(...n) { this.children = n; n.forEach(x => m.set(x.id, x)); } };
+  const fb = { style: { display: '' } }, st = { textContent: '', appendChild(x) { m.set(x.id, x); } }, head = { appendChild(x) { m.set(x.id, x); } };
+  m.set('m34-native-host', host); m.set('m34-native-fallback', fb); m.set('m34-native-status', st);
+  const doc = { head, getElementById: id => m.get(id) || null, createElement: tag => ({ tag, style: {}, setAttribute() {}, addEventListener() {} }) };
+  assert.equal(injectV8ViewportFix(doc), true);
+  assert.equal(mountInlineNative3D(doc), true);
+  assert.equal(host.style.display, 'block');
+  assert.equal(m.get('v8-native-3d-frame').src, '/factory-command-v5');
+  assert.equal(disposeInlineNative3D(doc), true);
+  assert.equal(host.style.display, 'none');
+});
+
+test('attachFullscreenButton and toggleTwinFullscreen expand and restore .nx-canvas', () => {
+  const m = new Map(), classes = new Set();
+  const canvas = { classList: { toggle(c) { if (classes.has(c)) { classes.delete(c); return false; } classes.add(c); return true; } } };
+  const bar = { appendChild(el) { m.set(el.id, el); } };
+  const doc = {
+    querySelector: s => (s === '.nx-float' ? bar : s === '.nx-canvas' ? canvas : null),
+    getElementById: id => m.get(id) || null,
+    createElement: () => ({ addEventListener() {} }),
+  };
+  assert.equal(attachFullscreenButton(doc), true);
+  assert.equal(attachFullscreenButton(doc), false);
+  assert.equal(toggleTwinFullscreen(doc), true);
+  assert.equal(m.get('v8-twin-fullscreen').textContent, 'Exit full screen ?');
+  assert.equal(toggleTwinFullscreen(doc), false);
+  assert.equal(m.get('v8-twin-fullscreen').textContent, 'Full screen ?');
+});
+
+test('openV8ToolsDrawer populates V8 #drawer with all 19 nestled modules and fails closed if missing', () => {
+  assert.equal(openV8ToolsDrawer(null), false);
+  assert.equal(V8_DRAWER_MODULES.reduce((n, g) => n + g.items.length, 0), 19);
+  const makeEl = (tag = 'div') => {
+    const el = {
+      tagName: tag, id: '', textContent: '', innerHTML: '', className: '', title: '', src: '',
+      style: {}, dataset: {}, children: [], classList: { _set: new Set(), add(c) { this._set.add(c); }, contains(c) { return this._set.has(c); } },
+      appendChild(c) { this.children.push(c); return c; },
+      addEventListener() {},
+      setAttribute() {},
+    };
+    return el;
+  };
+  const drawer = makeEl(); const detail = makeEl(); const actions = makeEl();
+  const titleEl = makeEl(); const subEl = makeEl();
+  const byId = new Map([['drawer', drawer], ['detail', detail], ['actions', actions], ['dTitle', titleEl], ['dSub', subEl]]);
+  const doc = {
+    getElementById: id => byId.get(id) || null,
+    createElement: tag => makeEl(tag),
+  };
+  assert.equal(openV8ToolsDrawer(doc), true);
+  assert.equal(drawer.classList.contains('open'), true);
+  assert.ok(detail.children.some(c => c.id === 'v8-drawer-directory'));
+});

@@ -18,7 +18,7 @@ export function createDurableMemoryHandler({
   const defaultStore = memoryStore || createDurableMemoryStore();
   return async function durableMemoryHandler(req, res) {
     const runtime = resolveLiveRuntimeFromEnv(req?.env || {});
-    const activeStore = memoryStore || (runtime.workersAiBound || runtime.supabasePersistenceEnabled
+    const activeStore = memoryStore || (runtime.workersAiBound || runtime.durablePersistenceActive
       ? createDurableMemoryStore({ embedder: runtime.embedder, persistence: runtime.persistence })
       : defaultStore);
     res.setHeader('Cache-Control', 'no-store');
@@ -42,7 +42,8 @@ export function createDurableMemoryHandler({
         const agentId = url.searchParams.get('agentId') || null;
         const zone = url.searchParams.get('zone') || null;
         const tier = url.searchParams.get('tier') || null;
-        const topK = Number(url.searchParams.get('topK') || 5);
+        const rawTopK = Number(url.searchParams.get('topK') || 5);
+        const topK = Number.isFinite(rawTopK) ? Math.min(50, Math.max(1, Math.trunc(rawTopK))) : 5;
 
         const hits = await activeStore.recall({
           tenantId,
@@ -75,6 +76,12 @@ export function createDurableMemoryHandler({
         });
       }
 
+      if (URL.canParse(req.url) && req.headers?.origin && req.headers.origin !== new URL(req.url).origin) {
+        return res.status(403).json(apiError('ORIGIN_DENIED', 'Same-origin request required'));
+      }
+      if (req.headers?.['content-type'] && !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'])) {
+        return res.status(415).json(apiError('CONTENT_TYPE_DENIED', 'JSON required'));
+      }
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
       const recorded = await activeStore.record({
         ...body,
@@ -93,7 +100,10 @@ export function createDurableMemoryHandler({
         },
       });
     } catch (err) {
-      return res.status(422).json(apiError(err?.code || 'MEMORY_REQUEST_INVALID', err?.message || 'Invalid memory request'));
+      if (String(err?.code || '').startsWith('MEMORY_READ_')) {
+        return res.status(503).json(apiError(err.code, 'Durable memory readback unavailable or incomplete'));
+      }
+      return res.status(422).json(apiError(err?.code || 'MEMORY_REQUEST_INVALID', err?.code ? err.message : 'Invalid memory request'));
     }
   };
 }

@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,6 +12,11 @@ const engine = readFileSync(new URL('./vaos-theme-engine.js', import.meta.url), 
 test('all HTML entry points load compiled themes and the preference engine once', () => {
   for (const file of readdirSync(web).filter(name => name.endsWith('.html'))) {
     const html = readFileSync(new URL(file, web), 'utf8');
+    if(file==='vaos-v8.html'){
+      // Exact isolated preview is the only permitted alternative theme asset.
+      assert.equal(createHash('sha256').update(html).digest('hex'),'efdc20ae2f6f23a120bc10d235492901676063f45b8731e3ec9afe68c151b54c');
+      continue;
+    }
     assert.equal(html.split('href="/vaos-themes.css"').length - 1, 1, file);
     assert.equal(html.split('src="/vaos-theme-engine.js"').length - 1, 1, file);
   }

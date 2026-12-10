@@ -89,3 +89,87 @@ test('M1: Supabase RPC persistence calls vaos_agent_memory_record and vaos_acade
   assert.equal(r2Res.backend, 'r2');
   assert.equal(r2Store.size, 1);
 });
+
+test('M11: fresh R2 stores recover tenant-scoped memories and stats', async () => {
+  const { createDurableMemoryStore } = await import('./durable-memory-store.mjs');
+  const values = new Map();
+  const bucket = {
+    put: async (key, value) => values.set(key, value),
+    list: async ({prefix,delimiter}) => ({truncated:false,objects:[...values.keys()].filter(k=>k.startsWith(prefix)&&!k.slice(prefix.length).includes(delimiter)).map(key=>({key}))}),
+    get: async key => values.has(key)?{json:async()=>JSON.parse(values.get(key))}:null,
+  };
+  const runtime = resolveLiveRuntimeFromEnv({VAOS_ARTIFACTS:bucket});
+  const original = createDurableMemoryStore({persistence:runtime.persistence,uuid:()=> 'mem-1'});
+  await original.record({tenantId:'tenant-a',agentId:'jarvis',content:'carbon tooling reference',provenance:{sourceAuthority:'fixture'},founderCorrection:true});
+  await original.record({tenantId:'tenant-a/other',agentId:'jarvis',content:'private other tenant',provenance:{sourceAuthority:'fixture'}});
+  const fresh = createDurableMemoryStore({persistence:runtime.persistence});
+  const hits=await fresh.recall({tenantId:'tenant-a',query:'carbon'});
+  assert.equal(hits.length,1);
+  assert.equal(hits[0].memoryId,'mem-1');
+  assert.equal(fresh.stats({tenantId:'tenant-a'}).total,1);
+  assert.equal(fresh.listFounderCorrections({tenantId:'tenant-a'}).length,1);
+  assert.equal((await fresh.recall({tenantId:'tenant-a'})).length,1);
+  values.delete('vaos/durable-memory/v1/tenant-a/mem-1.json');
+  assert.equal((await fresh.recall({tenantId:'tenant-a'})).length,0);
+});
+test('M11: R2 incomplete or missing data never becomes a successful empty recall', async () => {
+  const { createDurableMemoryStore } = await import('./durable-memory-store.mjs');
+  for (const list of [async()=>({truncated:true,objects:[]}),async()=>({truncated:false,objects:[{key:'vaos/durable-memory/v1/tenant-a/missing.json'}]})]) {
+    const runtime=resolveLiveRuntimeFromEnv({VAOS_ARTIFACTS:{put:async()=>{},list,get:async()=>null}});
+    await assert.rejects(createDurableMemoryStore({persistence:runtime.persistence}).recall({tenantId:'tenant-a'}),/MEMORY_READ/);
+  }
+});
+test('M11: Supabase uses a scoped read RPC and rejects overflow',async()=>{
+ const rows=[];
+ const persistence=createSupabaseMemoryPersistence({supabaseUrl:'https://demo.supabase.co',serviceRoleKey:'fixture-role',serverKey:'fixture-key',fetchImpl:async(url,opts)=>{
+  assert.ok(url.endsWith('/vaos_agent_memory_read_v1'));assert.equal(opts.redirect, 'manual');assert.equal(JSON.parse(opts.body).p_tenant_id,'tenant-a');
+  return {ok:true,json:async()=>rows};
+ }});
+ assert.deepEqual(await persistence.loadMemories('tenant-a'),[]);
+ rows.push(...Array.from({length:201},()=>({})));
+ await assert.rejects(persistence.loadMemories('tenant-a'),/MEMORY_READ/);
+});
+test('M11: rejected persistence cannot leave phantom successful memory',async()=>{
+ const {createDurableMemoryStore}=await import('./durable-memory-store.mjs');
+ const store=createDurableMemoryStore({uuid:()=> 'mem-write-fail',persistence:{enabled:true,saveMemory:async()=>({persisted:false})}});
+ await assert.rejects(store.record({tenantId:'tenant-a',agentId:'jarvis',content:'fixture',provenance:{sourceAuthority:'fixture'}}),/MEMORY_WRITE/);
+ assert.equal(store.stats({tenantId:'tenant-a'}).total,0);
+});
+test('M11: cross-tenant or duplicate persisted records fail closed',async()=>{
+ const {createDurableMemoryStore}=await import('./durable-memory-store.mjs');
+ const row=await createDurableMemoryStore({uuid:()=> 'mem-1'}).record({tenantId:'tenant-b',agentId:'jarvis',content:'fixture',provenance:{sourceAuthority:'fixture'}});
+ for(const records of [[row],[{...row,tenantId:'tenant-a'},{...row,tenantId:'tenant-a'}]]){
+  const store=createDurableMemoryStore({persistence:{enabled:true,loadMemories:async()=>records}});
+  await assert.rejects(store.recall({tenantId:'tenant-a'}),/MEMORY_READ/);
+ }
+});
+
+test('M11: founder API chooses R2 on an R2-only Worker and reads after handler recreation', async () => {
+  const { createDurableMemoryHandler } = await import('../../apps/web/api/durable-memory.mjs');
+  const values = new Map();
+  const env = {VAOS_ARTIFACTS:{
+    put:async(key,value)=>values.set(key,value),
+    list:async({prefix})=>({truncated:false,objects:[...values.keys()].filter(key=>key.startsWith(prefix)).map(key=>({key}))}),
+    get:async key=>values.has(key)?{json:async()=>JSON.parse(values.get(key))}:null
+  }};
+  const session = () => ({email:'shyamsundhar1982@gmail.com'});
+  async function request(handler, method, body, url='/api/durable-memory') {
+    let status, payload;
+    const response = {setHeader(){},status(n){status=n;return this;},json(data){payload=data;return this;}};
+    await handler({method,body,url,env},response);
+    return {status,payload};
+  }
+  const write = await request(createDurableMemoryHandler({getSession:session}),'POST',{agentId:'jarvis',content:'fixture carbon memory',provenance:{sourceAuthority:'fixture'}});
+  assert.equal(write.status,201);
+  assert.equal(values.size,1);
+  const reader = createDurableMemoryHandler({getSession:session});
+  const read = await request(reader,'GET',undefined,'/api/durable-memory?q=carbon');
+  assert.equal(read.status,200);
+  assert.equal(read.payload.data.hits[0].memoryId,write.payload.data.memoryId);
+  assert.equal(read.payload.data.stats.total,1);
+  assert.equal(read.payload.data.actionAuthorized,false);
+  assert.equal((await request(createDurableMemoryHandler({getSession:()=>null}),'GET')).status,401);
+  assert.equal((await request(createDurableMemoryHandler({getSession:()=>({email:'other@example.invalid'})}),'GET')).status,403);
+  env.VAOS_ARTIFACTS.list=async()=>({truncated:true,objects:[]});
+  assert.equal((await request(reader,'GET')).status,503);
+});

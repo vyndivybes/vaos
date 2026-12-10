@@ -9,6 +9,13 @@
 
 import { defaultLocalEmbedder } from './durable-memory-store.mjs';
 
+const MEMORY_READ_LIMIT = 200;
+const TENANT_ID = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,160}$/;
+function readFailure(code) { const error = new Error(code); error.code = code; return error; }
+function requireReadTenant(tenantId) {
+  if (typeof tenantId !== 'string' || !TENANT_ID.test(tenantId)) throw readFailure('MEMORY_READ_INVALID_TENANT');
+}
+
 export const WORKERS_AI_EMBED_MODEL = '@cf/baai/bge-small-en-v1.5';
 
 export function createWorkersAiEmbedder({
@@ -49,6 +56,7 @@ export function createSupabaseMemoryPersistence({
     }
     const res = await fetchImpl(`${baseUrl}/rest/v1/rpc/${fnName}`, {
       method: 'POST',
+      redirect: 'manual',
       headers: {
         'Content-Type': 'application/json',
         apikey: serviceRoleKey,
@@ -83,6 +91,14 @@ export function createSupabaseMemoryPersistence({
     });
   }
 
+  async function loadMemories(tenantId) {
+    requireReadTenant(tenantId);
+    if (!enabled) throw readFailure('MEMORY_READ_UNAVAILABLE');
+    const result = await callRpc('vaos_agent_memory_read_v1', { p_tenant_id: tenantId });
+    if (!Array.isArray(result.data) || result.data.length > MEMORY_READ_LIMIT) throw readFailure('MEMORY_READ_INCOMPLETE');
+    return result.data;
+  }
+
   async function saveAcademyRun(run) {
     return callRpc('vaos_academy_run_record', {
       p_run_id: run.runId,
@@ -101,6 +117,7 @@ export function createSupabaseMemoryPersistence({
   return Object.freeze({
     enabled,
     saveMemory,
+    loadMemories,
     saveAcademyRun,
   });
 }
@@ -115,6 +132,35 @@ export function createR2MemoryPersistence({ bucket = null } = {}) {
     return Object.freeze({ persisted: true, backend: 'r2', key });
   }
 
+  async function loadMemories(tenantId) {
+    requireReadTenant(tenantId);
+    if (!enabled || typeof bucket.list !== 'function' || typeof bucket.get !== 'function') throw readFailure('MEMORY_READ_UNAVAILABLE');
+    const prefix = `vaos/durable-memory/v1/${tenantId}/`;
+    const page = await bucket.list({prefix, delimiter: '/', limit: MEMORY_READ_LIMIT + 1});
+    if (!page || page.truncated !== false || !Array.isArray(page.objects) || page.objects.length > MEMORY_READ_LIMIT) throw readFailure('MEMORY_READ_INCOMPLETE');
+    const rows = [];
+    const keys = new Set();
+    for (const obj of page.objects) {
+      if (typeof obj?.key !== 'string' || !obj.key.startsWith(prefix) ||
+          !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,160}\.json$/.test(obj.key.slice(prefix.length)) ||
+          keys.has(obj.key)) throw readFailure('MEMORY_READ_INVALID');
+      keys.add(obj.key);
+    }
+    // Bound concurrent R2 reads; no unbounded pagination or silent truncation.
+    const allKeys = [...keys];
+    for (let i = 0; i < allKeys.length; i += 8) {
+      const batch = await Promise.all(allKeys.slice(i,i+8).map(async key => {
+        const object = await bucket.get(key);
+        if (!object || typeof object.json !== 'function') throw readFailure('MEMORY_READ_MISSING');
+        const row = await object.json();
+        if (row?.tenantId !== tenantId || key !== prefix + row?.memoryId + '.json') throw readFailure('MEMORY_READ_INVALID');
+        return row;
+      }));
+      rows.push(...batch);
+    }
+    return rows;
+  }
+
   async function saveAcademyRun(run) {
     if (!enabled) return Object.freeze({ persisted: false, reason: 'R2_BUCKET_UNBOUND' });
     const key = `vaos/intelligence-academy/v1/${run.tenantId}/${run.runId}.json`;
@@ -122,7 +168,7 @@ export function createR2MemoryPersistence({ bucket = null } = {}) {
     return Object.freeze({ persisted: true, backend: 'r2', key });
   }
 
-  return Object.freeze({ enabled, saveMemory, saveAcademyRun });
+  return Object.freeze({ enabled, saveMemory, loadMemories, saveAcademyRun });
 }
 
 export function resolveLiveRuntimeFromEnv(env = {}) {

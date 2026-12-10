@@ -168,13 +168,46 @@ export function createDurableMemoryStore({
       createdAt: now(),
     });
 
-    entries.set(`${tenantId}::${memoryId}`, recordObj);
-
-    if (persistence && typeof persistence.saveMemory === 'function') {
-      await persistence.saveMemory(recordObj);
+    if (persistence && typeof persistence.saveMemory === 'function' && persistence.enabled !== false) {
+      const receipt = await persistence.saveMemory(recordObj);
+      if (persistence.enabled === true && receipt?.persisted !== true) throw fail('MEMORY_WRITE_UNCONFIRMED');
     }
 
+    entries.set(`${tenantId}::${memoryId}`, recordObj);
     return recordObj;
+  }
+
+  // Hydrate an entire bounded tenant snapshot before ranking. Do not mix a
+  // failed or incomplete durable read with an older process-local cache.
+  async function hydrate(tenantId) {
+    if (!persistence || persistence.enabled === false) return;
+    if (typeof persistence.loadMemories !== 'function') {
+      if (persistence.enabled === true) throw fail('MEMORY_READ_UNAVAILABLE');
+      return; // legacy test/observer adapters are explicitly process-local
+    }
+    let rows;
+    try { rows = await persistence.loadMemories(tenantId); }
+    catch (err) {
+      const code = typeof err?.code === 'string' && /^MEMORY_READ_[A-Z_]+$/.test(err.code) ? err.code : 'MEMORY_READ_FAILED';
+      throw fail(code);
+    }
+    if (!Array.isArray(rows) || rows.length > 200) throw fail('MEMORY_READ_INCOMPLETE');
+    const snapshot = new Map();
+    for (const item of rows) {
+      if (!item || item.tenantId !== tenantId ||
+          typeof item.memoryId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,160}$/.test(item.memoryId) ||
+          !VALID_AGENT_IDS.has(item.agentId) || !TIER_SET.has(item.tier) || !MODALITY_SET.has(item.modality) ||
+          typeof item.content !== 'string' || !item.content.trim() || typeof item.summary !== 'string' ||
+          !Array.isArray(item.tags) || !item.tags.every(t => typeof t === 'string') ||
+          !Array.isArray(item.entityRefs) || !item.entityRefs.every(t => typeof t === 'string') ||
+          !Array.isArray(item.embedding) || !item.embedding.every(Number.isFinite) ||
+          typeof item.createdAt !== 'string' || !Number.isFinite(Date.parse(item.createdAt)) ||
+          typeof item.provenance?.sourceAuthority !== 'string' || !item.provenance.sourceAuthority.trim() ||
+          snapshot.has(item.memoryId)) throw fail('MEMORY_READ_INVALID');
+      snapshot.set(item.memoryId, Object.freeze({...item}));
+    }
+    for (const [key, item] of entries) if (item.tenantId === tenantId) entries.delete(key);
+    for (const [id, item] of snapshot) entries.set(`${tenantId}::${id}`, item);
   }
 
   async function recall({
@@ -189,6 +222,7 @@ export function createDurableMemoryStore({
   } = {}) {
     requireTenant(tenantId);
     if (agentId !== null) requireAgent(agentId);
+    await hydrate(tenantId);
     const tierFilter = Array.isArray(tiers) && tiers.length > 0 ? new Set(tiers) : null;
     const queryTokens = tokenize(query);
     const queryEmbedding = queryTokens.length > 0 ? await Promise.resolve(embedder(query)) : null;

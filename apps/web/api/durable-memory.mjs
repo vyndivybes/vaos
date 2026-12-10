@@ -18,7 +18,7 @@ export function createDurableMemoryHandler({
   const defaultStore = memoryStore || createDurableMemoryStore();
   return async function durableMemoryHandler(req, res) {
     const runtime = resolveLiveRuntimeFromEnv(req?.env || {});
-    const activeStore = memoryStore || (runtime.workersAiBound || runtime.supabasePersistenceEnabled
+    const activeStore = memoryStore || (runtime.workersAiBound || runtime.durablePersistenceActive
       ? createDurableMemoryStore({ embedder: runtime.embedder, persistence: runtime.persistence })
       : defaultStore);
     res.setHeader('Cache-Control', 'no-store');
@@ -93,6 +93,9 @@ export function createDurableMemoryHandler({
         },
       });
     } catch (err) {
+      if (String(err?.code || '').startsWith('MEMORY_READ_')) {
+        return res.status(503).json(apiError(err.code, 'Durable memory readback unavailable or incomplete'));
+      }
       return res.status(422).json(apiError(err?.code || 'MEMORY_REQUEST_INVALID', err?.message || 'Invalid memory request'));
     }
   };

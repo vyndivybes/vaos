@@ -144,6 +144,20 @@ test('Phase 1 & 2 SQL migration applies cleanly in PGlite and enforces server-ke
   );
   assert.equal(memRes.rows[0].res.stored, true);
 
+  await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261210063000_jarvis_durable_memory_readback_v1.sql',import.meta.url),'utf8'));
+  const loaded = await db.query("select public.vaos_agent_memory_read_v1($1,$2) as res", ['test-secret-key','tenant-alpha']);
+  assert.equal(loaded.rows[0].res.length,1);
+  assert.equal(loaded.rows[0].res[0].memoryId,'mem-1');
+  assert.equal(loaded.rows[0].res[0].tenantId,'tenant-alpha');
+  const other = await db.query("select public.vaos_agent_memory_read_v1($1,$2) as res", ['test-secret-key','tenant-beta']);
+  assert.deepEqual(other.rows[0].res,[]);
+  await assert.rejects(db.query("select public.vaos_agent_memory_read_v1($1,$2)",['wrong-key','tenant-alpha']),/UNAUTHORIZED_SERVER_KEY/);
+  const grants = await db.query("select has_function_privilege('anon','public.vaos_agent_memory_read_v1(text,text)','execute') as anon, has_function_privilege('authenticated','public.vaos_agent_memory_read_v1(text,text)','execute') as authenticated, has_function_privilege('service_role','public.vaos_agent_memory_read_v1(text,text)','execute') as service");
+  assert.deepEqual(grants.rows[0],{anon:false,authenticated:false,service:true});
+  await db.exec("insert into vaos_private.agent_memory_entries(memory_id,tenant_id,agent_id,tier,modality,content,provenance) select 'overflow-'||i,'tenant-overflow','jarvis','episodic','text','fixture','{\"sourceAuthority\":\"fixture\"}'::jsonb from generate_series(1,202) i");
+  const overflow=await db.query("select public.vaos_agent_memory_read_v1($1,$2) as res",['test-secret-key','tenant-overflow']);
+  assert.equal(overflow.rows[0].res.length,201);
+
   await assert.rejects(
     () =>
       db.query(

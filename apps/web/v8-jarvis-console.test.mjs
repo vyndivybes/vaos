@@ -10,7 +10,8 @@ test('askJarvis handles greeting in character and recovers from 409 thread confl
   const calls = [];
   const fetcher = async (url, opts) => {
     calls.push({ url, body: opts?.body ? JSON.parse(opts.body) : null });
-    if (url === '/api/founder-conversation' && calls.length === 1) {
+    if (url.startsWith('/api/voice-insight')) return new Response('', { status: 404 });
+    if (url === '/api/founder-conversation' && calls.filter(c => c.url === '/api/founder-conversation').length === 1) {
       return new Response(JSON.stringify({ error: { code: 'PREVIOUS_REPLY_PENDING', message: 'reconcile' } }), { status: 409 });
     }
     if (url === '/api/founder-conversation') {

@@ -165,3 +165,18 @@ test('requesting an iframe does not prove a live WebGL frame or operational tele
   assert.match(status.textContent,/unverified|not verified/i);
   assert.doesNotMatch(status.textContent,/live WebGL/i);
 });
+
+test('V8 KPI panels display data inline without card-level navigation', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('./vaos-v8.html', import.meta.url), 'utf8');
+  assert.match(html, /<article class="kpi[^"]*" data-kpi-id=/);
+  assert.match(html, /<article class="nx-kpi[^"]*" data-kpi-id=/);
+  assert.doesNotMatch(html, /<button class="(?:kpi|nx-kpi)\b/);
+  assert.match(html, /m1Money\('revenue'\),m1FinanceStatus\(\),'revenue'/);
+  assert.match(html, /m1Money\('cash'\),m1FinanceStatus\(\),'cash'/);
+  assert.match(html, /m1Money\('unitCost'\),m1FinanceStatus\(\),'unitCost'/);
+  assert.match(html, /\.val,\.nx-number,\.nx-big/);
+  assert.match(html, /v8RefreshKpiValues\(\$\('nx-kpis'\)\)/);
+  assert.match(html, /<summary>Metric evidence<\/summary>/);
+  assert.match(html, /prefers-reduced-motion:reduce/);
+});

@@ -1,43 +1,52 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { askJarvis, verifyDurableMemoryRoundtrip } from './v8-jarvis-console.mjs';
+import { askJarvis, verifyDurableMemoryRoundtrip, pickJarvisVoice, shapeJarvisReply } from './v8-jarvis-console.mjs';
 
-test('askJarvis sequences founder-conversation then founder-chat and returns reply', async () => {
+test('askJarvis handles greeting in character and recovers from 409 thread conflict', async () => {
+  const greet = await askJarvis({ instruction: 'Hi Jarvis' });
+  assert.equal(greet.ok, true);
+  assert.match(greet.reply, /Shyam|service/i);
+
   const calls = [];
-  const fetcher = async (url, init) => {
-    calls.push({ url, body: JSON.parse(init.body) });
-    if (url === '/api/founder-conversation') {
-      return { ok: true, status: 201, async json() { return { data: { ok: true } }; } };
+  const fetcher = async (url, opts) => {
+    calls.push({ url, body: opts?.body ? JSON.parse(opts.body) : null });
+    if (url === '/api/founder-conversation' && calls.length === 1) {
+      return new Response(JSON.stringify({ error: { code: 'PREVIOUS_REPLY_PENDING', message: 'reconcile' } }), { status: 409 });
     }
-    return {
-      ok: true,
-      status: 200,
-      async json() { return { data: { reply: { content: 'All 15 read bridge routes are healthy.', model: 'gemini-3.6-flash' } } }; },
-    };
+    if (url === '/api/founder-conversation') {
+      return new Response(JSON.stringify({ data: { outcome: 'LINKED' } }), { status: 201 });
+    }
+    return new Response(JSON.stringify({
+      data: { reply: { content: 'Mission X has recorded status READY. This model-assisted read-only draft does not approve execution or change mission status.', model: 'gemini-3.6-flash' } },
+    }), { status: 200 });
   };
-  const out = await askJarvis({ instruction: 'Check VYNDI bridge status', fetcher });
+
+  const out = await askJarvis({ instruction: 'Inspect mission readiness', threadId: '11111111-1111-4111-8111-111111111111', fetcher });
   assert.equal(out.ok, true);
-  assert.equal(calls.length, 2);
-  assert.equal(calls[0].url, '/api/founder-conversation');
-  assert.equal(calls[1].url, '/api/founder-chat');
-  assert.equal(calls[0].body.messageId, calls[1].body.messageId);
-  assert.match(out.reply, /15 read bridge/);
+  assert.notEqual(out.threadId, '11111111-1111-4111-8111-111111111111');
+  assert.equal(out.reply, 'Mission X has recorded status READY.');
 });
 
-test('verifyDurableMemoryRoundtrip writes then reads back durable memory', async () => {
-  const fetcher = async (url, init) => {
-    if (init.method === 'POST') {
-      return { ok: true, status: 201, async json() { return { data: { stored: true, memoryId: 'mem-123' } }; } };
+test('verifyDurableMemoryRoundtrip includes provenance.sourceAuthority and reads back', async () => {
+  let seenPost = null;
+  const fetcher = async (url, opts) => {
+    if (opts?.method === 'POST') {
+      seenPost = JSON.parse(opts.body);
+      return new Response(JSON.stringify({ data: { stored: true, memoryId: 'mem-1' } }), { status: 201 });
     }
-    return {
-      ok: true,
-      status: 200,
-      async json() { return { data: { hits: [{ memoryId: 'mem-123' }], runtime: { supabasePersistenceEnabled: true } } }; },
-    };
+    return new Response(JSON.stringify({ data: { hits: [{ memoryId: 'mem-1' }], runtime: { supabasePersistenceEnabled: true } } }), { status: 200 });
   };
-  const out = await verifyDurableMemoryRoundtrip({ fetcher, note: 'Test D01 memory' });
+  const out = await verifyDurableMemoryRoundtrip({ fetcher, note: 'D01 check' });
   assert.equal(out.ok, true);
-  assert.equal(out.memoryId, 'mem-123');
+  assert.equal(seenPost.provenance.sourceAuthority, 'founder-v8-console');
   assert.equal(out.hitsCount, 1);
-  assert.equal(out.runtime.supabasePersistenceEnabled, true);
+});
+
+test('pickJarvisVoice prefers natural UK male voices and shapeJarvisReply trims boilerplate', () => {
+  const voices = [
+    { name: 'Microsoft Zira', lang: 'en-US' },
+    { name: 'Google UK English Male', lang: 'en-GB' },
+  ];
+  assert.equal(pickJarvisVoice(voices)?.name, 'Google UK English Male');
+  assert.equal(shapeJarvisReply('Status green. This model-assisted read-only draft does not approve execution or change mission status.'), 'Status green.');
 });

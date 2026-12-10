@@ -105,7 +105,7 @@ export function injectV8ViewportFix(doc) {
   if (!doc?.head || doc.getElementById('v8-live-layout-fix')) return false;
   const s = doc.createElement('style');
   s.id = 'v8-live-layout-fix';
-  s.textContent = 'body.nx-cockpit{overflow-y:auto!important}body.nx-cockpit .shell,body.nx-cockpit .side{height:auto!important;min-height:100dvh}#nx-map{min-height:440px!important;height:clamp(440px,56vh,680px)!important}#m34-native-fallback,#m34-native-host{min-height:440px!important;height:100%!important}#m34-native-fallback svg{width:100%!important;height:100%!important;min-height:440px!important}#m34-native-host iframe{width:100%;height:100%;border:0;border-radius:10px;background:#070c12;display:block}';
+  s.textContent = 'body.nx-cockpit,body.nx-cockpit .shell,body.nx-cockpit .main,body.nx-cockpit #view,body.nx-cockpit .nx,body.nx-cockpit .nx-layout,body.nx-cockpit .nx-canvas{height:auto!important;max-height:none!important;overflow:visible!important}body.nx-cockpit{overflow-y:auto!important}body.nx-cockpit .shell{min-height:100dvh!important}body.nx-cockpit .nx-layout{align-items:start!important}body.nx-cockpit .nx-canvas{min-height:680px!important}#nx-map{min-height:540px!important;height:clamp(540px,68vh,820px)!important;flex:1 1 auto!important}#m34-native-fallback,#m34-native-host{min-height:540px!important;height:100%!important}#m34-native-fallback svg{width:100%!important;height:100%!important;min-height:540px!important}#m34-native-host iframe{width:100%;height:100%;border:0;border-radius:10px;background:#070c12;display:block}.nx-canvas.v8-fullscreen{position:fixed!important;inset:0!important;z-index:9999!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;padding:14px!important;background:#070d14!important;display:flex!important;flex-direction:column!important;overflow:auto!important}.nx-canvas.v8-fullscreen #nx-map{height:calc(100dvh - 155px)!important;min-height:520px!important}';
   doc.head.appendChild(s);
   return true;
 }
@@ -134,6 +134,33 @@ export function disposeInlineNative3D(doc) {
   return true;
 }
 
+
+export function toggleTwinFullscreen(doc) {
+  const canvas = doc?.querySelector?.('.nx-canvas');
+  if (!canvas) return false;
+  const active = canvas.classList.toggle('v8-fullscreen');
+  const btn = doc.getElementById('v8-twin-fullscreen');
+  if (btn) btn.textContent = active ? 'Exit full screen ?' : 'Full screen ?';
+  try {
+    if (active && canvas.requestFullscreen) canvas.requestFullscreen().catch(() => {});
+    else if (!active && doc.fullscreenElement && doc.exitFullscreen) doc.exitFullscreen().catch(() => {});
+  } catch {}
+  return active;
+}
+
+export function attachFullscreenButton(doc) {
+  const bar = doc?.querySelector?.('.nx-float');
+  if (!bar || doc.getElementById('v8-twin-fullscreen')) return false;
+  const btn = doc.createElement('button');
+  btn.id = 'v8-twin-fullscreen';
+  btn.type = 'button';
+  btn.textContent = 'Full screen ?';
+  btn.title = 'Expand Factory Twin to full screen (Esc to exit)';
+  btn.addEventListener('click', () => toggleTwinFullscreen(doc));
+  bar.appendChild(btn);
+  return true;
+}
+
 export function bootV8LiveRuntime() {
   const redirect = path => window.location.replace(path);
   const navigate = path => window.location.assign(path);
@@ -148,6 +175,9 @@ export function bootV8LiveRuntime() {
   };
 
   injectV8ViewportFix(document);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.querySelector('.nx-canvas.v8-fullscreen')) toggleTwinFullscreen(document);
+  });
   document.addEventListener('click', e => {
     const b = e.target?.closest?.('button');
     if (!b) return;
@@ -169,9 +199,9 @@ export function bootV8LiveRuntime() {
 
   const view = document.getElementById('view');
   if (view && typeof MutationObserver !== 'undefined') {
-    const observer = new MutationObserver(() => attachNativeTwinLauncher(document));
+    const observer = new MutationObserver(() => { attachNativeTwinLauncher(document); attachFullscreenButton(document); });
     observer.observe(view, { childList: true, subtree: true });
-    attachNativeTwinLauncher(document);
+    attachNativeTwinLauncher(document); attachFullscreenButton(document);
   }
 }
 

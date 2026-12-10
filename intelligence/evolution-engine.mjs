@@ -258,7 +258,8 @@ export function createEvolutionEngine({
    */
   async function runIndependentHoldoutExam({role,evaluator}={}) {
     if(!ROLE_SET.has(role))throw fail('UNKNOWN_ROLE',String(role));
-    if(typeof evaluator!=='function'){
+    const SEALED_BRAND=Symbol.for('vaos.academy.independentSealedEvaluator.v1');
+    if(typeof evaluator!=='function'||evaluator[SEALED_BRAND]!==true){
       return Object.freeze({role,status:'HOLD_INDEPENDENT_EXAM_UNQUALIFIED',sampleCount:0,
         accuracy:null,ece:null,independentReviewerVerified:false,productionLearningCertified:false,
         autoPromotionAuthorized:false,externalWriteAuthorized:false,physicalOtAuthorized:false});

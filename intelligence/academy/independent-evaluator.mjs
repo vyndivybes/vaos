@@ -10,6 +10,7 @@ import {
   loadSealedHoldoutFromR2,
 } from './sealed-holdout-source.mjs';
 
+export const SEALED_EVALUATOR_BRAND = Symbol.for('vaos.academy.independentSealedEvaluator.v1');
 const ROLE_SET = new Set(EVOLUTION_ROLES);
 const round = (x) => Math.round(x * 1e8) / 1e8;
 
@@ -24,7 +25,7 @@ export function createIndependentSealedEvaluator({
     throw Error('INDEPENDENT_EVALUATOR_SEPARATION_REQUIRED');
   }
 
-  return async function evaluateSealedHoldout({ role } = {}) {
+  async function evaluateSealedHoldout({ role } = {}) {
     if (!ROLE_SET.has(role)) throw Error('UNKNOWN_ROLE:' + String(role));
 
     const loaded = await loadSealedHoldoutFromR2({ r2Bucket, role, trustedPublicJwk });
@@ -105,4 +106,6 @@ export function createIndependentSealedEvaluator({
       physicalOtAuthorized: false,
     });
   };
+  evaluateSealedHoldout[SEALED_EVALUATOR_BRAND] = true;
+  return Object.freeze(evaluateSealedHoldout);
 }

@@ -560,7 +560,8 @@ async function init(){
  };
 
  let productTab=false,scheduleLoaded=false;
- const schedule=buildTestLaminateSchedule({zone:'DT',grade:'T800H'});
+ const selectedSchedule=()=>buildTestLaminateSchedule({zone:$('command-product-zone')?.value||'DT',grade:$('command-product-grade')?.value||'T800H'});
+ let schedule=selectedSchedule();
  const renderProduct=()=>{
   if(!productTab)return;
   const status=$('command-product-status');
@@ -575,8 +576,11 @@ async function init(){
  $('command-product-bom').textContent='Scenario BOM: '+PRODUCTION_BOM.components.join(', ')+' \u00b7 Temp STEP: '+TEMPORARY_STEP_REFERENCE.filename+' (replace after upgrade) \u00b7 '+GOVERNANCE_STATUS.materialGate;
  const cure=simulateCfrpCureCycle({});
  $('command-product-cure').textContent=cure?.status==='SCENARIO'?'Reference cure: '+cure.totalCycleMinutes+' min · final cure '+cure.finalDegreeOfCurePercent+'% · not certified':'Reference cure unavailable';
- $('command-product-load').addEventListener('click',async()=>{
-  scheduleLoaded=true;$('command-product-ply').disabled=false;renderProduct();
+ const runProductClt=async()=>{
+  schedule=selectedSchedule();
+  const plyInput=$('command-product-ply');
+  if(plyInput){plyInput.max=String(Math.max(0,schedule.plies.length-1));if(Number(plyInput.value)>Number(plyInput.max))plyInput.value=plyInput.max;}
+  scheduleLoaded=true;if(plyInput)plyInput.disabled=false;renderProduct();
   const output=$('command-product-clt');output.textContent='Rev-1 test schedule loaded ('+schedule.zone+' \u00b7 '+schedule.grade+') \u00b7 checking analytical engine\u2026';
   let laminateEngine=null;
   try{const mod=await import('./factory-twin-clt-engine.mjs');laminateEngine={analyzeLaminate:mod.analyzeLaminate};}catch{}
@@ -584,7 +588,9 @@ async function init(){
   const result=viewer.computeLaminate(schedule,{Nx:1000,Ny:0,Nxy:0,Mx:0,My:0,Mxy:0});
   const e1Gpa=(TORAY_TECHNICAL_DATASHEETS[schedule.grade].composite.E1Pa/1e9).toFixed(0);
   output.textContent=result.status==='OK'&&result.abd?'ANALYTICAL_CLT \u00b7 '+schedule.revision+' \u00b7 '+schedule.zoneLabel+' \u00b7 Toray '+schedule.grade+' (E1='+e1Gpa+' GPa lot avg; E2/G12/nu12 synthetic test) \u00b7 '+GOVERNANCE_STATUS.materialGate+' \u00b7 '+GOVERNANCE_STATUS.releaseState+'\nA (N/m):\n'+result.abd.A.map(row=>row.map(v=>v.toExponential(3)).join(' ')).join('\n')+'\nD11 (N m): '+result.abd.D[0][0].toExponential(4):result.status+' \u00b7 '+(result.detail||result.message||'No result fabricated');
- });
+ };
+ $('command-product-load').addEventListener('click',runProductClt);
+ for(const id of ['command-product-zone','command-product-grade'])$(id)?.addEventListener('change',()=>{schedule=selectedSchedule();if(scheduleLoaded)runProductClt();});
  $('command-product-open').addEventListener('click',()=>{setWorkspaceTab(productTab?'overview':'product');$('command-stage').scrollIntoView({block:'start'});});
  $('command-product-return').addEventListener('click',()=>{setWorkspaceTab('overview');$('command-stage').scrollIntoView({block:'start'});});
  function setWorkspaceTab(tab){

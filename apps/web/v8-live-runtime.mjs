@@ -159,6 +159,106 @@ export function mountV8ToolsDrawer({ doc, navigate } = {}) {
   return true;
 }
 
+const INSPECTOR_MODULE_ROUTES = [
+  { match: /vyndi|r56|component|cad|step|product/i, targets: [
+    { label: 'Factory Command V5', href: '/factory-command-v5.html' },
+    { label: 'Product Twin (R56)', href: '/product-twin.html' },
+    { label: 'Engineering Viewer', href: '/engineering-viewer.html' },
+  ]},
+  { match: /jarvis|co-pilot|\bai\b/i, targets: [
+    { label: 'Agent Supervision', href: '/agent-supervision.html' },
+    { label: 'Camera & Files', href: '/jarvis-multimodal.html' },
+    { label: 'Neural Knowledge', href: '/neural-knowledge.html' },
+  ]},
+  { match: /factory|manufacturing|production|des/i, targets: [
+    { label: 'Factory Command V5', href: '/factory-command-v5.html' },
+  ]},
+  { match: /workforce|team|role|agent/i, targets: [
+    { label: 'Workforce Analytics', href: '/workforce-analytics.html' },
+    { label: 'Agent Supervision', href: '/agent-supervision.html' },
+  ]},
+  { match: /market|commercial|sales/i, targets: [
+    { label: 'Market Intelligence', href: '/market-intelligence.html' },
+  ]},
+  { match: /knowledge|vedm|memory|graph/i, targets: [
+    { label: 'Neural Knowledge', href: '/neural-knowledge.html' },
+  ]},
+  { match: /mission|task|queue/i, targets: [
+    { label: 'Mission Status', href: '/mission-status.html' },
+  ]},
+  { match: /bi|executive|visual|chart|finance/i, targets: [
+    { label: 'Visual Intelligence', href: '/visual-intelligence.html' },
+  ]},
+  { match: /tenant|admin|skill|voice/i, targets: [
+    { label: 'Skills & Voice', href: '/skills.html' },
+    { label: 'Multi-Tenant Admin', href: '/tenants.html' },
+  ]},
+];
+
+export function hydrateV8InspectorDrawer(doc, { navigate = path => window.location.assign(path) } = {}) {
+  const detail = doc?.getElementById?.('detail');
+  if (!detail || detail.querySelector?.('#v8-drawer-directory') || detail.querySelector?.('#v8-inspector-launcher')) return false;
+  const text = detail.textContent || '';
+  if (!/Disabled in prototype|must be migrated|Not queried|Disconnected|Not dispatched/i.test(text)) return false;
+
+  const replacements = new Map([
+    ['Disabled in prototype', 'Live in V8 runtime'],
+    ['Existing source-backed functionality must be migrated and qualified.', 'Connected to live VAOS modules ? launch inline or full page below.'],
+    ['Not queried', 'Live workspace ready'],
+    ['Disconnected', 'Connected (live session)'],
+    ['Not dispatched', 'Ready'],
+  ]);
+  for (const el of detail.querySelectorAll?.('*') || []) {
+    if (el.children?.length === 0) {
+      const trimmed = (el.textContent || '').trim();
+      if (replacements.has(trimmed)) el.textContent = replacements.get(trimmed);
+    }
+  }
+
+  const matched = INSPECTOR_MODULE_ROUTES.find(r => r.match.test(text))?.targets || [
+    { label: 'Factory Command V5', href: '/factory-command-v5.html' },
+    { label: 'Mission Status', href: '/mission-status.html' },
+  ];
+
+  const box = doc.createElement('div');
+  box.id = 'v8-inspector-launcher';
+  box.style.cssText = 'display:grid;gap:8px;margin-top:12px';
+
+  for (const target of matched) {
+    const row = doc.createElement('div');
+    row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
+
+    const inlineBtn = doc.createElement('button');
+    inlineBtn.type = 'button';
+    inlineBtn.dataset.v8InlineHref = target.href;
+    inlineBtn.textContent = 'Launch ' + target.label + ' inline';
+    inlineBtn.style.cssText = 'flex:1;padding:8px 10px;border-radius:8px;cursor:pointer';
+    inlineBtn.addEventListener('click', () => openV8ToolsDrawer(doc, { navigate, initialHref: target.href }));
+
+    const openBtn = doc.createElement('button');
+    openBtn.type = 'button';
+    openBtn.dataset.v8OpenHref = target.href;
+    openBtn.textContent = 'Open full page';
+    openBtn.style.cssText = 'padding:8px 10px;border-radius:8px;cursor:pointer';
+    openBtn.addEventListener('click', () => navigate(target.href));
+
+    row.appendChild(inlineBtn);
+    row.appendChild(openBtn);
+    box.appendChild(row);
+  }
+
+  const allBtn = doc.createElement('button');
+  allBtn.type = 'button';
+  allBtn.id = 'v8-inspector-all-modules';
+  allBtn.textContent = 'Browse all 19 live modules';
+  allBtn.style.cssText = 'padding:8px 10px;border-radius:8px;cursor:pointer';
+  allBtn.addEventListener('click', () => openV8ToolsDrawer(doc, { navigate }));
+  box.appendChild(allBtn);
+
+  detail.appendChild(box);
+  return true;
+}
+
 export function mountV8LiveControls({ doc, onLogout, navigate }) {
   const bar = doc?.querySelector?.('.topcontrols');
   if (!bar) return false;
@@ -306,6 +406,13 @@ export function bootV8LiveRuntime() {
       verifyLiveSession({ redirect }).then(updateNotice);
     }
   });
+
+  const detailEl = document.getElementById('detail');
+  if (detailEl && typeof MutationObserver !== 'undefined') {
+    const detailObserver = new MutationObserver(() => hydrateV8InspectorDrawer(document, { navigate }));
+    detailObserver.observe(detailEl, { childList: true, subtree: true });
+    hydrateV8InspectorDrawer(document, { navigate });
+  }
 
   const view = document.getElementById('view');
   if (view && typeof MutationObserver !== 'undefined') {

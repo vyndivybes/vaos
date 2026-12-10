@@ -324,7 +324,7 @@ export function createCloudflareApp({
 
       const v8Route=classifyV8Route(request,runtimeEnv);
       if(v8Route){
-        const response=await serveV8Home({request,kind:v8Route,assetFetcher,readSession:async original=>{
+        const response=await serveV8Home({request,kind:v8Route,assetFetcher,env:runtimeEnv,readSession:async original=>{
           const handler=apiHandlers['/api/session'];
           if(!handler)throw Error('SESSION_VERIFIER_UNAVAILABLE');
           if(hardenedRevocationRequired(runtimeEnv)){

@@ -58,3 +58,38 @@ test('missing or redirected approved asset fails closed, not a fallback HTML mas
   assert.equal(r.status,503);
  }
 });
+
+test('M11 P3 live-parity mode lifts sandbox to strict same-origin CSP and injects live runtime module', async () => {
+  const env = { VAOS_V8_HOME_CONTROL: V8_LIVE_PARITY_CONTROL };
+  assert.equal(classifyV8Route(new Request('https://vaos.vayushastr.workers.dev/workspace'), env), 'default');
+  assert.equal(classifyV8Route(new Request('https://vaos.vayushastr.workers.dev/workspace.html?legacy=1'), env), null);
+
+  const r = await serveV8Home({
+    request: new Request('https://vaos.vayushastr.workers.dev/v8'),
+    kind: 'preview',
+    env,
+    readSession: async () => ({ authenticated: true, email: 'shyamsundhar1982@gmail.com' }),
+    assetFetcher: async () => new Response('<!doctype html><html><body><div class="topcontrols"></div></body></html>', {
+      status: 200,
+      headers: { 'content-type': 'text/html; charset=utf-8', 'content-length': '76' },
+    }),
+  });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('x-vaos-workspace-mode'), 'V8_LIVE_PARITY');
+  assert.equal(r.headers.get('content-security-policy'), V8_LIVE_CSP);
+  assert.equal(r.headers.get('content-length'), null);
+  const body = await r.text();
+  assert.ok(body.includes('<script type="module" src="/v8-live-runtime.mjs"></script></body>'));
+
+  const malformed = await serveV8Home({
+    request: new Request('https://vaos.vayushastr.workers.dev/v8'),
+    kind: 'preview',
+    env,
+    readSession: async () => ({ authenticated: true, email: 'shyamsundhar1982@gmail.com' }),
+    assetFetcher: async () => new Response('<html>no closing tag', {
+      status: 200,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+    }),
+  });
+  assert.equal(malformed.status, 503);
+});

@@ -79,7 +79,7 @@ test('M11 P3 live-parity mode lifts sandbox to strict same-origin CSP and inject
   assert.equal(r.headers.get('content-security-policy'), V8_LIVE_CSP);
   assert.equal(r.headers.get('content-length'), null);
   const body = await r.text();
-  assert.ok(body.includes('<script type="module" src="/v8-live-runtime.mjs"></script></body>'));
+  assert.ok(body.includes('<script type="module" src="/v8-live-runtime.mjs?v=20261210"></script></body>'));
 
   const malformed = await serveV8Home({
     request: new Request('https://vaos.vayushastr.workers.dev/v8'),

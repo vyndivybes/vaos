@@ -143,3 +143,33 @@ test('M11: cross-tenant or duplicate persisted records fail closed',async()=>{
   await assert.rejects(store.recall({tenantId:'tenant-a'}),/MEMORY_READ/);
  }
 });
+
+test('M11: founder API chooses R2 on an R2-only Worker and reads after handler recreation', async () => {
+  const { createDurableMemoryHandler } = await import('../../apps/web/api/durable-memory.mjs');
+  const values = new Map();
+  const env = {VAOS_ARTIFACTS:{
+    put:async(key,value)=>values.set(key,value),
+    list:async({prefix})=>({truncated:false,objects:[...values.keys()].filter(key=>key.startsWith(prefix)).map(key=>({key}))}),
+    get:async key=>values.has(key)?{json:async()=>JSON.parse(values.get(key))}:null
+  }};
+  const session = () => ({email:'shyamsundhar1982@gmail.com'});
+  async function request(handler, method, body, url='/api/durable-memory') {
+    let status, payload;
+    const response = {setHeader(){},status(n){status=n;return this;},json(data){payload=data;return this;}};
+    await handler({method,body,url,env},response);
+    return {status,payload};
+  }
+  const write = await request(createDurableMemoryHandler({getSession:session}),'POST',{agentId:'jarvis',content:'fixture carbon memory',provenance:{sourceAuthority:'fixture'}});
+  assert.equal(write.status,201);
+  assert.equal(values.size,1);
+  const reader = createDurableMemoryHandler({getSession:session});
+  const read = await request(reader,'GET',undefined,'/api/durable-memory?q=carbon');
+  assert.equal(read.status,200);
+  assert.equal(read.payload.data.hits[0].memoryId,write.payload.data.memoryId);
+  assert.equal(read.payload.data.stats.total,1);
+  assert.equal(read.payload.data.actionAuthorized,false);
+  assert.equal((await request(createDurableMemoryHandler({getSession:()=>null}),'GET')).status,401);
+  assert.equal((await request(createDurableMemoryHandler({getSession:()=>({email:'other@example.invalid'})}),'GET')).status,403);
+  env.VAOS_ARTIFACTS.list=async()=>({truncated:true,objects:[]});
+  assert.equal((await request(reader,'GET')).status,503);
+});

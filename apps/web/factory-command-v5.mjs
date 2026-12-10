@@ -1,3 +1,5 @@
+import {requireTwinSession,twinSessionMessage} from './twin-session.mjs';
+import {LAB_REFERENCE_METHODS,labReferenceSample,encodeBoardFrame,decodeBoardFrame} from './factory-command-v5-scientific-lab.mjs';
 import {INDUSTRIAL_LAYOUT} from './factory-twin-industrial-layout.mjs';
 import {LAB_METHOD_RIGS} from './factory-command-v5-control-layer.mjs';
 import {createProductViewerState} from './factory-twin-product-viewer.mjs';
@@ -417,15 +419,9 @@ async function refreshSource(){
   }
  }
 }
-async function authenticate(){
- const response=await fetch('/api/session',{
-  credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}
- });
- if(!response.ok)throw new Error('AUTH_REQUIRED');
- const session=await response.json();
- if(session.authenticated!==true)throw new Error('AUTH_REQUIRED');
-}
-let workflowFrame=null,plcSample=null;
+async function authenticate(){await requireTwinSession();}
+
+let workflowFrame=null,plcSample=null,labInput=null;
 let refreshMachineState=()=>{},inspectMachineControl=()=>{};
 let restoreProductView=()=>{},syncProductView=()=>{};
 async function restartScene(){
@@ -459,7 +455,7 @@ async function restartScene(){
   scene.setPlaying(!paused);
   scene.setTrimMotion?.(trimMotion);
   scene.setDesFrame(workflowFrame);
-  scene.setPlcSample(plcSample);scene.setLabelMode($('command-label-mode').value);refreshMachineState();
+  scene.setPlcSample(plcSample);scene.setLabSample?.(labInput);scene.setLabelMode($('command-label-mode').value);refreshMachineState();
   $('command-camera-plan').disabled=false;
   scene.setQuality($('command-quality').value);
   scene.setOverlayMode?.($('command-3d-mode')?.value||'flow',overlayState);
@@ -483,10 +479,7 @@ async function updateXRControls(){
 }
 async function init(){
  try{await authenticate()}
- catch{
-  $('command-auth').textContent='VAOS founder or authorized session required. ';
-  const a=el('a',null,'Sign in to VAOS');a.href='/login';$('command-auth').append(a);return;
- }
+ catch(error){$('command-auth-status').textContent=twinSessionMessage(error);return;}
  $('command-auth').hidden=true;$('command-main').hidden=false;
  renderKPIs();renderDepartments();renderFacilities();renderEquipmentPhotos($('command-equipment-photos'),inspectEquipment);setupEquipmentInspector();renderBottom();renderAI();setTime();
  const focusWorkcell=id=>{selectFacility(id);$('command-stage').scrollIntoView()};
@@ -519,23 +512,42 @@ async function init(){
   applyOverlay();
  });
  const machineSelect=$('command-machine-id'),labSelect=$('command-lab-method');
+ let boardSeq=0;
+ function renderBoard(state){
+  const id=machineSelect.value,fault=$('command-board-fault').value,frame=encodeBoardFrame(id,state,boardSeq);
+  const testFrame=fault==='offline'?null:frame&&fault==='corrupt'?{...frame,payload:frame.payload.map((v,i)=>i===1?v^1:v)}:frame;
+  const result=decodeBoardFrame(id,testFrame),hex=n=>n.toString(16).toUpperCase().padStart(2,'0');
+  $('command-board-status').textContent='VIRTUAL_IO · '+result.status+(result.reason?' · '+result.reason:' · '+result.state+' · '+result.source+' · sequence '+result.sequence)+' · NO_PHYSICAL_CONTROL';
+  $('command-board-frame').textContent=testFrame?'CAN-shaped ID 0x'+hex(testFrame.canId)+' · DLC 8\n'+testFrame.payload.map(hex).join(' '):'No valid frame received';
+ }
+ $('command-board-run').addEventListener('click',()=>{boardSeq=(boardSeq+1)%65536;refreshMachineState();});
+ $('command-board-fault').addEventListener('change',refresh=>refreshMachineState());
  for(const p of INDUSTRIAL_LAYOUT){const option=el('option',null,p.id+' · '+p.assetId);option.value=p.id;machineSelect.append(option);}
  const selectMachine=id=>{const p=INDUSTRIAL_LAYOUT.find(x=>x.id===id);if(!p)return;machineSelect.value=id;selectFacility(p.zoneId,undefined,{equipmentId:p.id,assetId:p.assetId});refreshMachineState();};
  refreshMachineState=()=>{
   const state=scene?.readControlState?.(machineSelect.value),node=$('command-machine-state');
-  if(!state){node.textContent='No renderer or modeled signal available.';return;}
+  if(!state){node.textContent='No renderer or modeled signal available.';delete node.dataset.state;renderBoard(null);return;}
   node.textContent=state.id+' · '+state.state.toUpperCase()+' · '+state.source+(Number.isFinite(state.minute)?' · minute '+state.minute:'')+(state.phase?' · '+state.phase+' · '+state.temperatureC+' °C · '+state.pressureBar+' bar · '+state.vacuumKpa+' kPa · heater '+state.heaterPct+'% · vent '+(state.ventOpen?'OPEN':'CLOSED'):'')+' · no physical control';
-  node.dataset.state=state.state;
+  node.dataset.state=state.state;renderBoard(state);
  };
  inspectMachineControl=(id,hit)=>{selectMachine(hit.equipmentId);$('command-machine-controls').scrollIntoView({block:'nearest'});};
  machineSelect.addEventListener('change',refreshMachineState);
  $('command-machine-focus').addEventListener('click',()=>{selectMachine(machineSelect.value);$('command-stage').scrollIntoView({block:'start'});});
  for(const [i,[code,name]] of COMMAND_ISO_TEST_STATIONS.entries()){const option=el('option',null,code+' · '+name);option.value=String(i);labSelect.append(option);}
  const showLab=()=>{const i=Number(labSelect.value);const method=COMMAND_ISO_TEST_STATIONS[i],rig=LAB_METHOD_RIGS[i];$('command-lab-status').textContent=method[0]+' · '+method[1]+' · '+rig+' (generic reference rig allocation only) · '+method[2]+' · NO_APPROVED_TEST_RECORD';};
- labSelect.addEventListener('change',showLab);
+ const labLoad=$('command-lab-load'),labProgress=$('command-lab-progress'),labResult=$('command-lab-result');
+ const labUnits={forceN:'N',indicatedN:'N',errorN:'N',torqueNm:'N·m',workPerTurnJ:'J',twistDeg:'deg',displacementMm:'mm'};
+ const clearLab=()=>{labInput=null;labProgress.disabled=true;labProgress.value='0';scene?.setLabSample?.(null);labResult.textContent='No experiment started.';};
+ const configureLab=()=>{clearLab();showLab();const m=LAB_REFERENCE_METHODS[Number(labSelect.value)];labLoad.value=String(m.preset);labLoad.max=String(m.max);$('command-lab-model').textContent=m.name+' · '+m.model;};
+ const runLab=()=>{const input={method:Number(labSelect.value),peakN:Number(labLoad.value),progress:Number(labProgress.value)/100};const r=labReferenceSample(input.method,input.peakN,input.progress);if(r.status!=='SCENARIO'){clearLab();labResult.textContent='INVALID_SCENARIO · load must be within reference model bounds';return;}labInput=input;scene?.setLabSample?.(input);labResult.textContent='ANALYTICAL_LAB_REFERENCE · '+r.state.toUpperCase()+' · '+Object.entries(r.values).map(([key,v])=>key+' '+v.toFixed(3)+' '+labUnits[key]).join(' · ')+' · NO_APPROVED_TEST_RECORD';};
+ $('command-lab-run').addEventListener('click',()=>{labProgress.disabled=false;labProgress.value='50';runLab();if(labInput){selectMachine(LAB_METHOD_RIGS[labInput.method]);$('command-stage').scrollIntoView({block:'start'});}});
+ $('command-lab-clear').addEventListener('click',clearLab);
+ labProgress.addEventListener('input',runLab);
+ labLoad.addEventListener('change',()=>{if(labInput)runLab();});
+ labSelect.addEventListener('change',configureLab);
  $('command-lab-focus').addEventListener('click',()=>{showLab();selectMachine(LAB_METHOD_RIGS[Number(labSelect.value)]);$('command-stage').scrollIntoView({block:'start'});});
  $('command-label-mode').addEventListener('change',event=>scene?.setLabelMode(event.target.value));
- showLab();
+ configureLab();
  const workspaceMap={
   overview:['.command-facilities'],
   operations:['#command-operations-lab','#command-kpis','#command-bottom-cards'],
@@ -768,6 +780,6 @@ async function init(){
 }
 init().catch(error=>{
  const node=$('command-auth');node.hidden=false;
- node.textContent='Factory command could not initialize: '+String(error?.message||error).slice(0,140)+'. ';
+ $('command-auth-status').textContent='Factory command could not initialize: '+String(error?.message||error).slice(0,140)+'. ';
  const a=el('a',null,'Open advanced Factory Twin');a.href='/factory-twin.html';node.append(a);
 });

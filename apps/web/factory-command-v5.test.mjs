@@ -8,6 +8,42 @@ import {
 } from './factory-command-v5-model.mjs';
 const read=path=>readFile(new URL(path,import.meta.url),'utf8');
 
+test('seven distinct laboratory teaching models use bounded SI load calculations, never certify',async()=>{
+ const {LAB_REFERENCE_METHODS:m,labReferenceSample:r}=await import('./factory-command-v5-scientific-lab.mjs');
+ assert.equal(m.length,7);
+ for(let i=0;i<m.length;i++){
+  const peak=r(i,m[i].preset,.5),end=r(i,m[i].preset,1);
+  assert.equal(peak.status,'SCENARIO');assert.equal(peak.values.forceN,m[i].preset);assert.equal(peak.rig,m[i].rig);
+  assert.equal(peak.approvedTestRecord,false);assert.equal(peak.physicalControl,false);assert.equal(peak.certification,false);
+  assert.equal(end.values.forceN,0);assert.equal(end.state,'complete');assert.equal(r(i,m[i].max+1,.5).status,'INVALID_SCENARIO');
+ }
+ assert.ok(Math.abs(r(0,100,.5).values.indicatedN-100.2)<1e-9);
+ assert.equal(r(1,100,.5).values.torqueNm,33);
+ assert.equal(r(3,600,.5).values.displacementMm,7.5);
+ assert.equal(r(4,400,.5).values.displacementMm,2);
+ assert.equal(r(5,400,.5).values.torqueNm,68);
+ assert.equal(r(6,600,.5).values.displacementMm,5);
+ assert.equal(r(7,100,.5).status,'INVALID_SCENARIO');
+ assert.equal(r(0,100,NaN).status,'INVALID_SCENARIO');
+});
+test('41 unique virtual I/O board identifiers, correct loopback and corrupt/offline rejection',async()=>{
+ const {encodeBoardFrame:encode,decodeBoardFrame:decode}=await import('./factory-command-v5-scientific-lab.mjs');
+ const {INDUSTRIAL_LAYOUT}=await import('./factory-twin-industrial-layout.mjs');
+ const ids=new Set();
+ for(const p of INDUSTRIAL_LAYOUT){
+  const frame=encode(p.id,{id:p.id,state:'running',source:'DES_REPLAY'},65535);
+  ids.add(frame.canId);assert.equal(frame.payload.length,8);
+  const result=decode(p.id,frame);assert.equal(result.status,'DECODED');assert.equal(result.sequence,65535);assert.equal(result.physicalControl,false);
+  const bad={...frame,payload:[...frame.payload]};bad.payload[1]^=1;
+  assert.equal(decode(p.id,bad).reason,'APPLICATION_CRC');
+  assert.equal(decode(p.id,null).status,'REJECTED');
+ }
+ assert.equal(ids.size,41);
+ const id=INDUSTRIAL_LAYOUT[0].id;
+ assert.equal(decode(id,encode(id,{id,state:'unavailable',source:'NO_MODELED_SIGNAL'})).status,'UNAVAILABLE');
+ assert.equal(encode(id,{id,state:'fake',source:'DES_REPLAY'}),null);
+});
+
 test('reference-inspired operational view has ten distinct, actionable departments',()=>{
  // RC harmonization: mainline model adds Composites & Curing and Surface
  // Finishing & Paint departments and zones maintenance/utilities to tool-booth.
@@ -62,7 +98,8 @@ test('reference cockpit HTML exposes actual controls, accessible scene and promi
  assert.match(css,/\.command-scene/);
  assert.match(css,/\.command-department/);
  assert.match(css,/prefers-reduced-motion:\s*reduce/);
- assert.match(client,/\/api\/session/);
+ assert.match(client,/import\s*\{[^}]*requireTwinSession[^}]*\}\s*from\s*'\.\/twin-session\.mjs'/);
+ assert.match(client,/await requireTwinSession\(\)/);
  assert.match(client,/readFactorySourceHealth\(/);
  assert.match(client,/mountCommandScene\(/);
  assert.match(client,/restartScene\(/);
@@ -667,4 +704,61 @@ test('virtual PLC replay includes the terminal physical-model state and never di
  assert.equal(shouldShowDesActivity('MACHINING-1',frame,false,null),false);
  assert.equal(shouldShowDesActivity('MACHINING-1',{...frame,states:{'MACHINING-1':'down'}},true,null),false);
  assert.equal(shouldShowDesActivity('MACHINING-1',frame,true,null),true);
+});
+
+test('Babylon overview reproduces the actual legacy Three.js camera in metric units',async()=>{
+ const {industrialOverview,industrialBabylonOverview,industrialThreeEye}=await import('./factory-twin-industrial-runtime.mjs');
+ const {INDUSTRIAL_HALL}=await import('./factory-twin-industrial-layout.mjs');
+ const S=INDUSTRIAL_HALL.displayMetresPerUnit;
+ for(const aspect of [16/9,4/3,390/844]){
+  const old=industrialOverview(aspect);
+  const v=industrialBabylonOverview(aspect);
+  const eye=industrialThreeEye(old).map(n=>n*S);
+  const projected=[v.target[0]+v.radius*Math.cos(v.alpha)*Math.sin(v.beta),v.target[1]+v.radius*Math.cos(v.beta),v.target[2]+v.radius*Math.sin(v.alpha)*Math.sin(v.beta)];
+  for(let i=0;i<3;i++)assert.ok(Math.abs(projected[i]-eye[i])<1e-9,'camera axis '+i);
+  assert.equal(v.fov,Math.PI/4);
+  assert.deepEqual(v.target,[0,.55*S,.4*S]);
+ }
+ const [legacy,babylon]=await Promise.all(['./factory-command-v5-scene.mjs','./factory-command-v5-babylon.mjs'].map(read));
+ assert.match(legacy,/industrialOverview\(/);
+ assert.match(babylon,/industrialBabylonOverview\(/);
+});
+test('both renderers use the same centered equipment pose including yaw and display scaling',async()=>{
+ const {industrialPlacementPose}=await import('./factory-twin-industrial-layout.mjs');
+ const {industrialThreePlacement}=await import('./factory-twin-industrial-runtime.mjs');
+ const p={x:-12,z:6,headingDeg:90},bounds={min:[1,-.2,-2],max:[5,2,1],size:[4,2.2,3]};
+ const a=industrialPlacementPose(p,bounds),b=industrialThreePlacement(p,bounds);
+ assert.equal(b.yaw,a.yaw);
+ for(const key of ['x','y','z'])assert.ok(Math.abs(b[key]*1.5-a[key])<1e-10);
+ const [legacy,babylon]=await Promise.all(['./factory-twin-industrial-runtime.mjs','./factory-command-v5-babylon.mjs'].map(read));
+ assert.match(legacy,/root\.rotation\.y=pose\.yaw/);
+ assert.match(babylon,/root\.rotation\.y=pose\.yaw/);
+});
+
+test('twin discovery survives script or renderer failure without bypassing authentication',async()=>{
+ const [v3,command,legacy,product,css,shell,worker]=await Promise.all(['./v3/index.html','./factory-command-v5.html','./factory-twin.html','./product-twin.html','./v3.css','./vaos-shell.mjs','./cloudflare-worker.mjs'].map(read));
+ for(const html of [v3,command,legacy,product])assert.match(html,/data-twin-access/);
+ assert.match(v3,/<nav[^>]*data-twin-access[\s\S]*?href="\/factory-command-v5\.html"/);
+ assert.match(v3,/<nav[^>]*data-twin-access[\s\S]*?href="\/factory-command-v5\.html#command-product-panel"/);
+ assert.match(command,/id="command-main"[^>]*hidden/);
+ assert.match(legacy,/id="ft-main"[^>]*hidden/);
+ assert.match(css,/\.v3-boot-splash\s*\{pointer-events:none/);
+ assert.match(shell,/engineeringRendererOwnsGpu/);
+ assert.match(worker,/'\/factory-twin', '\/factory-twin\.html'/);
+ assert.match(worker,/'\/product-twin', '\/product-twin\.html'/);
+});
+test('session diagnostics distinguish missing sign-in from service and network failures',async()=>{
+ const {requireTwinSession}=await import('./twin-session.mjs');
+ const response=(status,data)=>new Response(JSON.stringify(data),{status});
+ assert.equal(await requireTwinSession(async(url,options)=>{
+  assert.equal(url,'/api/session');
+  assert.deepEqual(options,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
+  return response(200,{authenticated:true});
+ }),true);
+ await assert.rejects(requireTwinSession(async()=>response(403,{})),/AUTH_REQUIRED/);
+ await assert.rejects(requireTwinSession(async()=>response(401,{})),/AUTH_REQUIRED/);
+ await assert.rejects(requireTwinSession(async()=>response(503,{})),/SESSION_SERVICE_503/);
+ await assert.rejects(requireTwinSession(async()=>response(200,{authenticated:false})),/AUTH_REQUIRED/);
+ await assert.rejects(requireTwinSession(async()=>{throw Error('network')}),/SESSION_NETWORK_UNAVAILABLE/);
+ await assert.rejects(requireTwinSession(async()=>new Response('<html>',{status:200})),/SESSION_INVALID_RESPONSE/);
 });

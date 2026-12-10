@@ -255,6 +255,8 @@ function uncachedWorkspaceAsset(path, response) {
   const isWorkspaceHtml = [
     '/v3', '/v3/', '/v3/index.html',
     '/factory-command-v5', '/factory-command-v5.html',
+    '/factory-twin', '/factory-twin.html',
+    '/product-twin', '/product-twin.html',
     '/workspace', '/workspace.html',
     '/skills', '/skills.html',
     '/mission-status', '/mission-status.html',
@@ -353,7 +355,9 @@ export function createCloudflareApp({
   });
 }
 
-export default {
+import { dispatchScheduledRoutes } from './lib/scheduled-routing.mjs';
+
+const logicalWorker = {
   async scheduled(_controller, env, ctx) {
     // Dual-Loop Autonomous Intelligence Evolution Engine (piggybacks on existing hourly 0 * * * * cron; 24 runs/day, ₹0 free-tier).
     if (_controller?.cron === '0 * * * *') {
@@ -643,3 +647,9 @@ export default {
   },
 };
 
+export default {
+  ...logicalWorker,
+  async scheduled(controller, env, ctx) {
+    return dispatchScheduledRoutes(controller, env, ctx, logicalWorker.scheduled);
+  },
+};

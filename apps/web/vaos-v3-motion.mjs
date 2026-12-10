@@ -1,3 +1,4 @@
+import { mountFloatingDeck } from './vaos-v3-deck.mjs';
 /* Shared decorative V3 motion. Does not change navigation, data or authorization. */
 export function motionVector(rect, clientX, clientY) {
   if (!rect || ![rect.left,rect.top,rect.width,rect.height,clientX,clientY].every(Number.isFinite) || rect.width<=0 || rect.height<=0) return null;
@@ -77,7 +78,9 @@ export function mountV3Motion(doc=globalThis.document,win=globalThis.window) {
   for(const media of [fine,reduced,forced])media.addEventListener?.('change',clear);
   const observer=new win.MutationObserver(()=>{clear();if(!allowArrival())clearArrival();});
   observer.observe(root,{attributes:true,attributeFilter:['data-performance','data-theme']});
+  const stopDeck=mountFloatingDeck(doc,win);
   const stop=()=>{
+    stopDeck?.();
     clear();clearArrival();observer.disconnect();doc.removeEventListener('pointermove',move);doc.removeEventListener('pointerleave',clear);doc.removeEventListener('pointercancel',clear);
     doc.removeEventListener('visibilitychange',clear);win.removeEventListener('blur',clear);win.removeEventListener('pagehide',clear);
     win.removeEventListener('scroll',clear);for(const media of [fine,reduced,forced])media.removeEventListener?.('change',clear);

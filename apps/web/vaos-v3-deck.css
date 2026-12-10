@@ -1,0 +1,23 @@
+/* Same-origin document navigation: browser-owned snapshots, no click interception. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @view-transition { navigation: auto; }
+  ::view-transition { pointer-events: none; }
+  ::view-transition-group(*) { animation-duration: 240ms; }
+  ::view-transition-old(*) { animation: vaos-deck-depart 220ms cubic-bezier(.4,0,.2,1) both; }
+  ::view-transition-new(*) { animation: none; }
+  ::view-transition-old(root) { animation: vaos-deck-root-out 200ms ease both; }
+  ::view-transition-new(root) { animation: vaos-deck-root-in 220ms ease both; }
+  @keyframes vaos-deck-depart { from { opacity:1; transform:translateY(0) scale(1); } to { opacity:0; transform:translateY(-14px) scale(.975); } }
+  @keyframes vaos-deck-root-out { to { opacity:0; } }
+  @keyframes vaos-deck-root-in { from { opacity:.35; } to { opacity:1; } }
+  /* Native V3 retains its established view-switch choreography. */
+  html body[data-vaos-view="v3"] .v3-view.is-active .v3-kpi-grid > :nth-child(2) { animation-delay:36ms; }
+  html body[data-vaos-view="v3"] .v3-view.is-active .v3-kpi-grid > :nth-child(3) { animation-delay:72ms; }
+  html body[data-vaos-view="v3"] .v3-view.is-active .v3-kpi-grid > :nth-child(4) { animation-delay:108ms; }
+  html body[data-vaos-view="v3"] .v3-view.is-active .v3-kpi-grid > :nth-child(n+5) { animation-delay:144ms; }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation:none!important; }
+}
+html[data-performance="low"]::view-transition-group(*), html[data-performance="low"]::view-transition-old(*), html[data-performance="low"]::view-transition-new(*) { animation:none!important; }
+html[data-performance="low"] .v3-view:is(.is-active,.is-leaving) * { animation:none!important; }

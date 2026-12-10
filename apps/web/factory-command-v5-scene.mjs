@@ -1,10 +1,11 @@
-import {prepareIndustrialFactory,industrialDisplayZones,mountIndustrialFactory,buildIndustrialHall} from './factory-twin-industrial-runtime.mjs';
+import {prepareIndustrialFactory,industrialDisplayZones,mountIndustrialFactory,buildIndustrialHall,INDUSTRIAL_THREE_INITIAL,industrialOverview,industrialThreeEye} from './factory-twin-industrial-runtime.mjs';
+import {INDUSTRIAL_FLOW_PATHS,INDUSTRIAL_LAYOUT,INDUSTRIAL_HALL} from './factory-twin-industrial-layout.mjs';
 import {createCommandXR} from './factory-command-v5-xr.mjs';
 import {COMMAND_AISLES,COMMAND_FACILITIES,COMMAND_MATERIAL_FLOW,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {assessFactoryFirstFrame,describeFactoryFirstFrame} from './factory-twin-frame-health.mjs';
 import {stepFactoryCamera,clampFactoryCamera} from './factory-twin-cinematic.mjs';
 
-const INITIAL=Object.freeze({azimuth:.28,elevation:.92,distance:26.5,targetX:0,targetZ:.4});
+const INITIAL=INDUSTRIAL_THREE_INITIAL;
 const setDiagnostic=(node,status,message)=>{
  if(!node)return;node.textContent=message;node.dataset.render=status;
 };
@@ -209,11 +210,11 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   labels.push(texture);
  }
  // 13-stage material-flow route and luminous carrier pulses.
- const flowPoints=[];
- for(const id of COMMAND_MATERIAL_FLOW){
-  const r=getSceneFacility(id);
-  if(r)flowPoints.push(new THREE.Vector3(r.x,.032,r.z));
- }
+ const placements=new Map(INDUSTRIAL_LAYOUT.map(p=>[p.id,p]));
+ const scale=INDUSTRIAL_HALL.displayMetresPerUnit;
+ const asPoints=ids=>ids.map(id=>{const p=placements.get(id);return new THREE.Vector3(p.x/scale,.032,p.z/scale)});
+ const representative=[...INDUSTRIAL_FLOW_PATHS.inbound[0],...INDUSTRIAL_FLOW_PATHS.frame[0].slice(1),...INDUSTRIAL_FLOW_PATHS.finishing[0].slice(1),...INDUSTRIAL_FLOW_PATHS.finishing[2].slice(1),...INDUSTRIAL_FLOW_PATHS.finishing.at(-1).slice(1)];
+ const flowPoints=asPoints(representative);
  const flowLengths=[0];
  for(let i=1;i<flowPoints.length;i++){
   flowLengths.push(flowLengths[i-1]+flowPoints[i-1].distanceTo(flowPoints[i]));
@@ -320,7 +321,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
    outline.scale.set(zone.w/2+.06,1,zone.d/2+.06);
    focus.textContent=zone.name+' · Concept layout';
   }else{
-   cameraTarget={...INITIAL,distance:Math.max(INITIAL.distance,37/Math.max(.8,camera.aspect))};
+   cameraTarget=industrialOverview(camera.aspect);
    focus.textContent='Factory overview · Concept layout';
   }
   drawRequested();
@@ -329,9 +330,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   raf=0;if(disposed||contextLost||document.hidden||xr.active)return;
   const now=performance.now(),dt=last?Math.min(.05,(now-last)/1000):.016;last=now;
   cameraState=stepFactoryCamera(cameraState,cameraTarget,dt,reducedMotion);
-  const {azimuth,elevation,distance,targetX,targetZ}=cameraState;
-  camera.position.set(targetX+distance*Math.sin(azimuth)*Math.cos(elevation),
-   distance*Math.sin(elevation)+1.8,targetZ+distance*Math.cos(azimuth)*Math.cos(elevation));
+  const {targetX,targetZ}=cameraState;
+  camera.position.set(...industrialThreeEye(cameraState));
   camera.lookAt(targetX,.55,targetZ);
   if(walkStop){
    const aisle=0;
@@ -379,7 +379,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,xrOverla
   if(disposed||xr.active)return;
   const width=Math.max(2,host.clientWidth),height=Math.max(2,host.clientHeight);
   renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();
-  if(selected==='overview')cameraTarget.distance=Math.max(INITIAL.distance,37/Math.max(.8,camera.aspect));
+  if(selected==='overview')cameraTarget.distance=industrialOverview(camera.aspect).distance;
   drawRequested();
  }
  const plant=new THREE.Group();

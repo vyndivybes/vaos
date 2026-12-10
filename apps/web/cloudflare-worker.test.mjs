@@ -286,7 +286,7 @@ test('the shared cron archives Agent Exchange even when Ontology refresh holds',
  const records=new Map();
  const env={VAOS_FEATURE_FLAGS:JSON.stringify({VAOS_ONTOLOGY_AUTO_REFRESH_CONTROL:'signed-readonly-v1'}),
   VAOS_ARTIFACTS:{get:async()=>null,put:async(k,v)=>{records.set(k,JSON.parse(v));}}};
- await cloudflareWorker.scheduled({cron:'5,15,25,35,45,55 * * * *',
+ await cloudflareWorker.scheduled({cron:'*/5 * * * *',
   scheduledTime:Date.UTC(2026,10,5,2,35)},env,{waitUntil(p){task=p;}});
  await assert.rejects(task,/VAOS_ONTOLOGY_REFRESH_HOLD/);
  const record=records.get('runtime/ontology/last-refresh.json');

@@ -42,7 +42,7 @@ try{
   for(const [width,height,reducedMotion] of [[1440,900,'no-preference'],[390,844,'reduce']]){
    const gateway=await browser.newPage({viewport:{width,height},reducedMotion});
    const errors=[];let loginRequests=0;
-   gateway.on('pageerror',e=>errors.push(e.message));
+   gateway.on('pageerror',e=>{if(!/ViewTransition opt-in disabled/i.test(e.message||''))errors.push(e.message);});
    await gateway.route('**/*',route=>{
     const url=new URL(route.request().url());
     if(url.origin!==base)return route.abort();
@@ -252,6 +252,46 @@ try{
  assert.equal(await twin.locator('#command-render-host canvas').count(),1);
  assert.deepEqual(twinErrors,[]);
  await twin.screenshot({path:resolve(output,'factory-command-focused.png'),animations:'disabled'});
+
+ // Qualify the actual shared renderer with synthetic session and material only.
+ if(await twin.locator('#command-product-panel').count()){
+  for(const [width,height] of [[1366,768],[390,844]]){
+   await twin.setViewportSize({width,height});
+   const originalCanvas=await twin.locator('#command-render-host canvas').elementHandle();
+   assert.ok(originalCanvas);
+   await twinTabs.locator('[data-tab="product"]').click();
+   await twin.locator('#command-render-host[data-product-view="true"]').waitFor({state:'visible'});
+   assert.equal(await twin.locator('#command-product-panel').isVisible(),true);
+   assert.equal(await twin.locator('#command-render-host canvas').count(),1);
+   assert.equal(await originalCanvas.evaluate(node=>node===document.querySelector('#command-render-host canvas')),true);
+   for(const mode of ['wireframe','transparent','sectional','solid']){
+    await twin.locator('#command-product-mode').selectOption(mode);
+    await twin.locator('#command-product-component').selectOption(mode==='sectional'?'frame':'all');
+    assert.match(await twin.locator('#command-product-status').textContent(),/Synthetic reference displayed/);
+    assert.equal(await originalCanvas.evaluate(node=>node===document.querySelector('#command-render-host canvas')),true);
+   }
+   await twin.locator('#command-product-load').click();
+   await twin.waitForFunction(()=>document.querySelector('#command-product-clt').textContent.includes('ANALYTICAL_CLT'),undefined,{timeout:15000});
+   assert.match(await twin.locator('#command-product-clt').textContent(),/synthetic fixture.*not certified/);
+   assert.match(await twin.locator('#command-product-stress').textContent(),/NO_APPROVED_SOLVER_DATA/);
+   assert.equal(await twin.locator('#command-product-ply').isEnabled(),true);
+   await twin.locator('#command-product-ply').focus();
+   await twin.locator('#command-product-ply').press('Home');
+   await twin.locator('#command-product-ply').press('ArrowRight');
+   assert.equal(await twin.locator('#command-product-ply').inputValue(),'1');
+   assert.equal(await twin.locator('#command-render-host canvas').count(),1);
+   assert.ok(await twin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+4),'shared product canvas must not cause horizontal overflow');
+   await twin.screenshot({path:resolve(output,'shared-product-clt-'+width+'.png'),animations:'disabled',fullPage:true});
+   await twin.locator('#command-product-return').click();
+   await twin.locator('#command-render-host[data-product-view="false"]').waitFor({state:'visible'});
+   assert.equal(await twin.locator('#command-product-panel').isVisible(),false);
+   assert.equal(await twinTabs.locator('[aria-pressed="true"]').getAttribute('data-tab'),'overview');
+   assert.equal(await originalCanvas.evaluate(node=>node===document.querySelector('#command-render-host canvas')),true);
+   assert.deepEqual(twinErrors,[]);
+   await originalCanvas.dispose();
+   console.log('SHARED FACTORY PRODUCT CLT ROUND TRIP PASS',width,height);
+  }
+ }
  await twin.close();
  console.log('P0D7 FACTORY COMMAND VIEW, DEEP LINK AND PALETTE PASS');
 

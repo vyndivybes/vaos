@@ -25,7 +25,7 @@ test('VAOS group route requires founder session and GET; never runs source reads
 test('observations use signed read actions and return no raw business records',async()=>{
  const seen=[];
  const handler=createGroupPortfolioHandler({getReader:()=>({execute:async job=>{
-   seen.push(job.actionType);return {actionType:job.actionType,sourceAuthority:READ_DOMAINS.find(x=>x.actionType===job.actionType).authority,data:{staff:[{name:'Private',salary:123456}]}};
+   seen.push(job.actionType);if(job.actionType==='PROJECT.OBSERVE_SCHEDULE')assert.equal(job.payload?.projectId,'VYNDI-MASTER-PROGRAM');return {actionType:job.actionType,sourceAuthority:READ_DOMAINS.find(x=>x.actionType===job.actionType).authority,data:{staff:[{name:'Private',salary:123456}]}};
  }})});
  const {state,res}=response();await handler(request(),res);
  assert.equal(state.status,200);

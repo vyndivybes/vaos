@@ -80,7 +80,7 @@ export async function readFounderBusinessDomain(route,env,{createReader=makeComm
   const intentId=crypto.randomUUID();
   const result=await createReader(env).execute({
     actionType,id:'slack-business-read:'+id,intentId:'slack-business-read:'+intentId,
-    payload:{limit:50,missionId:'slack-founder-readonly'},
+    payload:{limit:50,missionId:'slack-founder-readonly',...(actionType==='PROJECT.OBSERVE_SCHEDULE'?{projectId:'VYNDI-MASTER-PROGRAM'}:{})},
   });
   if(result?.actionType!==actionType||result?.sourceAuthority!==registered.authority
     ||!result.data||typeof result.data!=='object')throw sourceError();

@@ -15,10 +15,20 @@ function normalizedPath(url){
  path=path.replace(/\\/g,'/').replace(/\/{2,}/g,'/');
  return new URL(path,'https://vaos.invalid').pathname.replace(/\/+$/,'').toLowerCase()||'/';
 }
+function readV8Control(env){
+ if(typeof env?.VAOS_V8_HOME_CONTROL==='string'&&env.VAOS_V8_HOME_CONTROL)return env.VAOS_V8_HOME_CONTROL;
+ if(typeof env?.VAOS_FEATURE_FLAGS==='string'&&env.VAOS_FEATURE_FLAGS){
+  try{
+   const parsed=JSON.parse(env.VAOS_FEATURE_FLAGS);
+   if(parsed&&typeof parsed.VAOS_V8_HOME_CONTROL==='string')return parsed.VAOS_V8_HOME_CONTROL;
+  }catch{}
+ }
+ return null;
+}
 export function classifyV8Route(request,env={}){
  const url=new URL(request.url),path=normalizedPath(url);
  if(PREVIEW.has(path))return 'preview';
- const control=env?.VAOS_V8_HOME_CONTROL;
+ const control=readV8Control(env);
  if((control===V8_HOME_CONTROL||control===V8_LIVE_PARITY_CONTROL)&&WORKSPACE.has(path)&&url.searchParams.get('legacy')!=='1')return 'default';
  return null;
 }
@@ -39,7 +49,7 @@ export async function serveV8Home({request,kind,readSession,assetFetcher,env={}}
  try{asset=await assetFetcher(new Request(new URL('/vaos-v8',request.url),{method:request.method}));}
  catch{return hold(503,'Approved V8 asset unavailable');}
  if(asset.status!==200||!/^text\/html(?:;|$)/i.test(asset.headers.get('content-type')||''))return hold(503,'Approved V8 asset unavailable');
- const liveParity=env?.VAOS_V8_HOME_CONTROL===V8_LIVE_PARITY_CONTROL;
+ const liveParity=readV8Control(env)===V8_LIVE_PARITY_CONTROL;
  const headers=new Headers(asset.headers);
  headers.set('cache-control','private, no-store, max-age=0');
  headers.set('pragma','no-cache');headers.set('expires','0');

@@ -56,17 +56,12 @@ export function normalizeRecognizedTranscript(alternatives = []) {
 
 export function shapeJarvisReply(raw = '') {
   return String(raw || '')
-    .replace(/\s*This model-assisted read-only draft does not approve execution or change mission status\.?/gi, '')
+    .replace(/^(?:Certainly|Sure|Of course|Absolutely|Great question)[,!.]\s+/i, '')
     .trim();
 }
 
 export function toSpeakableText(text = '') {
   return String(text || '')
-    .replace(/Authorized VYNDI OS source:\s*/i, '')
-    .replace(/\s*These counts are not verified[\s\S]*$/i, '')
-    .replace(/\s*This is not proof of no risk\.[\s\S]*$/i, '')
-    .replace(/\s*Records may include[\s\S]*$/i, '')
-    .replace(/\s*The source read covers[\s\S]*$/i, '')
     .trim() || String(text || '').trim();
 }
 
@@ -81,11 +76,11 @@ async function fetchOperationalBrief(fetcher) {
     const json = await res.json().catch(() => null);
     const d = json?.data || json;
     if (!d || typeof d !== 'object') return null;
-    const status = d.status || d.overallStatus || d.health || 'ONLINE';
+    const status = d.status || d.overallStatus || d.health || 'unavailable';
     const routes = d.bridge?.routeCount ?? d.routeCount;
     const alerts = Array.isArray(d.alerts) ? d.alerts.length : (Array.isArray(d.drift) ? d.drift.length : null);
     const parts = [`Operational watch reports ${status}.`];
-    if (routes != null) parts.push(`Bridge routes verified: ${routes}.`);
+    if (routes != null) parts.push(`Bridge routes recorded: ${routes}.`);
     if (alerts != null) parts.push(alerts === 0 ? 'Zero active drift alerts.' : `${alerts} alert(s) flagged.`);
     return parts.join(' ');
   } catch {
@@ -112,6 +107,7 @@ async function fetchVoiceInsight(question, fetcher) {
 export async function askJarvis({
   instruction,
   threadId = uuid(),
+  history = [],
   fetcher = globalThis.fetch,
 } = {}) {
   const clean = String(instruction || '').trim();
@@ -123,7 +119,7 @@ export async function askJarvis({
     return {
       ok: true,
       threadId,
-      reply: 'At your service, Shyam. Telemetry watch, durable memory, and voice loop are online. What are we inspecting?',
+      reply: 'At your service, Shyam. What are we inspecting?',
     };
   }
   if (/^(?:are you hearing me|can you hear me|mic check|test(?:ing)?)[?!.]*$/i.test(clean)) {
@@ -133,6 +129,20 @@ export async function askJarvis({
       reply: 'Loud and clear, sir. Signal is crisp \u2014 go ahead whenever you are ready.',
     };
   }
+  try {
+    const response = await fetcher('/api/jarvis-converse', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ message: clean.slice(0, 1000), history: Array.isArray(history) ? history.slice(-8) : [] }),
+    });
+    if (response.ok) {
+      const json = await response.json().catch(() => null);
+      if (typeof json?.data?.reply === 'string' && json.data.reply.trim()) {
+        return { ok: true, threadId, reply: shapeJarvisReply(json.data.reply), model: json.data.model || null };
+      }
+    }
+    if ([401, 403, 415, 422, 429].includes(response.status)) return { ok: false, threadId, reason: 'CONVERSATION_DENIED', reply: 'Conversation not admitted. No action was taken.' };
+  } catch {}
   if (/\b(?:production|status|health|watch|telemetry|bridge|drift)\b/i.test(clean)) {
     const brief = await fetchOperationalBrief(fetcher);
     if (brief) return { ok: true, threadId, reply: brief };
@@ -140,7 +150,7 @@ export async function askJarvis({
 
   if (clean.length >= 5) {
     const insight = await fetchVoiceInsight(clean, fetcher);
-    if (insight) return { ok: true, threadId, reply: shapeJarvisReply(insight) };
+    if (insight && !/^That request does not match a commissioned read-only VAOS source/i.test(insight)) return { ok: true, threadId, reply: shapeJarvisReply(insight) };
   }
 
   let activeThreadId = threadId;
@@ -261,7 +271,7 @@ export async function verifyDurableMemoryRoundtrip({
   const readJson = await readRes.json().catch(() => null);
   const hits = readJson?.data?.hits || [];
   return {
-    ok: readRes.ok && hits.length > 0,
+    ok: readRes.ok && Array.isArray(hits) && typeof writeJson.data.memoryId === 'string' && hits.some(hit => hit?.memoryId === writeJson.data.memoryId) && readJson?.data?.runtime?.durablePersistenceActive === true,
     memoryId: writeJson.data.memoryId,
     hitsCount: hits.length,
     runtime: readJson?.data?.runtime || null,
@@ -329,6 +339,7 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
   const closeBtn = doc.getElementById('vj-close');
 
   let threadId = uuid();
+  const chatHistory = [];
   let handsFreeActive = false;
   let speaking = false;
   let busy = false;
@@ -533,8 +544,13 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
       try { recognition?.stop?.(); } catch {}
       addMsg('user', text);
       setStatus('Reviewing telemetry...');
-      res = await askJarvis({ instruction: text, threadId, fetcher });
+      res = await askJarvis({ instruction: text, threadId, history: chatHistory, fetcher });
+      if (res.threadId && res.threadId !== threadId) chatHistory.length = 0;
       threadId = res.threadId || threadId;
+      if (res.ok) {
+        chatHistory.push({ role: 'user', text }, { role: 'jarvis', text: res.reply });
+        if (chatHistory.length > 16) chatHistory.splice(0, chatHistory.length - 16);
+      }
       addMsg('jarvis', res.reply);
     } finally {
       busy = false;

@@ -78,8 +78,9 @@ export async function buildSignedGeminiReceipt({
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dryRun = process.argv.includes('--dry-run');
+  const rawEnvJwk = process.env.VAOS_COST_AUTHORITY_PRIVATE_JWK?.trim();
   const keyPath = process.env.VAOS_COST_AUTHORITY_PRIVATE_JWK_PATH || path.join(os.homedir(), '.vaos-cost-authority-private.jwk.json');
-  const privateJwk = JSON.parse(fs.readFileSync(keyPath, 'utf8'));
+  const privateJwk = JSON.parse(rawEnvJwk || fs.readFileSync(keyPath, 'utf8'));
   const receipt = await buildSignedGeminiReceipt({ privateJwk });
   if (dryRun) {
     console.log(JSON.stringify({ dryRun: true, recordedAt: receipt.recordedAt, validUntil: receipt.validUntil, signaturePrefix: receipt.signature.slice(0, 16) }));

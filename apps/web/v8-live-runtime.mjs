@@ -197,7 +197,7 @@ const INSPECTOR_MODULE_ROUTES = [
 
 export function hydrateV8InspectorDrawer(doc, { navigate = path => window.location.assign(path) } = {}) {
   const detail = doc?.getElementById?.('detail');
-  if (!detail || detail.querySelector?.('#v8-drawer-directory') || detail.querySelector?.('#v8-inspector-launcher')) return false;
+  if (!detail || detail.dataset?.inspectorKind === 'metric' || detail.querySelector?.('#v8-drawer-directory') || detail.querySelector?.('#v8-inspector-launcher')) return false;
   const text = detail.textContent || '';
   if (!/Disabled in prototype|must be migrated|Not queried|Disconnected|Not dispatched/i.test(text)) return false;
 

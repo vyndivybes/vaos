@@ -165,3 +165,22 @@ test('requesting an iframe does not prove a live WebGL frame or operational tele
   assert.match(status.textContent,/unverified|not verified/i);
   assert.doesNotMatch(status.textContent,/live WebGL/i);
 });
+
+
+test('KPI inspector does not launch generic specialist pages even for disconnected data', () => {
+  const detail = { dataset: { inspectorKind: 'metric' }, textContent: 'Factory Not queried Disconnected', querySelector: () => null };
+  const doc = { getElementById: id => id === 'detail' ? detail : null, createElement() { throw new Error('KPI must not create launcher'); } };
+  assert.equal(hydrateV8InspectorDrawer(doc), false);
+});
+
+test('V8 KPI renderers use metric articles with explicit detail actions and unique finance keys', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const html = await readFile(new URL('./vaos-v8.html', import.meta.url), 'utf8');
+  assert.match(html, /const kpi=.*?<article class="kpi"/);
+  assert.match(html, /function nxKpiHtml\(\).*?<article class="nx-kpi nx-glass"/);
+  assert.match(html, /function m2DepartmentPanel\(ids\).*?<article class="kpi"/);
+  assert.match(html, /data-kpi-inspect/);
+  assert.match(html, /m1Money\('cash'\),m1FinanceStatus\(\),'finance-cash'/);
+  assert.match(html, /m1Money\('unitCost'\),m1FinanceStatus\(\),'finance-unitCost'/);
+  assert.match(html, /function v8AnimateValues\(scope=view\).*?\.nx-number/);
+});

@@ -56,23 +56,12 @@ export function normalizeRecognizedTranscript(alternatives = []) {
 
 export function shapeJarvisReply(raw = '') {
   return String(raw || '')
-    .replace(/Authorized VYNDI OS source:\s*/gi, '')
-    .replace(/\s*These counts are not verified[\s\S]*$/i, '')
-    .replace(/\s*This is not proof of no risk\.[\s\S]*$/i, '')
-    .replace(/\s*Records may include[\s\S]*$/i, '')
-    .replace(/\s*The source read covers[\s\S]*$/i, '')
-    .replace(/\s*This model-assisted read-only draft does not approve execution or change mission status\.?/gi, '')
     .replace(/^(?:Certainly|Sure|Of course|Absolutely|Great question)[,!.]\s+/i, '')
     .trim();
 }
 
 export function toSpeakableText(text = '') {
   return String(text || '')
-    .replace(/Authorized VYNDI OS source:\s*/i, '')
-    .replace(/\s*These counts are not verified[\s\S]*$/i, '')
-    .replace(/\s*This is not proof of no risk\.[\s\S]*$/i, '')
-    .replace(/\s*Records may include[\s\S]*$/i, '')
-    .replace(/\s*The source read covers[\s\S]*$/i, '')
     .trim() || String(text || '').trim();
 }
 

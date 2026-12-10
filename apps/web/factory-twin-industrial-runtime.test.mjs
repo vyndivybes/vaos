@@ -75,3 +75,13 @@ test('central spine and corner layout matches the two-wing command canvas',async
  const all=validateIndustrialLayout([...INDUSTRIAL_LAYOUT,...extras.map(p=>({...p,assetId:p.id}))],{...prepared.bounds,...extraBounds},INDUSTRIAL_HALL);
  assert.equal(all.boxes.length,45);assert.deepEqual(all.issues,[]);
 });
+
+test('invalid or NaN bounds return HOLD instead of SCENARIO', () => {
+  const res = validateIndustrialLayout(
+    [{ id: 'BAD-BOUNDS', assetId: 'BAD-BOUNDS', x: 5, z: 5, headingDeg: 0 }],
+    { 'BAD-BOUNDS': { size: [Number.NaN, 1, 1] } },
+    INDUSTRIAL_HALL,
+  );
+  assert.equal(res.status, 'HOLD');
+  assert.ok(res.issues.some((i) => i.id === 'BAD-BOUNDS' && i.reason === 'INVALID_INSTANCE'));
+});

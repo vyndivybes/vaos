@@ -66,7 +66,7 @@ function flushComplete(m){const j=m.job,c=configs.get(m.e.stage),s=m.e.stage;j.b
  if(s==='DEMOULDING')releaseMould(item);
  if(s==='DISPATCH'){dispatchAttempts++;if(c.destructiveSampleEveryN&&dispatchAttempts%c.destructiveSampleEveryN===0)samples.push(item);else finished.push(item);continue;}
  const dest=destOf(item,s);if(!dest)throw Error('No route for '+s);pushDest(item,dest,s);}}
-function capsBlocked(output,s){const need=new Map();for(const item of output){const d=s==='DEMOULDING'?'AUTOCLAVE':destOf(item,s);if(!d)continue;need.set(d,(need.get(d)||0)+1);}for(const [d,n] of need){const cap=p.stageBufferCaps[d];if(cap!==undefined&&(q[d].length+transit.filter(t=>t.dest===d).length+pendingTransfers.filter(t=>t.dest===d).length)+n>cap)return true;}return false;}
+function capsBlocked(output,s){const need=new Map();for(const item of output){const d=s==='DEMOULDING'?'AUTOCLAVE':destOf(item,s);if(!d)continue;need.set(d,(need.get(d)||0)+1);}for(const [d,n] of need){const cap=p.stageBufferCaps[d];const occ=q[d].length+transit.filter(t=>t.dest===d).length+pendingTransfers.filter(t=>t.dest===d).length;if(cap!==undefined&&occ>0&&occ+n>cap)return true;}return false;}
 // NOTE: DEMOULDING peek counts items against AUTOCLAVE conservatively WITHOUT
 // consuming the autoclave rng roll; the roll happens once, at the original
 // point inside flushComplete. This keeps caps-on/no-block trajectories

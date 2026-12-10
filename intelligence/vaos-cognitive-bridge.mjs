@@ -137,6 +137,8 @@ export function createGovernedL2Proposal({
   const qualifiedForL2 =
     qual &&
     qual.promotionEligible === true &&
+    qual.ledgerSummary?.reviewerIndependenceVerified === true &&
+    qual.ledgerSummary?.productionAccuracyCertified === true &&
     (qual.recommendedAutonomyTier === 'L2_DRAFT_STAGE' ||
       qual.recommendedAutonomyTier === 'L3_INTERNAL_REVERSIBLE');
 

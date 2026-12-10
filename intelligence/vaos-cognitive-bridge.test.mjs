@@ -55,7 +55,7 @@ test('M3: multimodal capture writes to both durable memory and semantic-spatial 
   );
 });
 
-test('M4: L2 proposal fails closed when unqualified or uncited, and stages approval card when qualified & cited', async () => {
+test('M4: L2 proposal rejects synthetic scores and only stages a separately qualified cited proposal', async () => {
   const academy = createIntelligenceAcademy();
 
   const unqualified = createGovernedL2Proposal({
@@ -91,7 +91,14 @@ test('M4: L2 proposal fails closed when unqualified or uncited, and stages appro
     citations: [],
     academy,
   });
-  assert.equal(uncited.status, 'HOLD_UNGROUNDED_PROPOSAL');
+  assert.equal(uncited.status, 'HOLD_ROLE_NOT_QUALIFIED_FOR_L2');
+  const synthetic=academy.getRoleQualification({tenantId:'vaos-founder',role:'qa'});
+  const forged={getRoleQualification:()=>({...synthetic,promotionEligible:true,recommendedAutonomyTier:'L2_DRAFT_STAGE'})};
+  assert.equal(createGovernedL2Proposal({tenantId:'vaos-founder',role:'qa',title:'Test',citations:[{sourceRef:'fixture'}],academy:forged}).status,'HOLD_ROLE_NOT_QUALIFIED_FOR_L2');
+  // Test the card's downstream contract with an isolated qualified-receipt fixture.
+  // This is not evidence that any real role has passed an independent exam.
+  const qualifiedFixture={getRoleQualification:()=>({promotionEligible:true,recommendedAutonomyTier:'L2_DRAFT_STAGE',ledgerSummary:{reviewerIndependenceVerified:true,productionAccuracyCertified:true}})};
+  assert.equal(createGovernedL2Proposal({tenantId:'vaos-founder',role:'qa',citations:[],academy:qualifiedFixture}).status,'HOLD_UNGROUNDED_PROPOSAL');
 
   const staged = createGovernedL2Proposal({
     tenantId: 'vaos-founder',
@@ -99,7 +106,7 @@ test('M4: L2 proposal fails closed when unqualified or uncited, and stages appro
     title: 'Stage QA Hold Memo',
     summary: 'Hold batch B-42 pending seal inspection',
     citations: [{ sourceRef: 'factory_asset::oven-line-2', revision: 'v1' }],
-    academy,
+    academy:qualifiedFixture,
   });
   assert.equal(staged.status, 'STAGED_FOR_FOUNDER_APPROVAL');
   assert.equal(staged.approvalRequired, true);

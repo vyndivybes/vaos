@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { verifyLiveSession, performLiveLogout, mountV8LiveControls } from './v8-live-runtime.mjs';
+
+test('verifyLiveSession returns LIVE for authenticated session and redirects on 401/403', async () => {
+  const redirects = [];
+  const ok = await verifyLiveSession({
+    fetcher: async () => new Response(JSON.stringify({ authenticated: true, email: 'shyamsundhar1982@gmail.com' }), { status: 200 }),
+    redirect: p => redirects.push(p),
+  });
+  assert.equal(ok.status, 'LIVE');
+  assert.equal(ok.session.email, 'shyamsundhar1982@gmail.com');
+  assert.deepEqual(redirects, []);
+
+  const unauth = await verifyLiveSession({
+    fetcher: async () => new Response('unauthorized', { status: 401 }),
+    redirect: p => redirects.push(p),
+  });
+  assert.equal(unauth.status, 'UNAUTHENTICATED');
+  assert.deepEqual(redirects, ['/login']);
+
+  const outage = await verifyLiveSession({
+    fetcher: async () => new Response('down', { status: 503 }),
+    redirect: p => redirects.push(p),
+  });
+  assert.equal(outage.status, 'HOLD');
+  assert.equal(outage.reason, 'SESSION_VERIFIER_UNAVAILABLE');
+  assert.deepEqual(redirects, ['/login']);
+});
+
+test('performLiveLogout redirects only on verified sign-out and fails closed on 503 revocation outage', async () => {
+  const redirects = [];
+  const hold = await performLiveLogout({
+    fetcher: async () => new Response(JSON.stringify({ error: 'logout_revocation_unavailable' }), { status: 503 }),
+    redirect: p => redirects.push(p),
+  });
+  assert.equal(hold.ok, false);
+  assert.equal(hold.reason, 'LOGOUT_REVOCATION_UNAVAILABLE');
+  assert.deepEqual(redirects, []);
+
+  const done = await performLiveLogout({
+    fetcher: async (url, init) => {
+      assert.equal(url, '/api/logout');
+      assert.equal(init.method, 'POST');
+      return new Response(JSON.stringify({ authenticated: false }), { status: 200 });
+    },
+    redirect: p => redirects.push(p),
+  });
+  assert.equal(done.ok, true);
+  assert.deepEqual(redirects, ['/login']);
+});
+
+test('mountV8LiveControls mounts legacy rollback and sign-out buttons idempotently', async () => {
+  const byId = new Map();
+  const children = [];
+  const makeEl = () => {
+    const listeners = {};
+    return {
+      listeners,
+      addEventListener(evt, fn) { listeners[evt] = fn; },
+    };
+  };
+  const bar = { appendChild(el) { children.push(el); byId.set(el.id, el); } };
+  const doc = {
+    querySelector: sel => (sel === '.topcontrols' ? bar : null),
+    getElementById: id => byId.get(id) || null,
+    createElement: () => makeEl(),
+  };
+  const navs = [];
+  let logouts = 0;
+  assert.equal(mountV8LiveControls({ doc, navigate: p => navs.push(p), onLogout: async () => { logouts++; return { ok: true }; } }), true);
+  assert.equal(mountV8LiveControls({ doc, navigate: p => navs.push(p), onLogout: async () => ({ ok: true }) }), true);
+  assert.equal(children.length, 2);
+  byId.get('v8-legacy-workspace').listeners.click();
+  assert.deepEqual(navs, ['/workspace.html?legacy=1']);
+  await byId.get('v8-sign-out').listeners.click();
+  assert.equal(logouts, 1);
+});

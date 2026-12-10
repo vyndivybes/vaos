@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verifyLiveSession, performLiveLogout, mountV8LiveControls, mountV8ToolsDrawer, openV8ToolsDrawer, V8_DRAWER_MODULES, injectV8ViewportFix, mountInlineNative3D, disposeInlineNative3D, toggleTwinFullscreen, attachFullscreenButton } from './v8-live-runtime.mjs';
+import { hydrateV8InspectorDrawer, verifyLiveSession, performLiveLogout, mountV8LiveControls, mountV8ToolsDrawer, openV8ToolsDrawer, V8_DRAWER_MODULES, injectV8ViewportFix, mountInlineNative3D, disposeInlineNative3D, toggleTwinFullscreen, attachFullscreenButton } from './v8-live-runtime.mjs';
 
 test('verifyLiveSession returns LIVE for authenticated session and redirects on 401/403', async () => {
   const redirects = [];
@@ -131,4 +131,37 @@ test('openV8ToolsDrawer populates V8 #drawer with all 19 nestled modules and fai
   assert.equal(openV8ToolsDrawer(doc), true);
   assert.equal(drawer.classList.contains('open'), true);
   assert.ok(detail.children.some(c => c.id === 'v8-drawer-directory'));
+});
+
+
+test('inspector module links never convert an unqueried or disconnected source into verified readiness', () => {
+  const makeEl = () => ({ id:'', textContent:'', style:{}, dataset:{}, children:[], listeners:{}, appendChild(el){this.children.push(el);return el;}, addEventListener(name,fn){this.listeners[name]=fn;} });
+  const detail=makeEl();
+  const original=['Disabled in prototype','Existing source-backed functionality must be migrated and qualified.','Not queried','Disconnected','Not dispatched'];
+  const leaves=original.map(textContent=>({...makeEl(),textContent}));
+  detail.textContent='Factory '+original.join(' ');
+  detail.querySelector=sel=>detail.children.find(el=>'#'+el.id===sel)||null;
+  detail.querySelectorAll=()=>leaves;
+  const navigations=[];
+  const doc={getElementById:id=>id==='detail'?detail:null,createElement:makeEl};
+  assert.equal(hydrateV8InspectorDrawer(doc,{navigate:p=>navigations.push(p)}),true);
+  assert.deepEqual(leaves.map(el=>el.textContent),original);
+  const launcher=detail.children.find(el=>el.id==='v8-inspector-launcher');
+  assert.ok(launcher);
+  const button=launcher.children.flatMap(el=>el.children).find(el=>el.dataset.v8OpenHref==='/factory-command-v5.html');
+  assert.ok(button);button.listeners.click();
+  assert.deepEqual(navigations,['/factory-command-v5.html']);
+  assert.equal(hydrateV8InspectorDrawer(doc),false);
+});
+
+test('requesting an iframe does not prove a live WebGL frame or operational telemetry',()=>{
+  const m=new Map();
+  const host={style:{display:'none'},replaceChildren(...children){children.forEach(el=>m.set(el.id,el));}};
+  const fallback={style:{display:''}},status={textContent:'',appendChild(el){m.set(el.id,el);}};
+  m.set('m34-native-host',host);m.set('m34-native-fallback',fallback);m.set('m34-native-status',status);
+  const doc={getElementById:id=>m.get(id)||null,createElement:()=>({style:{},setAttribute(){},addEventListener(){}})};
+  assert.equal(mountInlineNative3D(doc),true);
+  assert.match(status.textContent,/requested/i);
+  assert.match(status.textContent,/unverified|not verified/i);
+  assert.doesNotMatch(status.textContent,/live WebGL/i);
 });

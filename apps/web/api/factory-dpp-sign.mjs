@@ -186,7 +186,7 @@ export function createFactoryDppSignHandler({
     )){
       return res.status(409).json(apiError('DPP_RELEASE_EVIDENCE_INCOMPLETE','Complete canonical release evidence and cure trace digest required; no live passport issued'));
     }
-    let signingMaterial = await resolveCommissionedDppSigningKey(req.env);
+    let signingMaterial = mode === 'VERIFIED_LIVE' ? await resolveCommissionedDppSigningKey(req.env) : null;
     if (!signingMaterial) {
       if (keyPairProvider) {
         const injected = await keyPairProvider(req.env);

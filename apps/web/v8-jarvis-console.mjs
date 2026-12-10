@@ -130,7 +130,7 @@ export async function askJarvis({
     return {
       ok: true,
       threadId,
-      reply: 'Loud and clear, sir. Signal is crisp ? go ahead whenever you are ready.',
+      reply: 'Loud and clear, sir. Signal is crisp \u2014 go ahead whenever you are ready.',
     };
   }
   if (/\b(?:production|status|health|watch|telemetry|bridge|drift)\b/i.test(clean)) {
@@ -145,6 +145,7 @@ export async function askJarvis({
 
   let activeThreadId = threadId;
   let messageId = uuid();
+  try {
   let convRes = await fetcher('/api/founder-conversation', {
     method: 'POST',
     credentials: 'same-origin',
@@ -217,6 +218,14 @@ export async function askJarvis({
     reply: shapeJarvisReply(rawContent),
     model: chatData?.data?.reply?.model || null,
   };
+  } catch {
+    return {
+      ok: false,
+      threadId: activeThreadId,
+      reason: 'NETWORK_UNAVAILABLE',
+      reply: 'Network link interrupted, sir. Please try again.',
+    };
+  }
 }
 
 export async function verifyDurableMemoryRoundtrip({
@@ -409,6 +418,7 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
             language: micLangSelect?.value || 'en-GB',
           }),
         });
+        if (res.status === 429) geminiSpeechReady = false;
         if (res.ok && win?.Audio && win?.URL?.createObjectURL) {
           const blob = await res.blob();
           const url = win.URL.createObjectURL(blob);
@@ -416,8 +426,13 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
           activeAudio = audio;
           audio.onended = () => { win.URL.revokeObjectURL(url); finish(); };
           audio.onerror = () => { win.URL.revokeObjectURL(url); finish(); };
-          await audio.play();
-          return;
+          try {
+            await audio.play();
+            return;
+          } catch (playErr) {
+            win.URL.revokeObjectURL(url);
+            throw playErr;
+          }
         }
       } catch {}
       speaking = false;
@@ -494,7 +509,7 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
       };
       recognition.start();
     } catch {
-      setStatus('Mic busy ? retrying...');
+      setStatus('Mic busy \u2014 retrying...');
     }
   }
 
@@ -513,13 +528,17 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
   async function handleTurn(text) {
     if (busy) return;
     busy = true;
-    try { recognition?.stop?.(); } catch {}
-    addMsg('user', text);
-    setStatus('Reviewing telemetry...');
-    const res = await askJarvis({ instruction: text, threadId, fetcher });
-    threadId = res.threadId || threadId;
-    addMsg('jarvis', res.reply);
-    busy = false;
+    let res;
+    try {
+      try { recognition?.stop?.(); } catch {}
+      addMsg('user', text);
+      setStatus('Reviewing telemetry...');
+      res = await askJarvis({ instruction: text, threadId, fetcher });
+      threadId = res.threadId || threadId;
+      addMsg('jarvis', res.reply);
+    } finally {
+      busy = false;
+    }
     if (handsFreeActive) {
       speakText(toSpeakableText(res.reply), () => {
         if (handsFreeActive) startListening();

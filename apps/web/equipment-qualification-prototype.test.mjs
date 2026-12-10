@@ -47,9 +47,9 @@ test('P0 geometry has real world-space bounds, not an empty unit box', () => {
   }
   const [w, h, d] = geometry.assemblySizeMeters;
   assert.ok(w > 1.0 && h > 1.5 && d > 1.0, `assembly should be a real press-scale machine, got ${w}x${h}x${d}`);
-  // Sanity: a 1.95 x 2.10 x 1.76 m assembly from the Blender build.
+  // Sanity: a 1.95 x 2.005 x 1.76 m assembly from the Blender build (true glTF T*R*S).
   assert.ok(Math.abs(w - 1.95) < 0.05, `width mismatch: ${w}`);
-  assert.ok(Math.abs(h - 2.10) < 0.05, `height mismatch: ${h}`);
+  assert.ok(Math.abs(h - 2.005) < 0.05, `height mismatch: ${h}`);
   assert.ok(Math.abs(d - 1.76) < 0.05, `depth mismatch: ${d}`);
 });
 

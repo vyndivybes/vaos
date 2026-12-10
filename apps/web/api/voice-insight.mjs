@@ -137,10 +137,10 @@ export function createVoiceInsightHandler({getReader=makeCommercialReader,
    const answer=formatVoiceAnswer(intent,counted);
    if(language!=='en'){
     answer.language='en';answer.translationQualified=false;
-    const governed=createGovernedInference(req.env,{identity:inferenceIdentity(session)});
+    const governed=getInference(req.env,{identity:inferenceIdentity(session)});
     const translation=governed.available(WORKERS_TRANSLATION_PROVIDER)?governed.translation():null;
     if(req.env?.VAOS_ARTIFACTS&&translation)try{
-     const budget=await claimVoiceAiDailyBudget(req.env.VAOS_ARTIFACTS);
+     const budget=await claimBudget(req.env.VAOS_ARTIFACTS);
      if(budget?.allowed===true){answer.answer=await translateAdvisory(translation,answer.answer,language);answer.language=language;answer.translationQualified=true;}
     }catch{/* Preserve the original English source-backed answer on failure. */}
    }

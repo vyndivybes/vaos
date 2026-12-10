@@ -1,3 +1,4 @@
+import { CRONS, planScheduledRoutes } from './scheduled-routing.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {featureControl} from './feature-flags.mjs';
@@ -68,9 +69,8 @@ test('A01 read-only cron and founder-controlled investigation/archive gates are 
  const config=JSON.parse(await readFile(new URL('../../../wrangler.jsonc',import.meta.url),'utf8'));
  assert.equal(featureControl(config.vars,'VAOS_A01_MISSION_CONTROL'),'signed-readonly-v1');
  assert.equal(featureControl({VAOS_FEATURE_FLAGS:'{}'},'VAOS_A01_MISSION_CONTROL'),undefined);
- assert.deepEqual(config.triggers.crons,[
-  '0 * * * *','5,15,25,35,45,55 * * * *','7,22,37,52 * * * *','*/5 * * * *'
- ]);
+ assert.deepEqual(config.triggers.crons,[CRONS.a01,CRONS.health]);
+ for(const minute of [7,22,37,52])assert.deepEqual(planScheduledRoutes({cron:CRONS.a01,scheduledTime:Date.UTC(2026,11,10,0,minute)}),[CRONS.a01]);
  assert.equal(featureControl(config.vars,'VAOS_AUTONOMOUS_INVESTIGATION_CONTROL'),'founder-manual-readonly-v1');
  assert.equal(featureControl(config.vars,'VAOS_A01_ARCHIVE_CONTROL'),'founder-manual-archive-v1');
  assert.equal(featureControl(config.vars,'VAOS_A03_ARCHIVE_CONTROL'),'founder-manual-archive-v1');
@@ -96,7 +96,8 @@ test('daily workforce reuses the idle A01 tick with no new cron or variable bind
  assert.equal(featureControl(config.vars,'VAOS_DAILY_WORKFORCE_CONTROL'),'daily-readonly-v1');
  assert.equal(Object.hasOwn(config.vars,'VAOS_DAILY_WORKFORCE_CONTROL'),false);
  assert.equal(featureControl({},'VAOS_DAILY_WORKFORCE_CONTROL'),undefined);
- assert.equal(config.triggers.crons.length,4);
+ assert.equal(config.triggers.crons.length,2);
+ assert.deepEqual(planScheduledRoutes({cron:CRONS.a01,scheduledTime:Date.UTC(2026,11,10,0,7)}),[CRONS.a01]);
 });
 
 

@@ -1,3 +1,4 @@
+@import url('/vaos-v3-deck.css');
 /* VAOS universal presentation contract. Loaded last by all 24 HTML entry points.
  * Motion: Emil Kowalski-inspired, short interruptible transform/opacity feedback.
  * Hierarchy: Impeccable-inspired restraint, readable typography, and shared tokens.
@@ -1013,3 +1014,9 @@ body:not([data-vaos-view="login"]):not([data-vaos-view="index"]) kbd {
 ::-webkit-scrollbar-track { background: #05080b; }
 ::-webkit-scrollbar-thumb { background: rgba(74, 222, 128, 0.28); border-radius: 999px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(74, 222, 128, 0.52); }
+
+/* Static native navigation; does not reveal protected page content. */
+.twin-access-links{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px;min-width:0;border-radius:9px}
+.twin-access-links a{display:inline-flex;align-items:center;min-height:34px;padding:5px 9px;border:1px solid var(--u-border,#356657);border-radius:8px;color:var(--u-text,#e6f1ee);font-size:12px;text-decoration:none}
+.twin-access-links a:focus-visible{outline:2px solid #4ade80;outline-offset:2px}
+@media(max-width:900px){.twin-access-links a{min-height:40px}.command-strip-actions{flex-wrap:wrap;min-width:0}.command-strip-actions .twin-access-links{max-width:100%;overflow-x:auto;flex-wrap:nowrap}.command-strip-actions .twin-access-links a{flex:0 0 auto}}

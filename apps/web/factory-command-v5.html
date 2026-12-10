@@ -10,11 +10,11 @@
  <link rel="stylesheet" href="/factory-command-v5.css">
  <link rel="stylesheet" href="/vaos-global-theme.css">
  <link rel="stylesheet" href="/vaos-shell.css">
+ <link rel="stylesheet" href="/vaos-universal-theme.css" />
+ <link rel="stylesheet" href="/vaos-themes.css" />
+ <link rel="stylesheet" href="/vaos-dashboard.css" />
  <script type="module" src="/vaos-shell.mjs"></script>
-  <link rel="stylesheet" href="/vaos-universal-theme.css" />
-  <link rel="stylesheet" href="/vaos-themes.css" />
-  <script src="/vaos-theme-engine.js"></script>
-  <link rel="stylesheet" href="/vaos-dashboard.css" />
+ <script src="/vaos-theme-engine.js"></script>
 </head>
 <body data-vaos-view="factory-command-v5">
  <svg class="icon-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -73,7 +73,7 @@
     <div class="command-orbit" aria-hidden="true"></div>
    </div>
   </aside>
-  <div id="command-auth" class="command-auth" role="status">Authenticating VAOS factory command…</div>
+  <div id="command-auth" class="command-auth"><p id="command-auth-status" role="status">Checking session and loading factory tools. If this persists, reload or open another twin.</p><nav class="twin-access-links" data-twin-access aria-label="Digital twin workspaces"><a href="/v3/">V3 dashboard</a><a href="/factory-command-v5.html">Factory layout</a><a href="/factory-command-v5.html#command-product-panel">Product &amp; composites</a><a href="/factory-twin.html">Advanced engineering</a><a href="/v3/#engineering">Engineering progress</a></nav><p><a href="/login">Sign in</a> · <a href="/factory-command-v5.html">Retry factory</a></p></div>
   <main id="command-main" class="command-main" hidden>
    <div class="command-top-strip" aria-label="Source health and workspace navigation">
     <details id="command-trust-popover" class="command-trust-popover">
@@ -85,11 +85,12 @@
       <span id="command-pill-telemetry" class="command-pill is-muted">Shop-Floor Telemetry · Unconnected</span>
      </div>
     </details>
-    <div class="command-strip-actions">
+    <div class="command-strip-actions"><nav class="twin-access-links" data-twin-access aria-label="Digital twin workspaces"><a href="/v3/">V3 dashboard</a><a href="/factory-command-v5.html">Factory layout</a><a href="/factory-command-v5.html#command-product-panel">Product &amp; composites</a><a href="/factory-twin.html">Advanced engineering</a><a href="/v3/#engineering">Engineering progress</a></nav>
      <nav id="command-workspace-tabs" class="command-workspace-tabs" aria-label="Factory workspaces">
       <button type="button" data-tab="overview" aria-pressed="true">Overview</button>
       <button type="button" data-tab="operations" aria-pressed="false">Operations Lab</button>
-      <button type="button" data-tab="workbench" aria-pressed="false">Workbench</button>
+      <button type="button" data-tab="workbench" aria-pressed="false">Engineering &amp; commissioning</button>
+      <button type="button" data-tab="product" aria-pressed="false">Product &amp; composites</button>
       <button type="button" data-tab="bi" aria-pressed="false">Business BI</button>
       <button type="button" data-tab="all" aria-pressed="false">All views</button>
      </nav>
@@ -114,6 +115,7 @@
         <button type="button" id="command-camera-reset" title="Reset camera to overview"><svg><use href="#icon-rotate"/></svg> Reset view</button>
         <button type="button" id="command-walk-toggle" aria-pressed="false">Walkthrough</button>
         <button type="button" id="command-camera-plan" disabled>Overhead view</button>
+        <button type="button" id="command-product-open" aria-pressed="false">Product Twin</button>
         <a href="#command-facilities-title" class="command-facilities-link">Facilities</a>
         <label for="command-3d-mode">Mode</label>
         <select id="command-3d-mode" aria-label="3D visualization mode">
@@ -122,6 +124,14 @@
          <option value="bottleneck">Bottleneck heat</option>
          <option value="quality">Quality / NCR</option>
          <option value="ehs">Clean &amp; EHS</option>
+         <optgroup label="Utility dependencies · concept only">
+          <option value="utility-electrical">Electrical</option>
+          <option value="utility-pneumatic">Pneumatic</option>
+          <option value="utility-vacuum">Vacuum</option>
+          <option value="utility-thermal">Thermal</option>
+          <option value="utility-extraction">Extraction</option>
+          <option value="utility-controls">Controls</option>
+         </optgroup>
         </select>
         <label for="command-3d-light">Light</label>
         <select id="command-3d-light" aria-label="3D lighting mode">
@@ -129,6 +139,7 @@
          <option value="night">Night shift</option>
          <option value="thermal">Thermal (simulated)</option>
         </select>
+        <label for="command-label-mode">Labels</label><select id="command-label-mode"><option value="rooms">Departments</option><option value="equipment">Equipment</option><option value="off">Off</option></select>
         <label for="command-quality">Quality</label>
         <select id="command-quality" aria-label="Graphics quality"><option value="auto" selected>Auto · adaptive</option><option value="balanced">Balanced</option><option value="eco">Eco</option><option value="detail">Detail · capped</option></select>
        </div>
@@ -148,6 +159,54 @@
        <div id="command-render-diagnostic" role="status" class="command-render-diagnostic">Preparing WebGL scene · Blueprint is available</div>
       </div>
      </div>
+   <section id="command-product-panel" class="command-panel" aria-labelledby="command-product-title" hidden>
+    <h2 id="command-product-title">Product Twin · frame, fork &amp; composite engineering</h2>
+    <p>SYNTHETIC_REFERENCE_GEOMETRY_NOT_OEM_CAD · simulation only. No released BOM or approved structural solver data.</p>
+    <div class="command-product-controls">
+     <label>Component <select id="command-product-component"><option value="all">Bicycle reference</option><option value="frame">Frame</option><option value="fork">Fork</option></select></label>
+     <label>View <select id="command-product-mode"><option value="solid">Solid</option><option value="wireframe">Wireframe</option><option value="transparent">Transparent</option><option value="sectional">Sectional (open cut)</option></select></label>
+     <label>Section offset (m) <input id="command-product-section" type="range" min="-0.6" max="0.7" step="0.01" value="0.2"></label>
+     <button id="command-product-load" type="button">Load synthetic ply schedule &amp; calculate CLT</button>
+     <label>Ply overlay <input id="command-product-ply" type="range" min="0" max="3" step="1" value="0" disabled></label>
+     <button id="command-product-return" type="button">Return to factory model</button>
+    </div>
+    <p id="command-product-status" role="status">Select Product Twin to inspect in the shared 3D canvas.</p>
+    <pre id="command-product-clt">LOCKED_NO_VALID_SCHEDULE</pre>
+    <p id="command-product-bom"></p><p id="command-product-cure"></p><p id="command-product-stress">NO_APPROVED_SOLVER_DATA</p>
+    <p><a href="#command-cure-physics-form">Cure physics</a> · <a href="#command-gltf-result">Metric CAD</a> · <a href="#ops-title">MES / QA / maintenance</a> · <a href="#command-workbench-title">Engineering workbench</a></p>
+   </section>
+   <section id="command-machine-controls" class="command-panel" aria-labelledby="command-machine-title">
+    <h2 id="command-machine-title">Virtual machine control &amp; instrumentation</h2>
+    <p>Scenario only · no PLC, CAN, PCI or physical I/O connection. Select any installed reference model or pick its illuminated 3D status board.</p>
+    <div class="command-product-controls">
+     <label>Equipment <select id="command-machine-id"></select></label><button type="button" id="command-machine-focus">Focus equipment</button>
+     <a href="#command-manufacturing-workflow">Run DES / scrub machine states</a><a href="#command-softplc-form">Autoclave virtual PLC</a>
+    </div>
+    <p id="command-machine-state" role="status">Awaiting renderer.</p>
+    <details id="command-board-inspector"><summary>Virtual PCB / CAN-shaped register loopback</summary>
+     <p>Offline 11-bit identifier, eight application bytes, application CRC-8. No physical network, PCI device or machine write. Fault injection affects only the local diagnostic frame.</p>
+     <div class="command-product-controls"><label>Loopback <select id="command-board-fault"><option value="none">Normal</option><option value="corrupt">Corrupted payload</option><option value="offline">No frame</option></select></label><button id="command-board-run" type="button">Test virtual board</button></div>
+     <output id="command-board-status" aria-live="polite">Select equipment.</output>
+     <pre id="command-board-frame"></pre>
+    </details>
+    <p>Indicator legend: <span class="command-signal-reference">reference</span> · <span class="command-signal-idle">idle</span> · <span class="command-signal-running">running</span> · <span class="command-signal-paused">paused</span> · <span class="command-signal-down">fault / down</span> · <span class="command-signal-complete">complete</span> · unavailable</p>
+    <div class="command-product-controls">
+     <label>ISO 4210 reference method <select id="command-lab-method"></select></label><button type="button" id="command-lab-focus">Inspect assigned rig</button><a href="#command-qa-form">Open QA evidence gate</a>
+    </div>
+    <p id="command-lab-status" role="status">Generic fixture preview; no approved test result.</p>
+    <div id="command-lab-experiment" class="command-science-lab">
+     <h3>Analytical laboratory reference experiment</h3>
+     <p id="command-lab-model"></p>
+     <div class="command-product-controls">
+      <label>Reference peak load (N) <input type="number" id="command-lab-load" min="1" max="1200" step="1" value="100"></label>
+      <button id="command-lab-run" type="button">Run reference experiment</button>
+      <button id="command-lab-clear" type="button">Clear experiment</button>
+     </div>
+     <label>Load/unload replay <input id="command-lab-progress" type="range" min="0" max="100" step="1" value="0" disabled></label>
+     <p id="command-lab-result" role="status">No experiment started.</p>
+     <p>Teaching models with synthetic stiffness and lever arms; not ISO 4210 test procedures, allowable loads, fatigue qualification or release evidence.</p>
+    </div>
+   </section>
    <section id="command-motion-controls" class="command-panel" aria-label="Simulated machinery motion" hidden></section>
     <details class="command-panel command-utility-spine" id="command-utility-spine-panel"><summary>Utilities &amp; controls spine &middot; 300/month audit</summary><div id="command-utility-spine"></div></details>
   <details class="command-photo-panel" aria-labelledby="command-equipment-photos-title">
@@ -449,6 +508,7 @@
        <button>Run virtual PLC scan</button>
       </form>
       <p id="command-softplc-result" role="status"></p>
+       <div id="command-plc-replay" hidden><label>Modeled PLC sample <input id="command-plc-sample" type="range" min="0" max="0" value="0"></label><p id="command-plc-reading" role="status"></p><button id="command-plc-clear" type="button">Return to DES / reference indicators</button></div>
       <details>
        <summary>Workcell kinematics, RULA ergonomics &amp; glTF check</summary>
        <form id="command-kinematics-form">
@@ -638,6 +698,7 @@
      <h3 id="command-sales-evidence-heading">Sales plan vs actual</h3>
      <p>Latest completed month with a governed sales close in the approved projection, or current-month plan only. Variance uses the returned approved revision, not a historical forecast. Monthly evidence is separate from the departmental reporting window.</p>
      <p id="command-sales-evidence-status" role="status">Not checked. Approved plan and closed sales are unavailable.</p>
+     <div id="command-approved-plan" class="command-bi-table-scroll" tabindex="0" aria-label="Approved 36-month plan and closed sales">HOLD · awaiting approved operating projection.</div>
      <a href="/workspace#vyndi-enterprise-dashboard">Open the enterprise projection and source detail</a>
     </section>
     <div id="command-bi-summary" class="command-bi-summary" aria-label="Signed enterprise BI source coverage"></div>
@@ -728,7 +789,9 @@
  </dialog>
  <script type="module" src="/factory-command-v5-trial.mjs"></script>
  <script type="module" src="/factory-command-v5-utility-spine.mjs"></script>
- <script type="module" src="/factory-command-v5.mjs"></script>
+ <section id="bi-panel" aria-label="Production intelligence (planned vs simulated vs actual)"></section>
+<script type="module" src="/factory-command-v5.mjs"></script>
+<script type="module" src="/factory-command-v5-bi.mjs"></script>
  <script type="module" src="/lib/command-palette-index.mjs"></script>
  <script type="module">
   const viewBtn = document.getElementById('command-twin-view-toggle');

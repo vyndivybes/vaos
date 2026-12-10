@@ -1,0 +1,294 @@
+{
+  "order": "Order 11 P6 interactive dashboard / 3D qualification",
+  "base": "http://127.0.0.1:8789",
+  "generatedAt": "2026-12-08T22:10:33.500Z",
+  "durationMs": 106926,
+  "passed": 10,
+  "failed": 0,
+  "total": 10,
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "P6-01 orbit drag rotates the paused camera without selecting equipment",
+      "status": "PASS",
+      "ms": 12174,
+      "evidence": {
+        "changed": true,
+        "camMode": "overview",
+        "dialogOpen": false
+      }
+    },
+    {
+      "name": "P6-02 wheel zooms the paused camera and keeps the renderer ready",
+      "status": "PASS",
+      "ms": 7805,
+      "evidence": {
+        "changed": true,
+        "render": "READY"
+      }
+    },
+    {
+      "name": "P6-03 walkthrough advances stops and inspects equipment",
+      "status": "PASS",
+      "ms": 7892,
+      "evidence": {
+        "first": {
+          "pressed": "true",
+          "hidden": false,
+          "stop": "1 of 13 · Receiving & GRN",
+          "camMode": "walkthrough",
+          "prevDisabled": true,
+          "focus": "Receiving & GRN · Eye-level concept view"
+        },
+        "second": {
+          "stop": "2 of 13 · Carbon prepreg storage clean room",
+          "prevDisabled": false,
+          "nextDisabled": false
+        },
+        "inspect": {
+          "expanded": "true",
+          "infoHidden": false,
+          "info": "Prepreg cold-storage cabinetsControlled cold storage beside receiving, with staging for sealed rolls.",
+          "dialogOpen": true,
+          "title": "Hexcel HexPly 8552"
+        },
+        "closed": {
+          "hidden": true,
+          "pressed": "false",
+          "camMode": "equipment"
+        }
+      }
+    },
+    {
+      "name": "P6-04 overhead plan view and camera reset are explicit",
+      "status": "PASS",
+      "ms": 4813,
+      "evidence": {
+        "plan": {
+          "render": "READY",
+          "camMode": "plan",
+          "focus": "Overhead concept view · 44 × 28 m scenario",
+          "scene": {
+            "w": 938,
+            "h": 788
+          },
+          "overflow": false
+        },
+        "reset": {
+          "render": "READY",
+          "camMode": "overview",
+          "focus": "Factory overview · 44 × 28 m scenario",
+          "scene": {
+            "w": 938,
+            "h": 788
+          },
+          "overflow": false
+        }
+      }
+    },
+    {
+      "name": "P6-05 cutaway callouts bind to real equipment tags",
+      "status": "PASS",
+      "ms": 927,
+      "evidence": {
+        "count": 10,
+        "visible": 9,
+        "texts": [
+          "Prepreg cleanroom",
+          "Moulding",
+          "Autoclave",
+          "Paint robot",
+          "CNC tending robot",
+          "Bridge crane",
+          "Frame roller line",
+          "Fork roller line",
+          "Fatigue testing",
+          "Packing"
+        ]
+      }
+    },
+    {
+      "name": "P6-06 all 10 operational departments navigate the 3D scene",
+      "status": "PASS",
+      "ms": 13196,
+      "evidence": {
+        "departments": 10,
+        "visited": [
+          {
+            "id": "receiving",
+            "focus": "Receiving & GRN · Scenario layout"
+          },
+          {
+            "id": "store01",
+            "focus": "Store 01 · Raw Materials · Scenario layout"
+          },
+          {
+            "id": "composites",
+            "focus": "Composites & Curing · Scenario layout"
+          },
+          {
+            "id": "finishing",
+            "focus": "Surface Finishing & Paint · Scenario layout"
+          },
+          {
+            "id": "quality",
+            "focus": "Inspection & QA · Scenario layout"
+          },
+          {
+            "id": "assembly",
+            "focus": "Bicycle Assembly · Scenario layout"
+          },
+          {
+            "id": "finished",
+            "focus": "Finished Goods · Scenario layout"
+          },
+          {
+            "id": "dispatch",
+            "focus": "Packing & Dispatch · Scenario layout"
+          },
+          {
+            "id": "maintenance",
+            "focus": "Maintenance · Scenario layout"
+          },
+          {
+            "id": "utilities",
+            "focus": "Utilities & Energy · Scenario layout"
+          }
+        ]
+      }
+    },
+    {
+      "name": "P6-07 every one of the 17 rooms is selectable from the plan",
+      "status": "PASS",
+      "ms": 11695,
+      "evidence": {
+        "rooms": 17,
+        "seen": [
+          {
+            "id": "prepreg-storage",
+            "detail": "Carbon prepreg storage clean roomPrepreg cold-storage cabinetsControlled cold st"
+          },
+          {
+            "id": "prepreg-laser",
+            "detail": "Carbon prepreg laser cutting clean roomEnclosed laser cutterSeparate enclosed cu"
+          },
+          {
+            "id": "curing",
+            "detail": "Curing / AutoclaveAutoclave and control cabinetAutoclave cures loaded moulds. Cu"
+          },
+          {
+            "id": "receiving",
+            "detail": "Receiving & GRNReceiving dock and pallet stagingWest gable inbound dock, goods r"
+          },
+          {
+            "id": "preparation",
+            "detail": "Preparation areaPly preparation benchPly inspection and kit preparation between "
+          },
+          {
+            "id": "jigs-moulds",
+            "detail": "Working jigs and mouldsFrame jig and mould benchLayup and mould loading on frame"
+          },
+          {
+            "id": "store01",
+            "detail": "Store roomParts and consumables rackGeneral supplies, hardware and consumables b"
+          },
+          {
+            "id": "office-room",
+            "detail": "Office roomProduction planning desksOffice and production records at the front e"
+          },
+          {
+            "id": "tool-booth",
+            "detail": "Tool boothTool cabinetsTool issue and service bench in the spine, opening onto j"
+          },
+          {
+            "id": "frame-dressing",
+            "detail": "Frame dressing roomDressing bench and extraction unitDemould, trim, deburr and d"
+          },
+          {
+            "id": "frame-qa",
+            "detail": "Frame QAFrame inspection benchInspect dressed frames before paint and route test"
+          },
+          {
+            "id": "paint-booth",
+            "detail": "Paint boothSpray booth and frame standEnclosed paint cell with a frame stand and"
+          },
+          {
+            "id": "production",
+            "detail": "Bicycle AssemblyBicycle assembly standAssemble painted frames, fit components an"
+          },
+          {
+            "id": "quality",
+            "detail": "Final inspection & QAFinal inspection benchInspect assembled bicycles, hold or r"
+          },
+          {
+            "id": "iso-lab",
+            "detail": "ISO 4210 quality test labISO 4210 test fixturesSeparate enclosed lab beside QA, "
+          },
+          {
+            "id": "finished",
+            "detail": "Finished GoodsFinished bicycle stagingBuffer released bicycles between final ins"
+          },
+          {
+            "id": "dispatch",
+            "detail": "Packing & DispatchPacking bench and loading dockPack released bicycles and stage"
+          }
+        ]
+      }
+    },
+    {
+      "name": "P6-08 every flow / overlay mode and lighting mode renders distinctly",
+      "status": "PASS",
+      "ms": 20729,
+      "evidence": {
+        "modes": [
+          "flow",
+          "blueprint",
+          "bottleneck",
+          "quality",
+          "ehs"
+        ],
+        "distinct": true,
+        "lights": [
+          "night",
+          "thermal",
+          "day"
+        ]
+      }
+    },
+    {
+      "name": "P6-09 mobile keeps an interactive ready scene without overflow",
+      "status": "PASS",
+      "ms": 3567,
+      "evidence": {
+        "render": "READY",
+        "camMode": "equipment",
+        "focus": "Packing & Dispatch · Scenario layout",
+        "scene": {
+          "w": 374,
+          "h": 448
+        },
+        "overflow": false
+      }
+    },
+    {
+      "name": "P6-10 status panels stay explicitly labelled as scenario data",
+      "status": "PASS",
+      "ms": 37,
+      "evidence": {
+        "kpiLabels": [
+          "Throughput / 24h: 412 / 480 plan; demonstration scenario only",
+          "Work in progress: 128 frames; demonstration scenario only",
+          "Utilization: 82 %; demonstration scenario only",
+          "First pass yield: 98.3 %; demonstration scenario only",
+          "OEE / line: 81.7 %; demonstration scenario only",
+          "Bottleneck: CURING +18 min queue; demonstration scenario only"
+        ],
+        "nextStatus": "Layer: SIMULATED · Status: LAYER_LABELED · Physical actuation: disabled",
+        "biText": "Production Intelligence — planned / simulated / actual (SCENARIO) Planned Gross baseline 316 / ceiling 330 / accepted target 300 per month Preferred case: availability 0.85, 8h shift, moulds 5F/3K Contingency: 9h shift at 330 gross Simulated (corrected DES, seeded) Baseline 316 gross: median saleabl",
+        "thread": "Digital Thread · Scenario (browser local)"
+      }
+    }
+  ],
+  "pageErrors": [],
+  "screenshots": "factory-twin/evidence/order11-shots/ (p6-*.png)"
+}

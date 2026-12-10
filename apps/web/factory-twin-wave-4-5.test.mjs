@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { createFactoryTelemetryIngestHandler } from './api/factory-telemetry-ingest.mjs';
 import { createFactoryDppSignHandler } from './api/factory-dpp-sign.mjs';
-import { REQUIRED_RELEASE_EVIDENCE_KEYS, verifySignedProductPassport } from './factory-twin-verifiable-dpp.mjs';
+import { generatePassportSigningKeyPair, REQUIRED_RELEASE_EVIDENCE_KEYS, verifySignedProductPassport } from './factory-twin-verifiable-dpp.mjs';
 import { extractOfflineGlbGeometry } from './factory-twin-metric-cad.mjs';
 import { resolveOperationsThreadRecord } from './factory-command-v5-operations.mjs';
 
@@ -192,13 +192,15 @@ test('Wave 4.5: server-side DPP endpoint signs claims from server Digital Thread
     sessionVerifier: founder,
     readThread: async (_env, _sig, { mode, serial }) => {
       if (mode === 'VERIFIED_LIVE' && serial === 'LIVE-F900') {
-        const releaseEvidence = Object.fromEntries(REQUIRED_RELEASE_EVIDENCE_KEYS.map((k) => [k, `VYNDI-VERIFIED-${k}`]));
+        const releaseEvidence = Object.fromEntries(REQUIRED_RELEASE_EVIDENCE_KEYS.map((k) => [k, k==='cureControllerTraceHash'?'a'.repeat(64):`VYNDI-VERIFIED-${k}`]));
         return {
+          schemaVersion:1,productionWriteAuthorized:false,truncated:false,
           sourceMode: 'VERIFIED_LIVE',
           authority: 'VYNDI_OS',
           frames: [{
             sourceMode: 'VERIFIED_LIVE',
             serial: 'LIVE-F900',
+            stage:'dispatch',
             workOrder: 'WO-LIVE-900',
             model: 'Aero Road',
             lotId: 'TORAY-T800-99',
@@ -269,6 +271,20 @@ test('Wave 4.5: server-side DPP endpoint signs claims from server Digital Thread
   assert.equal(live.body.data.passport.claims.complianceCertified, true);
   const livePubKey = await crypto.subtle.importKey('jwk', live.body.data.publicKeyJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
   assert.equal((await verifySignedProductPassport(live.body.data.passport, livePubKey)).valid, true);
+});
+
+test('DPP live signing rejects incomplete canonical source evidence even with a persistent signing key',async()=>{
+ const keys=await generatePassportSigningKeyPair();
+ const jwk=await crypto.subtle.exportKey('jwk',keys.privateKey);
+ const frame={serial:'LIVE-F900',workOrder:'WO-900',model:'Road',lotId:'PP-900',stage:'dispatch',
+  sourceMode:'VERIFIED_LIVE',physicalFactoryVerified:true,sourceReceipt:'source-900',frameQuality:'VERIFIED_RELEASE',finalQuality:'VERIFIED_RELEASE'};
+ const projection={schemaVersion:1,sourceMode:'VERIFIED_LIVE',authority:'VYNDI_OS',productionWriteAuthorized:false,truncated:false,frames:[frame]};
+ const request={method:'POST',url:'https://vaos.local/api/factory-dpp-sign',headers:{origin:'https://vaos.local','content-type':'application/json',cookie:'vaos_session=ok'},body:{frameSerial:'LIVE-F900',mode:'VERIFIED_LIVE'},env:{VAOS_DPP_SIGNING_PRIVATE_JWK:JSON.stringify(jwk)}};
+ for(const data of [projection,{...projection,schemaVersion:2},{...projection,truncated:true},{...projection,frames:[frame,frame]}]){
+  const handler=createFactoryDppSignHandler({sessionVerifier:()=>({email:'shyamsundhar1982@gmail.com'}),readThread:async()=>data});
+  const res=mockRes();await handler(request,res);
+  assert.ok([409,422].includes(res.code));assert.equal(res.body?.data?.passport,undefined);
+ }
 });
 
 test('Wave 4.5: offline GLB geometry extractor and Operations Lab live/scenario thread resolver', () => {

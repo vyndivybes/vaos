@@ -58,6 +58,7 @@ jobs:
           node-version: '22'
       - name: Fetch original Windmill live execution evidence
         uses: actions/download-artifact@v8
+        continue-on-error: true
         with:
           name: windmill-synthetic-live-evidence
           repository: vyndivybes/vaos

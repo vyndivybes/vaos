@@ -1,0 +1,78 @@
+{
+  "kind": "ORDER08D_SCENARIO_VALIDATION",
+  "status": "SCENARIO",
+  "calibratedToPlant": false,
+  "baselinePreserved": "316 gross / 8h / 75% / moulds 4F2K remains the approved baseline; preferred case is an explicit planning scenario, not a silent replacement.",
+  "preferredCase": {
+    "effectiveAvailability": 0.85,
+    "shiftHours": 8,
+    "grossStarts": 330,
+    "frameMoulds": 5,
+    "forkMoulds": 3
+  },
+  "variants": [
+    {
+      "label": "PREFERRED_AVAIL85_G330_BULK_n100",
+      "runs": 100,
+      "conservedAll": true,
+      "p10": 308,
+      "p50": 312,
+      "p90": 317,
+      "probAtLeast300": 1
+    },
+    {
+      "label": "PREFERRED_AVAIL85_G330_CONTROLLED_n100",
+      "runs": 100,
+      "conservedAll": true,
+      "p10": 274,
+      "p50": 279,
+      "p90": 286,
+      "probAtLeast300": 0
+    },
+    {
+      "label": "PREFERRED_AVAIL85_DOWNTIME_STRESS_n50",
+      "runs": 50,
+      "conservedAll": true,
+      "p10": 306,
+      "p50": 311,
+      "p90": 316,
+      "probAtLeast300": 1
+    },
+    {
+      "label": "CONTINGENCY_SHIFT9_G330_AVAIL75_n50",
+      "runs": 50,
+      "conservedAll": true,
+      "p10": 306,
+      "p50": 311,
+      "p90": 315,
+      "probAtLeast300": 1
+    },
+    {
+      "label": "BASELINE_316_RECHECK_n50",
+      "runs": 50,
+      "conservedAll": true,
+      "p10": 268,
+      "p50": 275,
+      "p90": 281,
+      "probAtLeast300": 0
+    }
+  ],
+  "rolling44Day": {
+    "horizonDays": 44,
+    "grossStarts": 660,
+    "saleableAtDay44": 592,
+    "conserved": true,
+    "dispatchCompletionsMonth1": 296,
+    "dispatchCompletionsMonth2": 329,
+    "note": "Dispatch completions are pre-scrap traces; saleable = completions minus 5% dispatch scrap (engine result at day 44). Steady-state month-2 rate is the carryover-corrected planning figure."
+  },
+  "labour": {
+    "operatorsInParams": 25
+  },
+  "transportAt330": {
+    "legs": 9,
+    "totalTransferMinPerUnit": 10.338729103410307,
+    "requiredTransporters": 1
+  },
+  "energyNote": "No measured energy data exists in this workspace; transport minutes and machine busy minutes (DES results) are the only energy drivers reported. No kWh figures invented."
+}

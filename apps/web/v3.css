@@ -1,3 +1,4 @@
+@import url('/vaos-v3-deck.css');
 :root {
   --v3-bg: #05080b;
   --v3-glass: linear-gradient(160deg, rgba(13, 22, 28, 0.84), rgba(7, 12, 16, 0.94));
@@ -364,7 +365,7 @@ html, body {
   z-index: 10;
   pointer-events: none;
 }
-.v3-rail, .v3-header, .v3-card, .v3-panel, .v3-waypoints, .v3-omni {
+.v3-rail, .v3-header, .v3-card, .v3-panel, .v3-waypoints, .v3-omni, .v3-line-card {
   pointer-events: auto;
 }
 .v3-focal-reticle {
@@ -402,7 +403,7 @@ html, body {
 .v3-part-btn { cursor: pointer; color: #e2e8f0; border: 1px solid rgba(74, 222, 128, 0.25); }
 .v3-mini-chart { width: 100%; height: 100%; max-height: 92px; display: block; }
 @media (max-width: 1100px) {
-  .v3-twin-grid { grid-template-columns: 1fr; overflow-y: auto; }
+  .v3-twin-grid { grid-template-columns: 1fr; grid-auto-rows: max-content; height: auto; overflow-y: auto; }
 }
 
 /* 3D Machine Turntable Modal */
@@ -680,3 +681,90 @@ body[data-vaos-view="v3"] {
   .v3-edge-active, .v3-edge-active-cyan, .v3-node-halo { animation: none !important; }
   .v3-drill-chip:hover { transform: none; }
 }
+
+/* Approved plan table stays within the accepted glass panel. */
+.v3-approved-plan{min-height:0;max-height:46vh;overflow:auto;overscroll-behavior:contain;padding:8px 10px;border:1px solid var(--v3-line,rgba(255,255,255,.12));border-radius:10px;font-size:12px}
+.v3-approved-plan p{margin:4px 0 12px;color:var(--v3-muted)}
+.v3-approved-plan-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap}
+.v3-approved-plan-table :is(th,td){padding:8px 12px;border-bottom:1px solid var(--v3-line,rgba(255,255,255,.12));text-align:right}
+.v3-approved-plan-table :is(th,td):first-child{text-align:left}
+.v3-approved-plan-table th{position:sticky;top:0;background:var(--v3-panel,#10221d);color:var(--v3-muted);font-weight:600}
+.v3-approved-plan:focus-visible{outline:2px solid var(--v3-accent,#4ade80);outline-offset:2px}
+
+
+/* V3 uses the canonical factory renderer; visible fallback if WebGL is unavailable. */
+#v3-scene-fallback{position:absolute;inset:0;width:100%;height:100%;padding:8vh 6vw;display:none;background:#08131b}
+#v3-scene-fallback.ft-screen-fallback{display:block}
+#v3-scene-fallback rect{fill:#132c32;stroke:#4a8c8b;stroke-width:.05}
+#v3-scene-fallback text{fill:#9abcb8;font-size:.24px;dominant-baseline:middle}
+#v3-scene-fallback .is-selected rect{fill:#265e4b;stroke:#4ade80;stroke-width:.13}
+.v3-scene-focus,.v3-scene-diagnostic{font-size:11px;color:var(--v3-muted,#94a3b8);max-width:100%;overflow-wrap:anywhere}
+.v3-scenario-evidence{min-width:0;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.v3-scenario-evidence p{margin:6px 0;color:var(--v3-muted,#94a3b8)}
+.v3-scenario-evidence meter{display:block;width:100%;height:12px;accent-color:#4ade80}
+.v3-3d-host .command-cutaway-callouts{display:none}
+
+/* Scenario engineering panel — same accepted Obsidian glass palette. */
+.v3-executive-dialog{width:min(1100px,94vw);max-height:88dvh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--v3-line,rgba(255,255,255,.15));border-radius:18px;padding:20px;background:#0b1519;color:#edf6f4}
+.v3-executive-dialog::backdrop{background:rgba(0,0,0,.72);backdrop-filter:blur(5px)}
+.v3-executive-dialog h2{font-size:clamp(16px,2vw,21px);margin:0}
+.v3-executive-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:12px;margin:14px 0;align-items:end}
+.v3-executive-form label{display:grid;gap:5px;color:#b6c8c5;font-size:12px;min-width:0}
+.v3-executive-form :is(input,select){font:inherit;min-width:0;width:100%;min-height:40px;border:1px solid rgba(255,255,255,.16);border-radius:8px;background:#101f26;color:#edf6f4;padding:7px}
+.v3-executive-form :is(input,select,button):focus-visible,.v3-scenario-table-wrap:focus-visible{outline:2px solid #4ade80;outline-offset:2px}
+.v3-scenario-table-wrap{overflow:auto;max-height:40vh;overscroll-behavior:contain}
+#v3-executive-output{font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+#v3-executive-status{color:#a7f3d0;font-size:12px}
+
+/* Evidence workbench: local, identity-scoped, responsive and keyboard accessible. */
+#v3-ply-thread{margin-top:16px;min-width:0}
+.v3-thread-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:10px;align-items:end;margin:12px 0}
+.v3-thread-form label,.v3-thread-detail label{display:grid;gap:4px;min-width:0;color:#b6c8c5;font-size:12px}
+#v3-ply-thread :is(input,select,textarea,button){font:inherit;min-width:0;max-width:100%;min-height:36px;padding:7px;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:#102027;color:#edf6f4}
+#v3-ply-thread :is(input,select,textarea):not(button){width:100%}
+#v3-ply-thread :is(input,select,textarea,button):focus-visible{outline:2px solid #4ade80;outline-offset:2px}
+.v3-thread-detail{font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.v3-thread-detail details{margin-top:12px;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px}
+.v3-thread-detail details>summary{cursor:pointer;font-weight:600;color:#a7f3d0}
+.v3-thread-detail details label{margin-top:8px}
+.v3-thread-detail textarea{resize:vertical;margin:8px 0}
+.v3-thread-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 12px}
+.v3-thread-facts dt{color:#a1b8b4}.v3-thread-facts dd{margin:0;font-variant-numeric:tabular-nums}
+
+
+/* Factory Twin feature discovery; keep existing views and renderers intact. */
+#view-twin.is-active { overflow-y: auto; overscroll-behavior: contain; }
+.v3-twin-feature-nav { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; border-radius: 10px; }
+.v3-twin-feature-nav strong { flex-basis: 100%; font-size: 12px; }
+.v3-twin-feature-nav .v3-btn-sm { margin: 0; text-decoration: none; min-height: 28px; display: inline-flex; align-items: center; }
+.v3-twin-feature-nav a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+
+/* Engineering progress: existing V3 tokens, responsive cards, no extra renderer. */
+.v3-engineering-banner {flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:12px;font-size:12px}
+.v3-engineering-banner .v3-btn-sm {margin:0;min-height:36px}
+#view-engineering {min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:12px}
+.v3-engineering-header {flex:0 0 auto}
+#v3-engineering-summary {font-size:13px;margin:0;font-weight:600;color:var(--color-text-primary,#e2e8f0)}
+.v3-engineering-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));align-items:stretch;gap:12px;flex:0 0 auto}
+.v3-socket-card {display:flex;flex-direction:column;gap:8px;min-width:0;overflow-wrap:anywhere}
+.v3-socket-heading {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+.v3-socket-card .v3-panel-sub {font-size:12px;line-height:1.5}
+.v3-socket-card .v3-btn-sm {align-self:flex-start;min-height:36px;display:inline-flex;align-items:center;text-decoration:none;margin-top:auto}
+.v3-socket-contract {font-size:12px;line-height:1.6}
+.v3-socket-contract summary {cursor:pointer}
+.v3-socket-card :is(a,summary):focus-visible,.v3-engineering-banner button:focus-visible {outline:2px solid currentColor;outline-offset:3px}
+@media(max-width:600px){.v3-engineering-grid {grid-template-columns:minmax(0,1fr)}.v3-engineering-banner {align-items:flex-start}.v3-socket-card {padding:12px}}
+
+/* The 3D background must never intercept active engineering controls. */
+.v3-engineering-banner,#view-engineering.is-active,.v3-twin-feature-nav {pointer-events:auto}
+#view-engineering.is-leaving {pointer-events:none}
+
+/* Recovery links must work even when V3 modules or WebGL fail. */
+.v3-boot-splash {pointer-events:none}
+.v3-main {min-width:0}
+.v3-main > .twin-access-links {flex:0 0 auto;pointer-events:auto}
+.twin-access-links{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:6px;min-width:0;border:1px solid rgba(74,222,128,.25);border-radius:10px;background:#0b171d}
+.twin-access-links a{display:inline-flex;align-items:center;min-height:32px;padding:4px 9px;color:#ddf9e6;font-size:12px;text-decoration:none;border:1px solid rgba(74,222,128,.3);border-radius:7px;white-space:normal}
+.twin-access-links a:focus-visible{outline:2px solid #4ade80;outline-offset:2px}
+@media(max-width:960px){.v3-shell{height:100dvh;width:100%;min-width:0}.v3-rail{flex:0 0 48px;width:48px;min-height:0;overflow-y:auto}.v3-rail-nav{padding:2px;flex-shrink:0}.v3-nav-btn{width:34px;height:34px}.v3-main{min-width:0;padding:6px;gap:6px}.v3-header{flex:0 0 auto;flex-wrap:wrap;min-width:0;gap:6px}.v3-header .v3-pill-bar{max-width:100%;overflow-x:auto;flex-wrap:nowrap;border-radius:10px}.v3-pill{flex-shrink:0}.v3-badges{flex-wrap:wrap}.v3-main > .twin-access-links{flex-wrap:nowrap;overflow-x:auto}.v3-main > .twin-access-links a{flex:0 0 auto;min-height:40px}.v3-stage{min-height:0;overflow:auto}.v3-view.is-active{min-width:0;overflow:auto;overscroll-behavior:contain}.v3-twin-grid,.v3-aerion-grid,.v3-split{grid-template-columns:minmax(0,1fr);height:auto;flex:0 0 auto}.v3-twin-feature-nav{min-width:0}.v3-omni-wrap{flex:0 0 auto}.v3-omni-input{min-width:0}}

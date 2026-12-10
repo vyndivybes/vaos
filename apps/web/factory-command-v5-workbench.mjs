@@ -47,7 +47,7 @@ export function compareFacilityPlacement(id,x,z){
  return {baseline:distance(false),alternative:distance(true)};
 }
 
-export function setupCommandWorkbench({selectFacility,getScene=()=>null,onWorkflowReplay}){
+export function setupCommandWorkbench({selectFacility,getScene=()=>null,onWorkflowReplay,onPlcSample=()=>{}}){
  const $=id=>document.getElementById(id);
  const addOption=(select,value,label)=>select.add(new Option(label,value));
  const getSaved=key=>{try{return JSON.parse(localStorage.getItem(key))??{}}catch{return {}}};
@@ -295,10 +295,17 @@ export function setupCommandWorkbench({selectFacility,getScene=()=>null,onWorkfl
  const plcFault=$('command-softplc-fault'),plcForm=$('command-softplc-form'),plcResult=$('command-softplc-result');
  if(plcFault&&plcForm&&plcResult){
   for(const f of ALLOWED_FAULT_INJECTIONS)addOption(plcFault,f,f.replaceAll('_',' '));
+  const replay=$('command-plc-replay'),slider=$('command-plc-sample'),reading=$('command-plc-reading');
+  let samples=[];
+  const clear=()=>{samples=[];replay.hidden=true;onPlcSample(null);};
+  const showSample=()=>{const sample=samples[Number(slider.value)];if(!sample)return;reading.textContent='VIRTUAL PLC · '+sample.minute+' min · '+sample.state+' · '+sample.chamberTempC+' °C · '+sample.pressureBar+' bar · '+sample.vacuumBagKpa+' kPa · heater '+sample.heaterDutyPct+'% · vent '+(sample.ventValveOpen?'OPEN':'CLOSED');onPlcSample(sample);};
+  slider.addEventListener('input',showSample);$('command-plc-clear').addEventListener('click',clear);
   plcForm.onsubmit=event=>{
    event.preventDefault();
    const fd=new FormData(plcForm);
+   clear();
    const r=runSoftPlcCommissioningCycle({fault:String(fd.get('fault')),injectAtMinute:Number(fd.get('injectAtMinute'))});
+   if(r.status==='SCENARIO'&&r.samples.length){samples=r.samples;slider.max=String(samples.length-1);slider.value='0';replay.hidden=false;showSample();}
    plcResult.textContent=r.status==='SCENARIO'?
     'VIRTUAL PLC · State '+r.finalState+(r.activeAlarm?' ('+r.activeAlarm+')':'')+' · Heater cutoff '+(r.heaterCutOffConfirmed?'verified':'not confirmed')+
     ' · Fail-safe '+(r.failSafeVerified?'PASS':'REVIEW'):'HOLD · '+r.reason;

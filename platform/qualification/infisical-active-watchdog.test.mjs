@@ -1,3 +1,4 @@
+import { CRONS, planScheduledRoutes } from '../../apps/web/lib/scheduled-routing.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -25,7 +26,8 @@ test('temporary commissioning lease is promoted and revoked',()=>{
   assert.match(assertion,/last_authenticated_at/);
 });
 test('Cloudflare native watchdog supersedes GitHub schedule, preserving manual disable',()=>{
-  assert.deepEqual(cloudflareConfig.triggers.crons,['0 * * * *','5,15,25,35,45,55 * * * *','7,22,37,52 * * * *','*/5 * * * *']);
+  assert.deepEqual(cloudflareConfig.triggers.crons,[CRONS.a01,CRONS.health]);
+  assert.deepEqual(planScheduledRoutes({cron:CRONS.health,scheduledTime:Date.UTC(2026,11,10,0,0)}),[CRONS.health,CRONS.hourly]);
   assert.match(worker,/runCloudflareInfisicalHealth/);
   assert.match(worker,/isCloudflareInfisicalHealthEnabled/);
   assert.match(worker,/VAOS_INFISICAL_WATCHDOG_FAILED/);

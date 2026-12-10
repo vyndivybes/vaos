@@ -1,4 +1,9 @@
+import {labReferenceSample} from './factory-command-v5-scientific-lab.mjs';
+import {buildFactoryControlLayer,shouldShowDesActivity} from './factory-command-v5-control-layer.mjs';
+import {buildReferenceProductGeometry} from './factory-twin-product-viewer.mjs';
+import {utilityTopology,UTILITY_OVERLAY_GROUPS,UTILITY_COLORS} from './factory-command-v5-utility-model.mjs';
 import { loadTrimAsset, trimClipTime } from './factory-command-v5-trim-asset.mjs';
+import {desAnimationDirective} from './factory-command-v5-des-motion.mjs';
 import {buildFactoryCellSupport} from './factory-command-v5-cell-support.mjs';
 import {buildFactoryLogistics} from './factory-command-v5-logistics.mjs';
 import {
@@ -7,11 +12,11 @@ import {
   PBRMaterial, PointerEventTypes, LoadAssetContainerAsync, VertexData, TransformNode, WebXRDefaultExperience
 } from './vendor/babylon-factory-9.38.1.mjs';
 import {COMMAND_FACILITIES, COMMAND_MATERIAL_FLOW, getCommandFacility} from './factory-command-v5-facilities.mjs';
-import {INDUSTRIAL_HALL, INDUSTRIAL_LAYOUT, INDUSTRIAL_TRANSFER_LINES, industrialPlacementPose} from './factory-twin-industrial-layout.mjs';
-import {prepareIndustrialFactory, industrialDisplayZones} from './factory-twin-industrial-runtime.mjs';
+import {INDUSTRIAL_HALL, INDUSTRIAL_LAYOUT, INDUSTRIAL_TRANSFER_LINES, industrialPlacementPose, INDUSTRIAL_FLOW_PATHS, INDUSTRIAL_CRANE_ANCHOR, INDUSTRIAL_LAYOUT_REVISION, INDUSTRIAL_TOOL_CONTROL} from './factory-twin-industrial-layout.mjs';
+import {prepareIndustrialFactory, industrialDisplayZones, buildIndustrialHall, industrialBabylonOverview} from './factory-twin-industrial-runtime.mjs';
 import {createFactoryQualityController} from './factory-command-v5-model.mjs';
 
-const VIEW = {alpha:1.02,beta:.78,radius:61};
+const VIEW = industrialBabylonOverview(1.5);
 const SCALE = INDUSTRIAL_HALL.displayMetresPerUnit;
 const TAGS = [
   ['Prepreg cleanroom','COLD_ROOM',[0,5,-4]], ['Moulding','FRAME_PRESS',[-3,5,1]],
@@ -22,8 +27,8 @@ const TAGS = [
 ];
 const hex = value => Color3.FromHexString(value);
 
-export async function mountCommandScene({host,fallback,diagnostic,focus,onInspect=()=>{},
-  reducedMotion=false,onXRStatus=()=>{}}={}) {
+export async function mountCommandScene({host,fallback,diagnostic,focus,onInspect=()=>{},onSelect=()=>{},onControlInspect=()=>{},onControlState=()=>{},
+  reducedMotion=false,onXRStatus=()=>{},onProductView=()=>{}}={}) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-label','Interactive Babylon.js factory model. Use the department directory for keyboard selection.');
   canvas.tabIndex = 0;
@@ -35,7 +40,11 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     scene = new Scene(engine);
     scene.useRightHandedSystem = true;
     scene.clearColor = new Color4(.025,.051,.078,1);
-    const camera = new ArcRotateCamera('factory-orbit',VIEW.alpha,VIEW.beta,VIEW.radius,new Vector3(0,1,0),scene);
+    const hostAspect=()=>host.clientWidth/Math.max(1,host.clientHeight);
+    const initial=industrialBabylonOverview(hostAspect());
+    const camera = new ArcRotateCamera('factory-orbit',initial.alpha,initial.beta,initial.radius,new Vector3(...initial.target),scene);
+    camera.fov=initial.fov;
+    let framedAspect=hostAspect(),framedRadius=initial.radius;
     camera.lowerRadiusLimit=8;
     camera.upperRadiusLimit=100;
     camera.lowerBetaLimit=.16;
@@ -83,23 +92,16 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       mesh.receiveShadows=mat===slab||mat===aisle;
       return mesh;
     }
-    box('concrete',44,.26,28,0,-.15,0,slab);
-    box('floating base',44.12,.48,28.12,0,-.515,0,steel);
-    for(const side of [-1,1]) {
-      box('edge strip',44.16,.07,.068,0,-.29,side*14.06,cyan);
-      box('edge strip',.068,.07,28.16,side*22.06,-.29,0,cyan);
-      box('safety line',44,.018,.043,0,.018,side*1.2,warm);
-      box('safety line',.043,.018,28,side*1.2,.018,0,warm);
+    // Identical metric hall geometry to the legacy Three.js renderer.
+    buildIndustrialHall({
+      box:(w,h,d,x,y,z,mat)=>{const mesh=box('shared industrial hall',w*SCALE,h*SCALE,d*SCALE,x*SCALE,y*SCALE,z*SCALE,mat);mesh.receiveShadows=true;return mesh;},
+      material:(value,opt={})=>material('shared hall material','#'+value.toString(16).padStart(6,'0'),opt.metalness??.08,opt.roughness??.6)
+    });
+    box('floating base',44.12,.48,28.12,0,-.65,0,steel);
+    for(const side of [-1,1]){
+      box('edge strip',44.16,.07,.068,0,-.42,side*14.06,cyan);
+      box('edge strip',.068,.07,28.16,side*22.06,-.42,0,cyan);
     }
-    box('cross aisle',44,.015,2.4,0,.004,0,aisle);
-    box('cross aisle',2.4,.015,28,0,.005,0,aisle);
-    for(const x of [-22,-14,-7,0,7,14,22]) box('steel column',.17,3.4,.18,x,1.7,-14,steel);
-    for(const z of [-8,-2,4,10,14]) box('steel column',.17,3.4,.18,-22,1.7,z,steel);
-    box('rear glazing',44,3.15,.075,0,1.64,-14,glazing);
-    box('end glazing',.075,3.15,28,-22,1.64,0,glazing);
-    box('rear beam',44,.21,.26,0,3.42,-14,steel);
-    box('end beam',.26,.21,28,-22,3.42,0,steel);
-    for(const x of [-17,-10,-3,4,11,18]) box('high-bay light',4.6,.10,.10,x,3.26,-13.82,cyan);
     const outsideGrid=[];
     for(let i=-46;i<=46;i+=2){
       outsideGrid.push([new Vector3(i,-.78,-46),new Vector3(i,-.78,46)]);
@@ -118,8 +120,10 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     }));
     const containers=new Map(sources);
     const groups=[],trimGroups=new Map();
-    const activePads=new Map();
-    let desActive=null;
+    const activePads=new Map(),screenMeshes=new Map();
+    let controlLayer=null,plcSample=null,labSample=null;
+    const labRigIds=new Set(INDUSTRIAL_LAYOUT.filter(p=>p.assetId==='TEST_LAB').map(p=>p.id));
+    let desActive=null,desFrame=null;
     let trimState=null,trimElapsed=0,trimPlaying=true;
     let trimContainer=null;
     try {
@@ -142,9 +146,11 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         const {min,max}=root.getHierarchyBoundingVectors();
         root.position.addInPlaceFromFloats(asset.x-(min.x+max.x)/2,-min.y,asset.z-(min.z+max.z)/2);
       }
+      const screens=[];screenMeshes.set(asset.id,screens);
       for(const mesh of root.getChildMeshes()){
         mesh.metadata={equipmentId:asset.id,zoneId:asset.zoneId,assetId:asset.assetId};
         mesh.isPickable=mesh.getTotalVertices()>0;
+        if(mesh.isPickable&&/touchscreen|HMI display/i.test(mesh.name))screens.push(mesh);
         if(mesh.isPickable&&mesh.material?.alpha===1)shadow.addShadowCaster(mesh);
       }
       for(const anim of entry.animationGroups){
@@ -154,7 +160,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
           const clip=anim.name.split('/').at(-1);
           trimGroups.set(clip,anim);
         }else{
-          if(reducedMotion)anim.pause();
+          if(reducedMotion||labRigIds.has(asset.id))anim.pause();
           groups.push({anim,id:asset.id});
         }
       }
@@ -162,8 +168,21 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
 
     host.dataset.trimClips=[...trimGroups.keys()].sort().join(',');
     const desMaterial=material('modeled activity','#39eec7',0,.7,'#39eec7',.48);
+    function applyDesAnimations(){
+      for(const {anim,id} of groups){
+        if(labRigIds.has(id)){anim.pause();anim.goToFrame(anim.from+(anim.to-anim.from)*.5*(labSample?.rig===id?labSample.stroke:0));continue;}
+        const directive=id==='AUTOCLAVE-1'&&plcSample?'RESET':desAnimationDirective(id,desFrame,{playing:trimPlaying,reducedMotion});
+        if(directive==='PLAY')anim.play(true);
+        else {
+          anim.pause();
+          if(directive==='RESET')anim.goToFrame(anim.from);
+        }
+      }
+    }
+    function syncActivityPads(){for(const [id,pad] of activePads)pad.setEnabled(shouldShowDesActivity(id,desFrame,trimPlaying,plcSample));}
     function setDesFrame(frame){
       const next=frame?new Set(frame.active):null;
+      desFrame=frame;controlLayer?.setFrame(frame);
       for(const id of next??[]){
         if(activePads.has(id))continue;
         const asset=INDUSTRIAL_LAYOUT.find(p=>p.id===id);
@@ -172,11 +191,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         pad.isPickable=false;
         activePads.set(id,pad);
       }
-      for(const [id,pad] of activePads)pad.setEnabled(!!next?.has(id));
-      for(const {anim,id} of groups){
-        if(next&&!next.has(id)){if(!desActive||desActive.has(id))anim.goToFrame(anim.from);anim.pause();}
-        else if(trimPlaying&&!reducedMotion)anim.play(true);
-      }
+      syncActivityPads();
+      applyDesAnimations();
       if(!!desActive?.has('MACHINING-1')!==!!next?.has('MACHINING-1')||!next||!desActive)trimElapsed=0;
       desActive=next;
       applyTrimMotion();
@@ -200,6 +216,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     });
     buildFactoryLogistics({assetContainer:containers.get('CONVEYOR'),bounds:prepared.bounds,box,material,shadow});
     const cellSupport=buildFactoryCellSupport({box,material,shadow});
+    controlLayer=buildFactoryControlLayer({box,material,bounds:prepared.bounds,screenMeshes,notify:onControlState});
+    host.dataset.controlBoards=String(INDUSTRIAL_LAYOUT.length);
     await loadStudio();
     async function loadStudio(){
       const url=new URL('./assets/factory-studio/vaos_studio_panels.glb',import.meta.url).href;
@@ -220,19 +238,37 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       }
     }
 
-    const route=COMMAND_MATERIAL_FLOW.map(id=>roomData.get(id)).filter(Boolean).map(room=>new Vector3(room.x,.036,room.z));
     const byEquipment=new Map(INDUSTRIAL_LAYOUT.map(p=>[p.id,p]));
     const lineRoute=ids=>ids.map(id=>{
       const p=byEquipment.get(id);
       return new Vector3(p.x,.048,p.z);
     });
-    const frameRoute=lineRoute(['KITTING-1','FRAME_LAYUP-3','FRAME_MOULDING-1','AUTOCLAVE-1']);
-    const forkRoute=lineRoute(['KITTING-1','FORK_LAYUP-2','FORK_MOULDING-1','AUTOCLAVE-1']);
-    const routeMesh=CreateLineSystem('Established production route',{lines:[route]},scene);
-    routeMesh.color=hex('#82ddf2');routeMesh.alpha=.43;routeMesh.isPickable=false;
-    const branches=CreateLineSystem('Frame and fork routing',{lines:[frameRoute,forkRoute],colors:[
-      frameRoute.map(()=>new Color4(.36,.96,1,.88)),forkRoute.map(()=>new Color4(1,.72,.25,.88))
-    ]},scene);
+    // Conceptual dependency lines, not physical cable/pipe routes or certified clearance.
+    const utilityMeshes=[];
+    for(const group of UTILITY_OVERLAY_GROUPS){
+      for(const edge of utilityTopology(3,group)){
+        const from=byEquipment.get(edge.fromEquipmentId),to=byEquipment.get(edge.toEquipmentId);
+        const lines=[[new Vector3(from.x,3.65,from.z),new Vector3(to.x,3.65,to.z),new Vector3(to.x,2.8,to.z)]];
+        const mesh=CreateLineSystem('concept utility '+group+' '+edge.toEquipmentId,{lines},scene);
+        mesh.color=hex(UTILITY_COLORS[group]);mesh.alpha=.8;mesh.isPickable=false;mesh.setEnabled(false);
+        utilityMeshes.push({edge,mesh});
+      }
+    }
+    const commonRoutes=[...INDUSTRIAL_FLOW_PATHS.inbound,...INDUSTRIAL_FLOW_PATHS.finishing].map(lineRoute);
+    const branchPaths=[...INDUSTRIAL_FLOW_PATHS.frame,...INDUSTRIAL_FLOW_PATHS.fork].map(lineRoute);
+    const routeMesh=CreateLineSystem('Two-row process dependencies — schematic',{lines:commonRoutes},scene);
+    routeMesh.color=hex('#82ddf2');routeMesh.alpha=.55;routeMesh.isPickable=false;
+    const branches=CreateLineSystem('Frame and fork parallel routing',{lines:branchPaths,colors:branchPaths.map((path,i)=>path.map(()=>i<INDUSTRIAL_FLOW_PATHS.frame.length?new Color4(.36,.96,1,.88):new Color4(1,.72,.25,.88)))},scene);
+    host.dataset.layoutRevision=INDUSTRIAL_LAYOUT_REVISION;
+    // Mark only the actual dedicated layup rows; leave the cross-aisles open.
+    for(const [prefix,color] of [['FRAME_LAYUP-','#63eadb'],['FORK_LAYUP-','#e1b956']]){
+      const cells=INDUSTRIAL_LAYOUT.filter(p=>p.id.startsWith(prefix));
+      const minX=Math.min(...cells.map(p=>p.x-prepared.bounds[p.assetId].size[0]/2))-.12;
+      const maxX=Math.max(...cells.map(p=>p.x+prepared.bounds[p.assetId].size[0]/2))+.12;
+      const z=cells[0].z,d=prepared.bounds[cells[0].assetId].size[2]/2+.12;
+      const outline=CreateLineSystem(prefix+' dedicated row boundary',{lines:[[[minX,z-d],[maxX,z-d],[maxX,z+d],[minX,z+d],[minX,z-d]].map(([x,z])=>new Vector3(x,.04,z))]},scene);
+      outline.color=hex(color);outline.isPickable=false;
+    }
     branches.isPickable=false;
     const footprintLines=[...roomData.values()].map(room=>{
       const x=room.w/2,z=room.d/2;
@@ -249,17 +285,34 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     layer.className='command-cutaway-callouts';
     layer.setAttribute('aria-hidden','true');
     host.append(layer);
+    let labelMode='rooms';
     const labels=TAGS.map(([text,id,offset])=>{
-      const asset=INDUSTRIAL_LAYOUT.find(p=>p.assetId===id)??cellSupport.find(p=>p.assetId===id)??INDUSTRIAL_TRANSFER_LINES.find(p=>p.id===id)??{x:-9.2,z:-7.55};
+      const asset=INDUSTRIAL_LAYOUT.find(p=>p.assetId===id)??cellSupport.find(p=>p.assetId===id)??INDUSTRIAL_TRANSFER_LINES.find(p=>p.id===id)??INDUSTRIAL_CRANE_ANCHOR;
       const y=id==='BRIDGE_CRANE'?4.5:id.endsWith('ROLLER-01')?1.05:1.4;
       const label=document.createElement('span');
       label.className='command-cutaway-label';label.textContent=text;
       const line=document.createElement('i');
       layer.append(line,label);
       const anchor=new Vector3(asset.x,y,asset.z);
-      return {label,line,anchor,end:anchor.add(new Vector3(...offset))};
+      return {label,line,anchor,end:anchor.add(new Vector3(...offset)),mode:'equipment'};
     });
-    let selected='overview',cameraMode='overview',cad=null,xr=null,disposed=false;
+    for(const room of roomData.values()){
+      const label=document.createElement('span'),line=document.createElement('i');
+      label.className='command-cutaway-label';label.textContent=room.label;layer.append(line,label);
+      const anchor=new Vector3(room.x,.08,room.z);labels.push({label,line,anchor,end:new Vector3(room.x,1.15,room.z+room.d/2),mode:'rooms'});
+    }
+    for(const [prefix,text] of [['FRAME_LAYUP-','ROW 01 · FRAME LAYUP (4 parallel cells)'],['FORK_LAYUP-','ROW 02 · FORK LAYUP (2 parallel cells)']]){
+      const cells=INDUSTRIAL_LAYOUT.filter(p=>p.id.startsWith(prefix));
+      const x=cells.reduce((sum,p)=>sum+p.x,0)/cells.length,z=cells[0].z;
+      const label=document.createElement('span'),line=document.createElement('i');
+      label.className='command-cutaway-label';label.textContent=text;layer.append(line,label);
+      const anchor=new Vector3(x,.06,z);labels.unshift({label,line,anchor,end:new Vector3(x,2.2,z),mode:'rooms'});
+    }
+    const toolLabel=document.createElement('span'),toolLine=document.createElement('i');
+    toolLabel.className='command-cutaway-label';toolLabel.textContent='CENTRAL TOOL CONTROL';layer.append(toolLine,toolLabel);
+    labels.unshift({label:toolLabel,line:toolLine,anchor:new Vector3(INDUSTRIAL_TOOL_CONTROL.x,.06,INDUSTRIAL_TOOL_CONTROL.z),end:new Vector3(INDUSTRIAL_TOOL_CONTROL.x,2.35,INDUSTRIAL_TOOL_CONTROL.z),mode:'rooms'});
+    host.dataset.roomLabels=String(roomData.size);
+    let selected='overview',cameraMode='overview',cad=null,xr=null,disposed=false,product=null;
     const xrExperience=navigator.xr ? WebXRDefaultExperience.CreateAsync(scene,{disableDefaultUI:true}).then(instance=>{
       if(disposed){instance.dispose();return null;}
       xr=instance;
@@ -274,14 +327,17 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     const point=(world)=>Vector3.Project(world,Matrix.IdentityReadOnly,scene.getTransformMatrix(),camera.viewport.toGlobal(engine.getRenderWidth(),engine.getRenderHeight()));
     function drawLabels(){
       const width=host.clientWidth,height=host.clientHeight;
-      layer.hidden=cameraMode!=='overview'||width<680;
+      layer.hidden=!['overview','plan'].includes(cameraMode)||width<680||labelMode==='off';
       if(layer.hidden)return;
       const sx=width/engine.getRenderWidth(),sy=height/engine.getRenderHeight();
+      const occupied=[];
       for(const item of labels){
+        if(item.mode!==labelMode){item.label.hidden=item.line.hidden=true;continue;}
         const p=point(item.end),a=point(item.anchor),x=p.x*sx,y=p.y*sy;
-        const hidden=p.z<0||p.z>1||x<74||x>width-74||y<66||y>height-40;
+        const hidden=p.z<0||p.z>1||x<74||x>width-74||y<66||y>height-40||occupied.some(q=>Math.abs(q.x-x)<115&&Math.abs(q.y-y)<25);
         item.label.hidden=item.line.hidden=hidden;
         if(hidden)continue;
+        occupied.push({x,y});
         const dx=a.x*sx-x,dy=a.y*sy-y;
         item.label.style.left=x+'px';item.label.style.top=y+'px';
         item.line.style.left=x+'px';item.line.style.top=y+'px';
@@ -289,8 +345,15 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         item.line.style.rotate=Math.atan2(dy,dx)+'rad';
       }
     }
-    const overviewRadius=()=>Math.min(95,VIEW.radius*Math.max(1,1.10/(host.clientWidth/Math.max(1,host.clientHeight))));
+    const overviewPose=()=>industrialBabylonOverview(hostAspect());
+    function frameOverview(plan=false){
+      const v=overviewPose();
+      camera.setTarget(new Vector3(...v.target));
+      camera.alpha=plan?Math.PI/2:v.alpha;camera.beta=plan?.02:v.beta;camera.radius=v.radius;
+      framedAspect=hostAspect();framedRadius=v.radius;
+    }
     function select(id,{walk=false,plan=false,assetId,equipmentId,departmentName}={}){
+      closeProduct();
       selected=id;
       const room=roomData.get(id);
       cameraMode=room?(walk?'walkthrough':'equipment'):plan?'plan':'overview';
@@ -300,7 +363,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       camera.inertialPanningX=camera.inertialPanningY=0;
       overlay.setEnabled(!!room);
       if(room){
-        const asset=assetId==='BRIDGE_CRANE'?{x:-9.2,z:-7.55}:
+        const asset=assetId==='BRIDGE_CRANE'?INDUSTRIAL_CRANE_ANCHOR:
           cellSupport.find(p=>p.id===equipmentId)??INDUSTRIAL_TRANSFER_LINES.find(p=>p.id===equipmentId)??INDUSTRIAL_LAYOUT.find(p=>p.id===equipmentId)??INDUSTRIAL_LAYOUT.find(p=>p.assetId===assetId&&p.zoneId===id);
         const x=asset?.x??room.x,z=asset?.z??room.z;
         camera.setTarget(new Vector3(x,1.05,z));
@@ -309,9 +372,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         overlay.position.set(x,.035,z);overlay.scaling.set(room.w,1,room.d);
         focus.textContent=(departmentName??room.name)+(walk?' · Eye-level concept view':' · Scenario layout');
       }else{
-        camera.setTarget(new Vector3(0,1,0));
-        Object.assign(camera,VIEW,{radius:overviewRadius()});
-        if(plan){camera.alpha=Math.PI/2;camera.beta=.02;}
+        frameOverview(plan);
         focus.textContent=(plan?'Overhead concept view':'Factory overview')+' · 44 × 28 m scenario';
       }
       for(const node of fallback.querySelectorAll('[data-room]'))node.classList.toggle('is-selected',node.dataset.room===id);
@@ -324,13 +385,14 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       pointerStart=null;
       const hit=event.pickInfo?.pickedMesh?.metadata;
       if(distance<6&&hit?.equipmentId){
-        onInspect(hit.zoneId,hit);
+        if(hit.controlBoard)onControlInspect(hit.zoneId,hit);else onInspect(hit.zoneId,hit);
       }
     });
     const graphics=createFactoryQualityController();
     let nextSample=performance.now()+2000,xrActive=false,lastScaling=null;
     const renderLabel=()=>{
       const state=graphics.settings({width:host.clientWidth,height:host.clientHeight,dpr:window.devicePixelRatio});
+      if(product)return;
       diagnostic.textContent='Babylon.js · '+state.mode+' / '+state.tier+' · '+INDUSTRIAL_LAYOUT.length+' base equipment instances · no live telemetry';
     };
     function applyQuality(){
@@ -341,25 +403,92 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     }
     const resize=()=>{
       applyQuality();engine.resize();
-      if(selected==='overview')camera.radius=Math.max(camera.radius,overviewRadius());
+      if(selected==='overview'&&Math.abs(hostAspect()-framedAspect)>.02){
+        const next=overviewPose();
+        // Preserve deliberate manual zoom/orbit; refit only the reference zoom.
+        if(Math.abs(camera.radius-framedRadius)<.15)camera.radius=next.radius;
+        framedRadius=next.radius;framedAspect=hostAspect();
+      }
     };
     observer=new ResizeObserver(resize);observer.observe(host);
     resize();select('overview');
-    scene.render();
+    function publishFrameEvidence(activeScene,view){
+      const meshes=String(activeScene.getActiveMeshes().length);
+      if(host.dataset.activeView!==view)host.dataset.activeView=view;
+      if(host.dataset.renderedMeshes!==meshes)host.dataset.renderedMeshes=meshes;
+      if(view==='factory'&&!xrActive){
+        const eye=[camera.position.x,camera.position.y,camera.position.z].map(n=>Number(n.toFixed(5)));
+        const value=JSON.stringify({eye,aspect:hostAspect(),fov:camera.fov,mode:cameraMode});
+        if(host.dataset.factoryCamera!==value)host.dataset.factoryCamera=value;
+      }
+    }
+    scene.render();publishFrameEvidence(scene,'factory');
     drawLabels();
     fallback.classList.remove('ft-screen-fallback');
     diagnostic.dataset.render='READY';
     renderLabel();
+
+    // One canvas and one engine. Product inspection owns the active scene only while selected.
+    function closeProduct(){
+      if(!product)return;
+      product.camera.detachControl();
+      product.scene.dispose();product=null;
+      scene.attachControl();camera.attachControl(canvas,true);
+      host.dataset.productView='false';
+      canvas.setAttribute('aria-label','Interactive Babylon.js factory model. Use the department directory for keyboard selection.');
+      renderLabel();onProductView(false);
+    }
+    function showProduct(options={}){
+      if(xrActive||disposed)return false;
+      const mode=['solid','wireframe','transparent','sectional'].includes(options.mode)?options.mode:'solid';
+      const component=['all','frame','fork'].includes(options.component)?options.component:'all';
+      if(!product){
+        camera.detachControl();scene.detachControl();
+        let ps;
+        try{
+          ps=new Scene(engine);ps.useRightHandedSystem=true;ps.clearColor=new Color4(.025,.051,.078,1);
+          const pc=new ArcRotateCamera('product-orbit',.8,1.05,2.6,new Vector3(.1,.52,0),ps);
+          pc.lowerRadiusLimit=.8;pc.upperRadiusLimit=6;pc.wheelDeltaPercentage=.035;
+          const fill=new HemisphericLight('product-fill',new Vector3(0,1,.2),ps);fill.intensity=1.15;
+          const lamp=new DirectionalLight('product-key',new Vector3(-.5,-1,-.7),ps);lamp.intensity=2;
+          pc.attachControl(canvas,true);product={scene:ps,camera:pc,meshes:[],materials:[]};
+        }catch(error){ps?.dispose();scene.attachControl();camera.attachControl(canvas,true);throw error;}
+      }
+      const ps=product.scene;
+      for(const mesh of product.meshes)mesh.dispose();
+      for(const mat of product.materials)mat.dispose();
+      product.meshes=[];product.materials=[];
+      const palette=['#37c8ff','#ffb84d','#ff6bd5','#7dff8a'];
+      for(const part of buildReferenceProductGeometry({component,section:mode==='sectional'?options.section:null,ply:options.ply})){
+        const mesh=new Mesh(part.name,ps),data=new VertexData();
+        data.positions=part.positions;data.indices=part.indices;data.normals=[];
+        VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh);
+        const mat=new PBRMaterial(part.name+'-material',ps);
+        const layerIndex=part.kind.startsWith('ply-')?Number(part.kind.slice(4)):-1;
+        mat.albedoColor=hex(layerIndex>=0?palette[layerIndex]:part.kind==='wheel'?'#526675':'#596b7b');
+        mat.metallic=.35;mat.roughness=.42;mat.backFaceCulling=false;
+        mat.wireframe=mode==='wireframe';mat.alpha=layerIndex>=0?.32:mode==='transparent'?.35:1;
+        mesh.material=mat;product.meshes.push(mesh);product.materials.push(mat);
+      }
+      host.dataset.productView='true';layer.hidden=true;
+      canvas.setAttribute('aria-label','Synthetic reference frame and fork. Drag to orbit, scroll to zoom.');
+      focus.textContent='Product Twin · synthetic reference geometry · '+component+' · '+mode;
+      diagnostic.textContent='Shared Babylon.js canvas · no approved OEM CAD or solver evidence';
+      onProductView(true);return true;
+    }
     engine.runRenderLoop(()=>{
       if(document.hidden){graphics.reset();nextSample=performance.now()+2000;return;}
-      scene.render();
+      if(product){product.scene.render();publishFrameEvidence(product.scene,'product');return;}
+      scene.render();publishFrameEvidence(scene,'factory');
       drawLabels();
       const now=performance.now();
       if(!xrActive&&now>=nextSample){nextSample=now+2000;if(graphics.sample(engine.getFps()))resize();}
     });
     return {
       select,
+      showProduct,
       async startXR(mode) {
+        if(product){onXRStatus('Return to factory view before starting XR.');return;}
         try {
           const experience=await xrExperience;
           if(!experience?.baseExperience) throw Error('No supported WebXR session.');
@@ -375,6 +504,10 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       reset:()=>select('overview'),
       showPlan:()=>select('overview',{plan:true}),
       setDesFrame,
+      readControlState:id=>controlLayer?.read(id)??null,
+      setLabSample(input){const sample=input?labReferenceSample(input.method,input.peakN,input.progress):null;labSample=sample?.status==='SCENARIO'?sample:null;controlLayer?.setLabSample(labSample);applyDesAnimations();if(labSample){host.dataset.labRig=labSample.rig;host.dataset.labStroke=String(labSample.stroke);}else{delete host.dataset.labRig;delete host.dataset.labStroke;}return sample;},
+      setLabelMode(mode){if(['rooms','equipment','off'].includes(mode))labelMode=mode;},
+      setPlcSample(sample){plcSample=sample;controlLayer?.setPlcSample(sample);syncActivityPads();applyDesAnimations();},
       setTrimMotion(motion) {
         trimState=motion;
         host.dataset.trimPhase=motion?.phase??'Idle';
@@ -382,10 +515,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       },
       setPlaying(next) {
         trimPlaying=next;
-        for(const {anim,id} of groups){
-          if(next&&!reducedMotion&&(!desActive||desActive.has(id)))anim.play(true);
-          else anim.pause();
-        }
+        controlLayer?.setPlaying(next);syncActivityPads();
+        applyDesAnimations();
       },
       setQuality(quality) {
         if(graphics.select(quality))resize();
@@ -394,6 +525,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         routeMesh.setEnabled(mode==='flow');
         branches.setEnabled(mode==='flow');
         blueprint.setEnabled(mode==='blueprint');
+        for(const {edge,mesh} of utilityMeshes)mesh.setEnabled(mode==='utility-'+edge.group&&edge.phase<=(context.utilityPhase??1));
         const colors={bottleneck:'#ffb04e',quality:'#f482a7',ehs:'#73e5bb'};
         const active=mode==='bottleneck'?[context.bottleneckStage]:mode==='quality'?
           context.heldStages??[]:mode==='ehs'?['prepreg-storage','prepreg-laser','paint-booth','curing']:[];
@@ -430,14 +562,17 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         return {mounted:true,zoneId:room.id,vertexCount:geometry.vertexCount,triangleCount:geometry.triangleCount};
       },
       dispose() {
+        delete host.dataset.labRig;delete host.dataset.labStroke;
         disposed=true;
         xr?.dispose();
+        product?.scene.dispose();product=null;
         observer.disconnect();
         layer.remove();
         engine.stopRenderLoop();
         for(const container of loadedContainers)container.dispose();
         scene.dispose();
         engine.dispose();
+        delete host.dataset.activeView;delete host.dataset.renderedMeshes;delete host.dataset.productView;delete host.dataset.factoryCamera;
         canvas.remove();
       }
     };

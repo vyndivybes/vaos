@@ -1,3 +1,4 @@
+import { mountV3Motion } from './vaos-v3-motion.mjs';
 import { mountGalacticScene } from './galactic-scene.mjs';
 import { startSceneParallax } from './scene-parallax.mjs';
 
@@ -12,6 +13,7 @@ const primary = [
 ];
 const domains = [
  ['Command','workspace',[
+  ['V3 dashboard','/v3/','v3'],
   ['Skills & tasks','/skills.html','skills'],
   ['Camera & files','/jarvis-multimodal.html','jarvis-multimodal']
  ]],
@@ -29,6 +31,7 @@ const domains = [
  ['Twin','factory-command-v5',[
   ['Factory Twin',...primary[2].slice(1)],
   ['Advanced engineering twin','/factory-twin.html','factory-twin'],
+  ['Product Twin','/factory-command-v5.html#command-product-panel','product-twin'],
   ['CAD & engineering files','/engineering-viewer.html','engineering-viewer']
  ]],
  ['Brain','neural-knowledge',[
@@ -503,6 +506,10 @@ function bindCommandRail(){
  apply();
 }
 bindCommandRail();
+// Shared visual enhancement; never block operational navigation.
 
 // Decorative only: never gate authenticated navigation.
-try { if(document.body.dataset.vaosView&&!['login','index'].includes(document.body.dataset.vaosView)){const link=document.createElement('link');link.rel='stylesheet';link.href='/galactic-gateway.css';document.head.append(link);document.body.dataset.galactic='workspace';let entry=false;try{entry=sessionStorage.getItem('vaos-galactic-arrival')==='1';sessionStorage.removeItem('vaos-galactic-arrival');}catch{}if(entry)document.body.dataset.galacticArrival='';mountGalacticScene(document.body,{entry,quiet:true});} } catch {}
+try { if(document.body.dataset.vaosView&&!['login','index'].includes(document.body.dataset.vaosView)){const link=document.createElement('link');link.rel='stylesheet';link.href='/galactic-gateway.css';document.head.append(link);document.body.dataset.galactic='workspace';let entry=false;try{entry=sessionStorage.getItem('vaos-galactic-arrival')==='1';sessionStorage.removeItem('vaos-galactic-arrival');}catch{}if(entry)document.body.dataset.galacticArrival='';const engineeringRendererOwnsGpu=['factory-command-v5','factory-twin','product-twin','spatial-command','engineering-viewer','visual-command','visual-intelligence'].includes(page)||!!document.querySelector('canvas,[data-jarvis-scene]');if(!engineeringRendererOwnsGpu)mountGalacticScene(document.body,{entry,quiet:true});} } catch {}
+
+// Shared visual effects must never gate application navigation.
+try { mountV3Motion(); } catch { /* retain static visual fallback */ }

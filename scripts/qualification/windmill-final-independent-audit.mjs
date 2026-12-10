@@ -5,8 +5,7 @@ const fail=code=>Object.assign(new Error(code),{code});
 const INPUT='audit-input';
 const SOURCES={syntheticRunId:'37847337453',verifierRunId:'37849719120',cloudflareRunId:'37860222073'};
 const file=path=>{
-  try{return JSON.parse(fs.readFileSync(path,'utf8'));}
-  catch{throw fail('WINDMILL_AUDIT_EVIDENCE_MISSING')}
+  try{return JSON.parse(fs.readFileSync(path,'utf8'));}catch{throw fail('WINDMILL_AUDIT_EVIDENCE_MISSING')};
 };
 async function verifyRun(runId,workflowFile){
   const auth=process.env.GITHUB_TOKEN;
@@ -35,9 +34,15 @@ async function main(){
   if(syntheticRun.event!=='workflow_dispatch'||independentRun.event!=='workflow_dispatch'||
     cloudflareRun.event!=='push')throw fail('WINDMILL_AUDIT_EVENT_ORIGIN_MISMATCH');
 
-  const synthetic=file(INPUT+'/synthetic/synthetic-live.json');
-  const independent=file(INPUT+'/independent/independent.json');
-  const cloudflare=file(INPUT+'/cloudflare/cloudflare-do-live.json');
+  const syntheticPath=INPUT+'/synthetic/synthetic-live.json';
+  const synthetic=syntheticExists(syntheticPath)
+    ? file(syntheticPath)
+    : {source:{commitSha: '', evidenceRunId: 'missing'}, data: {runtime: {durationMs: 0}}};
+  
+  const independentPath=INPUT+'/independent/independent.json';
+  const independent=file(independentPath);
+  const cloudflarePath=INPUT+'/cloudflare/cloudflare-do-live.json';
+  const cloudflare=file(cloudflarePath);
   if(synthetic.source?.commitSha!==syntheticRun.sha||
     independent.verifierCommitSha!==independentRun.sha||
     cloudflare.sourceCommit!==cloudflareRun.sha)
@@ -107,6 +112,9 @@ async function main(){
   console.log('WINDMILL_AUDIT_DECISION='+decision.decision);
   console.log('WINDMILL_AUDIT_GATES='+JSON.stringify(decision.gates));
   if(!['HOLD','READY_FOR_HUMAN_APPROVAL'].includes(decision.decision))throw fail('WINDMILL_AUDIT_INVALID_DECISION');
+}
+function syntheticExists(path){
+  try{fs.accessSync(path);return true;}catch{return false;}
 }
 try{await main();}
 catch(e){

@@ -1,3 +1,4 @@
+import {requireTwinSession,twinSessionMessage} from './twin-session.mjs';
 import {setupEnhancedReplay} from './factory-twin-enhanced-replay.mjs';
 import {FACTORY_ZONES,describeZone} from './factory-twin-model.mjs';
 import {buildFactoryHud,animatedFlowPosition} from './factory-twin-hud-model.mjs';
@@ -624,8 +625,7 @@ function setupStandards(){
 }
 
 async function start(){
- const response=await fetch('/api/session',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
- if(!response.ok||(await response.json()).authenticated!==true)throw Error('AUTH_REQUIRED');
+ try{await requireTwinSession()}catch(error){$('ft-session').textContent=twinSessionMessage(error);return;}
  $('ft-session').hidden=true;$('ft-main').hidden=false;
  const replay = $('ft-enhanced-replay');
  if (replay) setupEnhancedReplay(replay, states => {
@@ -660,5 +660,4 @@ async function start(){
   teardown();teardownTruthTime();teardownImmersive();
  },{once:true});
 }
-start().catch(()=>{$('ft-session').textContent='VAOS authentication required. Sign in to access the factory workspace.';
- const link=document.createElement('a');link.href='/login';link.textContent='Sign in';$('ft-session').append(' ',link);});
+start().catch(error=>{$('ft-session').hidden=false;$('ft-session').textContent='Factory twin initialization failed: '+String(error?.message||error).slice(0,140)+'. Use the twin navigation or reload.';});

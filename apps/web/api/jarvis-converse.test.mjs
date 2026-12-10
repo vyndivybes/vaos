@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createJarvisConverseHandler, cleanHumanizedText } from './jarvis-converse.mjs';
+import { createDurableMemoryStore } from '../../../platform/memory/durable-memory-store.mjs';
+import { resolveLiveRuntimeFromEnv } from '../../../platform/memory/live-runtime-adapters.mjs';
 
 test('cleanHumanizedText strips greeting filler but preserves evidence qualifications', () => {
   const out = cleanHumanizedText('Certainly! Authorized VYNDI OS source: 30 personnel records observed. These counts are not verified.');
@@ -106,4 +108,39 @@ test('an unrelated historical topic is not automatically included in a standalon
  let query;
  await converseForTest({memoryStore:{async recall(args){query=args.query;return [];}},message:'Inspect paint booth temperature',history:[{role:'user',text:'Procurement risk'}]});
  assert.equal(query,'Inspect paint booth temperature');
+});
+
+
+test('historical recall survives handler recreation using the real memory store and R2 adapter, and fails closed on incomplete reads',async()=>{
+ const values=new Map();
+ const bucket={
+   put:async(key,value)=>values.set(key,value),
+   list:async({prefix,delimiter})=>({truncated:false,objects:[...values.keys()].filter(key=>key.startsWith(prefix)&&!key.slice(prefix.length).includes(delimiter)).map(key=>({key}))}),
+   get:async key=>values.has(key)?{json:async()=>JSON.parse(values.get(key))}:null,
+ };
+ const env={VAOS_ARTIFACTS:bucket};
+ const runtime=resolveLiveRuntimeFromEnv(env);
+ let id=0;
+ const writer=createDurableMemoryStore({persistence:runtime.persistence,embedder:runtime.embedder,uuid:()=> 'mem-'+(++id),now:()=> '2026-12-01T10:00:00.000Z'});
+ const saved=await writer.record({tenantId:'vaos-founder',agentId:'jarvis',content:'R56 production target was 300 bicycles per month',provenance:{sourceAuthority:'fixture-founder-note',sourceRevision:'v2',receiptId:'receipt-r56'}});
+ await writer.record({tenantId:'vaos-founder/other',agentId:'jarvis',content:'R56 private tenant data',provenance:{sourceAuthority:'other-tenant'}});
+ const found=await converseForTest({env,message:'R56 production target'});
+ assert.equal(found.memory.backend,'r2');
+ assert.equal(found.memory.status,'MATCHED');
+ assert.equal(found.memory.persistenceVerified,true);
+ assert.equal(found.memory.references.length,1);
+ assert.equal(found.memory.references[0].memoryId,saved.memoryId);
+ assert.equal(found.memory.references[0].sourceRevision,'v2');
+ assert.match(found.reply,/300 bicycles per month/);
+ assert.doesNotMatch(found.reply,/private tenant/);
+ assert.equal(found.actionAuthorized,false);
+ const second=await converseForTest({env,message:'R56 production target'});
+ assert.equal(second.memory.references[0].memoryId,saved.memoryId);
+ bucket.list=async()=>({truncated:true,objects:[]});
+ const failed=await converseForTest({env,message:'R56 production target'});
+ assert.equal(failed.memory.status,'UNAVAILABLE');
+ assert.equal(failed.memory.persistenceVerified,false);
+ assert.deepEqual(failed.memory.references,[]);
+ assert.doesNotMatch(failed.reply,/300 bicycles/);
+ assert.equal(values.size,2); // read-only route did not write conversation or duplicate memories
 });

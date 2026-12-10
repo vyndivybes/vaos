@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync,readFileSync} from 'node:fs';
@@ -7,6 +8,11 @@ test('all frontend HTML entry points load the universal theme once before any da
  const pages=readdirSync(dir).filter(name=>name.endsWith('.html'));
  assert.ok(pages.length>=24);
  for(const page of pages){
+  if(page==='vaos-v8.html'){
+   // The isolated, founder-approved V8 artifact has its own locked stylesheet.
+   assert.equal(createHash('sha256').update(read(page)).digest('hex'),'efdc20ae2f6f23a120bc10d235492901676063f45b8731e3ec9afe68c151b54c');
+   continue;
+  }
   const head=read(page).split(/<\/head>/i)[0];
   const styles=[...head.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi)];
   assert.equal(styles.filter(m=>m[0].includes('/vaos-universal-theme.css')).length,1,page);

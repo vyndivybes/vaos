@@ -11,6 +11,7 @@ import { runCloudflareInfisicalHealth, isCloudflareInfisicalHealthEnabled } from
 import login from './api/login.mjs';
 import {hardenedRevocationRequired,checkHardenedRevocation} from './lib/session-revocation.mjs';
 import session from './api/session.mjs';
+import {classifyV8Route,serveV8Home} from './lib/v8-home.mjs';
 import factoryDigitalThread from './api/factory-digital-thread.mjs';
 import factoryVyndiSnapshot from './api/factory-vyndi-snapshot.mjs';
 import factoryTelemetryIngest from './api/factory-telemetry-ingest.mjs';
@@ -319,6 +320,24 @@ export function createCloudflareApp({
 
       if (path === '/' || isLegacyRoute(path)) {
         return loginRedirect(request);
+      }
+
+      const v8Route=classifyV8Route(request,runtimeEnv);
+      if(v8Route){
+        const response=await serveV8Home({request,kind:v8Route,assetFetcher,readSession:async original=>{
+          const handler=apiHandlers['/api/session'];
+          if(!handler)throw Error('SESSION_VERIFIER_UNAVAILABLE');
+          if(hardenedRevocationRequired(runtimeEnv)){
+            const checked=await checkHardenedRevocation(original.headers.get('cookie')||'',runtimeEnv?.VAOS_ARTIFACTS);
+            if(checked.revoked)return null;
+          }
+          const sessionRequest=new Request(new URL('/api/session',original.url),{method:'GET',headers:original.headers});
+          const verified=await invokeCloudflareHandler(handler,sessionRequest,runtimeEnv);
+          if(verified.status===401||verified.status===403)return null;
+          if(verified.status!==200)throw Error('SESSION_VERIFIER_UNAVAILABLE');
+          return verified.json();
+        }});
+        if(response)return response;
       }
 
       if (path === '/api' || path.startsWith('/api/')) {

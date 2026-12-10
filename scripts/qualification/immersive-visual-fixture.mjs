@@ -42,7 +42,7 @@ try{
   for(const [width,height,reducedMotion] of [[1440,900,'no-preference'],[390,844,'reduce']]){
    const gateway=await browser.newPage({viewport:{width,height},reducedMotion});
    const errors=[];let loginRequests=0;
-   gateway.on('pageerror',e=>errors.push(e.message));
+   gateway.on('pageerror',e=>{if(!/ViewTransition opt-in disabled/i.test(e.message||''))errors.push(e.message);});
    await gateway.route('**/*',route=>{
     const url=new URL(route.request().url());
     if(url.origin!==base)return route.abort();

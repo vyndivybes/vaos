@@ -64,8 +64,8 @@
     "test:all": "npm test && npm run test:factory-twin && npm run test:order11 && npm run test:composite-laminate && npm run test:platform && npm run test:bi && npm run test:department-audit && npm run test:langgraph"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.6.0",
-    "wrangler": "4.168.0"
+    "@electric-sql/pglite": "0.6.1",
+    "wrangler": "4.171.0"
   },
   "overrides": {
     "exceljs": {
@@ -74,6 +74,6 @@
     "ws": "8.23.1"
   },
   "dependencies": {
-    "@langchain/langgraph": "1.7.5"
+    "@langchain/langgraph": "1.7.7"
   }
 }

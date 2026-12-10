@@ -3,6 +3,18 @@ name: Windmill Independent Final Audit
 on:
   workflow_dispatch:
     inputs:
+      synthetic_run_id:
+        description: 'Successful synthetic execution source run'
+        required: true
+        type: string
+      verifier_run_id:
+        description: 'Successful independent GET-only verifier source run'
+        required: true
+        type: string
+      cloudflare_run_id:
+        description: 'Successful hosted DO and alarm qualification source run'
+        required: true
+        type: string
       cancellation_run_id:
         description: 'Successful controlled cancellation source run'
         required: true
@@ -11,7 +23,6 @@ on:
         description: 'Separate successful forced-restart source run'
         required: true
         type: string
-        default: '37906973346'
   pull_request:
     paths:
       - 'platform/qualification/final-independent-signoff*'
@@ -41,14 +52,20 @@ jobs:
         run: node --test platform/qualification/final-independent-signoff.test.mjs
       - name: Audit script syntax
         run: node --check scripts/qualification/windmill-final-independent-audit.mjs
+      - name: Distinguish offline CI from independent live qualification
+        if: github.event_name != 'workflow_dispatch'
+        run: echo 'Live Windmill qualification remains HOLD until a separate dispatch reconciles five retained source artifacts. Offline contract tests do not authorize production.' >> "$GITHUB_STEP_SUMMARY"
 
   independent-evidence-reconciliation:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: audit-contract
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
       GITHUB_TOKEN: ${{ github.token }}
+      WINDMILL_SYNTHETIC_SOURCE_RUN: ${{ inputs.synthetic_run_id }}
+      WINDMILL_VERIFIER_SOURCE_RUN: ${{ inputs.verifier_run_id }}
+      WINDMILL_CLOUDFLARE_SOURCE_RUN: ${{ inputs.cloudflare_run_id }}
       WINDMILL_CANCELLATION_SOURCE_RUN: ${{ inputs.cancellation_run_id }}
       WINDMILL_EVICTION_SOURCE_RUN: ${{ inputs.eviction_run_id }}
     steps:
@@ -62,28 +79,31 @@ jobs:
         with:
           name: windmill-synthetic-live-evidence
           repository: vyndivybes/vaos
-          run-id: 37847337453
+          run-id: ${{ inputs.synthetic_run_id }}
           github-token: ${{ github.token }}
           path: audit-input/synthetic
       - name: Fetch separately credentialed GET-only verification evidence
         uses: actions/download-artifact@v8
+        continue-on-error: true
         with:
           name: windmill-independent-verification-evidence
           repository: vyndivybes/vaos
-          run-id: 37849719120
+          run-id: ${{ inputs.verifier_run_id }}
           github-token: ${{ github.token }}
           path: audit-input/independent
       - name: Fetch actual Cloudflare DO/alarms live evidence
         uses: actions/download-artifact@v8
+        continue-on-error: true
         with:
           name: windmill-cloudflare-do-live-evidence
           repository: vyndivybes/vaos
-          run-id: 37860222073
+          run-id: ${{ inputs.cloudflare_run_id }}
           github-token: ${{ github.token }}
           path: audit-input/cloudflare
       - name: Fetch controlled cancellation evidence
         if: github.event_name == 'workflow_dispatch'
         uses: actions/download-artifact@v8
+        continue-on-error: true
         with:
           name: windmill-cancellation-live-evidence
           repository: vyndivybes/vaos
@@ -93,6 +113,7 @@ jobs:
       - name: Fetch separately anchored real forced-restart evidence
         if: github.event_name == 'workflow_dispatch'
         uses: actions/download-artifact@v8
+        continue-on-error: true
         with:
           name: windmill-cloudflare-restart-evidence
           repository: vyndivybes/vaos
@@ -103,10 +124,11 @@ jobs:
         env:
           WINDMILL_HOLD_READ_TOKEN: ${{ secrets.WINDMILL_HOLD_READ_TOKEN }}
         run: node scripts/qualification/windmill-final-independent-audit.mjs
-      - name: Persist independent audit assessment
-        if: success()
+      - name: Persist independent audit assessment (including explicit HOLD)
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: windmill-independent-final-audit
           path: qualification-evidence/windmill/final-independent-assessment.json
           retention-days: 30
+          if-no-files-found: error

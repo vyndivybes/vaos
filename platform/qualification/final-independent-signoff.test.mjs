@@ -98,3 +98,11 @@ test('Windmill manifest supports managed cloud without activating unqualified ro
   assert.equal(manifest.qualification.state, 'evaluation', 'Independent evidence does not autoqualify business routing');
   assert.deepEqual(manifest.qualification.qualifiedCapabilities, []);
 });
+
+
+test('live audit requires five distinct explicit source runs; expired hardcoded defaults cannot qualify',async()=>{
+ const {resolveWindmillAuditSources}=await import('./final-independent-signoff.mjs');
+ const env={WINDMILL_SYNTHETIC_SOURCE_RUN:'11111111',WINDMILL_VERIFIER_SOURCE_RUN:'22222222',WINDMILL_CLOUDFLARE_SOURCE_RUN:'33333333',WINDMILL_CANCELLATION_SOURCE_RUN:'44444444',WINDMILL_EVICTION_SOURCE_RUN:'55555555'};
+ assert.deepEqual(resolveWindmillAuditSources(env),{syntheticRunId:'11111111',verifierRunId:'22222222',cloudflareRunId:'33333333',cancellationRunId:'44444444',evictionRunId:'55555555'});
+ for(const broken of [{},{...env,WINDMILL_VERIFIER_SOURCE_RUN:'11111111'},{...env,WINDMILL_CLOUDFLARE_SOURCE_RUN:'../invalid'},{...env,WINDMILL_EVICTION_SOURCE_RUN:''}])assert.throws(()=>resolveWindmillAuditSources(broken),/WINDMILL_AUDIT_SOURCE_SELECTION_INVALID/);
+});

@@ -4,6 +4,14 @@ const runId=value=>typeof value==='string'&&/^[0-9]{6,20}$/.test(value);
 const jobId=value=>typeof value==='string'&&/^[a-zA-Z0-9-]{8,90}$/.test(value);
 const cleanRun=value=>runId(value)?value:null;
 
+// No legacy default: live evidence must come from explicitly selected distinct runs.
+export function resolveWindmillAuditSources(env={}){
+  const selected={syntheticRunId:env.WINDMILL_SYNTHETIC_SOURCE_RUN,verifierRunId:env.WINDMILL_VERIFIER_SOURCE_RUN,cloudflareRunId:env.WINDMILL_CLOUDFLARE_SOURCE_RUN,cancellationRunId:env.WINDMILL_CANCELLATION_SOURCE_RUN,evictionRunId:env.WINDMILL_EVICTION_SOURCE_RUN};
+  const ids=Object.values(selected);
+  if(!ids.every(runId)||new Set(ids).size!==ids.length)throw Object.assign(new Error('WINDMILL_AUDIT_SOURCE_SELECTION_INVALID'),{code:'WINDMILL_AUDIT_SOURCE_SELECTION_INVALID'});
+  return Object.freeze(selected);
+}
+
 /**
  * Independent evidence reconciliation, not authority to enable Windmill.
  * An input-side PASS field alone cannot satisfy a gate. Each required proof

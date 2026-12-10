@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verifyLiveSession, performLiveLogout, mountV8LiveControls, injectV8ViewportFix, mountInlineNative3D, disposeInlineNative3D } from './v8-live-runtime.mjs';
+import { verifyLiveSession, performLiveLogout, mountV8LiveControls, injectV8ViewportFix, mountInlineNative3D, disposeInlineNative3D, toggleTwinFullscreen, attachFullscreenButton } from './v8-live-runtime.mjs';
 
 test('verifyLiveSession returns LIVE for authenticated session and redirects on 401/403', async () => {
   const redirects = [];
@@ -89,4 +89,21 @@ test('inline Native 3D mount and viewport fix toggle cleanly', () => {
   assert.equal(m.get('v8-native-3d-frame').src, '/factory-twin');
   assert.equal(disposeInlineNative3D(doc), true);
   assert.equal(host.style.display, 'none');
+});
+
+test('attachFullscreenButton and toggleTwinFullscreen expand and restore .nx-canvas', () => {
+  const m = new Map(), classes = new Set();
+  const canvas = { classList: { toggle(c) { if (classes.has(c)) { classes.delete(c); return false; } classes.add(c); return true; } } };
+  const bar = { appendChild(el) { m.set(el.id, el); } };
+  const doc = {
+    querySelector: s => (s === '.nx-float' ? bar : s === '.nx-canvas' ? canvas : null),
+    getElementById: id => m.get(id) || null,
+    createElement: () => ({ addEventListener() {} }),
+  };
+  assert.equal(attachFullscreenButton(doc), true);
+  assert.equal(attachFullscreenButton(doc), false);
+  assert.equal(toggleTwinFullscreen(doc), true);
+  assert.equal(m.get('v8-twin-fullscreen').textContent, 'Exit full screen ?');
+  assert.equal(toggleTwinFullscreen(doc), false);
+  assert.equal(m.get('v8-twin-fullscreen').textContent, 'Full screen ?');
 });

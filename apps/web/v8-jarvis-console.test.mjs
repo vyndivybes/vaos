@@ -96,3 +96,23 @@ test('conversation checkpoint client requires consent and validates save plus in
  const cleared=await manageConversationCheckpoint({operation:'CONVERSATION_CLEAR',version:'e1',confirm:true,fetcher:async(_url,opts)=>{const op=JSON.parse(opts.body).operation;return {ok:true,json:async()=>({data:{...base,threadId:null,history:[],version:'e2',readOnly:op==='CONVERSATION_LOAD'}})};}});
  assert.equal(cleared.ok,true);assert.deepEqual(cleared.history,[]);
 });
+
+
+test('neural voice requires explicit session consent, rechecks admission and never truncates authority caveats',async()=>{
+ const {requestNeuralSpeech}=await import('./v8-jarvis-console.mjs');
+ const calls=[];
+ const fetcher=async(url,opts)=>{calls.push({url,opts});return opts.method==='GET'?Response.json({data:{ready:true,provider:'google-gemini',profile:'gemini-3.8-flash-lite-tts-puck'}}):new Response(new Uint8Array(44),{headers:{'content-type':'audio/wav','x-vaos-voice-provider':'google-gemini','x-vaos-voice-profile':'gemini-3.8-flash-lite-tts-puck'}});};
+ const denied=await requestNeuralSpeech({text:'Historical note, not verified live.',accepted:false,fetcher});
+ assert.equal(denied.ok,false);assert.equal(calls.length,0);
+ const long=await requestNeuralSpeech({text:'a'.repeat(601)+' Not verified live.',accepted:true,fetcher});
+ assert.equal(long.ok,false);assert.equal(calls.length,0);
+ const out=await requestNeuralSpeech({text:'Historical note, not verified live.',accepted:true,language:'en-IN',fetcher});
+ assert.equal(out.ok,true);assert.equal(calls.length,2);assert.equal(calls[0].opts.method,'GET');
+ assert.equal(JSON.parse(calls[1].opts.body).text,'Historical note, not verified live.');
+ const again=await requestNeuralSpeech({text:'New observation.',accepted:true,fetcher});
+ assert.equal(again.ok,true);assert.equal(calls.filter(c=>c.opts.method==='GET').length,2);
+ const unavailable=await requestNeuralSpeech({text:'New observation.',accepted:true,fetcher:async(_url,opts)=>{assert.equal(opts.method,'GET');return Response.json({data:{ready:false}});}});
+ assert.equal(unavailable.ok,false);
+ const wrong=await requestNeuralSpeech({text:'New observation.',accepted:true,fetcher:async(_url,opts)=>opts.method==='GET'?Response.json({data:{ready:true,provider:'google-gemini',profile:'gemini-3.8-flash-lite-tts-puck'}}):new Response('not audio',{headers:{'content-type':'text/html'}})});
+ assert.equal(wrong.ok,false);
+});

@@ -51,14 +51,7 @@ export async function performLiveLogout({ fetcher = globalThis.fetch, redirect =
   }
 }
 
-export function injectV8ViewportFix(document);
-  document.addEventListener('click', e => {
-    const b = e.target?.closest?.('button');
-    if (!b) return;
-    if (b.dataset?.m34Native === '1') { e.preventDefault(); e.stopImmediatePropagation(); mountInlineNative3D(document); }
-    else if (b.dataset?.m34Dispose === '1' || b.hasAttribute('data-nx-flat')) disposeInlineNative3D(document);
-  }, true);
-  mountV8LiveControls({ doc, onLogout, navigate }) {
+export function mountV8LiveControls({ doc, onLogout, navigate }) {
   const bar = doc?.querySelector?.('.topcontrols');
   if (!bar) return false;
   if (!doc.getElementById('v8-legacy-workspace')) {
@@ -108,7 +101,6 @@ export function attachNativeTwinLauncher(doc) {
   return true;
 }
 
-
 export function injectV8ViewportFix(doc) {
   if (!doc?.head || doc.getElementById('v8-live-layout-fix')) return false;
   const s = doc.createElement('style');
@@ -117,6 +109,7 @@ export function injectV8ViewportFix(doc) {
   doc.head.appendChild(s);
   return true;
 }
+
 export function mountInlineNative3D(doc) {
   const host = doc?.getElementById?.('m34-native-host'), fb = doc?.getElementById?.('m34-native-fallback');
   if (!host) return false;
@@ -133,6 +126,7 @@ export function mountInlineNative3D(doc) {
   if (st) { st.textContent = 'Native 3D viewport ? live WebGL'; attachNativeTwinLauncher(doc); }
   return true;
 }
+
 export function disposeInlineNative3D(doc) {
   const host = doc?.getElementById?.('m34-native-host'), fb = doc?.getElementById?.('m34-native-fallback');
   if (host) { host.style.display = 'none'; host.replaceChildren ? host.replaceChildren() : (host.innerHTML = ''); }
@@ -153,6 +147,13 @@ export function bootV8LiveRuntime() {
     }
   };
 
+  injectV8ViewportFix(document);
+  document.addEventListener('click', e => {
+    const b = e.target?.closest?.('button');
+    if (!b) return;
+    if (b.dataset?.m34Native === '1') { e.preventDefault(); e.stopImmediatePropagation(); mountInlineNative3D(document); }
+    else if (b.dataset?.m34Dispose === '1' || b.hasAttribute('data-nx-flat')) disposeInlineNative3D(document);
+  }, true);
   mountV8LiveControls({
     doc: document,
     navigate,

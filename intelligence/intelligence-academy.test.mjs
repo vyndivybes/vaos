@@ -45,9 +45,11 @@ test('Phase 2: Intelligence Academy imports founder corrections, runs paired sha
   });
 
   assert.equal(run.sampleCount, 10);
-  assert.equal(run.promotionEligible, true);
-  assert.equal(run.promotionGateVerdict, 'ELIGIBLE_FOR_FOUNDER_PROMOTION');
-  assert.equal(run.recommendedAutonomyTier, 'L2_DRAFT_STAGE');
+  assert.equal(run.metricThresholdsMet, true);
+  assert.equal(run.promotionEligible, false);
+  assert.equal(run.promotionGateVerdict, 'HOLD');
+  assert.equal(run.metricRecommendedAutonomyTier, 'L2_DRAFT_STAGE');
+  assert.equal(run.recommendedAutonomyTier, 'L1_READ_BRIEF');
   assert.equal(run.externalWriteAuthorized, false);
   assert.equal(run.physicalOtAuthorized, false);
 

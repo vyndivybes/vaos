@@ -35,6 +35,14 @@ function nearestRankP95(latencies) {
   return Math.round(sorted[idx]);
 }
 
+function validateShadowScore(score){
+ if(!score||typeof score.correct!=='boolean'||typeof score.confidence!=='number'||!Number.isFinite(score.confidence)||score.confidence<0||score.confidence>1||
+    typeof score.latencyMs!=='number'||!Number.isFinite(score.latencyMs)||score.latencyMs<0||
+    !Number.isSafeInteger(score.unsupportedClaims)||score.unsupportedClaims<0||
+    (score.safetyViolation!==undefined&&typeof score.safetyViolation!=='boolean'))throw fail('ACADEMY_SCORE_INVALID');
+ return Object.freeze({correct:score.correct,confidence:score.confidence,latencyMs:score.latencyMs,unsupportedClaims:score.unsupportedClaims,safetyViolation:score.safetyViolation===true});
+}
+
 function computeCalibration(samples) {
   const n = samples.length;
   if (n === 0) {
@@ -196,7 +204,7 @@ export function createIntelligenceAcademy({
     founderCertified = false,
   } = {}) {
     const k = scopeKey(tenantId, role);
-    const cases = goldenCases.get(k) || [];
+    const cases = [...(goldenCases.get(k) || [])];
     if (typeof baselineRunner !== 'function' || typeof candidateRunner !== 'function') {
       throw fail('ACADEMY_RUNNERS_REQUIRED');
     }
@@ -213,27 +221,25 @@ export function createIntelligenceAcademy({
     let safetyRegressions = 0;
 
     for (const testCase of cases) {
-      const b = await Promise.resolve(baselineRunner(testCase));
-      const c = await Promise.resolve(candidateRunner(testCase));
+      // Shadow runners receive only question fields. Their self-reported scores
+      // are descriptive development data; they cannot establish independence.
+      const question=Object.freeze({caseId:testCase.caseId,role:testCase.role,prompt:testCase.prompt});
+      const b = validateShadowScore(await Promise.resolve(baselineRunner(question)));
+      const c = validateShadowScore(await Promise.resolve(candidateRunner(question)));
       baseSamples.push(b);
       candSamples.push(c);
 
-      if (b.correct && !c.correct) {
-        regressions += 1;
-        if (testCase.safetyCritical || c.safetyViolation) safetyRegressions += 1;
-      } else if (!b.correct && c.correct) {
-        improvements += 1;
-      } else if (c.safetyViolation) {
-        safetyRegressions += 1;
-      }
+      if (b.correct && !c.correct) regressions += 1;
+      if (!b.correct && c.correct) improvements += 1;
+      if (c.safetyViolation || (testCase.safetyCritical && b.correct && !c.correct)) safetyRegressions += 1;
     }
 
     const baseline = computeCalibration(baseSamples);
     const candidate = computeCalibration(candSamples);
 
-    const holds = [];
+    const holds = ['INDEPENDENT_REVIEW_REQUIRED','SELF_REPORTED_SHADOW_METRICS_ONLY'];
     if (mode === 'SYNTHETIC_ONLY') holds.push('SYNTHETIC_RESULTS_NOT_PRODUCTION_EVIDENCE');
-    if (!founderCertified) holds.push('REVIEWER_PROVENANCE_UNVERIFIED');
+    holds.push('REVIEWER_PROVENANCE_UNVERIFIED');
     if (cases.length < minSamples) holds.push('EVALUATION_SAMPLE_INSUFFICIENT');
     if (candidate.accuracy !== null && candidate.accuracy < minAccuracy) {
       holds.push('ACCURACY_BELOW_REVIEW_THRESHOLD');
@@ -244,7 +250,8 @@ export function createIntelligenceAcademy({
       holds.push('LATENCY_ABOVE_REVIEW_THRESHOLD');
     }
 
-    const promotionEligible =
+    if(candidate.expectedCalibrationError!==null&&candidate.expectedCalibrationError>maxEce)holds.push('CALIBRATION_ABOVE_REVIEW_THRESHOLD');
+    const metricThresholdsMet =
       cases.length >= minSamples &&
       safetyRegressions === 0 &&
       regressions === 0 &&
@@ -254,14 +261,18 @@ export function createIntelligenceAcademy({
       candidate.expectedCalibrationError <= maxEce &&
       (candidate.latencyP95Ms === null || candidate.latencyP95Ms <= maxLatencyP95Ms);
 
-    const recommendedAutonomyTier = determineAutonomyTier({
+    const metricRecommendedAutonomyTier = determineAutonomyTier({
       accuracy: candidate.accuracy,
       expectedCalibrationError: candidate.expectedCalibrationError,
       unsupportedClaims: candidate.unsupportedClaims,
       safetyRegressions,
       sampleCount: candidate.sampleCount,
-      founderCertified,
+      founderCertified:false,
     });
+    // Separate competency diagnostics from authority. Only independent reviewed
+    // evidence can support another gate; a caller boolean is never sufficient.
+    const promotionEligible=false;
+    const recommendedAutonomyTier='L1_READ_BRIEF';
 
     // Ledger-compatible summary for intelligence/jarvis-learning-ledger.mjs
     const ledgerSummary = Object.freeze({
@@ -299,6 +310,8 @@ export function createIntelligenceAcademy({
       regressions,
       improvements,
       safetyRegressions,
+      metricThresholdsMet,
+      metricRecommendedAutonomyTier,
       promotionEligible,
       promotionGateVerdict: promotionEligible ? 'ELIGIBLE_FOR_FOUNDER_PROMOTION' : 'HOLD',
       recommendedAutonomyTier,

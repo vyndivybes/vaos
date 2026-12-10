@@ -201,20 +201,7 @@ export function hydrateV8InspectorDrawer(doc, { navigate = path => window.locati
   const text = detail.textContent || '';
   if (!/Disabled in prototype|must be migrated|Not queried|Disconnected|Not dispatched/i.test(text)) return false;
 
-  const replacements = new Map([
-    ['Disabled in prototype', 'Live in V8 runtime'],
-    ['Existing source-backed functionality must be migrated and qualified.', 'Connected to live VAOS modules ? launch inline or full page below.'],
-    ['Not queried', 'Live workspace ready'],
-    ['Disconnected', 'Connected (live session)'],
-    ['Not dispatched', 'Ready'],
-  ]);
-  for (const el of detail.querySelectorAll?.('*') || []) {
-    if (el.children?.length === 0) {
-      const trimmed = (el.textContent || '').trim();
-      if (replacements.has(trimmed)) el.textContent = replacements.get(trimmed);
-    }
-  }
-
+  // Module discovery is not source or execution evidence. Preserve the original states.
   const matched = INSPECTOR_MODULE_ROUTES.find(r => r.match.test(text))?.targets || [
     { label: 'Factory Command V5', href: '/factory-command-v5.html' },
     { label: 'Mission Status', href: '/mission-status.html' },
@@ -223,6 +210,11 @@ export function hydrateV8InspectorDrawer(doc, { navigate = path => window.locati
   const box = doc.createElement('div');
   box.id = 'v8-inspector-launcher';
   box.style.cssText = 'display:grid;gap:8px;margin-top:12px';
+
+  const qualification = doc.createElement('div');
+  qualification.textContent = 'Specialist workspaces are available to open; source connection and execution status remain unverified here.';
+  qualification.style.cssText = 'font-size:12px;line-height:1.4';
+  box.appendChild(qualification);
 
   for (const target of matched) {
     const row = doc.createElement('div');
@@ -250,7 +242,7 @@ export function hydrateV8InspectorDrawer(doc, { navigate = path => window.locati
   const allBtn = doc.createElement('button');
   allBtn.type = 'button';
   allBtn.id = 'v8-inspector-all-modules';
-  allBtn.textContent = 'Browse all 19 live modules';
+  allBtn.textContent = 'Browse all 19 modules';
   allBtn.style.cssText = 'padding:8px 10px;border-radius:8px;cursor:pointer';
   allBtn.addEventListener('click', () => openV8ToolsDrawer(doc, { navigate }));
   box.appendChild(allBtn);
@@ -331,7 +323,7 @@ export function mountInlineNative3D(doc) {
     host.replaceChildren ? host.replaceChildren(f) : host.appendChild(f);
   }
   const st = doc.getElementById('m34-native-status');
-  if (st) { st.textContent = 'Native 3D viewport ? live WebGL'; attachNativeTwinLauncher(doc); }
+  if (st) { st.textContent = 'Native 3D viewport requested · rendering and telemetry not verified'; attachNativeTwinLauncher(doc); }
   return true;
 }
 
@@ -376,7 +368,7 @@ export function bootV8LiveRuntime() {
     const notice = document.querySelector('aside .notice');
     if (!notice) return;
     if (state.status === 'LIVE') {
-      notice.textContent = 'Live parity ? ' + (state.session?.email || 'founder');
+      notice.textContent = 'Founder session verified · source and execution evidence separate';
     } else if (state.status === 'HOLD') {
       notice.textContent = 'Session hold ? ' + (state.reason || 'verify');
     }

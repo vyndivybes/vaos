@@ -331,6 +331,10 @@ export function createCloudflareApp({
       const url = new URL(request.url);
       const path = url.pathname;
 
+      const legacyTarget = LEGACY_V8_REDIRECTS.get(path);
+      if (legacyTarget) {
+        return Response.redirect(new URL(legacyTarget, request.url), 307);
+      }
       if (path === '/' || isLegacyRoute(path)) {
         return loginRedirect(request);
       }

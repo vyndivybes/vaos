@@ -114,7 +114,7 @@ test('openV8ToolsDrawer populates V8 #drawer with all 19 nestled modules and fai
   const makeEl = (tag = 'div') => {
     const el = {
       tagName: tag, id: '', textContent: '', innerHTML: '', className: '', title: '', src: '',
-      style: {}, children: [], classList: { _set: new Set(), add(c) { this._set.add(c); }, contains(c) { return this._set.has(c); } },
+      style: {}, dataset: {}, children: [], classList: { _set: new Set(), add(c) { this._set.add(c); }, contains(c) { return this._set.has(c); } },
       appendChild(c) { this.children.push(c); return c; },
       addEventListener() {},
       setAttribute() {},

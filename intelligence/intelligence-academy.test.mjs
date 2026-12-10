@@ -112,7 +112,7 @@ test('paired shadow runners never receive answer keys, and synthetic or self-rep
   assert.equal(q.role,'jarvis');assert.equal(Object.isFrozen(q),true);
   return {correct:true,confidence:0.99,latencyMs:10,unsupportedClaims:0};
  };
- for(const mode of ['SYNTHETIC_ONLY','LIVE_SHADOW']){
+ for(const mode of ['SYNTHETIC_ONLY','DECLARED_REVIEW_RESULTS']){
   const run=await academy.runPairedShadowEvaluation({tenantId:'tenant-alpha',role:'jarvis',mode,founderCertified:true,baselineRunner:q=>runner(q),candidateRunner:q=>runner(q)});
   assert.equal(run.candidate.accuracy,1);
   assert.equal(run.metricThresholdsMet,true);

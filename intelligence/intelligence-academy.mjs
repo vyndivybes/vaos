@@ -204,6 +204,7 @@ export function createIntelligenceAcademy({
     founderCertified = false,
   } = {}) {
     const k = scopeKey(tenantId, role);
+    if(!['SYNTHETIC_ONLY','DECLARED_REVIEW_RESULTS'].includes(mode))throw fail('ACADEMY_MODE_INVALID');
     const cases = [...(goldenCases.get(k) || [])];
     if (typeof baselineRunner !== 'function' || typeof candidateRunner !== 'function') {
       throw fail('ACADEMY_RUNNERS_REQUIRED');

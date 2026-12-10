@@ -369,6 +369,7 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
       const res = await fetcher('/api/voice-speech', { method: 'GET', credentials: 'same-origin', cache: 'no-store' });
       const json = await res.json().catch(() => null);
       geminiSpeechReady = Boolean(res.ok && json?.data?.ready);
+      if (!geminiSpeechReady && json?.data?.reason) setStatus('Browser voice (' + json.data.reason + ')');
     } catch {
       geminiSpeechReady = false;
     }

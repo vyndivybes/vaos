@@ -122,7 +122,7 @@ test('M11: R2 incomplete or missing data never becomes a successful empty recall
 test('M11: Supabase uses a scoped read RPC and rejects overflow',async()=>{
  const rows=[];
  const persistence=createSupabaseMemoryPersistence({supabaseUrl:'https://demo.supabase.co',serviceRoleKey:'fixture-role',serverKey:'fixture-key',fetchImpl:async(url,opts)=>{
-  assert.ok(url.endsWith('/vaos_agent_memory_read_v1'));assert.equal(opts.redirect,'error');assert.equal(JSON.parse(opts.body).p_tenant_id,'tenant-a');
+  assert.ok(url.endsWith('/vaos_agent_memory_read_v1'));assert.equal(opts.redirect, 'manual');assert.equal(JSON.parse(opts.body).p_tenant_id,'tenant-a');
   return {ok:true,json:async()=>rows};
  }});
  assert.deepEqual(await persistence.loadMemories('tenant-a'),[]);

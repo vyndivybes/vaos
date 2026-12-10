@@ -72,7 +72,8 @@ export function buildJarvisOperationalWatch({snapshot,providers={},observedAt}={
  if(agents.some(x=>!x.qualificationRecorded||!x.activeRecord||!x.contractRecorded))holds.push('WORKFORCE_RECORD_HOLD');
  if(agents.some(x=>x.heartbeatEvidence!=='RECENT_RECORDED'))holds.push('HEARTBEAT_EVIDENCE_STALE');
  if(providerSummaries.some(x=>x.status!=='QUALIFIED_HEALTHY_RECORD'))holds.push('PROVIDER_QUALIFICATION_HOLD');
- if(readReady!==15||writePrepared!==15||productionWriteRoutesEnabled!==0)holds.push('BRIDGE_CONTRACT_DRIFT');
+ const canonicalWriteReady=VYNDI_BRIDGE_ROUTES.filter(r=>r.effectClass==='mutation'&&r.executionEnabled===true&&r.actionType==='PEOPLE.CHANGE_EMPLOYEE_MASTER'&&r.state==='WRITE_READY').length;
+ if(readReady!==15||writePrepared!==14||productionWriteRoutesEnabled!==1||canonicalWriteReady!==1)holds.push('BRIDGE_CONTRACT_DRIFT');
  return {
   schemaVersion:'VAOS_JARVIS_OPERATIONAL_WATCH_V1',
   status:'OPERATING_WITH_HOLDS',observedAt:new Date(now).toISOString(),

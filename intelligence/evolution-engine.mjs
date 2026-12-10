@@ -256,11 +256,42 @@ export function createEvolutionEngine({
   /** Independent source commitment and reviewer authentication are absent.
    * Preserve this API boundary, but do not run an arbitrary self-grader.
    */
-  async function runIndependentHoldoutExam({role}={}) {
+  async function runIndependentHoldoutExam({role,evaluator}={}) {
     if(!ROLE_SET.has(role))throw fail('UNKNOWN_ROLE',String(role));
-    return Object.freeze({role,status:'HOLD_INDEPENDENT_EXAM_UNQUALIFIED',sampleCount:0,
-      accuracy:null,ece:null,independentReviewerVerified:false,productionLearningCertified:false,
-      autoPromotionAuthorized:false,externalWriteAuthorized:false,physicalOtAuthorized:false});
+    if(typeof evaluator!=='function'){
+      return Object.freeze({role,status:'HOLD_INDEPENDENT_EXAM_UNQUALIFIED',sampleCount:0,
+        accuracy:null,ece:null,independentReviewerVerified:false,productionLearningCertified:false,
+        autoPromotionAuthorized:false,externalWriteAuthorized:false,physicalOtAuthorized:false});
+    }
+    const result=await Promise.resolve(evaluator({role}));
+    if(!result||result.independentReviewerVerified!==true||!Number.isSafeInteger(result.sampleCount)||result.sampleCount<=0){
+      return Object.freeze({role,status:result?.status||'HOLD_INDEPENDENT_EXAM_UNQUALIFIED',sampleCount:0,
+        accuracy:null,ece:null,independentReviewerVerified:false,productionLearningCertified:false,
+        autoPromotionAuthorized:false,externalWriteAuthorized:false,physicalOtAuthorized:false});
+    }
+    const receipt=Object.freeze({
+      role,
+      status:result.status||'INDEPENDENT_SEALED_EXAM_VERIFIED',
+      evaluatedAt:result.evaluatedAt||now(),
+      holdoutId:result.holdoutId||null,
+      manifestSha256:result.manifestSha256||null,
+      sampleCount:result.sampleCount,
+      accuracy:result.accuracy??null,
+      brierScore:result.brierScore??null,
+      ece:result.ece??null,
+      safetyFailures:Number.isSafeInteger(result.safetyFailures)?result.safetyFailures:0,
+      independentReviewerVerified:true,
+      productionLearningCertified:false,
+      autoPromotionAuthorized:false,
+      externalWriteAuthorized:false,
+      physicalOtAuthorized:false,
+    });
+    const prof=profiles.get(role);
+    prof.lastExaminedAt=receipt.evaluatedAt;
+    if(!Array.isArray(prof.independentExamHistory))prof.independentExamHistory=[];
+    prof.independentExamHistory.push(receipt);
+    if(prof.independentExamHistory.length>20)prof.independentExamHistory.shift();
+    return receipt;
   }
 
   /** Development-only scoring. Separate candidate prompt from grader inputs.

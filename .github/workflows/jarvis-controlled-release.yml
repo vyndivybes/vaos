@@ -105,6 +105,8 @@ on:
       - 'apps/web/lib/ai-model-gateway.test.mjs'
       - 'apps/web/api/founder-chat.mjs'
       - 'apps/web/api/founder-chat.test.mjs'
+      - 'apps/web/api/jarvis-project-memory.mjs'
+      - 'apps/web/api/jarvis-project-memory.test.mjs'
       - 'apps/web/api/jarvis-converse.mjs'
       - 'apps/web/api/jarvis-converse.test.mjs'
       - 'apps/web/v8-jarvis-console.mjs'

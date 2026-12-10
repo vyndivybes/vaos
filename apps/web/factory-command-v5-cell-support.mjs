@@ -47,18 +47,6 @@ export function buildFactoryCellSupport({box,material,shadow}) {
   part('stop switch',.065,.065,.036,.13,1,.279,red);
   for(let i=0;i<5;i++)part('cabinet ventilation grille',.24,.013,.012,-.07,.28+i*.032,.232,dark);
  }
- const spray=asset('ROBOT-PAINT-01','PAINT_ROBOT','paint-booth',paint.x-.50,paint.z-.25,'Paint robot',
-  'Proposed spray robot inside the booth. Controller, applicator, reach study, ventilation interlock and hazardous-area suitability need vendor confirmation.');
- spray('robot mounting plate',.59,.09,.58,0,.19,0,steel);
- spray('robot pedestal',.34,.38,.35,0,.39,0,orange);
- const joints=[[0,.56,0],[.05,.78,-.07],[.27,1.27,-.02],[.62,1.48,.13],[.79,1.26,.28]];
- for(let i=1;i<joints.length;i++){
-  tube(spray,'robot link',joints[i-1],joints[i],i<3?.16:.108,orange);
-  const [x,y,z]=joints[i];
-  spray('joint housing',i<3?.21:.135,i<3?.21:.135,.19,x,y,z,dark);
- }
- tube(spray,'paint applicator',joints.at(-1),[.99,1.23,.38],.063,steel);
- tube(spray,'applicator dress pack',[.02,.64,-.09],[.38,1.25,-.13],.033,dark);
  const paintPanel=asset('CTRL-PAINT-01','CONTROL_PANEL','paint-booth',paint.x+1.62,paint.z+.63,'Paint booth control cabinet',
   'Control enclosure and operator interface. Electrical drawings, board part numbers, field I/O and safety validation are pending.');
  controlPanel(paintPanel);

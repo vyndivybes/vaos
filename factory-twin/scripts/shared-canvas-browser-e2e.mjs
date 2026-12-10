@@ -65,6 +65,23 @@ try{
    for(let axis=0;axis<3;axis++)assert.ok(Math.abs(actual.eye[axis]-expected[axis])<.05,JSON.stringify({actual,expected,axis}));
    await writeFile(resolve(output,'factory-camera-parity-'+width+'.json'),JSON.stringify({actual,expected,scope:'REFERENCE_VIEW_SCENARIO_NOT_SURVEY'},null,2));
    await host.screenshot({path:resolve(output,'factory-'+width+'.png')});
+   assert.equal(await host.getAttribute('data-robot-cells'),'3');
+   assert.equal(await page.locator('#command-robot-cells [data-robot-cell]').count(),3);
+   for(const [id,button] of [['ply','Sort into ply tray'],['store','Receive and stack']]){
+    const cell=page.locator('[data-robot-cell="'+id+'"]');
+    await cell.getByRole('button',{name:button,exact:true}).click();
+    await cell.getByRole('status').filter({hasText:/^STORED$/}).waitFor({timeout:12000});
+    await cell.getByRole('button',{name:'Request and hand over',exact:true}).click();
+    await cell.getByRole('status').filter({hasText:/^HANDOVER_COMPLETE$/}).waitFor({timeout:12000});
+    assert.match(await cell.textContent(),/Handed over/);
+   }
+   const painter=page.locator('[data-robot-cell="paint"]');
+   await painter.getByRole('checkbox').check();
+   await painter.getByRole('button',{name:'Simulate coating',exact:true}).click();
+   await painter.getByRole('status').filter({hasText:/^INSPECTION_HOLD$/}).waitFor({timeout:12000});
+   await page.screenshot({path:resolve(output,'robot-scenario-'+width+'.png'),fullPage:true});
+   assert.equal(await host.locator('canvas').count(),1);
+
    await page.locator('#command-product-open').click();
    await ready('product');
    await page.locator('#command-product-component').selectOption('fork');

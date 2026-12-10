@@ -60,9 +60,9 @@ test('3D factory uses validated scenario states, not pretend machine telemetry',
  assert.throws(()=>factorySceneStations([{id:'x',label:'X',x:0,y:0,z:0,status:'LIVE'}]),/Unsupported/);
 });
 
-test('Impeccable audit: readable statuses, reduced motion, responsive and offline Three.js only',async()=>{
+test('Archived spatial Impeccable audit: readable statuses, reduced motion, responsive and offline Three.js only',async()=>{
  const [html,css,renderer,factory,controller]=await Promise.all([
-  read('./spatial-command.html'),read('./spatial-command.css'),read('./spatial-three.mjs'),
+  read('../../archive/legacy-web/spatial-command.html'),read('./spatial-command.css'),read('./spatial-three.mjs'),
   read('./factory-three.mjs'),read('./factory-twin-view.mjs')
  ]);
  assert.match(html,/id="sp-graph-world"/);

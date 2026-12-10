@@ -6,9 +6,9 @@ import {VISUAL_MODES,getVisualMode} from './lib/visual-command-model.mjs';
 const read=path=>readFile(new URL(path,import.meta.url),'utf8');
 const nativeModes=['overview','sankey','factory','heatmap','waterfall','funnel','timeline','logistics','simulation'];
 
-test('visual command displays scenario charts directly instead of embedding a second web app',async()=>{
+test('archived visual command displays scenario charts directly instead of embedding a second web app',async()=>{
  const [html,controller,renderer]=await Promise.all([
-  read('./visual-command.html'),read('./visual-command.mjs'),read('./visual-command-native.mjs')
+  read('../../archive/legacy-web/visual-command.html'),read('./visual-command.mjs'),read('./visual-command-native.mjs')
  ]);
  assert.doesNotMatch(html,/<iframe\b/i);
  assert.doesNotMatch(controller,/frame\.src|\.contentWindow|vc-frame-shell/);
@@ -36,11 +36,11 @@ test('no visual catalog route relies on a browser iframe',()=>{
   assert.equal(getVisualMode(id).renderer,'link');
 });
 
-test('primary VAOS workspaces share their dark teal and gold design tokens',async()=>{
+test('shipped specialist and archived visual workspaces share dark teal and gold design tokens',async()=>{
  const css=await read('./vaos-global-theme.css');
  for(const token of ['--vaos-bg','--vaos-surface','--vaos-ink','--vaos-muted','--vaos-accent','--vaos-gold','--vaos-focus'])
   assert.ok(css.includes(token),token);
- const paths=['./visual-command.html','./visual-intelligence.html','./market-intelligence.html',
+ const paths=['../../archive/legacy-web/visual-command.html','./visual-intelligence.html','./market-intelligence.html',
   './workspace.html','./founder-console.html','./workforce-analytics.html',
   './neural-knowledge.html','./engineering-viewer.html','./agent-supervision.html'];
  for(const path of paths){
@@ -53,8 +53,8 @@ test('primary VAOS workspaces share their dark teal and gold design tokens',asyn
  assert.ok(visualPremium.includes('var(--vaos-accent,'));
 });
 
-test('Visual Command has one header and a human-readable status',async()=>{
- const html=await read('./visual-command.html');
+test('Archived Visual Command has one header and a human-readable status',async()=>{
+ const html=await read('../../archive/legacy-web/visual-command.html');
  assert.equal([...html.matchAll(/class="vc-topbar"/g)].length,1);
  assert.match(html,/Charts and scenarios appear here without another page inside this one/);
  assert.match(html,/Examples are not live company results/);

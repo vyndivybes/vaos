@@ -735,8 +735,8 @@ test('both renderers use the same centered equipment pose including yaw and disp
  assert.match(babylon,/root\.rotation\.y=pose\.yaw/);
 });
 
-test('twin discovery survives script or renderer failure without bypassing authentication',async()=>{
- const [v3,command,legacy,product,css,shell,worker]=await Promise.all(['./v3/index.html','./factory-command-v5.html','./factory-twin.html','./product-twin.html','./v3.css','./vaos-shell.mjs','./cloudflare-worker.mjs'].map(read));
+test('archived V3 discovery and shipped twin recovery preserve authentication',async()=>{
+ const [v3,command,legacy,product,css,shell,worker]=await Promise.all(['../../archive/legacy-web/v3/index.html','./factory-command-v5.html','./factory-twin.html','./product-twin.html','./v3.css','./vaos-shell.mjs','./cloudflare-worker.mjs'].map(read));
  for(const html of [v3,command,legacy,product])assert.match(html,/data-twin-access/);
  assert.match(v3,/<nav[^>]*data-twin-access[\s\S]*?href="\/factory-command-v5\.html"/);
  assert.match(v3,/<nav[^>]*data-twin-access[\s\S]*?href="\/factory-command-v5\.html#command-product-panel"/);
@@ -744,7 +744,7 @@ test('twin discovery survives script or renderer failure without bypassing authe
  assert.match(legacy,/id="ft-main"[^>]*hidden/);
  assert.match(css,/\.v3-boot-splash\s*\{pointer-events:none/);
  assert.match(shell,/engineeringRendererOwnsGpu/);
- assert.match(worker,/'\/factory-twin', '\/factory-twin\.html'/);
+ assert.match(worker,/\['\/factory-twin', '\/factory-command-v5\.html'\]/);
  assert.match(worker,/'\/product-twin', '\/product-twin\.html'/);
 });
 test('session diagnostics distinguish missing sign-in from service and network failures',async()=>{

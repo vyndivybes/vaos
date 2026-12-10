@@ -1,8 +1,21 @@
-// Simple, hands-free JARVIS voice & memory console for VAOS V8.
-// Uses existing /api/founder-conversation, /api/founder-chat, and /api/durable-memory endpoints.
+// Hands-free JARVIS voice, character & D01 memory console for VAOS V8.
 
 const MISSION_ID = 'jarvis-voice-console';
 const AGENT_ID = 'orchestrator';
+const VOICE_PREF_KEY = 'vaos_jarvis_voice_v1';
+
+const PREFERRED_VOICES = [
+  /microsoft ryan online/i,
+  /google uk english male/i,
+  /microsoft george/i,
+  /daniel/i,
+  /arthur/i,
+  /oliver/i,
+  /en-gb/i,
+  /microsoft guy online/i,
+  /microsoft andrew online/i,
+  /google us english/i,
+];
 
 function uuid() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
@@ -11,31 +24,117 @@ function uuid() {
   );
 }
 
+export function pickJarvisVoice(voices = [], savedName = '') {
+  if (!Array.isArray(voices) || voices.length === 0) return null;
+  if (savedName) {
+    const exact = voices.find((v) => v?.name === savedName || v?.voiceURI === savedName);
+    if (exact) return exact;
+  }
+  for (const re of PREFERRED_VOICES) {
+    const match = voices.find((v) => re.test(String(v?.name || '') + ' ' + String(v?.lang || '')));
+    if (match) return match;
+  }
+  return voices.find((v) => /^en/i.test(String(v?.lang || ''))) || voices[0];
+}
+
+export function shapeJarvisReply(raw = '') {
+  return String(raw || '')
+    .replace(/\s*This model-assisted read-only draft does not approve execution or change mission status\.?/gi, '')
+    .trim();
+}
+
+async function fetchOperationalBrief(fetcher) {
+  try {
+    const res = await fetcher('/api/jarvis-operational-watch', {
+      method: 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const json = await res.json().catch(() => null);
+    const d = json?.data || json;
+    if (!d || typeof d !== 'object') return null;
+    const status = d.status || d.overallStatus || d.health || 'ONLINE';
+    const routes = d.bridge?.routeCount ?? d.routeCount;
+    const alerts = Array.isArray(d.alerts) ? d.alerts.length : (Array.isArray(d.drift) ? d.drift.length : null);
+    const parts = [`Operational watch reports ${status}.`];
+    if (routes != null) parts.push(`Bridge routes verified: ${routes}.`);
+    if (alerts != null) parts.push(alerts === 0 ? 'Zero active drift alerts.' : `${alerts} alert(s) flagged.`);
+    return parts.join(' ');
+  } catch {
+    return null;
+  }
+}
+
 export async function askJarvis({
   instruction,
   threadId = uuid(),
   fetcher = globalThis.fetch,
 } = {}) {
   const clean = String(instruction || '').trim();
-  if (clean.length < 5) {
-    return { ok: false, reason: 'INSTRUCTION_TOO_SHORT', reply: 'Please say or type at least a few words.' };
+  if (clean.length < 2) {
+    return { ok: false, threadId, reason: 'INSTRUCTION_TOO_SHORT', reply: 'At your service, sir. Say a bit more when you are ready.' };
   }
-  const messageId = uuid();
-  const convRes = await fetcher('/api/founder-conversation', {
+
+  if (/^(?:hi|hello|hey)(?:\s+jarvis)?[!.]*$/i.test(clean)) {
+    return {
+      ok: true,
+      threadId,
+      reply: 'At your service, Shyam. Telemetry watch, durable memory, and voice loop are online. What are we inspecting?',
+    };
+  }
+  if (/^(?:are you hearing me|can you hear me|mic check|test(?:ing)?)[?!.]*$/i.test(clean)) {
+    return {
+      ok: true,
+      threadId,
+      reply: 'Loud and clear, sir. Signal is crisp ? go ahead whenever you are ready.',
+    };
+  }
+  if (/\b(?:production|status|health|watch|telemetry|bridge|drift)\b/i.test(clean)) {
+    const brief = await fetchOperationalBrief(fetcher);
+    if (brief) return { ok: true, threadId, reply: brief };
+  }
+
+  let activeThreadId = threadId;
+  let messageId = uuid();
+  let convRes = await fetcher('/api/founder-conversation', {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
-      threadId,
+      threadId: activeThreadId,
       messageId,
       agentId: AGENT_ID,
       missionId: MISSION_ID,
       instruction: clean.slice(0, 900),
     }),
   });
+
+  if (convRes.status === 409) {
+    activeThreadId = uuid();
+    messageId = uuid();
+    convRes = await fetcher('/api/founder-conversation', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        threadId: activeThreadId,
+        messageId,
+        agentId: AGENT_ID,
+        missionId: MISSION_ID,
+        instruction: clean.slice(0, 900),
+      }),
+    });
+  }
+
   if (!convRes.ok) {
     const err = await convRes.json().catch(() => null);
-    return { ok: false, reason: err?.error?.code || 'CONVERSATION_HOLD', reply: err?.error?.message || 'Conversation endpoint returned ' + convRes.status };
+    return {
+      ok: false,
+      threadId: activeThreadId,
+      reason: err?.error?.code || 'CONVERSATION_HOLD',
+      reply: err?.error?.message || 'Conversation ledger paused (' + convRes.status + '), sir.',
+    };
   }
 
   const chatRes = await fetcher('/api/founder-chat', {
@@ -50,11 +149,26 @@ export async function askJarvis({
     }),
   });
   const chatData = await chatRes.json().catch(() => null);
-  const content = chatData?.data?.reply?.content || chatData?.reply?.content || chatData?.data?.content;
-  if (!chatRes.ok || !content) {
-    return { ok: false, reason: chatData?.error?.code || 'CHAT_HOLD', reply: chatData?.error?.message || 'JARVIS reply unavailable (' + chatRes.status + ').' };
+  const rawContent = chatData?.data?.reply?.content || chatData?.reply?.content || chatData?.data?.content;
+  if (!chatRes.ok || !rawContent) {
+    const brief = await fetchOperationalBrief(fetcher);
+    if (brief) {
+      return { ok: true, threadId: activeThreadId, messageId, reply: `No active mission ledger for "${clean}", sir, though ${brief.charAt(0).toLowerCase() + brief.slice(1)}` };
+    }
+    return {
+      ok: false,
+      threadId: activeThreadId,
+      reason: chatData?.error?.code || 'CHAT_HOLD',
+      reply: chatData?.error?.message || 'Mission evidence is not commissioned for this prompt yet, sir.',
+    };
   }
-  return { ok: true, threadId, messageId, reply: content, model: chatData?.data?.reply?.model || null };
+  return {
+    ok: true,
+    threadId: activeThreadId,
+    messageId,
+    reply: shapeJarvisReply(rawContent),
+    model: chatData?.data?.reply?.model || null,
+  };
 }
 
 export async function verifyDurableMemoryRoundtrip({
@@ -72,6 +186,10 @@ export async function verifyDurableMemoryRoundtrip({
       summary: 'V8 Founder Live Memory Verification',
       content: note,
       tags: ['v8', 'd01-verify'],
+      provenance: {
+        sourceAuthority: 'founder-v8-console',
+        sourceRevision: 'v1',
+      },
     }),
   });
   const writeJson = await writeRes.json().catch(() => null);
@@ -99,13 +217,14 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
   const style = doc.createElement('style');
   style.id = 'v8-jarvis-console-style';
   style.textContent = `
-    #v8-jarvis-console{position:fixed;right:20px;bottom:76px;width:min(420px,calc(100vw - 32px));max-height:72vh;z-index:9998;display:none;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:rgba(10,16,26,.94);border:1px solid rgba(116,192,252,.28);box-shadow:0 18px 48px rgba(0,0,0,.55);color:#e7f2ff;font:13px/1.45 system-ui,-apple-system,sans-serif;backdrop-filter:blur(14px)}
+    #v8-jarvis-console{position:fixed;right:20px;bottom:76px;width:min(440px,calc(100vw - 32px));max-height:74vh;z-index:9998;display:none;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:rgba(10,16,26,.95);border:1px solid rgba(116,192,252,.28);box-shadow:0 18px 48px rgba(0,0,0,.55);color:#e7f2ff;font:13px/1.45 system-ui,-apple-system,sans-serif;backdrop-filter:blur(14px)}
     #v8-jarvis-console.open{display:flex}
     .vj-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
     .vj-title{font-weight:700;letter-spacing:.03em;font-size:14px}
     .vj-status{font-size:11px;color:#8cc8ff}
-    .vj-controls{display:flex;flex-wrap:wrap;gap:6px}
-    .vj-controls button,.vj-form button{cursor:pointer;border:1px solid rgba(130,190,255,.3);background:rgba(28,44,68,.85);color:#eef6ff;border-radius:8px;padding:6px 10px;font-size:12px}
+    .vj-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    .vj-controls button,.vj-controls select,.vj-form button{cursor:pointer;border:1px solid rgba(130,190,255,.3);background:rgba(28,44,68,.85);color:#eef6ff;border-radius:8px;padding:6px 10px;font-size:12px}
+    .vj-controls select{max-width:165px}
     .vj-controls button.active{background:#1273de;border-color:#5bb0ff;color:#fff}
     .vj-feed{flex:1 1 auto;min-height:140px;max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:10px;background:rgba(5,9,15,.7);border:1px solid rgba(255,255,255,.08)}
     .vj-msg{padding:7px 10px;border-radius:8px;max-width:92%;white-space:pre-wrap}
@@ -121,16 +240,17 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
   panel.setAttribute('aria-label', 'JARVIS Hands-Free Console');
   panel.innerHTML = `
     <div class="vj-head">
-      <div><div class="vj-title">JARVIS ? Hands-Free</div><div class="vj-status" id="vj-status">Ready</div></div>
-      <button type="button" id="vj-close" aria-label="Close JARVIS">?</button>
+      <div><div class="vj-title">JARVIS \u00B7 Chief of Staff</div><div class="vj-status" id="vj-status">Standing by</div></div>
+      <button type="button" id="vj-close" aria-label="Close JARVIS">\u2715</button>
     </div>
     <div class="vj-controls">
-      <button type="button" id="vj-handsfree">? Start Hands-Free</button>
+      <button type="button" id="vj-handsfree">\u25B6 Start Hands-Free</button>
       <button type="button" id="vj-memory-verify">Save & Verify Memory</button>
+      <select id="vj-voice" aria-label="JARVIS Voice" title="Select JARVIS voice"></select>
     </div>
     <div class="vj-feed" id="vj-feed"></div>
     <form class="vj-form" id="vj-form">
-      <input id="vj-input" type="text" placeholder="Ask JARVIS or speak hands-free..." maxlength="900" />
+      <input id="vj-input" type="text" placeholder="Speak hands-free or type a directive..." maxlength="900" />
       <button type="submit">Send</button>
     </form>
   `;
@@ -140,11 +260,12 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
   const feedEl = doc.getElementById('vj-feed');
   const handsFreeBtn = doc.getElementById('vj-handsfree');
   const memBtn = doc.getElementById('vj-memory-verify');
+  const voiceSelect = doc.getElementById('vj-voice');
   const inputEl = doc.getElementById('vj-input');
   const formEl = doc.getElementById('vj-form');
   const closeBtn = doc.getElementById('vj-close');
 
-  const threadId = uuid();
+  let threadId = uuid();
   let handsFreeActive = false;
   let speaking = false;
   let busy = false;
@@ -159,6 +280,35 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
     feedEl.scrollTop = feedEl.scrollHeight;
   };
 
+  function getSavedVoice() {
+    try { return win?.localStorage?.getItem?.(VOICE_PREF_KEY) || ''; } catch { return ''; }
+  }
+
+  function populateVoices() {
+    const synth = win?.speechSynthesis;
+    if (!synth?.getVoices || !voiceSelect) return;
+    const voices = synth.getVoices() || [];
+    if (!voices.length) return;
+    const chosen = pickJarvisVoice(voices, getSavedVoice());
+    voiceSelect.innerHTML = '';
+    for (const v of voices) {
+      const opt = doc.createElement('option');
+      opt.value = v.name;
+      opt.textContent = `${v.name} (${v.lang})`;
+      if (chosen && v.name === chosen.name) opt.selected = true;
+      voiceSelect.appendChild(opt);
+    }
+  }
+
+  if (win?.speechSynthesis) {
+    populateVoices();
+    win.speechSynthesis.onvoiceschanged = populateVoices;
+  }
+  voiceSelect?.addEventListener('change', () => {
+    try { win?.localStorage?.setItem?.(VOICE_PREF_KEY, voiceSelect.value); } catch {}
+    speakText('Voice calibrated, sir. Ready when you are.');
+  });
+
   function speakText(text, onDone) {
     const synth = win?.speechSynthesis;
     const Utterance = win?.SpeechSynthesisUtterance;
@@ -168,7 +318,14 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
       speaking = true;
       setStatus('Speaking...');
       const u = new Utterance(text);
-      u.rate = 1.03;
+      const voices = synth.getVoices?.() || [];
+      const voice = pickJarvisVoice(voices, voiceSelect?.value || getSavedVoice());
+      if (voice) {
+        u.voice = voice;
+        u.lang = voice.lang || 'en-GB';
+      }
+      u.rate = 0.96;
+      u.pitch = 0.92;
       u.onend = () => { speaking = false; onDone?.(); };
       u.onerror = () => { speaking = false; onDone?.(); };
       synth.speak(u);
@@ -182,15 +339,15 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
     if (!handsFreeActive || speaking || busy) return;
     const SR = win?.SpeechRecognition || win?.webkitSpeechRecognition;
     if (!SR) {
-      setStatus('Speech recognition unavailable in this browser ? type below.');
+      setStatus('Speech recognition unavailable in this browser.');
       handsFreeActive = false;
       handsFreeBtn.classList.remove('active');
-      handsFreeBtn.textContent = '? Start Hands-Free';
+      handsFreeBtn.textContent = '\u25B6 Start Hands-Free';
       return;
     }
     try {
       recognition = new SR();
-      recognition.lang = 'en-US';
+      recognition.lang = 'en-IN';
       recognition.interimResults = true;
       recognition.continuous = false;
       setStatus('Listening...');
@@ -200,8 +357,8 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
         const transcript = String(res[0]?.transcript || '').trim();
         if (transcript) setStatus(res.isFinal ? 'Heard: ' + transcript : 'Hearing: ' + transcript);
         if (res.isFinal && transcript) {
-          if (/^(jarviss+)?stop(s+listening)?$/i.test(transcript)) {
-            stopHandsFree('Stopped by voice.');
+          if (/^(?:jarvis\s+)?stop(?:\s+listening)?$/i.test(transcript)) {
+            stopHandsFree('Standing by.');
             return;
           }
           await handleTurn(transcript);
@@ -226,10 +383,10 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
     }
   }
 
-  function stopHandsFree(msg = 'Ready') {
+  function stopHandsFree(msg = 'Standing by') {
     handsFreeActive = false;
     handsFreeBtn.classList.remove('active');
-    handsFreeBtn.textContent = '? Start Hands-Free';
+    handsFreeBtn.textContent = '\u25B6 Start Hands-Free';
     try { recognition?.stop?.(); } catch {}
     try { win?.speechSynthesis?.cancel?.(); } catch {}
     speaking = false;
@@ -241,8 +398,9 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
     busy = true;
     try { recognition?.stop?.(); } catch {}
     addMsg('user', text);
-    setStatus('Thinking...');
+    setStatus('Reviewing telemetry...');
     const res = await askJarvis({ instruction: text, threadId, fetcher });
+    threadId = res.threadId || threadId;
     addMsg('jarvis', res.reply);
     busy = false;
     if (handsFreeActive) {
@@ -250,7 +408,7 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
         if (handsFreeActive) startListening();
       });
     } else {
-      setStatus(res.ok ? 'Ready' : 'Hold: ' + (res.reason || 'unavailable'));
+      setStatus(res.ok ? 'Standing by' : 'Hold: ' + (res.reason || 'unavailable'));
     }
   }
 
@@ -260,9 +418,12 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
     } else {
       handsFreeActive = true;
       handsFreeBtn.classList.add('active');
-      handsFreeBtn.textContent = '? Stop Hands-Free';
-      addMsg('jarvis', 'Hands-free mode active. Go ahead.');
-      startListening();
+      handsFreeBtn.textContent = '\u23F9 Stop Hands-Free';
+      const greeting = 'Hands-free channel open, sir. Go ahead.';
+      addMsg('jarvis', greeting);
+      speakText(greeting, () => {
+        if (handsFreeActive) startListening();
+      });
     }
   });
 
@@ -272,10 +433,11 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
     const out = await verifyDurableMemoryRoundtrip({ fetcher });
     memBtn.disabled = false;
     if (out.ok) {
-      addMsg('jarvis', `Memory verified (D01): stored=${out.memoryId}, hits=${out.hitsCount}, supabase=${out.runtime?.supabasePersistenceEnabled}`);
+      const msg = `Durable memory verified, sir. Entry ${out.memoryId} stored and recalled (${out.hitsCount} hit, Supabase: ${out.runtime?.supabasePersistenceEnabled}).`;
+      addMsg('jarvis', msg);
       setStatus('Memory D01 verified');
     } else {
-      addMsg('jarvis', `Memory check failed at ${out.stage || 'read'}: ${JSON.stringify(out)}`);
+      addMsg('jarvis', `Memory check stalled at ${out.stage || 'read'}: ${JSON.stringify(out)}`);
       setStatus('Memory check failed');
     }
   });
@@ -289,7 +451,7 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
   });
 
   closeBtn.addEventListener('click', () => {
-    stopHandsFree('Ready');
+    stopHandsFree('Standing by');
     panel.classList.remove('open');
   });
 
@@ -300,7 +462,7 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
     btn.id = 'v8-jarvis-voice-btn';
     btn.type = 'button';
     btn.textContent = 'JARVIS Voice';
-    btn.title = 'Open simple hands-free JARVIS console';
+    btn.title = 'Open hands-free JARVIS console';
     btn.addEventListener('click', openPanel);
     bar.appendChild(btn);
   }

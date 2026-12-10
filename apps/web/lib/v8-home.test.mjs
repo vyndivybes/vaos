@@ -93,3 +93,21 @@ test('M11 P3 live-parity mode lifts sandbox to strict same-origin CSP and inject
   });
   assert.equal(malformed.status, 503);
 });
+
+test('reads VAOS_V8_HOME_CONTROL from packed VAOS_FEATURE_FLAGS and fails closed on invalid JSON', async () => {
+  const packed = { VAOS_FEATURE_FLAGS: JSON.stringify({ VAOS_V8_HOME_CONTROL: V8_LIVE_PARITY_CONTROL }) };
+  assert.equal(classifyV8Route(new Request('https://vaos.vayushastr.workers.dev/workspace'), packed), 'default');
+  assert.equal(classifyV8Route(new Request('https://vaos.vayushastr.workers.dev/workspace'), { VAOS_FEATURE_FLAGS: '{bad' }), null);
+  const r = await serveV8Home({
+    request: new Request('https://vaos.vayushastr.workers.dev/v8'),
+    kind: 'preview',
+    env: packed,
+    readSession: async () => ({ authenticated: true, email: 'shyamsundhar1982@gmail.com' }),
+    assetFetcher: async () => new Response('<html><body>ok</body></html>', {
+      status: 200,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+    }),
+  });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('x-vaos-workspace-mode'), 'V8_LIVE_PARITY');
+});

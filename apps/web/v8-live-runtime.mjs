@@ -51,7 +51,14 @@ export async function performLiveLogout({ fetcher = globalThis.fetch, redirect =
   }
 }
 
-export function mountV8LiveControls({ doc, onLogout, navigate }) {
+export function injectV8ViewportFix(document);
+  document.addEventListener('click', e => {
+    const b = e.target?.closest?.('button');
+    if (!b) return;
+    if (b.dataset?.m34Native === '1') { e.preventDefault(); e.stopImmediatePropagation(); mountInlineNative3D(document); }
+    else if (b.dataset?.m34Dispose === '1' || b.hasAttribute('data-nx-flat')) disposeInlineNative3D(document);
+  }, true);
+  mountV8LiveControls({ doc, onLogout, navigate }) {
   const bar = doc?.querySelector?.('.topcontrols');
   if (!bar) return false;
   if (!doc.getElementById('v8-legacy-workspace')) {
@@ -98,6 +105,38 @@ export function attachNativeTwinLauncher(doc) {
     window.location.assign(target);
   });
   statusEl.appendChild(btn);
+  return true;
+}
+
+
+export function injectV8ViewportFix(doc) {
+  if (!doc?.head || doc.getElementById('v8-live-layout-fix')) return false;
+  const s = doc.createElement('style');
+  s.id = 'v8-live-layout-fix';
+  s.textContent = 'body.nx-cockpit{overflow-y:auto!important}body.nx-cockpit .shell,body.nx-cockpit .side{height:auto!important;min-height:100dvh}#nx-map{min-height:440px!important;height:clamp(440px,56vh,680px)!important}#m34-native-fallback,#m34-native-host{min-height:440px!important;height:100%!important}#m34-native-fallback svg{width:100%!important;height:100%!important;min-height:440px!important}#m34-native-host iframe{width:100%;height:100%;border:0;border-radius:10px;background:#070c12;display:block}';
+  doc.head.appendChild(s);
+  return true;
+}
+export function mountInlineNative3D(doc) {
+  const host = doc?.getElementById?.('m34-native-host'), fb = doc?.getElementById?.('m34-native-fallback');
+  if (!host) return false;
+  const target = doc.getElementById('m34-product-canvas') ? '/product-twin' : '/factory-twin';
+  if (fb) fb.style.display = 'none';
+  host.style.display = 'block';
+  if (!doc.getElementById('v8-native-3d-frame')) {
+    const f = doc.createElement('iframe');
+    f.id = 'v8-native-3d-frame'; f.src = target; f.title = 'VAOS Native 3D Twin';
+    f.setAttribute('allow', 'fullscreen');
+    host.replaceChildren ? host.replaceChildren(f) : host.appendChild(f);
+  }
+  const st = doc.getElementById('m34-native-status');
+  if (st) { st.textContent = 'Native 3D viewport ? live WebGL'; attachNativeTwinLauncher(doc); }
+  return true;
+}
+export function disposeInlineNative3D(doc) {
+  const host = doc?.getElementById?.('m34-native-host'), fb = doc?.getElementById?.('m34-native-fallback');
+  if (host) { host.style.display = 'none'; host.replaceChildren ? host.replaceChildren() : (host.innerHTML = ''); }
+  if (fb) fb.style.display = '';
   return true;
 }
 

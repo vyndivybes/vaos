@@ -4,7 +4,7 @@
 export const V8_HOME_CONTROL='founder-preview-default-v1';
 export const V8_LIVE_PARITY_CONTROL='founder-live-parity-v1';
 export const V8_ISOLATED_CSP="sandbox allow-scripts allow-downloads; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-export const V8_LIVE_CSP="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+export const V8_LIVE_CSP="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 const FOUNDER='shyamsundhar1982@gmail.com';
 const PREVIEW=new Set(['/v8','/v8/index.html','/vaos-v8','/vaos-v8.html']);
 const WORKSPACE=new Set(['/workspace','/workspace.html']);

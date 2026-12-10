@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verifyLiveSession, performLiveLogout, mountV8LiveControls } from './v8-live-runtime.mjs';
+import { verifyLiveSession, performLiveLogout, mountV8LiveControls, injectV8ViewportFix, mountInlineNative3D, disposeInlineNative3D } from './v8-live-runtime.mjs';
 
 test('verifyLiveSession returns LIVE for authenticated session and redirects on 401/403', async () => {
   const redirects = [];
@@ -75,4 +75,18 @@ test('mountV8LiveControls mounts legacy rollback and sign-out buttons idempotent
   assert.deepEqual(navs, ['/workspace.html?legacy=1']);
   await byId.get('v8-sign-out').listeners.click();
   assert.equal(logouts, 1);
+});
+
+test('inline Native 3D mount and viewport fix toggle cleanly', () => {
+  const m = new Map();
+  const host = { style: { display: 'none' }, children: [], replaceChildren(...n) { this.children = n; n.forEach(x => m.set(x.id, x)); } };
+  const fb = { style: { display: '' } }, st = { textContent: '', appendChild(x) { m.set(x.id, x); } }, head = { appendChild(x) { m.set(x.id, x); } };
+  m.set('m34-native-host', host); m.set('m34-native-fallback', fb); m.set('m34-native-status', st);
+  const doc = { head, getElementById: id => m.get(id) || null, createElement: tag => ({ tag, style: {}, setAttribute() {}, addEventListener() {} }) };
+  assert.equal(injectV8ViewportFix(doc), true);
+  assert.equal(mountInlineNative3D(doc), true);
+  assert.equal(host.style.display, 'block');
+  assert.equal(m.get('v8-native-3d-frame').src, '/factory-twin');
+  assert.equal(disposeInlineNative3D(doc), true);
+  assert.equal(host.style.display, 'none');
 });

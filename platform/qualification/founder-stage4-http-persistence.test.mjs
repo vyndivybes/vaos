@@ -9,7 +9,7 @@ import {invokeCloudflareHandler} from '../../apps/web/lib/cloudflare-adapter.mjs
 import {createFounderChatHandler} from '../../apps/web/api/founder-chat.mjs';
 import {createFounderChatStore} from '../persistence/founder-chat-store.mjs';
 import {prepareFounderMissionReport} from '../../apps/web/lib/founder-report-preview.mjs';
-import {runFounderAiDraft} from '../../apps/web/lib/founder-ai-draft.mjs';
+import {runFounderAiDraft,FOUNDER_AI_MODEL} from '../../apps/web/lib/founder-ai-draft.mjs';
 
 const EMAIL='shyamsundhar1982@gmail.com';
 const MID='00000000-0000-4000-8000-000000000001';
@@ -28,7 +28,7 @@ function query(sql){
  return out.trim();
 }
 function rpc(operation,input){
- const p=input||{};let args;
+ const p=input||{};let args;let modelAware=false;
  switch(operation){
   case 'founderChatGet':
    args=[lit(KEY),lit(p.messageId),lit(p.actorEmail),lit(p.agentId)];break;
@@ -37,11 +37,15 @@ function rpc(operation,input){
   case 'founderChatAppend':
    args=[lit(KEY),lit(p.messageId),lit(p.actorEmail),lit(p.agentId),lit(p.missionId),
     lit(p.content),lit(p.sourceHash),p.evidenceRefs?.length
-    ? 'ARRAY['+p.evidenceRefs.map(lit).join(',')+']::text[]' : 'ARRAY[]::text[]'];break;
+    ? 'ARRAY['+p.evidenceRefs.map(lit).join(',')+']::text[]' : 'ARRAY[]::text[]'];
+   if(p.provider!==undefined||p.model!==undefined){
+    assert.equal(p.provider,'cloudflare-workers-ai');assert.equal(p.model,FOUNDER_AI_MODEL);
+    args.push(lit(p.provider),lit(p.model));modelAware=true;
+   }break;
   default:throw Error('UNEXPECTED_STAGE4_RPC_OPERATION');
  }
  const name={founderChatGet:'vaos_founder_chat_get',founderChatClaim:'vaos_founder_chat_claim',
- founderChatAppend:'vaos_founder_chat_append'}[operation];
+ founderChatAppend:modelAware?'vaos_founder_chat_append_with_model':'vaos_founder_chat_append'}[operation];
  return JSON.parse(query('select public.'+name+'('+args.join(',')+')::text;'));
 }
 const fetchImpl=async(url,opts)=>{
@@ -74,6 +78,7 @@ const getMission=()=>({async snapshot(id){assert.equal(id,MISSION);return snapsh
 const runAi=async({agentId,instruction,report})=>{
  modelCalls++;
  const ai={async run(_model,params){
+ assert.equal(_model,FOUNDER_AI_MODEL);
  assert.equal(params.max_tokens,256);
  assert.equal(Object.hasOwn(params,'tools'),false);
  return {response:JSON.stringify(reportFacts)};
@@ -119,7 +124,7 @@ test('authenticated Founder Stage 4 persists one immutable AI draft with matchin
 
  // Independent SQL readback of actual COMMITTED rows, not the in-memory response.
  const raw=query('select row_to_json(t)::text from (select request_message_id::text,'+
-  'mission_id,source_hash,evidence_refs,model,status,content from '+
+  'mission_id,source_hash,evidence_refs,provider,model,status,content from '+
   'vaos_private.founder_agent_drafts where request_message_id='+lit(MID)+'::uuid) t;');
  const stored=JSON.parse(raw);
  const expectedHash=crypto.createHash('sha256')
@@ -129,6 +134,9 @@ test('authenticated Founder Stage 4 persists one immutable AI draft with matchin
  assert.deepEqual(stored.evidence_refs,['synthetic-evidence-1']);
  assert.equal(stored.content,first.response.data.reply.content);
  assert.equal(stored.status,'AI_DRAFT_UNVERIFIED');
+ assert.equal(stored.provider,'cloudflare-workers-ai');
+ assert.equal(stored.model,FOUNDER_AI_MODEL);
+ assert.equal(first.response.data.reply.model,FOUNDER_AI_MODEL);
  assert.equal(stored.mission_id,MISSION);
  assert.equal(query('select count(*) from vaos_private.founder_agent_drafts;'),'1');
  assert.equal(query('select count(*) from vaos_private.founder_agent_draft_claims;'),'1');

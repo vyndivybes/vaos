@@ -3,6 +3,11 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/20261011065000_founder_ai_draft_pilot_v1.sql"
+      - "supabase/migrations/20261128120000_founder_gemini_reasoning.sql"
+      - "supabase/migrations/20261201130000_founder_workers_gemma_model.sql"
+      - "apps/web/lib/founder-ai-draft.mjs"
+      - "apps/web/api/founder-chat.mjs"
+      - "supabase/functions/vaos-control/index.ts"
       - "platform/qualification/sql/founder-stage4-*"
       - "platform/qualification/founder-stage4-http-persistence.test.mjs"
       - ".github/workflows/founder-stage4-postgres-qualification.yml"
@@ -73,5 +78,9 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f platform/qualification/sql/founder-stage4-bootstrap.sql
       - name: Apply Stage 4 migration ONLY to ephemeral test database
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261011065000_founder_ai_draft_pilot_v1.sql
+      - name: Apply versioned provider/model migrations to ephemeral database only
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261128120000_founder_gemini_reasoning.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261201130000_founder_workers_gemma_model.sql
       - name: Test signed founder HTTPS request, SQL-backed reply and independent hash readback
         run: node --test platform/qualification/founder-stage4-http-persistence.test.mjs

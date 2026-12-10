@@ -197,15 +197,13 @@ const INSPECTOR_MODULE_ROUTES = [
 
 export function hydrateV8InspectorDrawer(doc, { navigate = path => window.location.assign(path) } = {}) {
   const detail = doc?.getElementById?.('detail');
-  if (!detail || detail.querySelector?.('#v8-drawer-directory') || detail.querySelector?.('#v8-inspector-launcher')) return false;
+  if (!detail || detail.dataset?.v8InspectorKind === 'metric' || detail.querySelector?.('#v8-drawer-directory') || detail.querySelector?.('#v8-inspector-launcher')) return false;
   const text = detail.textContent || '';
   if (!/Disabled in prototype|must be migrated|Not queried|Disconnected|Not dispatched/i.test(text)) return false;
 
   // Module discovery is not source or execution evidence. Preserve the original states.
-  const matched = INSPECTOR_MODULE_ROUTES.find(r => r.match.test(text))?.targets || [
-    { label: 'Factory Command V5', href: '/factory-command-v5.html' },
-    { label: 'Mission Status', href: '/mission-status.html' },
-  ];
+  const matched = INSPECTOR_MODULE_ROUTES.find(r => r.match.test(text))?.targets;
+  if (!matched) return false;
 
   const box = doc.createElement('div');
   box.id = 'v8-inspector-launcher';

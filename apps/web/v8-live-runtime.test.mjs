@@ -165,3 +165,28 @@ test('requesting an iframe does not prove a live WebGL frame or operational tele
   assert.match(status.textContent,/unverified|not verified/i);
   assert.doesNotMatch(status.textContent,/live WebGL/i);
 });
+
+import { readFileSync } from 'node:fs';
+import { applyV8KpiFunctionalPatch } from './lib/v8-kpi-functional.mjs';
+
+test('metric inspectors never hydrate into a generic specialist launcher', () => {
+  const detail = { dataset: { v8InspectorKind: 'metric' }, textContent: 'Revenue Not queried Disconnected', querySelector: () => null };
+  const doc = { getElementById: () => detail, createElement: () => { throw new Error('metric drawer must not create navigation'); } };
+  assert.equal(hydrateV8InspectorDrawer(doc), false);
+});
+
+test('unmatched unavailable data does not fall back to factory or mission links', () => {
+  const detail = { textContent: 'Not queried', querySelector: () => null };
+  const doc = { getElementById: () => detail, createElement: () => { throw new Error('unmatched inspector must not create navigation'); } };
+  assert.equal(hydrateV8InspectorDrawer(doc), false);
+});
+
+test('V8 KPI renderers expose data-first cards, distinct metric keys and explicit inspection', () => {
+  const html = applyV8KpiFunctionalPatch(readFileSync(new URL('./vaos-v8.html', import.meta.url), 'utf8'));
+  assert.match(html, /<article class="kpi" data-kpi-card/);
+  assert.match(html, /<article class="nx-kpi nx-glass" data-kpi-card/);
+  assert.doesNotMatch(html, /<button class="(?:kpi|nx-kpi nx-glass)"/);
+  for (const key of ['m1_revenue','m1_cash','m1_unitCost','nx-margin']) assert.ok(html.includes("'" + key + "'"), key);
+  assert.match(html, /v8InspectorKind/);
+  assert.match(html, /querySelectorAll\('\.kpi \.val,\.nx-number'\)/);
+});

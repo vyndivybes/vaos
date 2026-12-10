@@ -69,7 +69,7 @@ test('M11 P3 live-parity mode lifts sandbox to strict same-origin CSP and inject
     kind: 'preview',
     env,
     readSession: async () => ({ authenticated: true, email: 'shyamsundhar1982@gmail.com' }),
-    assetFetcher: async () => new Response('<!doctype html><html><body><div class="topcontrols"></div></body></html>', {
+    assetFetcher: async () => new Response(await readFile(new URL('../vaos-v8.html',import.meta.url)), {
       status: 200,
       headers: { 'content-type': 'text/html; charset=utf-8', 'content-length': '76' },
     }),
@@ -79,6 +79,8 @@ test('M11 P3 live-parity mode lifts sandbox to strict same-origin CSP and inject
   assert.equal(r.headers.get('content-security-policy'), V8_LIVE_CSP);
   assert.equal(r.headers.get('content-length'), null);
   const body = await r.text();
+  assert.match(body,/<article class="kpi" data-kpi-card/);
+  assert.match(body,/id="v8-kpi-functional-style"/);
   assert.ok(body.includes('<script type="module" src="/v8-live-runtime.mjs?v=20261210b"></script></body>'));
 
   const malformed = await serveV8Home({
@@ -103,11 +105,20 @@ test('reads VAOS_V8_HOME_CONTROL from packed VAOS_FEATURE_FLAGS and fails closed
     kind: 'preview',
     env: packed,
     readSession: async () => ({ authenticated: true, email: 'shyamsundhar1982@gmail.com' }),
-    assetFetcher: async () => new Response('<html><body>ok</body></html>', {
+    assetFetcher: async () => new Response(await readFile(new URL('../vaos-v8.html',import.meta.url)), {
       status: 200,
       headers: { 'content-type': 'text/html; charset=utf-8' },
     }),
   });
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('x-vaos-workspace-mode'), 'V8_LIVE_PARITY');
+});
+
+
+test('live KPI patch refuses unexpected source and leaves offline preview artifact intact',async()=>{
+ const original=await readFile(new URL('../vaos-v8.html',import.meta.url),'utf8');
+ const args={request:make('/v8'),kind:'preview',readSession:async()=>approved,assetFetcher:async()=>new Response(original,{headers:{'content-type':'text/html'}})};
+ const preview=await serveV8Home(args);assert.equal(await preview.text(),original);
+ const changed=await serveV8Home({...args,env:{VAOS_V8_HOME_CONTROL:V8_LIVE_PARITY_CONTROL},assetFetcher:async()=>new Response(original.replace('function nxKpiHtml()','function unexpectedKpiHtml()'),{headers:{'content-type':'text/html'}})});
+ assert.equal(changed.status,503);
 });

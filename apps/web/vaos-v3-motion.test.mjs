@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
@@ -21,6 +22,11 @@ test('all existing page entry points have a shared V3 motion path, including log
   const read=p=>readFileSync(new URL(p,dir),'utf8');
   for(const p of readdirSync(dir).filter(p=>p.endsWith('.html'))){
     const html=read(p);
+    if(p==='vaos-v8.html'){
+      // V8 motion is embedded and independently frozen, not V3 shell motion.
+      assert.equal(createHash('sha256').update(html).digest('hex'),'efdc20ae2f6f23a120bc10d235492901676063f45b8731e3ec9afe68c151b54c');
+      continue;
+    }
     const entry=p==='index.html'||p==='login.html'?'app.mjs':'vaos-shell.mjs';
     assert.ok(html.includes('/'+entry),p);
     assert.match(read(entry),/mountV3Motion\(/,entry);

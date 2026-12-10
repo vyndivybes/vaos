@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { askJarvis, verifyDurableMemoryRoundtrip, pickJarvisVoice, shapeJarvisReply } from './v8-jarvis-console.mjs';
+import { askJarvis, verifyDurableMemoryRoundtrip, pickJarvisVoice, shapeJarvisReply, normalizeRecognizedTranscript } from './v8-jarvis-console.mjs';
 
 test('askJarvis handles greeting in character and recovers from 409 thread conflict', async () => {
   const greet = await askJarvis({ instruction: 'Hi Jarvis' });
@@ -49,4 +49,10 @@ test('pickJarvisVoice prefers natural UK male voices and shapeJarvisReply trims 
   ];
   assert.equal(pickJarvisVoice(voices)?.name, 'Google UK English Male');
   assert.equal(shapeJarvisReply('Status green. This model-assisted read-only draft does not approve execution or change mission status.'), 'Status green.');
+});
+
+test('normalizeRecognizedTranscript catches fuzzy production status alternatives', () => {
+  assert.equal(normalizeRecognizedTranscript(['products and status', 'production status']), 'production status');
+  assert.equal(normalizeRecognizedTranscript(['protection status']), 'production status');
+  assert.equal(normalizeRecognizedTranscript(['hey jarvis']), 'Hi Jarvis');
 });

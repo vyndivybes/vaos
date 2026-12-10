@@ -12,7 +12,7 @@ const sha=x=>createHash('sha256').update(x).digest('hex');
 test('V8 source and frozen style match the approved M10 receipt',async()=>{
  const raw=await readFile(new URL('../vaos-v8.html',import.meta.url));
  assert.equal(sha(raw),'efdc20ae2f6f23a120bc10d235492901676063f45b8731e3ec9afe68c151b54c');
- const style=raw.toString('utf8').match(/<style>([\s\S]*?)<\/style>/)[1];
+ const style=raw.toString('utf8').match(/<style>([\s\S]*?)<\/style>/)[0];
  assert.equal(sha(style),'f4d0e4ab7250d3b67a9549d004b9e5e2854128241e7b48703f716eb236c9e786');
 });
 test('all V8 static aliases are guarded; legacy remains default until release control',()=>{

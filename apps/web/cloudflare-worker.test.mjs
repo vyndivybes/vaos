@@ -316,3 +316,17 @@ test('Windmill health cron archives redacted configuration reasons while holding
  assert.equal(receipt.productionActivation,false);
  assert.equal(receipt.businessWritesAllowed,false);
 });
+
+test('M11 V8 route goes through canonical session and preserves the original workspace',async()=>{
+ let sessionReads=0,assetReads=0;
+ const app=createCloudflareApp({apiHandlers:{'/api/session':(req,res)=>{sessionReads++;return req.headers.cookie==='fixture=founder'?res.status(200).json({authenticated:true,email:'shyamsundhar1982@gmail.com'}):res.status(401).json({authenticated:false});}},assetFetcher:request=>{
+  assetReads++;return new Response('fixture V8',{headers:{'content-type':'text/html'}});
+ }});
+ assert.equal((await app.fetch(new Request('https://vaos.example/vaos-v8.html'))).status,307);
+ assert.equal(assetReads,0);
+ const auth=await app.fetch(new Request('https://vaos.example/v8',{headers:{cookie:'fixture=founder'}}));
+ assert.equal(auth.status,200);assert.equal(auth.headers.get('x-vaos-workspace-mode'),'V8_ISOLATED_CANDIDATE');
+ assert.equal(await auth.text(),'fixture V8');assert.equal(sessionReads,2);
+ const legacy=await app.fetch(new Request('https://vaos.example/workspace'));
+ assert.equal(legacy.status,200);assert.equal(sessionReads,2);
+});

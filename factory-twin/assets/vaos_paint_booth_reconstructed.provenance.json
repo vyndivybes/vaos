@@ -1,0 +1,31 @@
+{
+  "asset": "vaos-paint-booth-reconstructed",
+  "classification": "RECONSTRUCTED_VISUAL_NOT_OEM_CAD",
+  "glb": "factory-twin/assets/vaos_paint_booth_reconstructed.glb",
+  "glb_bytes": 43860,
+  "glb_sha256": "a67ec9065b9807b8b88ac6f777b315977f5961b3ad5e7d25193aafe9f2b45bfd",
+  "mesh_objects": [
+    "BackWall",
+    "BoothDoor",
+    "BoothFloor",
+    "BoothRoof",
+    "DoorWindow",
+    "ExtractionDuct",
+    "FilterBox1",
+    "FilterBox2",
+    "FilterBox3",
+    "FrontPillar",
+    "FrontPillar.001",
+    "Lintel",
+    "SideWall",
+    "SideWall.001",
+    "SprayGunStand",
+    "SprayNozzle"
+  ],
+  "animation_clip": "BOOTH_DOOR_SWING (DoorHinge, frames 1-72)",
+  "scenario": true,
+  "certified": false,
+  "note": "Scenario reconstruction (4.0x3.0x2.8 m booth); not OEM geometry, not for FEA/machining/certification or coating-process validation.",
+  "supersededBy": "factory-twin/assets/industrial/paint_booth.glb",
+  "rcDedupeNote": "Order10 RC dedupe: library asset retained as canonical (richer mesh/materials + manifest integration, Babylon-compared). This reconstruction binary removed from RC tree; script + provenance retained as record. Kinematics tradeoff: reconstruction had specific door/gantry clip; library carries ILLUSTRATIVE_KINEMATICS."
+}

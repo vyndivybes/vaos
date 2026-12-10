@@ -1,3 +1,4 @@
+import { mountV3Motion } from './vaos-v3-motion.mjs';
 import { mountGalacticScene } from './galactic-scene.mjs';
 import { resolveRoute } from './router.mjs';
 import { startSceneParallax } from './scene-parallax.mjs';
@@ -9,6 +10,7 @@ if (route.redirect && window.location.pathname !== route.redirect) {
 
 startSceneParallax(document.querySelector('#cinematic-scene'));
 try { mountGalacticScene(document.body); } catch { /* Decorative renderer must never block sign-in. */ }
+try { mountV3Motion(); } catch { /* retain static sign-in */ }
 
 const form = document.querySelector('#login-form');
 const emailInput = document.querySelector('#email');

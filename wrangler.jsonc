@@ -12,7 +12,8 @@
   "services": [
     {
       "binding": "VYNDI",
-      "service": "vyndios"
+      "service": "vyndios",
+      "remote": true
     }
   ],
   "vars": {
@@ -53,8 +54,6 @@
   },
   "triggers": {
     "crons": [
-      "0 * * * *",
-      "5,15,25,35,45,55 * * * *",
       "7,22,37,52 * * * *",
       "*/5 * * * *"
     ]

@@ -1,5 +1,5 @@
 import {Vector3} from './vendor/babylon-factory-9.38.1.mjs';
-import {INDUSTRIAL_TRANSFER_LINES, INDUSTRIAL_TRANSFER_MODULES} from './factory-twin-industrial-layout.mjs';
+import {INDUSTRIAL_TRANSFER_LINES, INDUSTRIAL_TRANSFER_MODULES, INDUSTRIAL_LAYOUT, INDUSTRIAL_CRANE_ANCHOR} from './factory-twin-industrial-layout.mjs';
 
 export function buildFactoryLogistics({assetContainer,bounds,box,material,shadow}) {
  const steel=material('craneway steel','#49575f',.58,.29);
@@ -46,36 +46,39 @@ export function buildFactoryLogistics({assetContainer,bounds,box,material,shadow
  }
 
  const craneId='CRANE-CURE-01';
- const crane=(name,w,h,d,x,y,z,mat)=>tag(box(name,w,h,d,x,y,z,mat),'BRIDGE_CRANE','curing',craneId);
- for(const x of [-15.65,-2.75]) {
-  for(const z of [-8.95,-5.25]){
-   crane('crane runway column',.23,4.12,.23,x,2.06,z,steel);
-   crane('crane baseplate',.44,.07,.39,x,.035,z,graphite);
-   crane('column guarding',.29,.74,.29,x,.40,z,yellow);
+ const {x:cx,z:cz}=INDUSTRIAL_CRANE_ANCHOR;
+ const crane=(name,w,h,d,x,y,z,mat)=>tag(box(name,w,h,d,cx+x,y,cz+z,mat),'BRIDGE_CRANE','curing',craneId);
+ // Scenario-only local crane enclosure over the relocated cure cell.
+ for(const x of [-3.25,3.25]){
+  for(const z of [-1.55,1.55]){
+   crane('crane runway column',.16,4.12,.16,x,2.06,z,steel);
+   crane('crane baseplate',.22,.07,.22,x,.035,z,graphite);
   }
-  crane('runway rail',.30,.20,4.05,x,4.11,-7.1,steel);
-  crane('end carriage',.48,.20,1.26,x,4.35,-7.55,yellow);
+  crane('runway rail',.22,.20,3.26,x,4.11,0,steel);
+  crane('end carriage',.38,.20,.68,x,4.35,0,yellow);
  }
- crane('overhead girder',13.14,.36,.27,-9.2,4.48,-7.55,yellow);
- for(const y of [4.28,4.69])crane('girder flange',13.14,.062,.47,-9.2,y,-7.55,yellow);
- crane('hoist trolley',.62,.34,.55,-8.6,4.03,-7.55,graphite);
- for(const dx of [-.12,.12])crane('hoist rope',.030,1.09,.030,-8.6+dx,3.36,-7.55,steel);
- crane('hook block',.43,.25,.25,-8.6,2.72,-7.55,yellow);
- crane('hook keeper',.14,.18,.10,-8.6,2.51,-7.55,graphite);
+ crane('overhead girder',6.66,.36,.27,0,4.48,0,yellow);
+ for(const y of [4.28,4.69])crane('girder flange',6.66,.062,.47,0,y,0,yellow);
+ crane('hoist trolley',.62,.34,.55,0,4.03,0,graphite);
+ for(const dx of [-.12,.12])crane('hoist rope',.030,1.09,.030,dx,3.36,0,steel);
+ crane('hook block',.43,.25,.25,0,2.72,0,yellow);
+ crane('hook keeper',.14,.18,.10,0,2.51,0,graphite);
 
  // Perimeter glazing stays around the cold/ply cutting cells, with a clear front opening.
  const front=-9.13;
- for(const [x,width] of [[-19.15,4.10],[-12.63,4.68]]) {
+ for(const [id,width] of [['COLD_STORAGE-1',4.10],['PLY_CUTTING-1',4.68]]) {
+  const {x}=INDUSTRIAL_LAYOUT.find(p=>p.id===id);
   box('cleanroom window',width,2.12,.05,x,1.39,front,glass);
   for(const y of [.32,2.46]) box('cleanroom sill',width,.068,.09,x,y,front,trim);
   for(const offset of [-width/2,0,width/2])box('cleanroom mullion',.07,2.58,.08,x+offset,1.29,front,trim);
   box('cleanroom task strip',width-.15,.05,.11,x,2.43,front-.11,lamp);
  }
  // Prep worktop stacks and a dispatch carton add material cues without consuming aisle clearance.
- for(const [x,z] of [[-18.6,-2.92],[-13,-3.29],[-8.9,-3.24]]) {
+ for(const {x,z} of INDUSTRIAL_LAYOUT.filter(p=>['KITTING-1','FRAME_LAYUP-1','FRAME_LAYUP-2'].includes(p.id))) {
   for(let layer=0;layer<3;layer++)box('prepreg ply on workstation',.67,.024,.40,x,.89+layer*.026,z,layer===1?raw:carbon);
  }
  const kraft=material('kraft cartons','#a37445',0,.8);
+ const dispatch=INDUSTRIAL_LAYOUT.find(p=>p.id==='DISPATCH-1');
  for(const [dx,dz,y] of [[.51,-.11,.87],[-.31,.14,.87]])
-  box('packed shipment carton',.48,.32,.41,14+dx,y,3.5+dz,kraft);
+  box('packed shipment carton',.48,.32,.41,dispatch.x+dx,y,dispatch.z+dz,kraft);
 }

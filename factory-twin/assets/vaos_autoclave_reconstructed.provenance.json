@@ -1,0 +1,27 @@
+{
+  "asset": "vaos-autoclave-reconstructed",
+  "classification": "RECONSTRUCTED_VISUAL_NOT_OEM_CAD",
+  "glb": "factory-twin/assets/vaos_autoclave_reconstructed.glb",
+  "glb_bytes": 183072,
+  "glb_sha256": "3809dbcdf30e4e2f4b645e6866913e750d185e4a712b9fd55dba84c7a13a913f",
+  "mesh_objects": [
+    "ControlCabinet",
+    "Door",
+    "DoorWheel",
+    "FrontFlange",
+    "Rail",
+    "Rail.001",
+    "RearCap",
+    "Saddle1",
+    "Saddle2",
+    "VentPipe",
+    "VesselBody",
+    "Viewport"
+  ],
+  "animation_clip": "DOOR_SWING (via DoorHinge empty, frames 1-48)",
+  "scenario": true,
+  "certified": false,
+  "note": "Scenario reconstruction for twin visualisation; not OEM geometry, not for FEA/machining/certification.",
+  "supersededBy": "factory-twin/assets/industrial/autoclave.glb",
+  "rcDedupeNote": "Order10 RC dedupe: library asset retained as canonical (richer mesh/materials + manifest integration, Babylon-compared). This reconstruction binary removed from RC tree; script + provenance retained as record. Kinematics tradeoff: reconstruction had specific door/gantry clip; library carries ILLUSTRATIVE_KINEMATICS."
+}

@@ -20,8 +20,8 @@ test('FT2: all released kits remain accounted for even when QA occurs beyond hor
   assert.equal(r.calibratedToPlant,false);
 });
 test('FT3: verified live passport requires an explicitly configured signing provider', async () => {
-  const frame={serial:'LIVE-F900',sourceMode:'VERIFIED_LIVE',model:'Road',workOrder:'WO-900',lotId:'LOT-900'};
-  const handler=createFactoryDppSignHandler({sessionVerifier:founder,readThread:async()=>({sourceMode:'VERIFIED_LIVE',authority:'VYNDI_OS',frames:[frame]})});
+  const frame={serial:'LIVE-F900',sourceMode:'VERIFIED_LIVE',model:'Road',workOrder:'WO-900',lotId:'LOT-900',stage:'ASSY',physicalFactoryVerified:true,sourceReceipt:'TEST-SOURCE-RECEIPT-1'};
+  const handler=createFactoryDppSignHandler({sessionVerifier:founder,readThread:async()=>({schemaVersion:1,productionWriteAuthorized:false,truncated:false,sourceMode:'VERIFIED_LIVE',authority:'VYNDI_OS',frames:[frame]})});
   const res=response();await handler({...liveRequest,env:{}},res);
   assert.equal(res.code,409);
 });

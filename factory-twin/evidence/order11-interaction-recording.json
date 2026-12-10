@@ -1,0 +1,23 @@
+{
+  "order": "Order 11 P8 interaction recording",
+  "base": "http://127.0.0.1:8789",
+  "generatedAt": "2026-12-08T22:23:51.549Z",
+  "video": "C:\\Users\\shyam\\vaos-order11-fix\\factory-twin\\evidence\\order11-recordings\\page@ee2699d203b3342f0f8ad13610d3dc97.webm",
+  "bytes": 17459444,
+  "sha256": "2D581549E2E12F02434E445040F90C7630E656A26C9A66EE07AD5D149DC7A184",
+  "final": {
+    "render": "READY",
+    "camMode": "equipment"
+  },
+  "sequence": [
+    "orbit drag",
+    "wheel zoom in/out",
+    "walkthrough stops 1-3 + inspect + close",
+    "overhead plan",
+    "camera reset",
+    "overlay modes blueprint/bottleneck/quality/ehs/flow",
+    "lighting night/thermal/day",
+    "department navigation x5",
+    "mobile 390x844"
+  ]
+}

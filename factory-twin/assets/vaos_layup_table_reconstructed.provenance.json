@@ -1,0 +1,38 @@
+{
+  "asset": "vaos-layup-table-reconstructed",
+  "classification": "RECONSTRUCTED_VISUAL_NOT_OEM_CAD",
+  "source": "FreeCAD 26.3 via cli-anything-freecad (vaos_layup_table.freecad-cli.json, mm params are dimensional source); Blender per-part rebuild + GLB export (harness gltf preset no-file; OBJ merged parts)",
+  "obj_sha256": "27701f11edf5209131cac7e2b5d9e9df9cc45bd264d2b3ee9653f0770d250487",
+  "glb": "factory-twin/assets/vaos_layup_table_reconstructed.glb",
+  "glb_bytes": 11304,
+  "glb_sha256": "a601f647bda2d8a56a7f27a64fff893bd6802bf42e179f68ba672433698ebd61",
+  "world_bbox_m": {
+    "min": [
+      -1.2,
+      -0.6,
+      0.0
+    ],
+    "max": [
+      1.2,
+      0.6,
+      0.9
+    ],
+    "size": [
+      2.4,
+      1.2,
+      0.9
+    ]
+  },
+  "mesh_objects": [
+    "LegFL",
+    "LegFR",
+    "LegRL",
+    "LegRR",
+    "RailBack",
+    "RailFront",
+    "TableTop"
+  ],
+  "scenario": true,
+  "certified": false,
+  "note": "Dimensionally controlled FreeCAD source (2400x1200x900 mm table); per-part GLB via Blender conversion. Not OEM geometry."
+}

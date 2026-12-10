@@ -1,0 +1,80 @@
+{
+  "schema": "vaos.composite-laminate.evidence.v1",
+  "generatedBy": "packages/composite-laminate/evidence/run-fixtures.mjs",
+  "engine": {
+    "name": "vaos-composite-laminate",
+    "theory": "classical-lamination-theory-plane-stress",
+    "sha256": "49177b3f4580627324fca9fffe12fddd24e9410a3e6a5924a3460756b2008281"
+  },
+  "summary": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "isotropic-single-ply",
+      "description": "A, B, D of one isotropic ply equal Q*t, 0, Q*t^3/12",
+      "status": "PASS",
+      "value": {
+        "A11": 123076923.07692307,
+        "D11": 26.25641025641026,
+        "symmetric": true
+      }
+    },
+    {
+      "id": "symmetric-b-zero",
+      "description": "symmetric [0/90/-90/0] has B ~ 0 relative to scale",
+      "status": "PASS",
+      "value": {
+        "maxAbsB": 4.547473508864641e-13,
+        "scale": 17391.804457225022,
+        "relative": 2.6147220778896802e-17,
+        "symmetric": true
+      }
+    },
+    {
+      "id": "unit-invariance",
+      "description": "mm/MPa and m/Pa inputs produce identical SI ABD and strains",
+      "status": "PASS",
+      "value": {
+        "relativeA": 0,
+        "relativeD": 0,
+        "note": "bit-comparable within tolerance"
+      }
+    },
+    {
+      "id": "tsai-hill-first-ply",
+      "description": "uniaxial fibre stress at Xt yields index 1 and fibre mode",
+      "status": "PASS",
+      "value": {
+        "index": 1,
+        "mode": "fiber",
+        "ply": 0
+      }
+    },
+    {
+      "id": "unsourced-strengths-rejected",
+      "description": "strengths without a source citation are rejected",
+      "status": "PASS",
+      "value": {
+        "rejected": true
+      }
+    },
+    {
+      "id": "no-defaults",
+      "description": "empty layup is rejected rather than filled with a default",
+      "status": "PASS",
+      "value": {
+        "rejected": true
+      }
+    }
+  ],
+  "bounds": {
+    "physicalReleaseAuthorized": false,
+    "productionWriteAuthorized": false,
+    "complianceCertified": false,
+    "productCertification": false
+  },
+  "caveat": "Analytical plane-stress CLT fixtures only. No FEA, no physical test, no approved material database. Not a product certification."
+}

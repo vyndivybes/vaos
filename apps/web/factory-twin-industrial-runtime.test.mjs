@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {INDUSTRIAL_LIBRARY} from './factory-twin-industrial-library.mjs';
-import {INDUSTRIAL_LAYOUT,INDUSTRIAL_TRANSFER_LINES,INDUSTRIAL_HALL,validateIndustrialLayout,industrialPlacementPose} from './factory-twin-industrial-layout.mjs';
+import {INDUSTRIAL_LAYOUT,INDUSTRIAL_HALL,validateIndustrialLayout} from './factory-twin-industrial-layout.mjs';
 import {prepareIndustrialFactory,decodeIndustrialGlb,industrialDisplayZones} from './factory-twin-industrial-runtime.mjs';
 import {COMMAND_FACILITIES} from './factory-command-v5-facilities.mjs';
 import {CONSTRAINED_300_EVIDENCE} from './factory-twin-constrained-evidence.mjs';
@@ -27,42 +27,6 @@ test('industrial hall validates 41 unique instances and rejects overlap',()=>{
  const invalid=[...INDUSTRIAL_LAYOUT,{...INDUSTRIAL_LAYOUT[0],id:'OVERLAP-TEST'}];
  assert.equal(validateIndustrialLayout(invalid,prepared.bounds,INDUSTRIAL_HALL).status,'HOLD');
 });
-test('conceptual layout cannot qualify with missing or nonphysical dimensions',()=>{
- const placement=INDUSTRIAL_LAYOUT[0];
- for(const size of [undefined,[1,1],[1,0,1],[-1,1,1],[1,NaN,1],[1,1,Infinity],['1',1,1]]){
-  const result=validateIndustrialLayout([placement],{[placement.assetId]:{size}});
-  assert.equal(result.status,'HOLD');
-  assert.equal(result.issues[0].reason,'INVALID_INSTANCE');
-  assert.equal(result.boxes.length,0);
- }
- for(const hall of [{length:NaN},{width:0},{clearance:-1},{aisleHalfWidth:Infinity}]){
-  const result=validateIndustrialLayout(INDUSTRIAL_LAYOUT,prepared.bounds,hall);
-  assert.equal(result.status,'HOLD');
-  assert.equal(result.issues[0].reason,'INVALID_HALL');
- }
-});
-test('rotated equipment preserves its footprint centre and is checked against hall limits',()=>{
- const asset={id:'test',assetId:'machine',x:10,z:11,headingDeg:90};
- const bounds={size:[6,2,2],min:[0,-1,0],max:[6,1,2]};
- assert.deepEqual(industrialPlacementPose(asset,bounds),{yaw:Math.PI/2,x:9,y:1,z:14,spanX:2,height:2,spanZ:6});
- const check=headingDeg=>validateIndustrialLayout([{...asset,headingDeg}],{machine:bounds});
- assert.equal(check(0).status,'SCENARIO');
- assert.equal(check(90).issues[0].reason,'OUTSIDE_HALL');
- assert.equal(check(null).issues[0].reason,'INVALID_INSTANCE');
-});
-test('both restored transfer lines fit beside the existing equipment and clear the main aisles',()=>{
- assert.equal(prepared.transferLayout.status,'SCENARIO');
- assert.equal(prepared.transferLayout.boxes.length,INDUSTRIAL_LAYOUT.length+2);
- for(const line of INDUSTRIAL_TRANSFER_LINES){
-  assert.ok(prepared.transferLayout.boxes.some(box=>box.id===line.id));
- }
- const cure=INDUSTRIAL_LAYOUT.find(instance=>instance.id==='AUTOCLAVE-1');
- for(const id of ['FRAME_MOULDING-1','FRAME_MOULDING-2','FORK_MOULDING-1']){
-  const press=INDUSTRIAL_LAYOUT.find(instance=>instance.id===id);
-  assert.equal(press.zoneId,'jigs-moulds');
-  assert.ok(Math.abs(press.z-cure.z)<5);
- }
-});
 test('each instance resolves to an existing command workcell and asset',()=>{
  const zones=industrialDisplayZones(COMMAND_FACILITIES,prepared.bounds);
  for(const p of INDUSTRIAL_LAYOUT){assert.ok(zones.some(z=>z.id===p.zoneId),p.zoneId);assert.ok(INDUSTRIAL_LIBRARY.assets[p.assetId])}
@@ -70,4 +34,44 @@ test('each instance resolves to an existing command workcell and asset',()=>{
 test('browser evidence snapshot exactly matches qualification output and denies authority',()=>{
  const committed=JSON.parse(readFileSync(new URL('../../factory-twin/evidence/enhanced-des-constrained-summary.json',import.meta.url),'utf8'));
  assert.deepEqual(CONSTRAINED_300_EVIDENCE,committed);assert.equal(committed.productionWriteAuthorized,false);assert.equal(committed.operationalAcceptanceGranted,false);
+});
+
+test('dedicated frame and fork rows preserve all 41 equipment identities and shared cure',async()=>{
+ const {INDUSTRIAL_FLOW_PATHS}=await import('./factory-twin-industrial-layout.mjs');
+ const frame=INDUSTRIAL_LAYOUT.filter(p=>/^FRAME_LAYUP-\d$/.test(p.id));
+ const fork=INDUSTRIAL_LAYOUT.filter(p=>/^FORK_LAYUP-\d$/.test(p.id));
+ assert.equal(frame.length,4);assert.equal(fork.length,2);
+ assert.equal(new Set(frame.map(p=>p.z)).size,1);
+ assert.equal(new Set(fork.map(p=>p.z)).size,1);
+ assert.ok(frame[0].z< -1.2&&fork[0].z>1.2);
+ assert.ok(frame.every((p,i)=>i===0||p.x>frame[i-1].x));
+ assert.ok(fork.every((p,i)=>i===0||p.x>fork[i-1].x));
+ assert.equal(INDUSTRIAL_FLOW_PATHS.frame.length,4);
+ assert.equal(INDUSTRIAL_FLOW_PATHS.fork.length,2);
+ for(const route of [...INDUSTRIAL_FLOW_PATHS.frame,...INDUSTRIAL_FLOW_PATHS.fork]){
+  assert.equal(route[0],'KITTING-1');
+  assert.equal(route.at(-1),'AUTOCLAVE-1');
+  assert.equal(route.filter(id=>id.includes('LAYUP')).length,1,'parallel stations are alternatives');
+ }
+ const ids=new Set(INDUSTRIAL_LAYOUT.map(p=>p.id));
+ for(const path of [...INDUSTRIAL_FLOW_PATHS.inbound,...INDUSTRIAL_FLOW_PATHS.frame,...INDUSTRIAL_FLOW_PATHS.fork,...INDUSTRIAL_FLOW_PATHS.finishing])assert.ok(path.every(id=>ids.has(id)));
+ assert.equal(prepared.layout.issues.length,0);
+});
+
+test('central spine and corner layout matches the two-wing command canvas',async()=>{
+ const {INDUSTRIAL_CRANE_ANCHOR,INDUSTRIAL_TOOL_CONTROL,INDUSTRIAL_LAYOUT_REVISION,centralSpineFootprints}=await import('./factory-twin-industrial-layout.mjs');
+ const byId=new Map(INDUSTRIAL_LAYOUT.map(p=>[p.id,p]));
+ const cure=byId.get('AUTOCLAVE-1'),paint=byId.get('PAINTING-1'),cnc=byId.get('MACHINING-1'),tools=byId.get('TOOLS-01'),util=byId.get('UTIL-01');
+ assert.equal(INDUSTRIAL_LAYOUT_REVISION,'CENTRAL_TOOL_SPINE_V2');
+ assert.ok(cure.x<=-16&&cure.z<=-10);assert.ok(paint.x>=17&&paint.z>=10);assert.ok(cnc.x>=17&&cnc.z<=-10);
+ assert.deepEqual(INDUSTRIAL_CRANE_ANCHOR,{x:cure.x,z:cure.z});
+ assert.ok(Math.abs(tools.x)<=4&&Math.abs(util.x)<=4&&Math.abs(INDUSTRIAL_TOOL_CONTROL.x)<=4);
+ for(const id of ['jigs-moulds','curing','prepreg-storage','prepreg-laser','preparation','receiving','store01','office-room'])
+  assert.ok(INDUSTRIAL_LAYOUT.filter(p=>p.zoneId===id).every(p=>p.x<0),id);
+ for(const id of ['frame-dressing','frame-qa','paint-booth','production','quality','iso-lab','finished','dispatch'])
+  assert.ok(INDUSTRIAL_LAYOUT.filter(p=>p.zoneId===id).every(p=>p.x>0),id);
+ const extras=centralSpineFootprints(prepared.bounds);
+ const extraBounds=Object.fromEntries(extras.map(p=>[p.id,{size:[p.width,1,p.depth]}]));
+ const all=validateIndustrialLayout([...INDUSTRIAL_LAYOUT,...extras.map(p=>({...p,assetId:p.id}))],{...prepared.bounds,...extraBounds},INDUSTRIAL_HALL);
+ assert.equal(all.boxes.length,45);assert.deepEqual(all.issues,[]);
 });

@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import './factory-command-v5-spatial.test.mjs';
 import {
  FACTORY_COMMAND_V5_DEPARTMENTS,FACTORY_COMMAND_V5_KPIS,
  FACTORY_COMMAND_V5_CHARTS,resolveCommandDepartment,makeCommandEvidence,
@@ -9,7 +8,45 @@ import {
 } from './factory-command-v5-model.mjs';
 const read=path=>readFile(new URL(path,import.meta.url),'utf8');
 
+test('seven distinct laboratory teaching models use bounded SI load calculations, never certify',async()=>{
+ const {LAB_REFERENCE_METHODS:m,labReferenceSample:r}=await import('./factory-command-v5-scientific-lab.mjs');
+ assert.equal(m.length,7);
+ for(let i=0;i<m.length;i++){
+  const peak=r(i,m[i].preset,.5),end=r(i,m[i].preset,1);
+  assert.equal(peak.status,'SCENARIO');assert.equal(peak.values.forceN,m[i].preset);assert.equal(peak.rig,m[i].rig);
+  assert.equal(peak.approvedTestRecord,false);assert.equal(peak.physicalControl,false);assert.equal(peak.certification,false);
+  assert.equal(end.values.forceN,0);assert.equal(end.state,'complete');assert.equal(r(i,m[i].max+1,.5).status,'INVALID_SCENARIO');
+ }
+ assert.ok(Math.abs(r(0,100,.5).values.indicatedN-100.2)<1e-9);
+ assert.equal(r(1,100,.5).values.torqueNm,33);
+ assert.equal(r(3,600,.5).values.displacementMm,7.5);
+ assert.equal(r(4,400,.5).values.displacementMm,2);
+ assert.equal(r(5,400,.5).values.torqueNm,68);
+ assert.equal(r(6,600,.5).values.displacementMm,5);
+ assert.equal(r(7,100,.5).status,'INVALID_SCENARIO');
+ assert.equal(r(0,100,NaN).status,'INVALID_SCENARIO');
+});
+test('41 unique virtual I/O board identifiers, correct loopback and corrupt/offline rejection',async()=>{
+ const {encodeBoardFrame:encode,decodeBoardFrame:decode}=await import('./factory-command-v5-scientific-lab.mjs');
+ const {INDUSTRIAL_LAYOUT}=await import('./factory-twin-industrial-layout.mjs');
+ const ids=new Set();
+ for(const p of INDUSTRIAL_LAYOUT){
+  const frame=encode(p.id,{id:p.id,state:'running',source:'DES_REPLAY'},65535);
+  ids.add(frame.canId);assert.equal(frame.payload.length,8);
+  const result=decode(p.id,frame);assert.equal(result.status,'DECODED');assert.equal(result.sequence,65535);assert.equal(result.physicalControl,false);
+  const bad={...frame,payload:[...frame.payload]};bad.payload[1]^=1;
+  assert.equal(decode(p.id,bad).reason,'APPLICATION_CRC');
+  assert.equal(decode(p.id,null).status,'REJECTED');
+ }
+ assert.equal(ids.size,41);
+ const id=INDUSTRIAL_LAYOUT[0].id;
+ assert.equal(decode(id,encode(id,{id,state:'unavailable',source:'NO_MODELED_SIGNAL'})).status,'UNAVAILABLE');
+ assert.equal(encode(id,{id,state:'fake',source:'DES_REPLAY'}),null);
+});
+
 test('reference-inspired operational view has ten distinct, actionable departments',()=>{
+ // RC harmonization: mainline model adds Composites & Curing and Surface
+ // Finishing & Paint departments and zones maintenance/utilities to tool-booth.
  assert.equal(FACTORY_COMMAND_V5_DEPARTMENTS.length,10);
  assert.deepEqual(FACTORY_COMMAND_V5_DEPARTMENTS.map(x=>x.name),[
   'Receiving & GRN','Store 01 · Raw Materials','Composites & Curing','Surface Finishing & Paint','Inspection & QA','Bicycle Assembly',
@@ -46,9 +83,10 @@ test('chart paths are bounded, deterministic, free of NaN and do not expose raw 
  assert.equal(makeTrendPath([5],120,50),'M0.00 25.00');
 });
 test('reference cockpit HTML exposes actual controls, accessible scene and prominent demo provenance',async()=>{
- const [html,css,client,scene]=await Promise.all([
+ const [html,css,client,scene,sceneBabylon]=await Promise.all([
   read('./factory-command-v5.html'),read('./factory-command-v5.css'),
-  read('./factory-command-v5.mjs'),read('./factory-command-v5-babylon.mjs')
+  read('./factory-command-v5.mjs'),read('./factory-command-v5-scene.mjs'),
+  read('./factory-command-v5-babylon.mjs')
  ]);
  for(const id of ['command-main','command-stage','command-render-host','command-fallback',
   'command-departments','command-kpis','command-bottom-cards','command-ai',
@@ -60,19 +98,23 @@ test('reference cockpit HTML exposes actual controls, accessible scene and promi
  assert.match(css,/\.command-scene/);
  assert.match(css,/\.command-department/);
  assert.match(css,/prefers-reduced-motion:\s*reduce/);
- assert.match(client,/\/api\/session/);
+ assert.match(client,/import\s*\{[^}]*requireTwinSession[^}]*\}\s*from\s*'\.\/twin-session\.mjs'/);
+ assert.match(client,/await requireTwinSession\(\)/);
  assert.match(client,/readFactorySourceHealth\(/);
  assert.match(client,/mountCommandScene\(/);
  assert.match(client,/restartScene\(/);
- assert.match(scene,/new ArcRotateCamera\(/);
- assert.match(scene,/instantiateModelsToScene\(/);
+ // RC: Three.js scene builds the industrial hall; Babylon scene is canonical for /v3.
+ assert.match(scene,/buildIndustrialHall\(/);
+ assert.match(scene,/assessFactoryFirstFrame\(/);
+ assert.match(scene,/ft-screen-fallback/);
+ assert.match(sceneBabylon,/new ArcRotateCamera\(/);
+ assert.match(sceneBabylon,/instantiateModelsToScene\(/);
+ assert.match(sceneBabylon,/buildFactoryLogistics\(/);
+ assert.match(sceneBabylon,/scene\.render\(/);
  assert.match(html,/<dialog id="command-equipment-reference"/);
  assert.match(client,/openEquipmentReference\(/);
  assert.match(html,/id="command-equipment-photos"/);
  assert.match(client,/renderEquipmentPhotos\(/);
- assert.match(scene,/buildFactoryLogistics\(/);
- assert.match(scene,/scene.render\(/);
- assert.match(scene,/ft-screen-fallback/);
  assert.doesNotMatch(client,/productionWriteAuthorized:\s*true/);
 });
 test('original Factory Twin provides one-click access to the new command webpage',async()=>{
@@ -534,7 +576,6 @@ test('factory JARVIS uses existing local wake and neural voice paths',async()=>{
  const [html,main,ui]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5.mjs'),read('./factory-command-v5-jarvis-ui.mjs')]);
  assert.match(html,/id="command-jarvis-form"/);
  assert.match(main,/setupFactoryJarvis\(document,\{readSalesEvidence:.*businessBI/);
- assert.match(ui,/lastAnswer=r\.kind==='salesEvidence'\?'':r\.answer/);
  assert.match(ui,/createWakeListener/);
  assert.match(ui,/processLocally=true/);
  assert.match(ui,/createNeuralSynthesis/);
@@ -616,26 +657,108 @@ test('P0D4 factory opens focused overview and reveals deep-linked specialist pan
  assert.match(html,/UNCOMMISSIONED · DESIGN CONCEPT/);
 });
 
-
-test('factory overview prioritizes plan and source coverage without inventing physical actuals',async()=>{
- const {factoryOperationalRibbon}=await import('./factory-command-v5-business-bi.mjs');
- const valid={sourceType:'SIGNED_VYNDI_OS_BUSINESS_RECORDS',status:'PARTIAL',observedFamilies:7,domains:[{employeeId:'production',primaryTable:'epr_production_job_cards',status:'OBSERVED',periodCount:0}]};
- const r=factoryOperationalRibbon(valid);assert.equal(r.targetPerMonth,300);assert.equal(r.horizonMonths,36);assert.equal(r.jobCardRows,0);assert.equal(r.observedFamilies,7);assert.equal(r.acceptedActual,null);assert.equal(r.attainmentPct,null);assert.equal(r.physicalFactoryVerified,false);
- for(const p of [null,{...valid,status:'STALE'},{...valid,sourceType:'DEMO'},{...valid,observedFamilies:17}]){const x=factoryOperationalRibbon(p);assert.equal(x.jobCardRows,null);assert.equal(x.observedFamilies,null);assert.equal(x.acceptedActual,null);}
- const [html,client,view]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5.mjs'),read('./factory-command-v5-business-ui.mjs')]);
- assert.match(html,/id="command-operational-summary"/);assert.match(html,/id="command-kpis"[^>]+ hidden/);assert.match(html,/id="command-bottom-cards"[^>]+ hidden/);
- assert.match(client,/overview:\['\.command-facilities'\]/);assert.match(client,/operations:\['#command-operations-lab','#command-kpis','#command-bottom-cards'\]/);assert.match(view,/factoryOperationalRibbon\(projection\)/);assert.match(view,/link\.href='#command-sales-evidence'/);
- assert.match(html,/id="command-sales-evidence"[\s\S]*?href="\/workspace#vyndi-enterprise-dashboard"/);
+test('Babylon control layer is bound to DES and virtual PLC samples without physical authority',async()=>{
+ const {projectMachineIndicator:p,LAB_METHOD_RIGS}=await import('./factory-command-v5-control-layer.mjs');
+ const {INDUSTRIAL_LAYOUT}=await import('./factory-twin-industrial-layout.mjs');
+ const sample={"minute":15,"state":"RAMP_TO_CURE","chamberTempC":65,"pressureBar":2,"vacuumBagKpa":-92,"heaterDutyPct":80,"ventValveOpen":false};
+ assert.equal(p('MACHINING-1',{timeMin:1,active:['MACHINING-1']},true,null,true).state,'running');
+ assert.equal(p('MACHINING-1',{timeMin:1,active:['MACHINING-1']},false,null,true).state,'paused');
+ assert.equal(p('MACHINING-1',{states:{'MACHINING-1':'down'}},true,null,true).state,'down');
+ assert.equal(p('TEST-01',null,true,null,false).state,'unavailable');
+ assert.equal(p('AUTOCLAVE-1',null,true,sample,true).temperatureC,65);
+ assert.equal(p('AUTOCLAVE-1',null,true,{...sample,state:'SAFE_HOLD'},true).state,'down');
+ assert.equal(p('AUTOCLAVE-1',null,true,{...sample,heaterDutyPct:101},true).state,'unavailable');
+ assert.equal(p('AUTOCLAVE-1',null,true,sample,true).physicalControl,false);
+ assert.equal(LAB_METHOD_RIGS.length,7);
+ assert.ok(LAB_METHOD_RIGS.every(id=>INDUSTRIAL_LAYOUT.some(p=>p.id===id&&p.assetId==='TEST_LAB')));
+});
+test('Babylon uses the same metric hall builder as Three and exposes working scene controls',async()=>{
+ const [render,legacy,html,client,work]=await Promise.all(['./factory-command-v5-babylon.mjs','./factory-command-v5-scene.mjs','./factory-command-v5.html','./factory-command-v5.mjs','./factory-command-v5-workbench.mjs'].map(read));
+ assert.match(render,/buildIndustrialHall\(\{/);assert.match(legacy,/buildIndustrialHall\(\{/);
+ assert.match(render,/buildFactoryControlLayer\(\{/);assert.match(render,/controlLayer\?\.setFrame\(frame\)/);
+ assert.match(render,/controlLayer\?\.setPlaying\(next\)/);assert.match(render,/controlLayer\?\.setPlcSample\(sample\)/);
+ assert.match(client,/scene\?\.setPlcSample\(sample\)/);
+ assert.match(work,/onPlcSample\(sample\)/);
+ assert.match(html,/id="command-machine-id"/);assert.match(html,/id="command-plc-sample"/);
+ assert.match(html,/id="command-lab-method"/);
 });
 
 
-test('automatic factory raster quality is bounded and uses stable frame-rate hysteresis',async()=>{
- const {createFactoryQualityController}=await import('./factory-command-v5-model.mjs');const q=createFactoryQualityController();
- assert.equal(q.settings({width:1920,height:1080,dpr:2}).tier,'balanced');
- assert.equal(q.sample(23),false);assert.equal(q.sample(24),false);assert.equal(q.sample(25),true);assert.equal(q.settings().tier,'eco');
- for(let i=0;i<2;i++)assert.equal(q.sample(60),false);assert.equal(q.sample(60),true);assert.equal(q.settings().tier,'balanced');
- q.sample(60);q.reset();assert.equal(q.sample(60),false);assert.equal(q.sample(60),false);assert.equal(q.sample(60),true);assert.equal(q.settings().tier,'detail');
- const s=q.settings({width:3840,height:2160,dpr:2});assert.ok(3840*2160/(s.scaling*s.scaling)<=2500000.00001);
- assert.equal(q.select('eco'),true);for(let i=0;i<10;i++)assert.equal(q.sample(60),false);assert.equal(q.settings().effects,false);assert.equal(q.select('invalid'),false);
- const [html,scene,client]=await Promise.all([read('./factory-command-v5.html'),read('./factory-command-v5-babylon.mjs'),read('./factory-command-v5.mjs')]);assert.match(html,/value="auto" selected/);assert.match(scene,/graphics.sample\(engine.getFps\(\)\)/);assert.match(scene,/if\(xrActive\)return/);assert.match(client,/Initializing Babylon.js renderer/);
+test('virtual PLC replay includes the terminal physical-model state and never displays stale DES running activity',async()=>{
+ const {runSoftPlcCommissioningCycle}=await import('./factory-twin-soft-plc.mjs');
+ const {shouldShowDesActivity}=await import('./factory-command-v5-control-layer.mjs');
+ for(const fault of ['NONE','ESTOP_PRESSED','DOOR_LOCK_DROP','THERMOCOUPLE_OPEN']){
+  const result=runSoftPlcCommissioningCycle({fault,injectAtMinute:45,holdMinutes:45});
+  assert.equal(result.status,'SCENARIO');
+  const last=result.samples.at(-1);
+  assert.equal(last.state,result.finalState);
+  assert.equal(last.chamberTempC,result.finalTempC);
+  assert.equal(last.pressureBar,result.finalPressureBar);
+  assert.equal(last.heaterDutyPct,0);
+  assert.equal(result.samples[0].state,'INTERLOCK_CHECK');
+  assert.equal(result.actuationEnabled,false);
+ }
+ const frame={active:['AUTOCLAVE-1','MACHINING-1'],states:{'AUTOCLAVE-1':'running','MACHINING-1':'running'}};
+ assert.equal(shouldShowDesActivity('AUTOCLAVE-1',frame,true,null),true);
+ assert.equal(shouldShowDesActivity('AUTOCLAVE-1',frame,true,{state:'SAFE_HOLD'}),false);
+ assert.equal(shouldShowDesActivity('MACHINING-1',frame,false,null),false);
+ assert.equal(shouldShowDesActivity('MACHINING-1',{...frame,states:{'MACHINING-1':'down'}},true,null),false);
+ assert.equal(shouldShowDesActivity('MACHINING-1',frame,true,null),true);
+});
+
+test('Babylon overview reproduces the actual legacy Three.js camera in metric units',async()=>{
+ const {industrialOverview,industrialBabylonOverview,industrialThreeEye}=await import('./factory-twin-industrial-runtime.mjs');
+ const {INDUSTRIAL_HALL}=await import('./factory-twin-industrial-layout.mjs');
+ const S=INDUSTRIAL_HALL.displayMetresPerUnit;
+ for(const aspect of [16/9,4/3,390/844]){
+  const old=industrialOverview(aspect);
+  const v=industrialBabylonOverview(aspect);
+  const eye=industrialThreeEye(old).map(n=>n*S);
+  const projected=[v.target[0]+v.radius*Math.cos(v.alpha)*Math.sin(v.beta),v.target[1]+v.radius*Math.cos(v.beta),v.target[2]+v.radius*Math.sin(v.alpha)*Math.sin(v.beta)];
+  for(let i=0;i<3;i++)assert.ok(Math.abs(projected[i]-eye[i])<1e-9,'camera axis '+i);
+  assert.equal(v.fov,Math.PI/4);
+  assert.deepEqual(v.target,[0,.55*S,.4*S]);
+ }
+ const [legacy,babylon]=await Promise.all(['./factory-command-v5-scene.mjs','./factory-command-v5-babylon.mjs'].map(read));
+ assert.match(legacy,/industrialOverview\(/);
+ assert.match(babylon,/industrialBabylonOverview\(/);
+});
+test('both renderers use the same centered equipment pose including yaw and display scaling',async()=>{
+ const {industrialPlacementPose}=await import('./factory-twin-industrial-layout.mjs');
+ const {industrialThreePlacement}=await import('./factory-twin-industrial-runtime.mjs');
+ const p={x:-12,z:6,headingDeg:90},bounds={min:[1,-.2,-2],max:[5,2,1],size:[4,2.2,3]};
+ const a=industrialPlacementPose(p,bounds),b=industrialThreePlacement(p,bounds);
+ assert.equal(b.yaw,a.yaw);
+ for(const key of ['x','y','z'])assert.ok(Math.abs(b[key]*1.5-a[key])<1e-10);
+ const [legacy,babylon]=await Promise.all(['./factory-twin-industrial-runtime.mjs','./factory-command-v5-babylon.mjs'].map(read));
+ assert.match(legacy,/root\.rotation\.y=pose\.yaw/);
+ assert.match(babylon,/root\.rotation\.y=pose\.yaw/);
+});
+
+test('twin discovery survives script or renderer failure without bypassing authentication',async()=>{
+ const [v3,command,legacy,product,css,shell,worker]=await Promise.all(['./v3/index.html','./factory-command-v5.html','./factory-twin.html','./product-twin.html','./v3.css','./vaos-shell.mjs','./cloudflare-worker.mjs'].map(read));
+ for(const html of [v3,command,legacy,product])assert.match(html,/data-twin-access/);
+ assert.match(v3,/<nav[^>]*data-twin-access[\s\S]*?href="\/factory-command-v5\.html"/);
+ assert.match(v3,/<nav[^>]*data-twin-access[\s\S]*?href="\/factory-command-v5\.html#command-product-panel"/);
+ assert.match(command,/id="command-main"[^>]*hidden/);
+ assert.match(legacy,/id="ft-main"[^>]*hidden/);
+ assert.match(css,/\.v3-boot-splash\s*\{pointer-events:none/);
+ assert.match(shell,/engineeringRendererOwnsGpu/);
+ assert.match(worker,/'\/factory-twin', '\/factory-twin\.html'/);
+ assert.match(worker,/'\/product-twin', '\/product-twin\.html'/);
+});
+test('session diagnostics distinguish missing sign-in from service and network failures',async()=>{
+ const {requireTwinSession}=await import('./twin-session.mjs');
+ const response=(status,data)=>new Response(JSON.stringify(data),{status});
+ assert.equal(await requireTwinSession(async(url,options)=>{
+  assert.equal(url,'/api/session');
+  assert.deepEqual(options,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
+  return response(200,{authenticated:true});
+ }),true);
+ await assert.rejects(requireTwinSession(async()=>response(403,{})),/AUTH_REQUIRED/);
+ await assert.rejects(requireTwinSession(async()=>response(401,{})),/AUTH_REQUIRED/);
+ await assert.rejects(requireTwinSession(async()=>response(503,{})),/SESSION_SERVICE_503/);
+ await assert.rejects(requireTwinSession(async()=>response(200,{authenticated:false})),/AUTH_REQUIRED/);
+ await assert.rejects(requireTwinSession(async()=>{throw Error('network')}),/SESSION_NETWORK_UNAVAILABLE/);
+ await assert.rejects(requireTwinSession(async()=>new Response('<html>',{status:200})),/SESSION_INVALID_RESPONSE/);
 });

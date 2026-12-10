@@ -741,3 +741,31 @@ body[data-vaos-view="factory-command-v5"] .command-nav nav a.active {
 
 /* VAOS 3.0 utilities & controls spine */
 .command-utility-spine{padding:10px 14px}.command-utility-spine>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#4ade80;font-weight:650}.spine-truth{display:inline-block;margin:4px 0 10px;padding:4px 10px;border:1px solid rgba(249,115,22,.4);border-radius:999px;background:rgba(249,115,22,.10);color:#fdba74;font:600 11px 'JetBrains Mono',monospace}.spine-phases{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.spine-phases button{min-height:44px;padding:8px 14px;border:1px solid rgba(74,222,128,.28);border-radius:10px;background:rgba(8,16,20,.90);color:#ecfdf5;cursor:pointer}.spine-phases button[aria-pressed=true]{background:rgba(74,222,128,.18);border-color:#4ade80;color:#4ade80}.spine-summary{font-size:13px;line-height:1.55;color:#cbd5e1}.spine-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.spine-group{padding:12px;border:1px solid rgba(74,222,128,.20);border-radius:12px;background:rgba(7,14,19,.88)}.spine-group h3{margin:0 0 8px;font-size:13px;color:#4ade80}.spine-group ul{margin:0;padding-left:16px;font-size:12px;line-height:1.5;color:#cbd5e1}.spine-group li{margin-bottom:6px}.spine-group strong{color:#ecfdf5}.spine-in{color:#4ade80;font-style:normal}.spine-out{color:#f97316;font-style:normal}
+
+/* Utility scenario calculator — preserve canonical factory theme tokens. */
+.spine-calculator{margin-block:12px;padding:12px;border:1px solid var(--line,rgba(128,231,245,.22));border-radius:12px;overflow-wrap:anywhere}
+.spine-calculator>summary{cursor:pointer;font-weight:650;color:var(--mint,#21ecb3)}
+.spine-load-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:10px;align-items:end;margin-block:10px}
+.spine-load-form label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:.85rem;color:var(--muted,#9eb6c7)}
+.spine-load-form :is(input,select,button){min-width:0;width:100%;min-height:40px;padding:8px;border-radius:8px;border:1px solid var(--line,rgba(128,231,245,.22));background:var(--raised,#122238);color:var(--text,#edf6fc);font:inherit}
+.spine-load-form :is(input,select,button):focus-visible{outline:2px solid var(--mint,#21ecb3);outline-offset:2px}
+
+/* Product controls share the existing Factory Command renderer. */
+#command-product-panel { min-width:0; overflow:visible; }
+#command-product-panel[hidden] { display:none!important; }
+.command-product-controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.command-product-controls label { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+#command-product-clt { white-space:pre-wrap; overflow-wrap:anywhere; }
+
+/* Scenario control status, not live PLC signals. */
+#command-machine-controls {min-width:0;overflow:visible;}
+#command-machine-state {overflow-wrap:anywhere;}
+.command-signal-reference{color:#9cb4c9}.command-signal-idle{color:#a8bac8}.command-signal-running{color:#43e2a7}.command-signal-paused{color:#f7ba4d}.command-signal-down{color:#ff6873}.command-signal-complete{color:#64b5f6}
+#command-machine-state[data-state="running"]{color:#43e2a7}#command-machine-state[data-state="paused"]{color:#f7ba4d}#command-machine-state[data-state="down"]{color:#ff6873}
+#command-plc-replay[hidden]{display:none!important}
+
+/* Scientific reference controls; readable on desktop and mobile. */
+#command-board-inspector,.command-science-lab{margin-block:12px;padding:12px;border:1px solid var(--line,#28506b);border-radius:10px;overflow-wrap:anywhere}
+#command-board-frame{white-space:pre-wrap;overflow-wrap:anywhere}
+#command-lab-progress{width:min(100%,24rem)}
+#command-lab-load{max-width:9rem}

@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VAOS · Product Twin — Frame &amp; Fork (SYNTHETIC REFERENCE)</title>
+<style>
+  :root{color-scheme:dark;font-family:system-ui,Segoe UI,sans-serif}
+  body{margin:0;background:#0b1220;color:#e6edf7}
+  header{padding:.8rem 1rem;border-bottom:1px solid #26344d}
+  h1{font-size:1.1rem;margin:0}
+  .banner{color:#ffd479;font-size:.85rem;margin-top:.25rem}
+  #layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0}
+  #stage{position:relative;height:62vh;min-height:340px}
+  canvas{display:block;width:100%;height:100%}
+  aside{border-left:1px solid #26344d;padding:.8rem 1rem;font-size:.9rem}
+  aside h2{font-size:.95rem;margin:.6rem 0 .3rem}
+  button,select,input{margin:.15rem .2rem .15rem 0}
+  button[aria-pressed="true"]{background:#2b5797;color:#fff}
+  #clt-status{white-space:pre-wrap;color:#b9c9de;font-size:.82rem}
+  .locked{color:#ff9c9c}
+  @media(max-width:760px){#layout{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid #26344d}#stage{height:48vh}}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module" src="/vaos-shell.mjs"></script>
+<link rel="stylesheet" href="/vaos-global-theme.css" />
+<link rel="stylesheet" href="/vaos-shell.css" />
+<link rel="stylesheet" href="/vaos-universal-theme.css" />
+<link rel="stylesheet" href="/vaos-themes.css" />
+<script src="/vaos-theme-engine.js"></script>
+</head>
+<body data-vaos-view="product-twin">
+<header data-vaos-header>
+  <h1>Product Twin — Bicycle Frame &amp; Fork</h1>
+  <div class="banner">SYNTHETIC_REFERENCE_GEOMETRY_NOT_OEM_CAD · SYNTHETIC_TEST_FIXTURE material data · NO_APPROVED_SOLVER_DATA for stress</div>
+</header>
+<nav class="twin-access-links" data-twin-access aria-label="Digital twin workspaces"><a href="/v3/">V3 dashboard</a><a href="/factory-command-v5.html">Factory layout</a><a href="/factory-command-v5.html#command-product-panel">Product &amp; composites</a><a href="/factory-twin.html">Advanced engineering</a><a href="/v3/#engineering">Engineering progress</a></nav>
+<div id="layout">
+  <section id="stage" data-jarvis-scene><canvas id="gl" aria-label="Interactive synthetic frame and fork geometry"></canvas></section>
+  <aside>
+    <h2>View mode</h2>
+    <div id="modes">
+      <button data-mode="solid" aria-pressed="true">Solid</button>
+      <button data-mode="wireframe" aria-pressed="false">Wireframe</button>
+      <button data-mode="transparent" aria-pressed="false">Transparent</button>
+      <button data-mode="sectional" aria-pressed="false">Sectional</button>
+    </div>
+    <label>Section offset <input id="clip" type="range" min="-0.6" max="0.7" step="0.01" value="0.2"></label>
+    <h2>Component</h2>
+    <select id="component"><option value="all">Complete bike</option><option value="frame">Frame</option><option value="fork">Fork</option></select>
+    <h2>Ply overlay</h2>
+    <button id="load-schedule">Load synthetic schedule</button>
+    <label>Ply <input id="ply" type="range" min="0" max="3" step="1" value="0"></label>
+    <span id="ply-state" class="locked">LOCKED_NO_VALID_SCHEDULE</span>
+    <h2>CLT (PR #779 engine, injected)</h2>
+    <div id="clt-status">No schedule loaded.</div>
+    <h2>Stress</h2>
+    <div id="stress-status">NO_APPROVED_SOLVER_DATA</div>
+    <h2>BOM (existing scenario module)</h2>
+    <div id="bom-status">Loading…</div>
+    <h2>Cure cycle (reference epoxy scenario)</h2>
+    <div id="cure-status">Loading…</div>
+    <p style="color:#9fb3cc">Drag to orbit. Wheel to zoom. Analytical CLT only — not physical validation, not certification.</p>
+  </aside>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { createProductViewerState } from './factory-twin-product-viewer.mjs';
+
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.localClippingEnabled = true;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1220);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.01, 50);
+scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2, 3, 2); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xbfd9ff, 0.7); fill.position.set(-2, 1, -1); scene.add(fill);
+
+const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0.2);
+const steel = new THREE.MeshPhysicalMaterial({ color: 0x9fb4c7, metalness: 0.85, roughness: 0.35 });
+const darkSteel = new THREE.MeshPhysicalMaterial({ color: 0x4a5a68, metalness: 0.8, roughness: 0.45 });
+const carbonMat = new THREE.MeshPhysicalMaterial({ color: 0x232b33, metalness: 0.3, roughness: 0.5 });
+const allMats = [steel, darkSteel, carbonMat];
+
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const J = {
+  rear: V(-0.44, 0.34), bb: V(0.0, 0.28), seatTop: V(-0.18, 0.86),
+  headTop: V(0.50, 0.94), headBot: V(0.56, 0.76), front: V(0.64, 0.34), crown: V(0.59, 0.64),
+};
+function tube(a, b, r, mat, parent, name) {
+  const dir = new THREE.Vector3().subVectors(b, a);
+  const len = dir.length();
+  const geo = new THREE.CylinderGeometry(r, r, len, 20);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.copy(a).addScaledVector(dir, 0.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+  mesh.name = name;
+  parent.add(mesh);
+  return mesh;
+}
+const root = new THREE.Group(); root.name = 'vaos-product-twin-root'; scene.add(root);
+const frameG = new THREE.Group(); frameG.name = 'frame'; root.add(frameG);
+const forkG = new THREE.Group(); forkG.name = 'fork'; root.add(forkG);
+tube(J.bb, J.headBot, 0.021, carbonMat, frameG, 'down-tube');
+tube(J.seatTop, J.headTop, 0.019, carbonMat, frameG, 'top-tube');
+tube(J.bb, J.seatTop, 0.02, carbonMat, frameG, 'seat-tube');
+tube(J.headBot, J.headTop, 0.026, darkSteel, frameG, 'head-tube');
+for (const s of [-1, 1]) {
+  tube(J.seatTop.clone().setZ(0.02 * s), J.rear.clone().setZ(0.045 * s), 0.009, carbonMat, frameG, 'seat-stay');
+  tube(J.bb.clone().setZ(0.025 * s), J.rear.clone().setZ(0.045 * s), 0.011, carbonMat, frameG, 'chain-stay');
+}
+tube(J.crown, J.headTop.clone().setZ(0), 0.016, darkSteel, forkG, 'steerer');
+for (const s of [-1, 1]) tube(J.crown.clone().setZ(0.035 * s), J.front.clone().setZ(0.05 * s), 0.013, carbonMat, forkG, 'fork-blade');
+// wheels as torus references (synthetic)
+for (const [name, c] of [['rear-wheel', J.rear], ['front-wheel', J.front]]) {
+  const w = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.012, 10, 48), darkSteel);
+  w.position.copy(c); w.name = name; root.add(w);
+}
+// ply overlay shells (rebuilt on selection)
+const plyGroup = new THREE.Group(); plyGroup.name = 'ply-overlay'; root.add(plyGroup);
+const PLY_COLORS = [0x37c8ff, 0xffb84d, 0xff6bd5, 0x7dff8a];
+const PLY_ANGLES = [0, 90, 90, 0];
+function rebuildPlyOverlay(upto) {
+  while (plyGroup.children.length) { const c = plyGroup.children.pop(); c.geometry.dispose(); plyGroup.remove(c); }
+  if (upto == null) return;
+  const tubes = [[J.bb, J.headBot], [J.seatTop, J.headTop]];
+  for (let i = 0; i <= upto; i++) {
+    const mat = new THREE.MeshPhysicalMaterial({ color: PLY_COLORS[i], transparent: true, opacity: 0.32, depthWrite: false });
+    allMats.push(mat);
+    for (const [a, b] of tubes) tube(a, b, 0.024 + i * 0.0035, mat, plyGroup, `ply-${i}-${PLY_ANGLES[i]}deg`);
+  }
+}
+
+// viewer state model (real module) + optional real CLT engine (repo-root serving)
+let engine = null, engineStatus = 'NOT_LOADED';
+try {
+  const mod = await import('./factory-twin-clt-engine.mjs');
+  engine = { analyzeLaminate: mod.analyzeLaminate };
+  engineStatus = 'LOADED';
+} catch (e) { engineStatus = 'UNAVAILABLE'; }
+const FIXTURE_MAT = { name: 'SYNTHETIC_TEST_FIXTURE', E1: 135e9, E2: 10e9, G12: 5e9, nu12: 0.3 };
+const SCHEDULE = { revision: 'SYNTHETIC-TEST-REV-0', plies: PLY_ANGLES.map(a => ({ angleDeg: a, thicknessMm: 0.25, material: FIXTURE_MAT })) };
+const viewer = createProductViewerState({ components: [{ id: 'frame' }, { id: 'fork' }], laminateEngine: engine, evidenceState: 'SYNTHETIC' });
+let scheduleLoaded = false;
+
+const cltEl = document.getElementById('clt-status');
+function runClt() {
+  if (!scheduleLoaded) { cltEl.textContent = engine ? 'Schedule not loaded.' : `Engine ${engineStatus}: no result fabricated.`; return; }
+  const r = viewer.computeLaminate(SCHEDULE, { Nx: 1000, Ny: 0, Nxy: 0, Mx: 0, My: 0, Mxy: 0 });
+  if (r.status === 'OK') {
+    const fmt = (m) => m.map(row => row.map(v => v.toExponential(3)).join(' ')).join('\n');
+    cltEl.textContent = `ANALYTICAL_CLT via PR779 engine (engine=${engineStatus})\nA=\n${fmt(r.abd.A)}\nB max|.|=${Math.max(...r.abd.B.flat().map(Math.abs)).toExponential(2)} (symmetric)\nD11=${r.abd.D[0][0].toExponential(4)}`;
+  } else {
+    cltEl.textContent = `CLT ${r.status}: ${r.detail || r.message || ''}`;
+  }
+  window.__ptClt = r;
+}
+function applyMode(mode) {
+  const res = viewer.setMode(mode);
+  if (!res.ok && mode === 'sectional') { viewer.setClipPlane({ axis: 'x', offsetM: parseFloat(document.getElementById('clip').value) }); viewer.setMode('sectional'); }
+  const st = viewer.getState();
+  for (const m of allMats) {
+    m.wireframe = st.mode === 'wireframe';
+    m.transparent = st.mode === 'transparent' || m === steel || m === darkSteel || m === carbonMat ? (st.mode === 'transparent') : m.transparent;
+    m.opacity = st.mode === 'transparent' ? 0.35 : 1;
+    m.clippingPlanes = st.mode === 'sectional' ? [clipPlane] : null;
+    m.needsUpdate = true;
+  }
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === st.mode)));
+  window.__pt = { mode: st.mode, clip: st.clipPlane, meshes: root.children.length };
+}
+document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => applyMode(b.dataset.mode)));
+document.getElementById('clip').addEventListener('input', e => { clipPlane.constant = parseFloat(e.target.value); if (viewer.getState().mode === 'sectional') applyMode('sectional'); });
+document.getElementById('component').addEventListener('change', e => {
+  const v = e.target.value;
+  frameG.visible = v !== 'fork'; forkG.visible = v !== 'frame';
+  viewer.selectComponent(v === 'all' ? 'frame' : v);
+});
+document.getElementById('load-schedule').addEventListener('click', () => {
+  scheduleLoaded = true;
+  const v2 = createProductViewerState({ components: [{ id: 'frame' }, { id: 'fork' }], schedule: SCHEDULE, laminateEngine: engine, evidenceState: 'SYNTHETIC' });
+  window.__ptScheduleViewer = v2;
+  document.getElementById('ply-state').textContent = v2.getState().plyOverlay;
+  document.getElementById('ply-state').className = '';
+  rebuildPlyOverlay(parseInt(document.getElementById('ply').value, 10));
+  runClt();
+});
+document.getElementById('ply').addEventListener('input', e => { if (scheduleLoaded) rebuildPlyOverlay(parseInt(e.target.value, 10)); });
+
+// simple orbit
+let theta = 0.7, phi = 1.05, radius = 2.6, dragging = false, px = 0, py = 0;
+canvas.addEventListener('pointerdown', e => { dragging = true; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => { if (!dragging) return; theta -= (e.clientX - px) * 0.008; phi = Math.max(0.15, Math.min(1.5, phi - (e.clientY - py) * 0.008)); px = e.clientX; py = e.clientY; });
+canvas.addEventListener('pointerup', () => dragging = false);
+canvas.addEventListener('wheel', e => { e.preventDefault(); radius = Math.max(1.1, Math.min(6, radius + e.deltaY * 0.002)); }, { passive: false });
+function resize() {
+  const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || 400;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+applyMode('solid'); runClt();
+document.getElementById('stress-status').textContent = viewer.stressView().status;
+try {
+  const bomMod = await import('./factory-twin-bom-data.mjs');
+  const bom = bomMod.PRODUCTION_BOM;
+  document.getElementById('bom-status').textContent = bom
+    ? `Scenario BOM (certifiedVyndiBom=${bom.certifiedVyndiBom}): ${bom.components.join(', ')} — ${bom.note}`
+    : 'BOM_UNAVAILABLE: module has no PRODUCTION_BOM export';
+} catch (e) { document.getElementById('bom-status').textContent = 'BOM_UNAVAILABLE: ' + e.message; }
+try {
+  const cureMod = await import('./factory-twin-cure-physics.mjs');
+  const r = cureMod.simulateCfrpCureCycle({});
+  document.getElementById('cure-status').textContent = (r && r.status)
+    ? `${r.status} reference cure (${r.resinSystem}): cycle ${r.totalCycleMinutes} min, final cure ${r.finalDegreeOfCurePercent}%, Tg ${r.finalTgC}°C, peak part ${r.peakPartTempC}°C — scenario reference, not certified`
+    : 'CURE_UNAVAILABLE';
+} catch (e) { document.getElementById('cure-status').textContent = 'CURE_UNAVAILABLE: ' + e.message; }
+window.__productTwinReady = { engine: engineStatus, meshes: (() => { let n = 0; root.traverse(o => { if (o.isMesh) n++; }); return n; })() };
+(function loop() {
+  requestAnimationFrame(loop);
+  camera.position.set(
+    radius * Math.sin(phi) * Math.sin(theta),
+    radius * Math.cos(phi) + 0.35,
+    radius * Math.sin(phi) * Math.cos(theta));
+  camera.lookAt(0.1, 0.55, 0);
+  renderer.render(scene, camera);
+})();
+</script>
+</body>
+</html>

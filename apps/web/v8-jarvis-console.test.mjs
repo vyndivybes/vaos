@@ -25,7 +25,7 @@ test('askJarvis handles greeting in character and recovers from 409 thread confl
   const out = await askJarvis({ instruction: 'Inspect mission readiness', threadId: '11111111-1111-4111-8111-111111111111', fetcher });
   assert.equal(out.ok, true);
   assert.notEqual(out.threadId, '11111111-1111-4111-8111-111111111111');
-  assert.equal(out.reply, 'Mission X has recorded status READY.');
+  assert.equal(out.reply, 'Mission X has recorded status READY. This model-assisted read-only draft does not approve execution or change mission status.');
 });
 
 test('verifyDurableMemoryRoundtrip includes provenance.sourceAuthority and reads back', async () => {
@@ -43,13 +43,13 @@ test('verifyDurableMemoryRoundtrip includes provenance.sourceAuthority and reads
   assert.equal(out.hitsCount, 1);
 });
 
-test('pickJarvisVoice prefers natural UK male voices and shapeJarvisReply trims boilerplate', () => {
+test('pickJarvisVoice prefers natural UK male voices and shapeJarvisReply preserves authority caveats', () => {
   const voices = [
     { name: 'Microsoft Zira', lang: 'en-US' },
     { name: 'Google UK English Male', lang: 'en-GB' },
   ];
   assert.equal(pickJarvisVoice(voices)?.name, 'Google UK English Male');
-  assert.equal(shapeJarvisReply('Status green. This model-assisted read-only draft does not approve execution or change mission status.'), 'Status green.');
+  assert.equal(shapeJarvisReply('Status green. This model-assisted read-only draft does not approve execution or change mission status.'), 'Status green. This model-assisted read-only draft does not approve execution or change mission status.');
 });
 
 test('normalizeRecognizedTranscript catches fuzzy production status alternatives', () => {
@@ -58,7 +58,8 @@ test('normalizeRecognizedTranscript catches fuzzy production status alternatives
   assert.equal(normalizeRecognizedTranscript(['hey jarvis']), 'Hi Jarvis');
 });
 
-test('toSpeakableText strips repetitive disclaimer boilerplate for natural speech', () => {
+test('toSpeakableText preserves synthetic evidence qualification in speech', () => {
   const full = 'Authorized VYNDI OS source: 30 personnel records observed. Records may include synthetic entries. These are bounded observations.';
-  assert.equal(toSpeakableText(full), '30 personnel records observed.');
+  assert.match(toSpeakableText(full), /Records may include synthetic entries/);
+  assert.match(toSpeakableText(full), /These are bounded observations/);
 });

@@ -29,15 +29,27 @@ test('unknown, mismatched, unsafe and malformed payloads remain disconnected',()
  }
  assert.equal(resolveEngineeringSockets([valid,valid]).find(x=>x.id==='vaea-cad').status,'CONFLICT_HOLD');
 });
-test('all current engineering navigation links refer to shipped assets and progress is in V3',()=>{
- const html=readFileSync(new URL('./v3/index.html',import.meta.url),'utf8');
- assert.match(html,/id="view-engineering"/);
- assert.match(html,/data-nav="engineering"/);
- assert.match(html,/src="\/v3-engineering-sockets.mjs"/);
+test('engineering navigation resolves shipped assets and canonical V8 handoff destinations',()=>{
+ const html=readFileSync(new URL('./vaos-v8.html',import.meta.url),'utf8');
+ assert.match(html,/Engineering integration sockets/);
+ assert.match(html,/function restoreRoute\(\)/);
+ const expected={'digital-thread':'/v8#product/2','enterprise-bi':'/v8#enterprise/0','academy-research':'/v8#academy/2','jarvis-runtime':'/v8#jarvis/0'};
  for(const socket of SOCKETS){
-  const path=socket.href.split('#')[0];
+  const [path,fragment]=socket.href.split('#');
   assert.ok(path.startsWith('/'));
-  assert.ok(existsSync(new URL('.'+(path==='/v3/'?'/v3/index.html':path),import.meta.url)),socket.href);
+  if(Object.hasOwn(expected,socket.id)){
+   assert.equal(socket.href,expected[socket.id]);
+   const [domain,tab]=fragment.split('/');
+   assert.match(html,new RegExp("\\['"+domain+"','"));
+   assert.ok(Number.isInteger(Number(tab))&&Number(tab)>=0);
+   assert.ok(existsSync(new URL('./vaos-v8.html',import.meta.url)));
+  }else{
+   assert.ok(existsSync(new URL('.'+path,import.meta.url)),socket.href);
+   if(fragment){
+    const target=readFileSync(new URL('.'+path,import.meta.url),'utf8');
+    assert.ok(target.includes('id="'+fragment+'"')||target.includes("id='"+fragment+"'"),socket.href);
+   }
+  }
  }
 });
 

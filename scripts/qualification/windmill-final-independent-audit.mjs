@@ -1,9 +1,8 @@
 import fs from 'node:fs';
-import {evaluateWindmillFinalSignoff} from '../../platform/qualification/final-independent-signoff.mjs';
+import {evaluateWindmillFinalSignoff,resolveWindmillAuditSources} from '../../platform/qualification/final-independent-signoff.mjs';
 
 const fail=code=>Object.assign(new Error(code),{code});
 const INPUT='audit-input';
-const SOURCES={syntheticRunId:'37847337453',verifierRunId:'37849719120',cloudflareRunId:'37860222073'};
 const file=path=>{
   try{return JSON.parse(fs.readFileSync(path,'utf8'));}catch{throw fail('WINDMILL_AUDIT_EVIDENCE_MISSING')};
 };
@@ -25,7 +24,8 @@ async function verifyRun(runId,workflowFile){
 }
 async function main(){
   if(process.env.GITHUB_REPOSITORY!=='vyndivybes/vaos'||
-    process.env.GITHUB_REF!=='refs/heads/main')throw fail('WINDMILL_AUDIT_REPO_SCOPE_INVALID');
+    process.env.GITHUB_REF!=='refs/heads/main'||process.env.GITHUB_EVENT_NAME!=='workflow_dispatch')throw fail('WINDMILL_AUDIT_REPO_SCOPE_INVALID');
+  const SOURCES=resolveWindmillAuditSources(process.env);
   const [syntheticRun,independentRun,cloudflareRun]=await Promise.all([
     verifyRun(SOURCES.syntheticRunId,'.github/workflows/windmill-synthetic-live-qualification.yml'),
     verifyRun(SOURCES.verifierRunId,'.github/workflows/windmill-independent-operational-qualification.yml'),
@@ -35,9 +35,7 @@ async function main(){
     cloudflareRun.event!=='push')throw fail('WINDMILL_AUDIT_EVENT_ORIGIN_MISMATCH');
 
   const syntheticPath=INPUT+'/synthetic/synthetic-live.json';
-  const synthetic=syntheticExists(syntheticPath)
-    ? file(syntheticPath)
-    : {source:{commitSha: '', evidenceRunId: 'missing'}, data: {runtime: {durationMs: 0}}};
+  const synthetic=file(syntheticPath);
   
   const independentPath=INPUT+'/independent/independent.json';
   const independent=file(independentPath);
@@ -50,8 +48,7 @@ async function main(){
 
   const manifest=file('integrations/windmill/provider-manifest.json');
   let cancellation,eviction,productionAudit;
-  const cancellationRunId=process.env.WINDMILL_CANCELLATION_SOURCE_RUN;
-  const evictionRunId=process.env.WINDMILL_EVICTION_SOURCE_RUN;
+  const {cancellationRunId,evictionRunId}=SOURCES;
   if(cancellationRunId||evictionRunId){
     if(!/^[0-9]{6,20}$/.test(cancellationRunId||'')||!/^[0-9]{6,20}$/.test(evictionRunId||'')||
       process.env.GITHUB_EVENT_NAME!=='workflow_dispatch')throw fail('WINDMILL_AUDIT_NEW_SOURCE_INVALID');
@@ -113,12 +110,12 @@ async function main(){
   console.log('WINDMILL_AUDIT_GATES='+JSON.stringify(decision.gates));
   if(!['HOLD','READY_FOR_HUMAN_APPROVAL'].includes(decision.decision))throw fail('WINDMILL_AUDIT_INVALID_DECISION');
 }
-function syntheticExists(path){
-  try{fs.accessSync(path);return true;}catch{return false;}
-}
 try{await main();}
 catch(e){
   const code=/^WINDMILL_[A-Z0-9_]+$/.test(e?.code||'')?e.code:'WINDMILL_AUDIT_FAILED';
+  // Persist a negative receipt; missing evidence must never become a PASS.
+  fs.mkdirSync('qualification-evidence/windmill',{recursive:true});
+  fs.writeFileSync('qualification-evidence/windmill/final-independent-assessment.json',JSON.stringify({schemaVersion:'vaos.windmill.final-independent-assessment.v1',decision:'HOLD',reason:code,productionAuthorization:false,providerManifestMustRemainDisabled:true,examinerRunId:String(process.env.GITHUB_RUN_ID),examinerCommitSha:String(process.env.GITHUB_SHA),auditedAt:new Date().toISOString(),noProviderMutations:true},null,2)+'\n',{mode:0o600});
   console.error('::error::'+code);
   process.exitCode=1;
 }

@@ -131,7 +131,7 @@ test('M11: Supabase uses a scoped read RPC and rejects overflow',async()=>{
 });
 test('M11: rejected persistence cannot leave phantom successful memory',async()=>{
  const {createDurableMemoryStore}=await import('./durable-memory-store.mjs');
- const store=createDurableMemoryStore({persistence:{enabled:true,saveMemory:async()=>({persisted:false})}});
+ const store=createDurableMemoryStore({uuid:()=> 'mem-write-fail',persistence:{enabled:true,saveMemory:async()=>({persisted:false})}});
  await assert.rejects(store.record({tenantId:'tenant-a',agentId:'jarvis',content:'fixture',provenance:{sourceAuthority:'fixture'}}),/MEMORY_WRITE/);
  assert.equal(store.stats({tenantId:'tenant-a'}).total,0);
 });

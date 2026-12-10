@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {classifyV8Route,serveV8Home,V8_HOME_CONTROL} from './v8-home.mjs';
+import {classifyV8Route,serveV8Home,V8_HOME_CONTROL,V8_LIVE_PARITY_CONTROL,V8_LIVE_CSP} from './v8-home.mjs';
 
 const make=(path,method='GET')=>new Request('https://vaos.example'+path,{method});
 const approved={authenticated:true,email:'shyamsundhar1982@gmail.com'};

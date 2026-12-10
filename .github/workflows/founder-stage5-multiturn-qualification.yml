@@ -32,7 +32,7 @@ jobs:
       PGDATABASE: vaos_stage5_qualification
       PGPASSWORD: synthetic-ci-pass
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Prepare disposable founder and database roles
         run: psql -v ON_ERROR_STOP=1 -f platform/qualification/sql/founder-stage4-bootstrap.sql
       - name: Apply already-qualified Stage 4 SQL in isolated DB

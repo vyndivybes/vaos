@@ -28,7 +28,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
@@ -48,7 +48,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: e20ce7032f6475caaf1197b09d3fe164
       CLEANUP_APPLY: ${{ github.event_name == 'schedule' || inputs.apply == true }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '22'

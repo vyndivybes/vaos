@@ -37,7 +37,7 @@ jobs:
 
 
       - name: Install pinned visual qualification runtime
-        if: github.event_name == 'pull_request' && ((github.head_ref == 'fix/enterprise-bi-visual-acceptance-20261205' || startsWith(github.head_ref, 'feat/v3-engineering-') || github.head_ref == 'approved-plan/galactic-gateway' || github.head_ref == 'jarvis-v3/unified-conversation' || github.head_ref == 'cognitive/c01a-signed-evidence-admission' || startsWith(github.head_ref, 'redesign/')) || startsWith(github.head_ref, 'jarvis-v3/p0d-') || startsWith(github.head_ref, 'jarvis-v3/p3-'))
+        if: github.event_name == 'pull_request' && ((github.head_ref == 'fix/enterprise-bi-visual-acceptance-20261205' || startsWith(github.head_ref, 'feat/v3-engineering-') || github.head_ref == 'fix/twin-visible-navigation-recovery' || github.head_ref == 'approved-plan/galactic-gateway' || github.head_ref == 'jarvis-v3/unified-conversation' || github.head_ref == 'cognitive/c01a-signed-evidence-admission' || startsWith(github.head_ref, 'redesign/')) || startsWith(github.head_ref, 'jarvis-v3/p0d-') || startsWith(github.head_ref, 'jarvis-v3/p3-'))
         shell: bash
         run: |
           set -euo pipefail
@@ -56,8 +56,12 @@ jobs:
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'feat/v3-engineering-')
         run: node scripts/qualification/v3-engineering-sockets-browser.mjs
 
+      - name: Verify twin route visibility and fail-closed recovery
+        if: github.event_name == 'pull_request' && github.head_ref == 'fix/twin-visible-navigation-recovery'
+        run: node scripts/qualification/twin-visibility-recovery-browser.mjs
+
       - uses: actions/upload-artifact@v7
-        if: always() && github.event_name == 'pull_request' && ((github.head_ref == 'fix/enterprise-bi-visual-acceptance-20261205' || startsWith(github.head_ref, 'feat/v3-engineering-') || github.head_ref == 'approved-plan/galactic-gateway' || github.head_ref == 'jarvis-v3/unified-conversation' || github.head_ref == 'cognitive/c01a-signed-evidence-admission' || startsWith(github.head_ref, 'redesign/')) || startsWith(github.head_ref, 'jarvis-v3/p0d-') || startsWith(github.head_ref, 'jarvis-v3/p3-'))
+        if: always() && github.event_name == 'pull_request' && ((github.head_ref == 'fix/enterprise-bi-visual-acceptance-20261205' || startsWith(github.head_ref, 'feat/v3-engineering-') || github.head_ref == 'fix/twin-visible-navigation-recovery' || github.head_ref == 'approved-plan/galactic-gateway' || github.head_ref == 'jarvis-v3/unified-conversation' || github.head_ref == 'cognitive/c01a-signed-evidence-admission' || startsWith(github.head_ref, 'redesign/')) || startsWith(github.head_ref, 'jarvis-v3/p0d-') || startsWith(github.head_ref, 'jarvis-v3/p3-'))
         with:
           name: immersive-visual-evidence
           path: qualification-evidence/immersive-visual/

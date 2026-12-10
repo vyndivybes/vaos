@@ -1,4 +1,5 @@
 import {mountRobotSimulationPanel} from './factory-robot-simulation.mjs';
+import {requireTwinSession,twinSessionMessage} from './twin-session.mjs';
 import {LAB_REFERENCE_METHODS,labReferenceSample,encodeBoardFrame,decodeBoardFrame} from './factory-command-v5-scientific-lab.mjs';
 import {INDUSTRIAL_LAYOUT} from './factory-twin-industrial-layout.mjs';
 import {LAB_METHOD_RIGS} from './factory-command-v5-control-layer.mjs';
@@ -419,14 +420,8 @@ async function refreshSource(){
   }
  }
 }
-async function authenticate(){
- const response=await fetch('/api/session',{
-  credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}
- });
- if(!response.ok)throw new Error('AUTH_REQUIRED');
- const session=await response.json();
- if(session.authenticated!==true)throw new Error('AUTH_REQUIRED');
-}
+async function authenticate(){await requireTwinSession();}
+
 let workflowFrame=null,plcSample=null,labInput=null;
 let refreshMachineState=()=>{},inspectMachineControl=()=>{};
 let restoreProductView=()=>{},syncProductView=()=>{};
@@ -485,10 +480,7 @@ async function updateXRControls(){
 }
 async function init(){
  try{await authenticate()}
- catch{
-  $('command-auth').textContent='VAOS founder or authorized session required. ';
-  const a=el('a',null,'Sign in to VAOS');a.href='/login';$('command-auth').append(a);return;
- }
+ catch(error){$('command-auth-status').textContent=twinSessionMessage(error);return;}
  $('command-auth').hidden=true;$('command-main').hidden=false;
  renderKPIs();renderDepartments();renderFacilities();renderEquipmentPhotos($('command-equipment-photos'),inspectEquipment);setupEquipmentInspector();renderBottom();renderAI();setTime();
  const focusWorkcell=id=>{selectFacility(id);$('command-stage').scrollIntoView()};
@@ -790,6 +782,6 @@ async function init(){
 }
 init().catch(error=>{
  const node=$('command-auth');node.hidden=false;
- node.textContent='Factory command could not initialize: '+String(error?.message||error).slice(0,140)+'. ';
+ $('command-auth-status').textContent='Factory command could not initialize: '+String(error?.message||error).slice(0,140)+'. ';
  const a=el('a',null,'Open advanced Factory Twin');a.href='/factory-twin.html';node.append(a);
 });

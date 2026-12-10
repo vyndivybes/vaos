@@ -98,7 +98,8 @@ test('reference cockpit HTML exposes actual controls, accessible scene and promi
  assert.match(css,/\.command-scene/);
  assert.match(css,/\.command-department/);
  assert.match(css,/prefers-reduced-motion:\s*reduce/);
- assert.match(client,/\/api\/session/);
+ assert.match(client,/import\s*\{[^}]*requireTwinSession[^}]*\}\s*from\s*'\.\/twin-session\.mjs'/);
+ assert.match(client,/await requireTwinSession\(\)/);
  assert.match(client,/readFactorySourceHealth\(/);
  assert.match(client,/mountCommandScene\(/);
  assert.match(client,/restartScene\(/);
@@ -732,4 +733,32 @@ test('both renderers use the same centered equipment pose including yaw and disp
  const [legacy,babylon]=await Promise.all(['./factory-twin-industrial-runtime.mjs','./factory-command-v5-babylon.mjs'].map(read));
  assert.match(legacy,/root\.rotation\.y=pose\.yaw/);
  assert.match(babylon,/root\.rotation\.y=pose\.yaw/);
+});
+
+test('twin discovery survives script or renderer failure without bypassing authentication',async()=>{
+ const [v3,command,legacy,product,css,shell,worker]=await Promise.all(['./v3/index.html','./factory-command-v5.html','./factory-twin.html','./product-twin.html','./v3.css','./vaos-shell.mjs','./cloudflare-worker.mjs'].map(read));
+ for(const html of [v3,command,legacy,product])assert.match(html,/data-twin-access/);
+ assert.match(v3,/<nav[^>]*data-twin-access[\s\S]*?href="\/factory-command-v5\.html"/);
+ assert.match(v3,/<nav[^>]*data-twin-access[\s\S]*?href="\/factory-command-v5\.html#command-product-panel"/);
+ assert.match(command,/id="command-main"[^>]*hidden/);
+ assert.match(legacy,/id="ft-main"[^>]*hidden/);
+ assert.match(css,/\.v3-boot-splash\s*\{pointer-events:none/);
+ assert.match(shell,/engineeringRendererOwnsGpu/);
+ assert.match(worker,/'\/factory-twin', '\/factory-twin\.html'/);
+ assert.match(worker,/'\/product-twin', '\/product-twin\.html'/);
+});
+test('session diagnostics distinguish missing sign-in from service and network failures',async()=>{
+ const {requireTwinSession}=await import('./twin-session.mjs');
+ const response=(status,data)=>new Response(JSON.stringify(data),{status});
+ assert.equal(await requireTwinSession(async(url,options)=>{
+  assert.equal(url,'/api/session');
+  assert.deepEqual(options,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
+  return response(200,{authenticated:true});
+ }),true);
+ await assert.rejects(requireTwinSession(async()=>response(403,{})),/AUTH_REQUIRED/);
+ await assert.rejects(requireTwinSession(async()=>response(401,{})),/AUTH_REQUIRED/);
+ await assert.rejects(requireTwinSession(async()=>response(503,{})),/SESSION_SERVICE_503/);
+ await assert.rejects(requireTwinSession(async()=>response(200,{authenticated:false})),/AUTH_REQUIRED/);
+ await assert.rejects(requireTwinSession(async()=>{throw Error('network')}),/SESSION_NETWORK_UNAVAILABLE/);
+ await assert.rejects(requireTwinSession(async()=>new Response('<html>',{status:200})),/SESSION_INVALID_RESPONSE/);
 });

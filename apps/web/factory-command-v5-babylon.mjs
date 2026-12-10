@@ -13,7 +13,7 @@ import {
   PBRMaterial, PointerEventTypes, LoadAssetContainerAsync, VertexData, TransformNode, WebXRDefaultExperience
 } from './vendor/babylon-factory-9.38.1.mjs';
 import {COMMAND_FACILITIES, COMMAND_MATERIAL_FLOW, getCommandFacility} from './factory-command-v5-facilities.mjs';
-import {INDUSTRIAL_HALL, INDUSTRIAL_LAYOUT, INDUSTRIAL_TRANSFER_LINES, industrialPlacementPose, INDUSTRIAL_FLOW_PATHS, INDUSTRIAL_CRANE_ANCHOR, INDUSTRIAL_LAYOUT_REVISION} from './factory-twin-industrial-layout.mjs';
+import {INDUSTRIAL_HALL, INDUSTRIAL_LAYOUT, INDUSTRIAL_TRANSFER_LINES, industrialPlacementPose, INDUSTRIAL_FLOW_PATHS, INDUSTRIAL_CRANE_ANCHOR, INDUSTRIAL_LAYOUT_REVISION, INDUSTRIAL_TOOL_CONTROL} from './factory-twin-industrial-layout.mjs';
 import {prepareIndustrialFactory, industrialDisplayZones, buildIndustrialHall, industrialBabylonOverview} from './factory-twin-industrial-runtime.mjs';
 import {createFactoryQualityController} from './factory-command-v5-model.mjs';
 
@@ -312,6 +312,9 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       label.className='command-cutaway-label';label.textContent=text;layer.append(line,label);
       const anchor=new Vector3(x,.06,z);labels.unshift({label,line,anchor,end:new Vector3(x,2.2,z),mode:'rooms'});
     }
+    const toolLabel=document.createElement('span'),toolLine=document.createElement('i');
+    toolLabel.className='command-cutaway-label';toolLabel.textContent='CENTRAL TOOL CONTROL';layer.append(toolLine,toolLabel);
+    labels.unshift({label:toolLabel,line:toolLine,anchor:new Vector3(INDUSTRIAL_TOOL_CONTROL.x,.06,INDUSTRIAL_TOOL_CONTROL.z),end:new Vector3(INDUSTRIAL_TOOL_CONTROL.x,2.35,INDUSTRIAL_TOOL_CONTROL.z),mode:'rooms'});
     host.dataset.roomLabels=String(roomData.size);
     let selected='overview',cameraMode='overview',cad=null,xr=null,disposed=false,product=null;
     const xrExperience=navigator.xr ? WebXRDefaultExperience.CreateAsync(scene,{disableDefaultUI:true}).then(instance=>{

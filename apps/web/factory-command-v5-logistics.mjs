@@ -66,7 +66,8 @@ export function buildFactoryLogistics({assetContainer,bounds,box,material,shadow
 
  // Perimeter glazing stays around the cold/ply cutting cells, with a clear front opening.
  const front=-9.13;
- for(const [x,width] of [[-19.15,4.10],[-12.63,4.68]]) {
+ for(const [id,width] of [['COLD_STORAGE-1',4.10],['PLY_CUTTING-1',4.68]]) {
+  const {x}=INDUSTRIAL_LAYOUT.find(p=>p.id===id);
   box('cleanroom window',width,2.12,.05,x,1.39,front,glass);
   for(const y of [.32,2.46]) box('cleanroom sill',width,.068,.09,x,y,front,trim);
   for(const offset of [-width/2,0,width/2])box('cleanroom mullion',.07,2.58,.08,x+offset,1.29,front,trim);

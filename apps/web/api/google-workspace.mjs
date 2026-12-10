@@ -380,7 +380,7 @@ export async function readFounderGmail(env,q,{fetchImpl=fetch,now=()=>Date.now()
     snippet:String(detail.snippet||'').slice(0,400),body};
   }));
   return {status:'PASS',actionAuthorized:false,source:'GMAIL',query:q.trim(),messages,
-   answer:messages.length?messages.map(m=>m.date+' · '+m.from+' · '+m.subject+' · '+(m.body||m.snippet)).join('\\n').slice(0,4000)
+   answer:messages.length?messages.map(m=>m.date+' · '+m.from+' · '+m.subject+' · '+(m.body||m.snippet)).join('\n').slice(0,4000)
     :'No matching messages found in the connected Gmail account.'};
  }catch(e){return hold(e.message==='GOOGLE_SCOPE_RECONNECT_REQUIRED'?e.message:'GMAIL_SOURCE_UNVERIFIED')}
 }

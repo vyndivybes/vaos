@@ -398,7 +398,7 @@ const logicalWorker = {
           externalWriteAuthorized: false,
           physicalOtAuthorized: false,
         }));
-      })();
+      })().catch(() => console.warn('VAOS_EVOLUTION_CYCLE_HOLD'));
       if (ctx?.waitUntil) ctx.waitUntil(evoTask);
     }
     // Dedicated Windmill GET-only production health, with no code or business job dispatch.

@@ -355,7 +355,9 @@ export function createCloudflareApp({
   });
 }
 
-export default {
+import { dispatchScheduledRoutes } from './lib/scheduled-routing.mjs';
+
+const logicalWorker = {
   async scheduled(_controller, env, ctx) {
     // Dual-Loop Autonomous Intelligence Evolution Engine (piggybacks on existing hourly 0 * * * * cron; 24 runs/day, ₹0 free-tier).
     if (_controller?.cron === '0 * * * *') {
@@ -645,3 +647,9 @@ export default {
   },
 };
 
+export default {
+  ...logicalWorker,
+  async scheduled(controller, env, ctx) {
+    return dispatchScheduledRoutes(controller, env, ctx, logicalWorker.scheduled);
+  },
+};

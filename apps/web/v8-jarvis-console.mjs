@@ -60,6 +60,16 @@ export function shapeJarvisReply(raw = '') {
     .trim();
 }
 
+export function toSpeakableText(text = '') {
+  return String(text || '')
+    .replace(/Authorized VYNDI OS source:\s*/i, '')
+    .replace(/\s*These counts are not verified[\s\S]*$/i, '')
+    .replace(/\s*This is not proof of no risk\.[\s\S]*$/i, '')
+    .replace(/\s*Records may include[\s\S]*$/i, '')
+    .replace(/\s*The source read covers[\s\S]*$/i, '')
+    .trim() || String(text || '').trim();
+}
+
 async function fetchOperationalBrief(fetcher) {
   try {
     const res = await fetcher('/api/jarvis-operational-watch', {
@@ -427,8 +437,8 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
         u.voice = voice;
         u.lang = voice.lang || 'en-GB';
       }
-      u.rate = 0.96;
-      u.pitch = 0.94;
+      u.rate = 1.0;
+      u.pitch = 1.0;
       u.onend = finish;
       u.onerror = finish;
       synth.speak(u);
@@ -511,7 +521,7 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
     addMsg('jarvis', res.reply);
     busy = false;
     if (handsFreeActive) {
-      speakText(res.reply, () => {
+      speakText(toSpeakableText(res.reply), () => {
         if (handsFreeActive) startListening();
       });
     } else {

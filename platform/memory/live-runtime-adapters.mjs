@@ -56,7 +56,7 @@ export function createSupabaseMemoryPersistence({
     }
     const res = await fetchImpl(`${baseUrl}/rest/v1/rpc/${fnName}`, {
       method: 'POST',
-      redirect: 'error',
+      redirect: 'manual',
       headers: {
         'Content-Type': 'application/json',
         apikey: serviceRoleKey,

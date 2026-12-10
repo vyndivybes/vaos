@@ -189,7 +189,7 @@ export function createFounderChatHandler({getInbox=getFounderInboxStore,
    if(draft?.status!=='AI_DRAFT_UNVERIFIED'||!replyModelValid(draft)
        ||(useGemini?draft.provider!==GEMINI_PROVIDER:draft.model!==FOUNDER_AI_MODEL)
        ||draft.actionAuthorized!==false||typeof draft.content!=='string'
-       ||draft.content.length>1200)throw Error();
+       ||draft.content.length<10||draft.content.length>1200)throw Error();
   }catch{return res.status(503).json(apiError('FOUNDER_CHAT_INFERENCE_UNAVAILABLE','Read-only AI draft could not be independently grounded'));}
   try{
    const sourceHash=crypto.createHash('sha256').update(JSON.stringify(report)).digest('hex');

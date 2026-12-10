@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verifyLiveSession, performLiveLogout, mountV8LiveControls, injectV8ViewportFix, mountInlineNative3D, disposeInlineNative3D, toggleTwinFullscreen, attachFullscreenButton } from './v8-live-runtime.mjs';
+import { verifyLiveSession, performLiveLogout, mountV8LiveControls, mountV8ToolsDrawer, openV8ToolsDrawer, V8_DRAWER_MODULES, injectV8ViewportFix, mountInlineNative3D, disposeInlineNative3D, toggleTwinFullscreen, attachFullscreenButton } from './v8-live-runtime.mjs';
 
 test('verifyLiveSession returns LIVE for authenticated session and redirects on 401/403', async () => {
   const redirects = [];
@@ -86,7 +86,7 @@ test('inline Native 3D mount and viewport fix toggle cleanly', () => {
   assert.equal(injectV8ViewportFix(doc), true);
   assert.equal(mountInlineNative3D(doc), true);
   assert.equal(host.style.display, 'block');
-  assert.equal(m.get('v8-native-3d-frame').src, '/factory-twin');
+  assert.equal(m.get('v8-native-3d-frame').src, '/factory-command-v5');
   assert.equal(disposeInlineNative3D(doc), true);
   assert.equal(host.style.display, 'none');
 });
@@ -106,4 +106,29 @@ test('attachFullscreenButton and toggleTwinFullscreen expand and restore .nx-can
   assert.equal(m.get('v8-twin-fullscreen').textContent, 'Exit full screen ?');
   assert.equal(toggleTwinFullscreen(doc), false);
   assert.equal(m.get('v8-twin-fullscreen').textContent, 'Full screen ?');
+});
+
+test('openV8ToolsDrawer populates V8 #drawer with all 19 nestled modules and fails closed if missing', () => {
+  assert.equal(openV8ToolsDrawer(null), false);
+  assert.equal(V8_DRAWER_MODULES.reduce((n, g) => n + g.items.length, 0), 19);
+  const makeEl = (tag = 'div') => {
+    const el = {
+      tagName: tag, id: '', textContent: '', innerHTML: '', className: '', title: '', src: '',
+      style: {}, dataset: {}, children: [], classList: { _set: new Set(), add(c) { this._set.add(c); }, contains(c) { return this._set.has(c); } },
+      appendChild(c) { this.children.push(c); return c; },
+      addEventListener() {},
+      setAttribute() {},
+    };
+    return el;
+  };
+  const drawer = makeEl(); const detail = makeEl(); const actions = makeEl();
+  const titleEl = makeEl(); const subEl = makeEl();
+  const byId = new Map([['drawer', drawer], ['detail', detail], ['actions', actions], ['dTitle', titleEl], ['dSub', subEl]]);
+  const doc = {
+    getElementById: id => byId.get(id) || null,
+    createElement: tag => makeEl(tag),
+  };
+  assert.equal(openV8ToolsDrawer(doc), true);
+  assert.equal(drawer.classList.contains('open'), true);
+  assert.ok(detail.children.some(c => c.id === 'v8-drawer-directory'));
 });

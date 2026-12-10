@@ -238,6 +238,19 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/tenants': tenantsApi,
 });
 
+
+const LEGACY_V8_REDIRECTS = new Map([
+  ['/v3', '/v8'],
+  ['/v3/', '/v8'],
+  ['/v3/index.html', '/v8'],
+  ['/visual-command', '/v8'],
+  ['/visual-command.html', '/v8'],
+  ['/spatial-command', '/v8'],
+  ['/spatial-command.html', '/v8'],
+  ['/factory-twin', '/factory-command-v5.html'],
+  ['/factory-twin.html', '/factory-command-v5.html'],
+]);
+
 function loginRedirect(request) {
   return Response.redirect(new URL('/login', request.url), 307);
 }
@@ -320,6 +333,10 @@ export function createCloudflareApp({
       const url = new URL(request.url);
       const path = url.pathname;
 
+      const legacyTarget = LEGACY_V8_REDIRECTS.get(path);
+      if (legacyTarget) {
+        return Response.redirect(new URL(legacyTarget, request.url), 307);
+      }
       if (path === '/' || isLegacyRoute(path)) {
         return loginRedirect(request);
       }
@@ -400,7 +417,7 @@ const logicalWorker = {
           externalWriteAuthorized: false,
           physicalOtAuthorized: false,
         }));
-      })();
+      })().catch(() => console.warn('VAOS_EVOLUTION_CYCLE_HOLD'));
       if (ctx?.waitUntil) ctx.waitUntil(evoTask);
     }
     // Dedicated Windmill GET-only production health, with no code or business job dispatch.

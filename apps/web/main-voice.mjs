@@ -128,8 +128,8 @@ export function formatReadOnlyResult(kind,data){
  if(kind==='STARTUP'){
   if(data?.schemaVersion!=='VAOS_PRELAUNCH_WORKSPACE_V1'||data.operatingPhase!=='PRELAUNCH'||!Array.isArray(data.employees)||data.employees.length!==16||data.automaticBusinessEffectsAuthorized!==false)throw Error('PRELAUNCH_SOURCE_INVALID');
   const available=data.employees.filter(e=>e.roleFloorMet===true).length;
-  const fortnight='PRELAUNCH PRIORITIES — NEXT TWO WEEKS (proposed, not assigned).\\nWeek 1: (1) Knowledge/Corporate — reconcile the existing incorporation and CA handoff pack, mark missing filings clearly. (2) Engineering/VEDM — consolidate the authoritative geometry, Toray material requests and open validation gates. (3) Finance — prepare an opening-budget worksheet with unknown amounts unfilled.\\nWeek 2: (4) Procurement — collect draft supplier enquiries and quotations; do not release purchase orders without the appropriate BOM and approvals. (5) Commercial — build a proposed customer and lead pipeline, distinguishing prospective contacts from confirmed real orders. (6) Project/QA — map prototype dependencies, responsibilities and evidence gaps into a founder-reviewable action register.\\nThis is a proposed plan; no employee was dispatched and no document review or actual expenditure is claimed.';
-  return {status:'OBSERVED',answer:available+' of 16 registered roles have recorded preparation status.\\n\\n'+fortnight,
+  const fortnight='PRELAUNCH PRIORITIES — NEXT TWO WEEKS (proposed, not assigned).\nWeek 1: (1) Knowledge/Corporate — reconcile the existing incorporation and CA handoff pack, mark missing filings clearly. (2) Engineering/VEDM — consolidate the authoritative geometry, Toray material requests and open validation gates. (3) Finance — prepare an opening-budget worksheet with unknown amounts unfilled.\nWeek 2: (4) Procurement — collect draft supplier enquiries and quotations; do not release purchase orders without the appropriate BOM and approvals. (5) Commercial — build a proposed customer and lead pipeline, distinguishing prospective contacts from confirmed real orders. (6) Project/QA — map prototype dependencies, responsibilities and evidence gaps into a founder-reviewable action register.\nThis is a proposed plan; no employee was dispatched and no document review or actual expenditure is claimed.';
+  return {status:'OBSERVED',answer:available+' of 16 registered roles have recorded preparation status.\n\n'+fortnight,
     sources:[],language:'en'};
  }
  if(kind==='COMMERCIAL'){
@@ -628,7 +628,7 @@ function init(){
     }else if(readCalendar){
      lastAnswer=formatFounderCalendarEvents(data);
     }else if(data.status==='PASS'&&Array.isArray(data.messages)){
-     lastAnswer=data.messages.length?data.messages.map(m=>'From '+m.from+'. '+m.subject+'. '+(m.body||m.snippet)).join('\\n').slice(0,3600)
+     lastAnswer=data.messages.length?data.messages.map(m=>'From '+m.from+'. '+m.subject+'. '+(m.body||m.snippet)).join('\n').slice(0,3600)
       :'No messages matched your Gmail search.';
     }else lastAnswer='I could not verify Gmail results. '+(data.reason||'Google Workspace unavailable')+'.';
     if(data.reason==='GOOGLE_SCOPE_RECONNECT_REQUIRED'||data.reason==='GOOGLE_FOUNDER_CONSENT_REQUIRED'){
@@ -799,7 +799,7 @@ function init(){
     if(!wake.enable({initiallyPaused:turnInProgress}))releaseConversationInput();
     else if(turnInProgress)startInterruption();
     // The founder initiated this gesture; welcome speech must not start the microphone itself.
-    if(!turnInProgress&&lastAnswer.startsWith('Welcome back. I am JARVIS')&&speakToggle?.checked===true)speakAnswer();
+    if(!turnInProgress&&lastAnswer&&lastAnswer===loginWelcome&&speakToggle?.checked===true)speakAnswer();
    }
    else setStatus('Local wake recognition is unavailable for this browser/language. The microphone button and typed questions remain available.');
    }catch{

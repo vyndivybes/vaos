@@ -69,3 +69,9 @@ test('invalid caps are rejected before simulation', () => {
   assert.throws(() => runDesV2({ seed: SEED, grossStarts: 316, stageBufferCaps: { FRAME_LAYUP: 1.5 } }));
   assert.throws(() => runDesV2({ seed: SEED, grossStarts: 316, stageBufferCaps: [] }));
 });
+
+test('cap smaller than batch size does not permanently deadlock empty destination', () => {
+  const res = runDesV2({ seed: SEED, grossStarts: 316, stageBufferCaps: { AUTOCLAVE: 1 } });
+  assert.equal(res.conserved, true);
+  assert.ok(res.completedSaleableBicycles > 0);
+});

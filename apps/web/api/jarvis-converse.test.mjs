@@ -61,7 +61,7 @@ test('unavailable watch and memory do not invent operational status or bridge co
   });
   let code, body;
   await handler({ method: 'POST', url: 'https://vaos.example/api/jarvis-converse',
-    headers: { origin: 'https://vaos.example' }, env: {}, body: { message: 'Operational status?' } },
+    headers: { origin: 'https://vaos.example', 'content-type': 'application/json' }, env: {}, body: { message: 'Operational status?' } },
     { setHeader() {}, status(c) { code = c; return this; }, json(value) { body = value; return this; } });
   assert.equal(code, 200);
   assert.match(body.data.reply, /unavailable/i);

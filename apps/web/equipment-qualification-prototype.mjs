@@ -95,6 +95,9 @@ function readGlbJson(bytes) {
 
 // Compose a column-major 4x4 from TRS (glTF convention) and transform a point.
 function composeMatrix(node) {
+  if (Array.isArray(node.matrix) && node.matrix.length === 16) {
+    return Float32Array.from(node.matrix);
+  }
   const q = node.rotation ?? [0, 0, 0, 1];
   const [x, y, z, w] = q;
   const sx = node.scale?.[0] ?? 1, sy = node.scale?.[1] ?? 1, sz = node.scale?.[2] ?? 1;
@@ -103,9 +106,9 @@ function composeMatrix(node) {
   const xy = x * y, xz = x * z, yz = y * z;
   const wx = w * x, wy = w * y, wz = w * z;
   const m = new Float32Array(16);
-  m[0] = (1 - 2 * (yy + zz)) * sx; m[4] = (2 * (xy - wz)) * sx; m[8] = (2 * (xz + wy)) * sx;
-  m[1] = (2 * (xy + wz)) * sy; m[5] = (1 - 2 * (xx + zz)) * sy; m[9] = (2 * (yz - wx)) * sy;
-  m[2] = (2 * (xz - wy)) * sz; m[6] = (2 * (yz + wx)) * sz; m[10] = (1 - 2 * (xx + yy)) * sz;
+  m[0] = (1 - 2 * (yy + zz)) * sx; m[4] = (2 * (xy - wz)) * sy; m[8] = (2 * (xz + wy)) * sz;
+  m[1] = (2 * (xy + wz)) * sx; m[5] = (1 - 2 * (xx + zz)) * sy; m[9] = (2 * (yz - wx)) * sz;
+  m[2] = (2 * (xz - wy)) * sx; m[6] = (2 * (yz + wx)) * sy; m[10] = (1 - 2 * (xx + yy)) * sz;
   m[12] = tx; m[13] = ty; m[14] = tz; m[15] = 1;
   return m;
 }
@@ -129,15 +132,19 @@ function applyPoint(m, p) {
 }
 
 function computeWorldMatrices(json) {
-  const world = new Array(json.nodes.length).fill(null);
-  const visit = (i) => {
-    if (world[i]) return world[i];
-    let m = composeMatrix(json.nodes[i]);
-    for (const c of json.nodes[i].children ?? []) m = multiply(m, visit(c));
-    world[i] = m;
-    return m;
+  const nodes = json.nodes ?? [];
+  const world = new Array(nodes.length).fill(null);
+  const hasParent = new Array(nodes.length).fill(false);
+  for (const n of nodes) for (const c of n.children ?? []) hasParent[c] = true;
+  const visit = (i, parentWorld = null) => {
+    if (world[i]) return;
+    const local = composeMatrix(nodes[i]);
+    const w = parentWorld ? multiply(parentWorld, local) : local;
+    world[i] = w;
+    for (const c of nodes[i].children ?? []) visit(c, w);
   };
-  for (let i = 0; i < json.nodes.length; i++) visit(i);
+  for (let i = 0; i < nodes.length; i++) if (!hasParent[i]) visit(i, null);
+  for (let i = 0; i < nodes.length; i++) if (!world[i]) visit(i, null);
   return world;
 }
 
@@ -150,14 +157,16 @@ export function extractGeometryEvidence(json) {
   json.nodes.forEach((node, nodeIndex) => {
     if (node.mesh === undefined) return;
     const mesh = json.meshes[node.mesh];
-    const prim = mesh.primitives[0];
-    const posAcc = json.accessors[prim.attributes.POSITION];
-    if (!posAcc?.min || !posAcc?.max) return;
     const corners = [];
-    for (const x of [posAcc.min[0], posAcc.max[0]])
-      for (const y of [posAcc.min[1], posAcc.max[1]])
-        for (const z of [posAcc.min[2], posAcc.max[2]])
-          corners.push(applyPoint(world[nodeIndex], [x, y, z]));
+    for (const prim of mesh.primitives ?? []) {
+      const posAcc = json.accessors[prim.attributes?.POSITION];
+      if (!posAcc?.min || !posAcc?.max) continue;
+      for (const x of [posAcc.min[0], posAcc.max[0]])
+        for (const y of [posAcc.min[1], posAcc.max[1]])
+          for (const z of [posAcc.min[2], posAcc.max[2]])
+            corners.push(applyPoint(world[nodeIndex], [x, y, z]));
+    }
+    if (corners.length === 0) return;
     const min = [0, 1, 2].map((k) => Math.min(...corners.map((c) => c[k])));
     const max = [0, 1, 2].map((k) => Math.max(...corners.map((c) => c[k])));
     parts.push({
@@ -168,8 +177,8 @@ export function extractGeometryEvidence(json) {
       sizeMeters: [0, 1, 2].map((k) => Number((max[k] - min[k]).toFixed(4))),
     });
   });
-  const flatMin = [0, 1, 2].map((k) => Math.min(...parts.map((p) => p.minMeters[k])));
-  const flatMax = [0, 1, 2].map((k) => Math.max(...parts.map((p) => p.maxMeters[k])));
+  const flatMin = parts.length ? [0, 1, 2].map((k) => Math.min(...parts.map((p) => p.minMeters[k]))) : [0, 0, 0];
+  const flatMax = parts.length ? [0, 1, 2].map((k) => Math.max(...parts.map((p) => p.maxMeters[k]))) : [0, 0, 0];
   return {
     parts,
     assemblyMinMeters: flatMin.map((v) => Number(v.toFixed(4))),
@@ -192,7 +201,7 @@ export function extractAnimationEvidence(json) {
         path: ch.target.path,
         inputKeys: input?.count ?? 0,
         outputComponents: output?.type ?? 'unknown',
-        interpolation: sampler.interpolation ?? 'STEPPER',
+        interpolation: sampler.interpolation ?? 'LINEAR',
       };
     });
     return {

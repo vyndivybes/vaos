@@ -30,7 +30,7 @@ export async function runFounderWorkspaceDigest(env,{
  try{
   const result=await fetchImpl('https://slack.com/api/chat.postMessage',{
    method:'POST',headers:{Authorization:'Bearer '+env.SLACK_BOT_TOKEN,'Content-Type':'application/json'},
-   body:JSON.stringify({channel:DM,text:'VAOS founder daily Google Workspace brief (read-only):\\n'+r.answer.slice(0,1100),
+   body:JSON.stringify({channel:DM,text:'VAOS founder daily Google Workspace brief (read-only):\n'+r.answer.slice(0,1100),
     unfurl_links:false,unfurl_media:false,link_names:false}),
    redirect:'error',signal:AbortSignal.timeout(8000)
   });

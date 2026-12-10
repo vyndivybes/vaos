@@ -76,11 +76,11 @@ async function fetchOperationalBrief(fetcher) {
     const json = await res.json().catch(() => null);
     const d = json?.data || json;
     if (!d || typeof d !== 'object') return null;
-    const status = d.status || d.overallStatus || d.health || 'ONLINE';
+    const status = d.status || d.overallStatus || d.health || 'unavailable';
     const routes = d.bridge?.routeCount ?? d.routeCount;
     const alerts = Array.isArray(d.alerts) ? d.alerts.length : (Array.isArray(d.drift) ? d.drift.length : null);
     const parts = [`Operational watch reports ${status}.`];
-    if (routes != null) parts.push(`Bridge routes verified: ${routes}.`);
+    if (routes != null) parts.push(`Bridge routes recorded: ${routes}.`);
     if (alerts != null) parts.push(alerts === 0 ? 'Zero active drift alerts.' : `${alerts} alert(s) flagged.`);
     return parts.join(' ');
   } catch {
@@ -119,32 +119,30 @@ export async function askJarvis({
     return {
       ok: true,
       threadId,
-      reply: 'At your service, Shyam. Telemetry watch, durable memory, and voice loop are online. What are we inspecting?',
+      reply: 'At your service, Shyam. What are we inspecting?',
     };
   }
   if (/^(?:are you hearing me|can you hear me|mic check|test(?:ing)?)[?!.]*$/i.test(clean)) {
     return {
       ok: true,
       threadId,
-      reply: 'Loud and clear, sir. Signal is crisp ? go ahead whenever you are ready.',
+      reply: 'Loud and clear, sir. Signal is crisp \u2014 go ahead whenever you are ready.',
     };
   }
   try {
-    const convApiRes = await fetcher('/api/jarvis-converse', {
-      method: 'POST',
-      credentials: 'same-origin',
+    const response = await fetcher('/api/jarvis-converse', {
+      method: 'POST', credentials: 'same-origin',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ message: clean.slice(0, 1000), history: Array.isArray(history) ? history.slice(-8) : [] }),
     });
-    if (convApiRes.ok) {
-      const convJson = await convApiRes.json().catch(() => null);
-      const reply = convJson?.data?.reply;
-      if (typeof reply === 'string' && reply.trim()) {
-        return { ok: true, threadId, reply: shapeJarvisReply(reply), model: convJson?.data?.model || null };
+    if (response.ok) {
+      const json = await response.json().catch(() => null);
+      if (typeof json?.data?.reply === 'string' && json.data.reply.trim()) {
+        return { ok: true, threadId, reply: shapeJarvisReply(json.data.reply), model: json.data.model || null };
       }
     }
+    if ([401, 403, 415, 422, 429].includes(response.status)) return { ok: false, threadId, reason: 'CONVERSATION_DENIED', reply: 'Conversation not admitted. No action was taken.' };
   } catch {}
-
   if (/\b(?:production|status|health|watch|telemetry|bridge|drift)\b/i.test(clean)) {
     const brief = await fetchOperationalBrief(fetcher);
     if (brief) return { ok: true, threadId, reply: brief };
@@ -152,13 +150,12 @@ export async function askJarvis({
 
   if (clean.length >= 5) {
     const insight = await fetchVoiceInsight(clean, fetcher);
-    if (insight && !/^That request does not match a commissioned read-only VAOS source/i.test(insight)) {
-      return { ok: true, threadId, reply: shapeJarvisReply(insight) };
-    }
+    if (insight && !/^That request does not match a commissioned read-only VAOS source/i.test(insight)) return { ok: true, threadId, reply: shapeJarvisReply(insight) };
   }
 
   let activeThreadId = threadId;
   let messageId = uuid();
+  try {
   let convRes = await fetcher('/api/founder-conversation', {
     method: 'POST',
     credentials: 'same-origin',
@@ -231,6 +228,14 @@ export async function askJarvis({
     reply: shapeJarvisReply(rawContent),
     model: chatData?.data?.reply?.model || null,
   };
+  } catch {
+    return {
+      ok: false,
+      threadId: activeThreadId,
+      reason: 'NETWORK_UNAVAILABLE',
+      reply: 'Network link interrupted, sir. Please try again.',
+    };
+  }
 }
 
 export async function verifyDurableMemoryRoundtrip({
@@ -266,7 +271,7 @@ export async function verifyDurableMemoryRoundtrip({
   const readJson = await readRes.json().catch(() => null);
   const hits = readJson?.data?.hits || [];
   return {
-    ok: readRes.ok && hits.length > 0,
+    ok: readRes.ok && Array.isArray(hits) && typeof writeJson.data.memoryId === 'string' && hits.some(hit => hit?.memoryId === writeJson.data.memoryId) && readJson?.data?.runtime?.durablePersistenceActive === true,
     memoryId: writeJson.data.memoryId,
     hitsCount: hits.length,
     runtime: readJson?.data?.runtime || null,
@@ -424,6 +429,7 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
             language: micLangSelect?.value || 'en-GB',
           }),
         });
+        if (res.status === 429) geminiSpeechReady = false;
         if (res.ok && win?.Audio && win?.URL?.createObjectURL) {
           const blob = await res.blob();
           const url = win.URL.createObjectURL(blob);
@@ -431,8 +437,13 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
           activeAudio = audio;
           audio.onended = () => { win.URL.revokeObjectURL(url); finish(); };
           audio.onerror = () => { win.URL.revokeObjectURL(url); finish(); };
-          await audio.play();
-          return;
+          try {
+            await audio.play();
+            return;
+          } catch (playErr) {
+            win.URL.revokeObjectURL(url);
+            throw playErr;
+          }
         }
       } catch {}
       speaking = false;
@@ -509,7 +520,7 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
       };
       recognition.start();
     } catch {
-      setStatus('Mic busy ? retrying...');
+      setStatus('Mic busy \u2014 retrying...');
     }
   }
 
@@ -528,16 +539,22 @@ export function mountJarvisHandsFreeConsole({ doc, win = globalThis.window, fetc
   async function handleTurn(text) {
     if (busy) return;
     busy = true;
-    try { recognition?.stop?.(); } catch {}
-    addMsg('user', text);
-    setStatus('Reviewing telemetry...');
-    const res = await askJarvis({ instruction: text, threadId, history: chatHistory, fetcher });
-    chatHistory.push({ role: 'user', text });
-    if (res.reply) chatHistory.push({ role: 'jarvis', text: res.reply });
-    if (chatHistory.length > 16) chatHistory.splice(0, chatHistory.length - 16);
-    threadId = res.threadId || threadId;
-    addMsg('jarvis', res.reply);
-    busy = false;
+    let res;
+    try {
+      try { recognition?.stop?.(); } catch {}
+      addMsg('user', text);
+      setStatus('Reviewing telemetry...');
+      res = await askJarvis({ instruction: text, threadId, history: chatHistory, fetcher });
+      if (res.threadId && res.threadId !== threadId) chatHistory.length = 0;
+      threadId = res.threadId || threadId;
+      if (res.ok) {
+        chatHistory.push({ role: 'user', text }, { role: 'jarvis', text: res.reply });
+        if (chatHistory.length > 16) chatHistory.splice(0, chatHistory.length - 16);
+      }
+      addMsg('jarvis', res.reply);
+    } finally {
+      busy = false;
+    }
     if (handsFreeActive) {
       speakText(toSpeakableText(res.reply), () => {
         if (handsFreeActive) startListening();

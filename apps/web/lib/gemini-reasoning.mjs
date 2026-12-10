@@ -92,9 +92,11 @@ const unavailable = () => new Error('VOICE_TTS_UNAVAILABLE');
 
 export async function generateGeminiSpeech({apiKey,text,signal,fetcher=fetch}) {
   signal?.throwIfAborted();
+  if (typeof apiKey !== 'string' || !apiKey.trim()) throw unavailable();
   const timeout = AbortSignal.timeout(30_000);
   const response = await fetcher('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method:'POST',
+    redirect:'manual',
     signal:signal ? AbortSignal.any([signal,timeout]) : timeout,
     headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},
     body:JSON.stringify({
@@ -111,7 +113,8 @@ export async function generateGeminiSpeech({apiKey,text,signal,fetcher=fetch}) {
     throw Object.assign(new Error('VOICE_TTS_PROVIDER_LIMIT'),{status:429});
   }
   if (!response.ok) throw unavailable();
-  const result = await response.json();
+  let result;
+  try { result = await response.json(); } catch { throw unavailable(); }
   const audio = result.steps?.filter(step=>step.type==='model_output')
     .flatMap(step=>step.content??[]).findLast(part=>part.type==='audio');
   if (typeof audio?.data !== 'string' || audio.data.length > Math.ceil(MAX_AUDIO/3)*4) throw unavailable();

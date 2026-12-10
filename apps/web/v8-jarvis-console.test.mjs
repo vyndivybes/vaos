@@ -35,7 +35,7 @@ test('verifyDurableMemoryRoundtrip includes provenance.sourceAuthority and reads
       seenPost = JSON.parse(opts.body);
       return new Response(JSON.stringify({ data: { stored: true, memoryId: 'mem-1' } }), { status: 201 });
     }
-    return new Response(JSON.stringify({ data: { hits: [{ memoryId: 'mem-1' }], runtime: { supabasePersistenceEnabled: true } } }), { status: 200 });
+    return new Response(JSON.stringify({ data: { hits: [{ memoryId: 'mem-1' }], runtime: { supabasePersistenceEnabled: true, durablePersistenceActive: true } } }), { status: 200 });
   };
   const out = await verifyDurableMemoryRoundtrip({ fetcher, note: 'D01 check' });
   assert.equal(out.ok, true);
@@ -62,4 +62,18 @@ test('toSpeakableText preserves synthetic evidence qualification in speech', () 
   const full = 'Authorized VYNDI OS source: 30 personnel records observed. Records may include synthetic entries. These are bounded observations.';
   assert.match(toSpeakableText(full), /Records may include synthetic entries/);
   assert.match(toSpeakableText(full), /These are bounded observations/);
+});
+
+test('conversational route sends bounded recent context and denies unauthorized requests without fallback', async () => {
+ const history=Array.from({length:12},(_,i)=>({role:'user',text:'turn '+i}));let calls=0;
+ const answer=await askJarvis({instruction:'Explain the previous result',history,fetcher:async(url,opts)=>{calls++;assert.equal(url,'/api/jarvis-converse');assert.deepEqual(JSON.parse(opts.body).history,history.slice(-8));return Response.json({data:{reply:'Source unverified.',model:'grounded-fallback'}});}});
+ assert.equal(answer.reply,'Source unverified.');assert.equal(calls,1);
+ const denied=await askJarvis({instruction:'Explain previous result',fetcher:async()=>{calls++;return new Response('',{status:403});}});
+ assert.equal(denied.ok,false);assert.equal(calls,2);
+});
+test('memory roundtrip rejects unrelated hits and non-durable storage',async()=>{
+ for(const [id,durable] of [['unrelated',true],['mem-1',false]]){
+  const out=await verifyDurableMemoryRoundtrip({note:'test',fetcher:async(_url,opts)=>opts?.method==='POST'?Response.json({data:{stored:true,memoryId:'mem-1'}},{status:201}):Response.json({data:{hits:[{memoryId:id}],runtime:{durablePersistenceActive:durable}}})});
+  assert.equal(out.ok,false);
+ }
 });

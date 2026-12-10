@@ -21,7 +21,7 @@ export async function observeGroupSources(reader){
     const value=await reader.execute({
      actionType:spec.actionType,id:'group-observe:'+crypto.randomUUID(),
      intentId:'group-observe:'+crypto.randomUUID(),
-     payload:{limit:50,missionId:'vaos-founder-group-dashboard'}
+     payload:{limit:50,missionId:'vaos-founder-group-dashboard',...(spec.actionType==='PROJECT.OBSERVE_SCHEDULE'?{projectId:'VYNDI-MASTER-PROGRAM'}:{})}
     });
     if(value?.actionType!==spec.actionType||value?.sourceAuthority!==contract.authority
        ||!value.data||typeof value.data!=='object')return {id:spec.id,...HOLD};

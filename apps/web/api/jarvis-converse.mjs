@@ -2,6 +2,9 @@ import { parseCookies, SESSION_COOKIE, verifySessionToken } from '../lib/auth.mj
 import { apiError } from '../lib/api-contracts.mjs';
 import { FOUNDER_AI_MODEL } from '../lib/founder-ai-draft.mjs';
 import { GEMINI_PROVIDER } from '../lib/gemini-reasoning.mjs';
+import { featureControl } from '../lib/feature-flags.mjs';
+import { resolveVoiceIntent } from '../lib/voice-intelligence.mjs';
+import { claimVoiceAiDailyBudget } from '../lib/voice-ai-focus.mjs';
 import {
   WORKERS_AI_PROVIDER,
   createFounderModelGateway,
@@ -78,10 +81,12 @@ export function createJarvisConverseHandler({
       return res.status(403).json(apiError('ORIGIN_DENIED', 'Same-origin request required'));
     }
 
-    const message = String(req.body?.message || '').trim().slice(0, 1000);
+    if (!/^application\/json(?:\s*;|$)/i.test(req.headers?.['content-type'] || '')) return res.status(415).json(apiError('CONTENT_TYPE_DENIED', 'JSON required'));
+    const message = typeof req.body?.message === 'string' ? req.body.message.trim().slice(0, 1000) : '';
     if (message.length < 2) {
       return res.status(422).json(apiError('VALIDATION_ERROR', 'Message required'));
     }
+    if (resolveVoiceIntent(message).reason === 'BLOCKED_OR_UNBOUNDED') return res.status(422).json(apiError('VOICE_WRITE_DENIED', 'No write or sensitive request permitted'));
     const history = Array.isArray(req.body?.history)
       ? req.body.history
           .slice(-8)
@@ -143,36 +148,40 @@ export function createJarvisConverseHandler({
     let modelUsed = 'grounded-fallback';
 
     try {
-      const gateway = createFounderModelGateway({
+      // Source-matched answers keep the original authoritative caveats intact.
+      if (groundedInsight || req.env?.VAOS_VOICE_CONTROL !== 'founder-readonly-browser-v1' || !req.env?.VAOS_ARTIFACTS) throw Error('CONVERSATION_MODEL_NOT_ADMITTED');
+      const modelGateway = createFounderModelGateway({
         env: req.env,
         runGemini,
         identity: inferenceIdentity(session),
       });
-      for (const providerId of [GEMINI_PROVIDER, WORKERS_AI_PROVIDER]) {
+      const gateway = modelGateway.gateway;
+      const candidates = featureControl(req.env, 'VAOS_FOUNDER_REASONING_CONTROL') === 'gemini-founder-v1' ? [GEMINI_PROVIDER, WORKERS_AI_PROVIDER] : [WORKERS_AI_PROVIDER];
+      for (const providerId of candidates) {
         try {
           const admission = await gateway.inspectGenerationAdmission({
             providerId,
             ...(providerId === WORKERS_AI_PROVIDER ? { model: FOUNDER_AI_MODEL } : {}),
             ...inferenceIdentity(session),
           });
-          if (!admission?.eligible) continue;
-          const adapter = gateway.adapterFor(providerId);
-          const out = await adapter.run(FOUNDER_AI_MODEL, {
-            prompt,
-            max_tokens: 320,
-            temperature: 0.2,
-            stream: false,
-          });
+          if (admission?.providerId !== providerId || admission.eligible !== true || admission.inferenceDispatched !== false) continue;
+          if ((await claimVoiceAiDailyBudget(req.env.VAOS_ARTIFACTS))?.allowed !== true) break;
+          const result = await gateway.generate({ operation: 'generation', ...inferenceIdentity(session), allowedProviderIds: [providerId], allowFallback: false, maxAttempts: 1, ...(providerId === WORKERS_AI_PROVIDER ? { model: FOUNDER_AI_MODEL } : {}), prompt, maxOutputTokens: 320, temperature: 0.2, timeoutMs: 18000 });
+          if (!result?.ok || result.providerId !== providerId) break;
+          const out = result.output;
+          if (out?.choices?.[0]?.message?.tool_calls?.length || out?.choices?.[0]?.finish_reason === 'tool_calls') break;
           const raw = out?.response ?? out?.choices?.[0]?.text ?? out?.choices?.[0]?.message?.content ?? '';
           const parsed = JSON.parse(String(raw).trim());
-          if (typeof parsed?.reply === 'string' && parsed.reply.trim()) {
-            replyText = cleanHumanizedText(parsed.reply);
+          if (parsed && Object.keys(parsed).length === 1 && typeof parsed.reply === 'string' && parsed.reply.trim() && parsed.reply.length <= 2000) {
+            replyText = cleanHumanizedText(parsed.reply) + '\nThis is a model-assisted read-only response, not independently verified live evidence or execution authority.';
             modelUsed = out?.model || providerId;
             break;
           }
         } catch {
-          // Try next admitted provider or grounded fallback.
+          // After a potentially dispatched request, never retry a second provider.
+          break;
         }
+        break;
       }
     } catch {
       // Gateway unavailable -> fall back cleanly below.

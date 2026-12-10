@@ -14,9 +14,9 @@ test('Three.js is loaded only on explicit request and uses existing local vendor
  assert.match(license,/MIT License/);
 });
 
-test('optional Three.js visualization retains 2D fallback and source honesty',async()=>{
+test('archived optional Three.js visualization retains 2D fallback and source honesty',async()=>{
  const [markup,script,scene,css]=await Promise.all([
-  read('./spatial-command.html'),read('./spatial-command.mjs'),
+  read('../../archive/legacy-web/spatial-command.html'),read('./spatial-command.mjs'),
   read('./spatial-three.mjs'),read('./spatial-command.css')
  ]);
  assert.match(markup,/id="sp-three-toggle"/);

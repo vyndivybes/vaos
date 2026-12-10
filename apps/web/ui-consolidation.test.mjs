@@ -139,8 +139,8 @@ test('P0D7 cancellation is contextual: idle Stop hidden, active voice has immedi
  assert.match(voice,/if\(wake\.isEnabled\(\)\)\{endConversation\(/);
 });
 
-test('Factory Twin exposes all existing feature destinations from V3 and the shared Twin directory',()=>{
- const shell=read('./vaos-shell.mjs'),html=read('./v3/index.html');
+test('Factory Twin exposes all existing feature destinations from the archived V3 feature directory and shipped Factory Command',()=>{
+ const shell=read('./vaos-shell.mjs'),html=read('../../archive/legacy-web/v3/index.html');
  assert.ok(shell.includes("['Product Twin','/factory-command-v5.html#command-product-panel','product-twin']"));
  const nav=html.match(/<nav class="v3-twin-feature-nav v3-glass"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
  assert.ok(nav,'visible feature navigation must exist');
@@ -169,8 +169,8 @@ test('product engineering mounts in Factory Command existing canvas without a se
 });
 
 
-test('canonical factory directory keeps all twelve engineering destinations in Factory Command',()=>{
- const html=read('./v3/index.html'),nav=html.match(/<nav class="v3-twin-feature-nav v3-glass"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+test('archived factory directory retains all twelve shipped Factory Command destinations',()=>{
+ const html=read('../../archive/legacy-web/v3/index.html'),nav=html.match(/<nav class="v3-twin-feature-nav v3-glass"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
  assert.ok(nav);const links=[...nav.matchAll(/href="([^"]+)"/g)].map(x=>x[1]);
  assert.equal(links.length,12);assert.ok(links.every(href=>href.startsWith('/factory-command-v5.html')));
  assert.match(read('./factory-command-v5-business-ui.mjs'),/summarizeV3EnterpriseBi\(lastPacket,requestedPeriod/);

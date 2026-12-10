@@ -109,7 +109,7 @@ export function mountGraphifyArchitecture(root,{businessStatus='NOT_CHECKED'}={}
  const biState=el('strong','gf-bi-state','Business source: not checked');
  const businessCopy=el('p',null,'Signed enterprise BI source checks are independent of this code graph. Repository imports never certify CRM, finance, inventory, operational readiness or knowledge synchronization.');
  const businessLink=el('a',null,'Open signed-source business analytics');
- businessLink.href='/spatial-command.html';
+ businessLink.href='/visual-intelligence.html';
  business.append(biState,businessCopy,businessLink);
  const legend=el('div','gf-legend');
  legend.setAttribute('aria-label','Code domain colours');

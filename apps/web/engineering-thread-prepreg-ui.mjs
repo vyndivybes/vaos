@@ -1,4 +1,4 @@
-import {GRADES,TIERS,CARD_FIELDS,derivePrepreg,validatePrepregCards,replaceDatasheet,buildPrepregVariant} from './engineering-thread-prepreg.mjs';
+import {GRADES,TIERS,CARD_FIELDS,derivePrepreg,validatePrepregCards,replaceDatasheet,buildPrepregVariant,admitReferenceBundle} from './engineering-thread-prepreg.mjs';
 import {TORAY_TECHNICAL_DATASHEETS} from './factory-twin-laminate-test-data.mjs';
 import {createDefinition,patchInventory,patchSchedule} from './engineering-thread.mjs';
 import {analyzeLaminate} from './factory-twin-clt-engine.mjs';
@@ -29,7 +29,7 @@ export function initPrepregControls(getSource,{doc=document,onInvalidate=()=>{}}
   for(const [k,bounds] of Object.entries(CARD_FIELDS)){
    const label=doc.createElement('label');label.textContent=labels[k]||k;
    const input=doc.createElement('input');input.type='number';input.min=String(bounds[0]);input.max=String(bounds[1]);input.step='any';input.value=c[k]??'';input.dataset.prepregField=k;
-   input.addEventListener('input',()=>{cards[grade.value]={...cards[grade.value],[k]:input.value===''?null:Number(input.value)};changed('Material input edited — republish after review.');calculate();});label.append(input);fields.append(label);
+   input.addEventListener('input',()=>{++materialSerial;cards[grade.value]={...cards[grade.value],[k]:input.value===''?null:Number(input.value)};changed('Material input edited — republish after review.');calculate();});label.append(input);fields.append(label);
   }
   src.value=c.source||'';
  }
@@ -73,7 +73,7 @@ export function initPrepregControls(getSource,{doc=document,onInvalidate=()=>{}}
       const stack=patchSchedule(definition,p.patchId,p.side);
       if(stack.status==='DEVELOPMENT'){
        const q=analyzeLaminate({units:{length:'mm',stress:'Pa'},plies:stack.plies.map(x=>({...x.material,thickness:x.thicknessMm,angleDeg:x.angleDeg})),loads:{Nx:0,Ny:0,Nxy:0,Mx:0,My:0,Mxy:0}});
-       lines.push('CLT stiffness (zero load): A11 '+fmt(q.A[0][0])+' N/m · D11 '+fmt(q.D[0][0])+' N·m');
+       const abd=q.abd||q;lines.push('CLT stiffness (zero load): A11 '+fmt(abd.A[0][0])+' N/m · D11 '+fmt(abd.D[0][0])+' N·m');
       }else lines.push('CLT HOLD — '+stack.reason);
       const patchRows=definition.plies.filter(x=>x.patchId===p.patchId&&(x.side===p.side||x.side==='BOTH'));
       const known=patchRows.every(x=>definition.materials[x.materialId]?.prepregArealMassGm2>0);
@@ -93,7 +93,7 @@ export function initPrepregControls(getSource,{doc=document,onInvalidate=()=>{}}
  tier.addEventListener('change',()=>{changed('Tier changed — review source scope and republish.');refresh();});
  zone.addEventListener('change',()=>{renderAssignments();calculate();});
  for(const id of ['prepregSide','prepregArea','prepregPrice'])get(id).addEventListener('input',calculate);
- src.addEventListener('input',()=>{cards[grade.value]={...cards[grade.value],source:src.value||null};changed('Material source changed.');calculate();});
+ src.addEventListener('input',()=>{++materialSerial;cards[grade.value]={...cards[grade.value],source:src.value||null};changed('Material source changed.');calculate();});
  get('prepregPropose').addEventListener('click',()=>{
   if(tier.value==='base')return;
   for(const p of currentSource().plyBook?.plies||[]){
@@ -110,7 +110,21 @@ export function initPrepregControls(getSource,{doc=document,onInvalidate=()=>{}}
  });
  get('prepregPdf').addEventListener('change',async e=>{
   const file=e.target.files?.[0],g=grade.value;if(!file)return;const epoch=++materialSerial;
-  try{if(!/\.pdf$/i.test(file.name)||file.size>20_000_000||!file.size)throw Error('Select a PDF up to 20 MB');const bytes=await file.arrayBuffer();if(epoch!==materialSerial)return;cards[g]=replaceDatasheet(cards[g],file.name,await digest(bytes));if(epoch!==materialSerial)return;changed('Datasheet replaced — numeric transcription required.');renderFields();calculate();}catch(err){if(epoch===materialSerial)say('HOLD — '+err.message);}
+  try{if(!/\.pdf$/i.test(file.name)||file.size>20_000_000||!file.size)throw Error('Select a PDF up to 20 MB');const bytes=await file.arrayBuffer(),hash=await digest(bytes);if(epoch!==materialSerial)return;cards[g]=replaceDatasheet(cards[g],file.name,hash);changed('Datasheet replaced — numeric transcription required.');renderFields();calculate();}catch(err){if(epoch===materialSerial)say('HOLD — '+err.message);}
+ });
+ get('prepregBundleImport').addEventListener('change',async e=>{
+  const file=e.target.files?.[0];if(!file)return;const epoch=++materialSerial,geometryEpoch=serial;
+  try{
+   if(file.size>15_000_000)throw Error('Reference bundle exceeds 15 MB');
+   const admitted=await admitReferenceBundle(JSON.parse(await file.text()));
+   if(epoch!==materialSerial||geometryEpoch!==serial)return;
+   if(!step)throw Error('STEP picker unavailable');
+   const dt=new DataTransfer();dt.items.add(new File([admitted.bytes],admitted.filename,{type:'application/octet-stream'}));
+   step.files=dt.files;
+   cards={...cards,...admitted.cards};maps=Object.fromEntries(Object.keys(TIERS).map(k=>[k,{}]));
+   changed('Private reference bundle admitted; loading STEP and material cards.');
+   renderFields();step.dispatchEvent(new Event('change',{bubbles:true}));refresh();
+  }catch(err){if(epoch===materialSerial)say('HOLD — '+err.message);}
  });
  get('prepregCardExport').addEventListener('click',()=>{
   try{const checked=validatePrepregCards({schema:'VAOS_PREPREG_CARDS_V1',cards});const url=URL.createObjectURL(new Blob([JSON.stringify({schema:'VAOS_PREPREG_CARDS_V1',cards:checked},null,2)],{type:'application/json'}));const a=doc.createElement('a');a.href=url;a.download='VAOS_prepreg_cards.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){say('HOLD — '+e.message);}

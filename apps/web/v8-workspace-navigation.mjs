@@ -43,7 +43,7 @@ const aliases=new Map([
 const v8Aliases=new Map([
  ['/v3','#command/0'],['/v3/','#command/0'],['/v3/index.html','#command/0'],
  ['/v3/#engineering','#factory/5'],['/v3/#factory','#factory/0'],
- ['/visual-command','#command/3'],['/visual-command.html','#command/3'],
+ ['/visual-command','#tool/visual-intelligence'],['/visual-command.html','#tool/visual-intelligence'],
  ['/spatial-command','#factory/6'],['/spatial-command.html','#factory/6'],
 ]);
 export const workspaceHash=id=>byId.has(id)?'#tool/'+id:null;
@@ -59,7 +59,9 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
  const view=doc?.getElementById('view'),nav=doc?.getElementById('nav'),bar=doc?.querySelector('.topcontrols');
  if(!view||!nav||!bar||doc.getElementById('v8-workspace-host'))return null;
  let previousHash=/^#(?:command|enterprise|market|product|factory|workforce|jarvis|academy|governance|systems)\/\d+$/.test(win.location.hash)?win.location.hash:'#product/0';
- let active=null,frame=null,framePath=null;
+ let active=null,frame=null,framePath=null,desiredHref=null;
+ const hideDashboard=()=>{view.hidden=true;view.style.display='none';};
+ const showDashboard=()=>{view.hidden=false;view.style.removeProperty('display');};
  const host=doc.createElement('section');host.id='v8-workspace-host';host.hidden=true;host.style.cssText='min-width:0;width:100%;padding:12px 0;';
  const header=doc.createElement('div');header.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px';
  const heading=doc.createElement('h2');heading.textContent='V8 workspaces';heading.id='v8-workspace-title';
@@ -71,10 +73,10 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
  host.append(header,choices,status,body);view.before(host);
  function button(label,fn,id){const b=doc.createElement('button');b.type='button';b.textContent=label;if(id)b.id=id;b.addEventListener('click',fn);return b;}
  function closeDrawer(){const drawer=doc.getElementById('drawer');if(drawer?.classList.contains('open'))doc.getElementById('close')?.click();}
- function clear(){active=null;host.hidden=true;view.hidden=false;frame=null;framePath=null;body.replaceChildren();choices.replaceChildren();}
- function goHash(hash){if(win.location.hash===hash)sync();else win.location.hash=hash;}
+ function clear(){active=null;host.hidden=true;showDashboard();frame=null;framePath=null;desiredHref=null;body.replaceChildren();choices.replaceChildren();}
+ function goHash(hash){if(/^#(?:command|enterprise|market|product|factory|workforce|jarvis|academy|governance|systems)\/\d+$/.test(win.location.hash))previousHash=win.location.hash;if(win.location.hash===hash)sync();else win.location.hash=hash;}
  function showDirectory(){
-  closeDrawer();active='directory';host.hidden=false;view.hidden=true;heading.textContent='V8 specialist workspaces';choices.replaceChildren();body.replaceChildren();frame=null;framePath=null;
+  closeDrawer();active='directory';host.hidden=false;hideDashboard();heading.textContent='V8 specialist workspaces';choices.replaceChildren();body.replaceChildren();frame=null;framePath=null;
   status.textContent='Open an existing functional workspace within V8. Source qualification and authority remain separate.';
   for(const domain of [...new Set(WORKSPACES.map(w=>w.domain))]){
    const group=doc.createElement('section');group.style.cssText='margin:12px 0';const title=doc.createElement('h3');title.textContent=domain[0].toUpperCase()+domain.slice(1);group.append(title);
@@ -83,18 +85,32 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
   }
  }
  function show(w){
-  closeDrawer();active=w.id;host.hidden=false;view.hidden=true;heading.textContent=w.label;status.textContent='Opening the selected workspace · operational evidence not yet verified.';
+  closeDrawer();active=w.id;host.hidden=false;hideDashboard();heading.textContent=w.label;status.textContent='Opening the selected workspace · operational evidence not yet verified.';
   choices.replaceChildren();for(const item of WORKSPACES.filter(x=>x.domain===w.domain)){
    const b=button(item.label,()=>goHash(workspaceHash(item.id)));b.setAttribute('aria-pressed',String(item.id===w.id));choices.append(b);
   }
-  const path=w.href.split('#')[0];
+  const path=w.href.split('#')[0];desiredHref=w.href;
   if(frame&&framePath===path){
-   try{frame.contentWindow.location.hash=w.href.split('#')[1]||'';}catch{frame.src=w.href;}
+   try{if(frame.contentWindow.location.pathname===path){frame.contentWindow.location.hash=w.href.split('#')[1]||'';}else frame.src=w.href;}catch{frame.src=w.href;}
   }else{
    frame=doc.createElement('iframe');framePath=path;frame.src=w.href;frame.title=w.label;
    frame.setAttribute('allow','fullscreen');frame.style.cssText='display:block;width:100%;height:calc(100dvh - 170px);min-height:560px;border:1px solid rgba(128,231,245,.25);border-radius:12px;background:#070c12';
    const thisFrame=frame;
-   frame.addEventListener('load',()=>{if(frame!==thisFrame)return;try{const loc=frame.contentWindow.location;status.textContent=loc.pathname==='/login'?'Session verification required inside workspace.':'Workspace loaded · data, solver and release qualification remain independent.';}catch{status.textContent='Workspace response cannot be inspected · qualification HOLD';}});
+   frame.addEventListener('load',()=>{if(frame!==thisFrame)return;try{
+     const loc=frame.contentWindow.location;
+     if(loc.pathname==='/v8'){goHash(loc.hash||previousHash);return;}
+     if(loc.pathname==='/login'){status.textContent='Session verification required inside workspace.';return;}
+     if(loc.pathname===framePath&&desiredHref?.includes('#')&&loc.hash!=='#'+desiredHref.split('#')[1])loc.hash=desiredHref.split('#')[1];
+     const child=frame.contentDocument;
+     child?.addEventListener('click',event=>{
+      const anchor=event.target?.closest?.('a[href]');if(!anchor)return;
+      const url=new URL(anchor.href,loc.href);if(url.origin!==win.location.origin)return;
+      const path=url.pathname+url.search+url.hash;const route=resolveWorkspace(path);
+      if(route){event.preventDefault();event.stopImmediatePropagation();open(path);}
+      else if(url.pathname==='/v8'){event.preventDefault();event.stopImmediatePropagation();goHash(url.hash||previousHash);}
+     },true);
+     status.textContent='Workspace loaded · data, solver and release qualification remain independent.';
+    }catch{status.textContent='Workspace response cannot be inspected · qualification HOLD';}});
    frame.addEventListener('error',()=>{if(frame===thisFrame)status.textContent='Workspace load failed · qualification HOLD';});
    body.replaceChildren(frame);
   }
@@ -102,6 +118,8 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
  }
  function sync(){
   const hash=win.location.hash;
+  const legacyBookmarks={'#engineering':'#factory/5','#factory':'#factory/0','#product':'#product/0','#jarvis':'#jarvis/4','#workforce':'#workforce/4'};
+  if(Object.hasOwn(legacyBookmarks,hash)){goHash(legacyBookmarks[hash]);return;}
   if(hash==='#tool/directory'){showDirectory();return;}
   const w=workspaceForHash(hash);if(w){show(w);return;}
   if(/^#(?:command|enterprise|market|product|factory|workforce|jarvis|academy|governance|systems)\/\d+$/.test(hash))previousHash=hash;
@@ -109,7 +127,7 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
  }
  function open(path){const w=resolveWorkspace(path);if(!w)return false;goHash(w.hash||workspaceHash(w.id));return true;}
  const entry=button('VAEA DesignStudio',()=>goHash(workspaceHash('vaea-cad')),'v8-vaea-designstudio');bar.append(entry);
- const directory=button('All workspaces',()=>goHash('#tool/directory'),'v8-all-workspaces');bar.append(directory);
+
  function domainTools(){
   const tabs=doc.getElementById('tabs');if(!tabs)return;
   const selected=nav.querySelector('[aria-current="page"]');const domain=selected?.dataset?.go?.split(':')[0];

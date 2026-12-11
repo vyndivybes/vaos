@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {SLOT_ROUTES,GENERIC_ROUTES,slotRoute,slotHash,focusNativeSlot} from './v8-specialist-routes.mjs';
 import {WORKSPACES,workspaceForHash} from './v8-workspace-navigation.mjs';
-const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+const read=p=>readFileSync(new URL(p,import.meta.url),'utf8').replace(/\r\n/g,'\n');
 const html=read('./vaos-v8.html');
 test('every reserved inventory slot is explicitly classified and links to real existing controls',()=>{
  const start=html.indexOf('const lockedSlots=')+'const lockedSlots='.length,end=html.indexOf(';\nconst lockedSources=',start);

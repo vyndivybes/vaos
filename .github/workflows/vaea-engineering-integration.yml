@@ -1,0 +1,37 @@
+name: VAEA engineering integration qualification
+on:
+  pull_request:
+    paths:
+      - 'apps/web/vaea-workbench/**'
+      - 'apps/web/vaea-engineering-integration.test.mjs'
+      - 'apps/companion/**'
+      - 'factory-twin/cad-altitude/**'
+      - '.github/workflows/vaea-engineering-integration.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/vaea-workbench/**'
+      - 'apps/web/vaea-engineering-integration.test.mjs'
+      - 'apps/companion/**'
+      - 'factory-twin/cad-altitude/**'
+      - '.github/workflows/vaea-engineering-integration.yml'
+permissions:
+  contents: read
+jobs:
+  engineering-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Check embedded JavaScript syntax
+        run: |
+          node --input-type=module --check < apps/web/vaea-workbench/assets/index-CTMyRdsP.js
+          node --check apps/web/vaea-workbench/engineering-integration.mjs
+      - name: Test CAD assets, patch-side accounting and inspection evidence
+        run: node --test apps/web/vaea-engineering-integration.test.mjs apps/companion/test/freecad-assembly.test.mjs
+      - name: Check native FreeCAD worker syntax (not native execution)
+        run: python3 -m py_compile factory-twin/cad-altitude/harness/freecad_worker.py factory-twin/cad-altitude/harness/freecad_assembly_worker.py
+      - name: Check Companion assembly syntax
+        run: node --check apps/companion/freecad-assembly.mjs && node --check apps/companion/server.mjs

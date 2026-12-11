@@ -1,12 +1,12 @@
 // Stable VAEA workspace deep links. Only navigation is triggered here;
 // no solver, CAD operation, evidence submission or approval is performed.
 export const VAEA_ROUTES=Object.freeze({
- cad:{panel:'structure',ids:['viewportWrap']},
+ cad:{panel:'structure',ids:['freecadHealth','viewportWrap']},
  components:{panel:'structure',ids:['freecadComponentStudio'],details:true},
  'ply-architecture':{panel:'laminate',ids:['openPlyArchitectureStudio','plyArchitectureStudio'],open:'openPlyArchitectureStudio'},
  layup:{panel:'laminate',ids:['compositesPlyBookBtn','compositesManufacturingDetails','suiteExportLayupCsv'],open:'compositesPlyBookBtn',details:true},
  clt:{panel:'laminate',ids:['compositesCltBtn','plyRequirementPanel','suiteLaminateAnalysis'],open:'compositesCltBtn',details:true},
- analysis:{panel:'structure',ids:['openAnalysisStudio','analysisStudio','suiteSimPrepare'],open:'openAnalysisStudio'},
+ analysis:{panel:'structure',ids:['openAnalysisStudio','suiteSimPrepare','analysisStudio'],open:'openAnalysisStudio'},
  history:{panel:'laminate',ids:['openHistoricalEngineering','historicalEngineeringRoom'],open:'openHistoricalEngineering'},
  bom:{panel:'structure',ids:['suiteBomSet'],details:true},
 });

@@ -258,6 +258,10 @@ export function isSymmetricLayup(plies, tol = 1e-12) {
   for (let i = 0; i < Math.floor(n / 2); i += 1) {
     const a = plies[i], b = plies[n - 1 - i];
     if (Math.abs(a.thickness - b.thickness) > tol * Math.max(1, a.thickness)) return false;
+    // Equal angles and thickness do not imply symmetry for dissimilar materials.
+    for (const key of ['E1', 'E2', 'G12', 'nu12']) {
+      if (Math.abs(a[key] - b[key]) > tol * Math.max(1, Math.abs(a[key]), Math.abs(b[key]))) return false;
+    }
     // 90 deg and -90 deg are the same fibre direction (differ by 180 deg),
     // so symmetry must be assessed modulo 180, not modulo 360.
     let delta = Math.abs(a.angleDeg - b.angleDeg) % 180;
@@ -326,7 +330,7 @@ export function solveClt(A, B, D, N, M) {
 /**
  * Full plane-stress analysis.
  *
- * input: { plies: [...], units?: {length, stress}, loads: {Nx,Ny,Nxy,Mx,My},
+ * input: { plies: [...], units?: {length, stress}, loads: {Nx,Ny,Nxy,Mx,My,Mxy},
  *          failure?: { criteria?: ['tsaiHill'] } }
  */
 export function analyzeLaminate(input) {
@@ -334,7 +338,7 @@ export function analyzeLaminate(input) {
   const { plies, units } = normalized;
 
   if (!input.loads || typeof input.loads !== 'object') {
-    throw new LaminateError('MISSING_LOADS', 'loads {Nx,Ny,Nxy,Mx,My} are required');
+    throw new LaminateError('MISSING_LOADS', 'loads {Nx,Ny,Nxy,Mx,My} are required; omitted legacy Mxy means zero twist');
   }
   const loads = {};
   for (const key of ['Nx', 'Ny', 'Nxy', 'Mx', 'My']) {
@@ -343,6 +347,13 @@ export function analyzeLaminate(input) {
     }
     loads[key] = input.loads[key];
   }
+
+  // Legacy five-resultant callers assume zero twist; explicit invalid values are rejected.
+  const twistingMoment = Object.hasOwn(input.loads, 'Mxy') ? input.loads.Mxy : 0;
+  if (!isFiniteNumber(twistingMoment)) {
+    throw new LaminateError('NON_FINITE_LOAD', 'loads.Mxy must be a finite number', { field: 'Mxy' });
+  }
+  loads.Mxy = twistingMoment;
 
   const { A, B, D, totalThickness, interfaces, integrated } = abdFromPlys(plies);
   const symmetric = isSymmetricLayup(plies);
@@ -357,7 +368,7 @@ export function analyzeLaminate(input) {
     'Bending stiffness D is not positive definite for this layup', { matrix: D });
 
   const N = [loads.Nx, loads.Ny, loads.Nxy];
-  const M = [loads.Mx, loads.My, 0];
+  const M = [loads.Mx, loads.My, loads.Mxy];
   const solution = solveClt(A, B, D, N, M);
 
   const plyResults = integrated.map((p, i) => {

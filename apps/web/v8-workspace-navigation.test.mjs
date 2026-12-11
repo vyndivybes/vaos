@@ -25,7 +25,7 @@ test('all original specialist modules resolve to allowed same-origin routes and 
 });
 test('legacy links point to matching V8 domains rather than a generic homepage',()=>{
  assert.equal(resolveWorkspace('/v3/#engineering').hash,'#factory/5');
- assert.equal(resolveWorkspace('/visual-command.html').hash,'#command/3');
+ assert.equal(resolveWorkspace('/visual-command.html').hash,'#tool/visual-intelligence');
  assert.equal(resolveWorkspace('/spatial-command.html').hash,'#factory/6');
  assert.equal(resolveWorkspace('/factory-twin.html').id,'factory-native');
  assert.equal(resolveWorkspace('/product-twin.html').id,'vaea-cad');

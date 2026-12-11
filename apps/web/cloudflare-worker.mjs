@@ -286,7 +286,9 @@ function uncachedWorkspaceAsset(path, response) {
     '/neural-knowledge', '/neural-knowledge.html',
     '/spatial-command', '/spatial-command.html',
     '/agent-exchange', '/agent-exchange.html',
-    '/jarvis-l5-sandbox.html',
+    '/jarvis-l5-sandbox.html', '/vaea-workbench', '/vaea-workbench/', '/vaea-workbench/index.html',
+    '/jarvis-multimodal.html', '/tenants.html', '/slack-qualification.html', '/jarvis-a03-canary.html',
+    '/jarvis-a06-a10.html', '/workforce-exercise.html',
   ].includes(path);
   const isExecutableModule = path.endsWith('.mjs') || path.endsWith('.js');
   const isWorkspaceStylesheet = path.endsWith('.css');

@@ -12,11 +12,12 @@ test('every reserved inventory slot is explicitly classified and links to real e
  for(const key of keys){
   const r=slotRoute(key);
   assert.ok(['native','workspace','hold'].includes(r.kind),key);
-  if(r.kind==='native'){assert.match(r.hash,/^#[a-z]+\/\d+$/);assert.ok(html.includes(r.anchor),key+' '+r.anchor);}
+  if(r.kind==='native'){assert.match(r.hash,/^#[a-z]+\/\d+$/);assert.ok(html.includes(r.sourcePattern||r.anchor),key+' '+r.anchor);}
   if(r.kind==='workspace'){
    const w=WORKSPACES.find(w=>w.id===r.tool);assert.ok(w,key);
    if(r.anchor)assert.ok(read('.'+w.href.split('#')[0]).includes('id="'+r.anchor+'"'),key+' '+r.anchor);
    assert.equal(workspaceForHash(slotHash(key)).id,r.tool);
+   if(r.view){const v=read('./vaea-workbench/workspace-navigation.mjs');assert.ok(v.includes(r.view+':'),key);assert.ok(workspaceForHash(slotHash(key)).href.endsWith('#'+r.view));}
   }
   if(r.kind==='hold')assert.ok(r.reason,key);
  }

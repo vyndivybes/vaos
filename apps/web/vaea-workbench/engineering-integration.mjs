@@ -155,7 +155,7 @@ export function initHistoricalEngineering(doc=document){
      status.textContent='Recovered Rev 5.2 · 15-module historical calculator · isolated local reference, not released engineering.';
    }catch(e){if(n===sequence)status.textContent='Historical calculator blocked: '+e.message;}
  });
- select.addEventListener('change',()=>{const d=documents[Number(select.value)];content.textContent=d?d.title+'\\nRevision: '+d.revision+' · '+d.status+'\\n\\n'+d.text:'';});
+ select.addEventListener('change',()=>{const d=documents[Number(select.value)];content.textContent=d?d.title+'\nRevision: '+d.revision+' · '+d.status+'\n\n'+d.text:'';});
  ply.addEventListener('change',async()=>{
    const n=++plySequence;documents=[];select.replaceChildren();content.textContent='';
    try{
@@ -173,5 +173,5 @@ export function initHistoricalEngineering(doc=document){
 }
 if(typeof document!=='undefined'){
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{initFreecadInspection();initComponentStudio();initHistoricalEngineering();},{once:true});
-  else {initFreecadInspection();initComponentStudio();}
+  else {initFreecadInspection();initComponentStudio();initHistoricalEngineering();}
 }

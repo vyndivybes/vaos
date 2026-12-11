@@ -170,11 +170,15 @@
      <label>Section offset (m) <input id="command-product-section" type="range" min="-0.6" max="0.7" step="0.01" value="0.2"></label>
      <button id="command-product-load" type="button">Load synthetic ply schedule &amp; calculate CLT</button>
      <label>Ply overlay <input id="command-product-ply" type="range" min="0" max="3" step="1" value="0" disabled></label>
+   <label>Upload STEP (.step/.stp) <input id="command-product-upload-step" type="file" accept=".step,.stp"></label>
+   <label>Upload Datasheet (.json/.csv/.pdf) <input id="command-product-upload-datasheet" type="file" accept=".json,.csv,.pdf"></label>
+   <label>Upload Layup Sheet (.csv/.json) <input id="command-product-upload-layup" type="file" accept=".csv,.json"></label>
+   <button id="command-product-freecad-btn" type="button">Run FreeCAD STEP check (localhost:47831)</button>
      <button id="command-product-return" type="button">Return to factory model</button>
     </div>
     <p id="command-product-status" role="status">Select Product Twin to inspect in the shared 3D canvas.</p>
     <pre id="command-product-clt">LOCKED_NO_VALID_SCHEDULE</pre>
-    <p id="command-product-bom"></p><p id="command-product-cure"></p><p id="command-product-stress">NO_APPROVED_SOLVER_DATA</p>
+    <p id="command-product-upload-status">No custom STEP/datasheet/layup uploaded yet \u00b7 using Rev-1 test schedule.</p><p id="command-product-bom"></p><p id="command-product-cure"></p><p id="command-product-stress">NO_APPROVED_SOLVER_DATA</p>
     <p><a href="#command-cure-physics-form">Cure physics</a> · <a href="#command-gltf-result">Metric CAD</a> · <a href="#ops-title">MES / QA / maintenance</a> · <a href="#command-workbench-title">Engineering workbench</a></p>
    </section>
    <section id="command-robotics" class="command-panel" aria-labelledby="command-robotics-title">

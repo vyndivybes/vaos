@@ -1,9 +1,17 @@
 import http from 'node:http';
 import {randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
 import {existsSync} from 'node:fs';
-import {readFile,mkdir,unlink} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,unlink} from 'node:fs/promises';
 import {resolve,extname} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+const execFileAsync=promisify(execFile);
+const freecadWorker=fileURLToPath(new URL('../../factory-twin/cad-altitude/harness/freecad_worker.py',import.meta.url));
+function findFreecadCmd(){
+ const candidates=[process.env.FREECAD_CMD,'C:\\Program Files\\FreeCAD 1.0\\bin\\freecadcmd.exe','C:\\Program Files\\FreeCAD 0.21\\bin\\freecadcmd.exe','C:\\Program Files\\FreeCAD 0.20\\bin\\freecadcmd.exe'].filter(Boolean);
+ return candidates.find(p=>existsSync(p))||null;
+}
 import {openStore} from './store.mjs';
 import {createJobs,createScheduler,routineKinds} from './jobs.mjs';
 import {createActions,text} from './actions.mjs';
@@ -143,6 +151,29 @@ export async function createCompanion({dataDir,token=randomBytes(32).toString('b
     if(artifactMatch&&req.method==='GET'){
      const data=await readFile(resolve(dataDir,'artifacts',artifactMatch[1]));
      res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="'+artifactMatch[1]+'"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(data);return;
+    }
+    if(req.method==='GET'&&path==='/api/freecad/health'){
+     const freecadCmd=findFreecadCmd();
+     return json(res,200,{ok:true,available:Boolean(freecadCmd&&existsSync(freecadWorker)),freecadCmd,workerScriptExists:existsSync(freecadWorker)});
+    }
+    if(req.method==='POST'&&path==='/api/freecad/inspect-step'){
+     const freecadCmd=findFreecadCmd();
+     if(!freecadCmd||!existsSync(freecadWorker))throw error('FREECAD_UNAVAILABLE',503);
+     const data=await body(req);
+     const filename=text(data.filename||'upload.step',180);
+     if(!/\.(step|stp)$/i.test(filename))throw error('STEP_FILE_REQUIRED');
+     if(typeof data.contentBase64!=='string'||!data.contentBase64.length||data.contentBase64.length>35000000)throw error('STEP_PAYLOAD_INVALID');
+     const role=/^[a-z_]{2,32}$/.test(String(data.role||''))?data.role:'frame';
+     const id=randomUUID(),stepPath=resolve(dataDir,'uploads',id+'.step'),outPath=resolve(dataDir,'uploads',id+'.json');
+     try{
+      await writeFile(stepPath,Buffer.from(data.contentBase64,'base64'));
+      await execFileAsync(freecadCmd,[freecadWorker,stepPath,role,outPath],{timeout:60000,windowsHide:true});
+      const parsed=JSON.parse(await readFile(outPath,'utf8'));
+      return json(res,200,{ok:true,filename,...parsed});
+     }finally{
+      await unlink(stepPath).catch(()=>{});
+      await unlink(outPath).catch(()=>{});
+     }
     }
     throw error('NOT_FOUND',404);
    }

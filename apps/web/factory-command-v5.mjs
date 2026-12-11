@@ -577,7 +577,7 @@ async function init(){
  const cure=simulateCfrpCureCycle({});
  $('command-product-cure').textContent=cure?.status==='SCENARIO'?'Reference cure: '+cure.totalCycleMinutes+' min · final cure '+cure.finalDegreeOfCurePercent+'% · not certified':'Reference cure unavailable';
  const runProductClt=async()=>{
-  schedule=selectedSchedule();
+  schedule=buildActiveSchedule();
   const plyInput=$('command-product-ply');
   if(plyInput){plyInput.max=String(Math.max(0,schedule.plies.length-1));if(Number(plyInput.value)>Number(plyInput.max))plyInput.value=plyInput.max;}
   scheduleLoaded=true;if(plyInput)plyInput.disabled=false;renderProduct();
@@ -591,6 +591,54 @@ async function init(){
  };
  $('command-product-load').addEventListener('click',runProductClt);
  for(const id of ['command-product-zone','command-product-grade'])$(id)?.addEventListener('change',()=>{schedule=selectedSchedule();if(scheduleLoaded)runProductClt();});
+ let uploadedStep=null,uploadedMaterialOverride=null,uploadedLayupPlies=null;
+ const sha256Hex=async buf=>{const d=await crypto.subtle.digest('SHA-256',buf);return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('');};
+ const parseCsvRows=txt=>{const lines=txt.trim().split(/\r?\n/).filter(Boolean);if(lines.length<2)return [];const hdr=lines[0].split(',').map(s=>s.trim());return lines.slice(1).map(l=>{const cols=l.split(',').map(s=>s.trim());const row={};hdr.forEach((h,i)=>row[h]=cols[i]);return row;});};
+ const prevSelected=selectedSchedule;
+ const buildActiveSchedule=()=>{const base=prevSelected();const plies=(uploadedLayupPlies||base.plies).map(p=>uploadedMaterialOverride?{...p,material:{...p.material,...uploadedMaterialOverride}}:p);return {...base,revision:uploadedLayupPlies?'UPLOADED-LAYUP':base.revision,plies};};
+ $('command-product-upload-step')?.addEventListener('change',async e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  const buf=await file.arrayBuffer(),hash=await sha256Hex(buf),txt=new TextDecoder().decode(buf);
+  const entities=[...txt.matchAll(/PRODUCT\('([^']+)'/g)].map(m=>m[1]).slice(0,25);
+  let b64='';const bytes=new Uint8Array(buf);for(let i=0;i<bytes.length;i+=8192)b64+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  uploadedStep={filename:file.name,sizeBytes:file.size,sha256:hash,entities,contentBase64:btoa(b64)};
+  $('command-product-bom').textContent='Uploaded STEP: '+file.name+' ('+entities.length+' entities \u00b7 SHA '+hash.slice(0,12)+')';
+  $('command-product-upload-status').textContent='STEP ready for FreeCAD check: '+file.name+(entities.length?' \u00b7 '+entities.slice(0,5).join(', '):'');
+ });
+ $('command-product-upload-datasheet')?.addEventListener('change',async e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  const buf=await file.arrayBuffer(),hash=await sha256Hex(buf);
+  if(/\.pdf$/i.test(file.name)){$('command-product-upload-status').textContent='PDF datasheet recorded: '+file.name+' (SHA '+hash.slice(0,12)+') \u00b7 select Toray grade or upload JSON/CSV for CLT values.';return;}
+  const txt=new TextDecoder().decode(buf);
+  const raw=/\.json$/i.test(file.name)?JSON.parse(txt):(parseCsvRows(txt)[0]||{});
+  const toPa=v=>{const n=Number(v);return Number.isFinite(n)&&n>0?(n<1e4?n*1e9:n):null;};
+  const E1=toPa(raw.E1||raw.E1Pa||raw.E1Gpa),E2=toPa(raw.E2||raw.E2Pa||raw.E2Gpa),G12=toPa(raw.G12||raw.G12Pa||raw.G12Gpa),nu12=Number(raw.nu12);
+  uploadedMaterialOverride={name:raw.name||raw.grade||file.name,...(E1?{E1}:{}),...(E2?{E2}:{}),...(G12?{G12}:{}),...(Number.isFinite(nu12)&&nu12>0&&nu12<1?{nu12}:{}),isTestOnly:false};
+  $('command-product-upload-status').textContent='Datasheet loaded: '+file.name+' (SHA '+hash.slice(0,12)+')';
+  schedule=buildActiveSchedule();if(scheduleLoaded)runProductClt();
+ });
+ $('command-product-upload-layup')?.addEventListener('change',async e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  const txt=await file.text();
+  const raw=/\.json$/i.test(file.name)?JSON.parse(txt):parseCsvRows(txt);
+  const list=Array.isArray(raw)?raw:(raw.plies||[]);
+  const baseMat=prevSelected().plies[0].material;
+  uploadedLayupPlies=list.map(r=>({angleDeg:Number(r.angleDeg??r.angle??0),thicknessMm:Number(r.thicknessMm??r.thickness??0.229),spec:r.spec||r.material||'UPLOADED',material:baseMat})).filter(p=>Number.isFinite(p.angleDeg)&&Number.isFinite(p.thicknessMm)&&p.thicknessMm>0);
+  if(!uploadedLayupPlies.length){$('command-product-upload-status').textContent='Layup sheet had no valid plies (need angleDeg, thicknessMm).';uploadedLayupPlies=null;return;}
+  $('command-product-upload-status').textContent='Layup sheet loaded: '+file.name+' ('+uploadedLayupPlies.length+' plies)';
+  schedule=buildActiveSchedule();runProductClt();
+ });
+ $('command-product-freecad-btn')?.addEventListener('click',async()=>{
+  if(!uploadedStep){$('command-product-upload-status').textContent='Upload a .step/.stp file first.';return;}
+  const st=$('command-product-upload-status');st.textContent='Running local FreeCAD check on '+uploadedStep.filename+'...';
+  try{
+   const tok=localStorage.getItem('vaos_companion_token')||'';
+   const r=await fetch('http://127.0.0.1:47831/api/freecad/inspect-step',{method:'POST',headers:{'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{})},body:JSON.stringify({filename:uploadedStep.filename,contentBase64:uploadedStep.contentBase64,role:'frame'})});
+   const data=await r.json();
+   if(!r.ok)throw new Error(data.error||('HTTP '+r.status));
+   st.textContent='FreeCAD OK: '+data.solids+' solids, '+data.faces+' faces, vol '+data.volume_mm3+' mm3, roundtrip '+(data.roundtrip_valid?'VALID':'INVALID');
+  }catch(err){st.textContent='FreeCAD companion unavailable ('+String(err?.message||err)+') \u00b7 start VAOS Companion on 127.0.0.1:47831 with FreeCAD installed.';}
+ });
  $('command-product-open').addEventListener('click',()=>{setWorkspaceTab(productTab?'overview':'product');$('command-stage').scrollIntoView({block:'start'});});
  $('command-product-return').addEventListener('click',()=>{setWorkspaceTab('overview');$('command-stage').scrollIntoView({block:'start'});});
  function setWorkspaceTab(tab){

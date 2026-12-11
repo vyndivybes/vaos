@@ -134,6 +134,6 @@ export function focusNativeSlot(doc,r){
   if(!target||![...target.options].some(o=>o.value===r.selection))return false;
   target.value=r.selection;target.dispatchEvent(new Event('change',{bubbles:true}));
  }
- target.scrollIntoView?.({block:'start',behavior:'auto'});target.setAttribute?.('tabindex','-1');target.focus?.({preventScroll:true});
+ target.scrollIntoView?.({block:'start',behavior:'auto'});if(!['BUTTON','INPUT','SELECT','TEXTAREA','A'].includes(target.tagName))target.setAttribute?.('tabindex','-1');target.focus?.({preventScroll:true});
  return true;
 }

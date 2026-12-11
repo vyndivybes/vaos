@@ -324,3 +324,13 @@ test('live read bridge rejects missing, mismatched or replayed response correlat
   assert.equal(calls,1);
  }
 });
+
+test('WIP provenance conflict preserves a specific terminal reason without replay',async()=>{
+ let calls=0;
+ const client=createVyndiReadBridgeClient({
+  signer:{async signVyndiBridgeRequest(){return {keyId:VYNDI_BRIDGE_KEY_ID,signature:'fixture-signature'}}},
+  serviceBinding:{async fetch(){calls++;return new Response(JSON.stringify({ok:false,error:'source_wip_provenance_unverified'}),{status:409})}}
+ });
+ await assert.rejects(()=>client.execute({id:'wip-job',intentId:'wip-intent',actionType:'PRODUCTION.OBSERVE_WIP',payload:{}}),e=>e.code==='VYNDI_BRIDGE_WIP_PROVENANCE_UNVERIFIED'&&e.upstreamHttpStatus===409&&e.retryable===false);
+ assert.equal(calls,1);
+});

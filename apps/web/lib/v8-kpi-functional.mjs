@@ -2,6 +2,11 @@
 // and its embedded design receipt unchanged; apply only on authenticated live V8.
 // Exact-match guards prevent accidentally applying the delta to a different shell.
 const replacements=[
+  ["function nxMetrics(){let d=nxData();return [['Temperature',d.temp.toFixed(1)+' °C'],['Vibration',d.vibration+' mm/s'],['Load',d.load+'%']].map(([k,v])=>`<div class=\"nx-metric\"><span class=\"nx-small\">${k}</span><b>${v}</b></div>`).join('')}","function nxMetrics(){if(!nx.sim)return '<p>Actual temperature, vibration and load unavailable · no commissioned telemetry source.</p>';let d=nxData();return [['Temperature',d.temp.toFixed(1)+' °C'],['Vibration',d.vibration+' mm/s'],['Load',d.load+'%']].map(([k,v])=>`<div class=\"nx-metric\"><span class=\"nx-small\">${k}</span><b>${v}</b></div>`).join('')}"],
+  ["id=\"nx-alert\"><span","id=\"nx-alert\" ${nx.sim?'':'hidden'}><span"],
+  ["id=\"nx-time-slider\" min=","id=\"nx-time-slider\" ${nx.sim?'':'disabled'} min="],
+  ["let alert=$('nx-alert');alert.classList.toggle","$('nx-time-slider').disabled=!nx.sim;let alert=$('nx-alert');alert.hidden=!nx.sim;alert.classList.toggle"],
+  ["function nxTime(){return nx.t===0?","function nxTime(){if(!nx.sim)return 'Simulation inactive';return nx.t===0?"],
   [
     "l('Department source coverage',`<div class=\"grid3\">${ds.map(d=>`<button class=\"kpi\" data-m2-dept=\"${d.id}\"><div class=\"klab\">${m1Text(d.name)}</div><div class=\"val\">${m2Fmt(d.count)}</div><div class=\"kfoot\">${d.status==='OBSERVED'?'Primary source records':'Source unavailable'} · inspect ↗</div></button>`).join('')}</div><p class=\"note\">Canonical primary-table record",
     "l('Department source coverage',`<div class=\"grid3\">${ds.map(d=>`<article class=\"kpi\" data-kpi-card=\"dept_${d.id}\"><div class=\"klab\">${m1Text(d.name)}</div><div class=\"val\">${m2Fmt(d.count)}</div><div class=\"kfoot\">${d.status==='OBSERVED'?'Primary source records':'Source unavailable'}</div><button type=\"button\" class=\"kpi-inspect\" data-m2-dept=\"${d.id}\" aria-label=\"Inspect ${m1Text(d.name)}\">Inspect records</button></article>`).join('')}</div><p class=\"note\">Canonical primary-table record"

@@ -1,4 +1,4 @@
-import {slotRoute,slotHash,focusNativeSlot} from './v8-specialist-routes.mjs';
+import {SLOT_ROUTES,GENERIC_ROUTES,slotRoute,slotHash,focusNativeSlot} from './v8-specialist-routes.mjs';
 // One allowlisted V8 navigation contract. Native specialist assets are mounted
 // in the V8 shell; embedding a tool is not evidence of operational readiness.
 const vaea=(id,label,view)=>({id,label,view,domain:'product',href:'/vaea-workbench/index.html#'+view});
@@ -41,6 +41,7 @@ for(const w of WORKSPACES)if(w.href.endsWith('.html'))byHref.set(w.href.slice(0,
 const canonicalPath=p=>p.replace(/\/index\.html$/,'/').replace(/\.html$/,'').replace(/\/$/,'');
 const aliases=new Map([
  ['/vaea-workbench/index.html','vaea-cad'],['/vaea-workbench/','vaea-cad'],
+ ['/factory-command-v5.html#command-product-panel','vaea-cad'],['/factory-command-v5#command-product-panel','vaea-cad'],
  ['/factory-command-v5','factory-native'],['/factory-twin','factory-native'],['/factory-twin.html','factory-native'],
  ['/product-twin','vaea-cad'],['/product-twin.html','vaea-cad'],
 ]);
@@ -66,6 +67,7 @@ export function resolveWorkspace(path){
  if(byHref.has(path))return byHref.get(path);
  if(aliases.has(path))return byId.get(aliases.get(path));
  if(v8Aliases.has(path))return {hash:v8Aliases.get(path)};
+ for(const [key,r] of [...Object.entries(SLOT_ROUTES),...Object.entries(GENERIC_ROUTES)]){if(r.kind!=='workspace'||!(r.anchor||r.view))continue;const w=workspaceForHash(slotHash(key));if(w?.href===path)return {hash:slotHash(key)};}
  return null;
 }
 export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalThis.window}={}){
@@ -74,7 +76,7 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
  const nativeHash=/^#(command|enterprise|market|product|factory|workforce|jarvis|academy|governance|systems)\/(\d+)(?:\/([a-z0-9-]+))?$/;
  let previousHash=nativeHash.test(win.location.hash)?win.location.hash:'#command/0';
  let focusedHash=null;
- let active=null,frame=null,framePath=null,desiredHref=null;
+ let active=null,frame=null,framePath=null,desiredHref=null,desiredWorkspace=null;
  const hideDashboard=()=>{view.hidden=true;view.style.display='none';};
  const showDashboard=()=>{view.hidden=false;view.style.removeProperty('display');};
  const host=doc.createElement('section');host.id='v8-workspace-host';host.hidden=true;host.style.cssText='min-width:0;width:100%;padding:12px 0;';
@@ -88,7 +90,7 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
  host.append(header,choices,status,body);view.before(host);
  function button(label,fn,id){const b=doc.createElement('button');b.type='button';b.textContent=label;if(id)b.id=id;b.addEventListener('click',fn);return b;}
  function closeDrawer(){const drawer=doc.getElementById('drawer');if(drawer?.classList.contains('open'))doc.getElementById('close')?.click();}
- function clear(){active=null;host.hidden=true;showDashboard();frame=null;framePath=null;desiredHref=null;body.replaceChildren();choices.replaceChildren();}
+ function clear(){active=null;host.hidden=true;showDashboard();frame=null;framePath=null;desiredHref=null;desiredWorkspace=null;body.replaceChildren();choices.replaceChildren();}
  function goHash(hash){if(nativeHash.test(win.location.hash))previousHash=win.location.hash;if(win.location.hash===hash)sync();else win.location.hash=hash;}
  function showDirectory(){
   closeDrawer();active='directory';host.hidden=false;hideDashboard();heading.textContent='V8 specialist workspaces';choices.replaceChildren();body.replaceChildren();frame=null;framePath=null;
@@ -104,8 +106,8 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
   choices.replaceChildren();for(const item of WORKSPACES.filter(x=>x.domain===w.domain)){
    const b=button(item.label,()=>goHash(workspaceHash(item.id)));b.setAttribute('aria-pressed',String(item.id===w.id));choices.append(b);
   }
-  const path=w.href.split('#')[0];desiredHref=w.href;
-  const focusChild=()=>{if(!w.slotAnchor||!frame?.contentDocument)return;const target=frame.contentDocument.getElementById(w.slotAnchor);if(!target)return;let details=target.closest('details');while(details){details.open=true;details=details.parentElement?.closest('details');}target.scrollIntoView({block:'start',behavior:'auto'});};
+  const path=w.href.split('#')[0];desiredHref=w.href;desiredWorkspace=w;
+  const focusChild=()=>{if(!desiredWorkspace?.slotAnchor||!frame?.contentDocument)return;const target=frame.contentDocument.getElementById(desiredWorkspace.slotAnchor);if(!target)return;let details=target.closest('details');while(details){details.open=true;details=details.parentElement?.closest('details');}target.scrollIntoView({block:'start',behavior:'auto'});};
   if(frame&&framePath===path){
    try{if(canonicalPath(frame.contentWindow.location.pathname)===canonicalPath(path)){frame.contentWindow.location.hash=w.href.split('#')[1]||'';focusChild();status.textContent=w.partial||'Selected section requested · operational qualification remains independent.';}else frame.src=w.href;}catch{frame.src=w.href;}
   }else{
@@ -116,7 +118,7 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
      const loc=frame.contentWindow.location;
      if(loc.pathname==='/v8'){const next=loc.hash||previousHash;if(next===win.location.hash){status.textContent='Unexpected recursive V8 route · qualification HOLD';return;}goHash(next);return;}
      if(loc.pathname==='/login'){status.textContent='Session verification required inside workspace.';return;}
-     if(canonicalPath(loc.pathname)!==canonicalPath(framePath)){status.textContent='Unexpected workspace route · qualification HOLD';return;}
+     if(canonicalPath(loc.pathname)!==canonicalPath(framePath)){const next=resolveWorkspace(loc.pathname+loc.search+loc.hash);if(next){const hash=next.hash||workspaceHash(next.id);if(hash!==win.location.hash){goHash(hash);return;}}status.textContent='Unexpected workspace route · qualification HOLD';return;}
      if(desiredHref?.includes('#')&&loc.hash!=='#'+desiredHref.split('#')[1])loc.hash=desiredHref.split('#')[1];
      focusChild();
      const child=frame.contentDocument;
@@ -128,7 +130,7 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
       if(route){event.preventDefault();event.stopImmediatePropagation();open(path);}
       else if(url.pathname==='/v8'){event.preventDefault();event.stopImmediatePropagation();goHash(url.hash||previousHash);}
      },true);
-     status.textContent=w.partial||'Workspace loaded · data, solver and release qualification remain independent.';
+     status.textContent=desiredWorkspace?.partial||'Workspace loaded · data, solver and release qualification remain independent.';
     }catch{status.textContent='Workspace response cannot be inspected · qualification HOLD';}});
    frame.addEventListener('error',()=>{if(frame===thisFrame)status.textContent='Workspace load failed · qualification HOLD';});
    body.replaceChildren(frame);

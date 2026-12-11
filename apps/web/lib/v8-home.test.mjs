@@ -81,7 +81,7 @@ test('M11 P3 live-parity mode lifts sandbox to strict same-origin CSP and inject
   const body = await r.text();
   assert.match(body,/<article class="kpi" data-kpi-card/);
   assert.match(body,/id="v8-kpi-functional-style"/);
-  assert.ok(body.includes('<script type="module" src="/v8-live-runtime.mjs?v=20261210b"></script></body>'));
+  assert.ok(body.includes('<script type="module" src="/v8-live-runtime.mjs?v=20261211-navigation1"></script></body>'));
 
   const malformed = await serveV8Home({
     request: new Request('https://vaos.vayushastr.workers.dev/v8'),

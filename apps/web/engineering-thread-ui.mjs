@@ -1,4 +1,5 @@
 import {THREAD_KEY,createDefinition,sealDefinition,verifyDefinition,patchInventory,patchSchedule,manufacturingProjection,compareDefinitions} from './engineering-thread.mjs';
+import {initPrepregControls} from './engineering-thread-prepreg-ui.mjs';
 import {runDesignChangeScenario,projectWorkInstructions} from './engineering-thread-impact.mjs';
 import {analyzeLaminate} from './factory-twin-clt-engine.mjs';
 import {simulateCfrpCureCycle} from './factory-twin-cure-physics.mjs';
@@ -12,18 +13,25 @@ export function initDesignThread(getSource,doc=document){
  const button=by(doc,'engineeringThreadPublish'),download=by(doc,'engineeringThreadDownload'),status=by(doc,'engineeringThreadStatus');
  if(!button||!download||!status)return;
  let current=null;
+ const canonicalSource=()=>{
+  const source=getSource();
+  const cards=Object.fromEntries(Object.entries(source.materialCards||{}).map(([id,m])=>[id,{
+   E1MPa:m?.E1,E2MPa:m?.E2,G12MPa:m?.G12,nu12:m?.v12,
+   prepregArealMassGm2:m?.prepregArealMassGm2,resinSystem:m?.resinSystem,
+   source:m?.provenance?.datasheetRef||m?.supplierCertificate||null
+  }]));
+  return {...source,materialCards:cards};
+ };
+ const prepreg=initPrepregControls(canonicalSource,{doc,onInvalidate:message=>{
+  current=null;download.disabled=true;try{store().removeItem(THREAD_KEY);}catch{}
+  status.textContent=message+' · previous session snapshot withdrawn.';
+ }});
  button.addEventListener('click',async()=>{
   button.disabled=true;download.disabled=true;current=null;
   try{
-   const source=getSource();
+   const source=prepreg.resolveSource();
    if(by(doc,'engineeringThreadScope')?.checked!==true)throw Error('Confirm geometry revision, ply revision and size scope first');
-   const cards=Object.fromEntries(Object.entries(source.materialCards||{}).map(([id,m])=>[id,{
-    // The VAEA integrated engineering suite explicitly declares MPa and mm.
-    E1MPa:m?.E1,E2MPa:m?.E2,G12MPa:m?.G12,nu12:m?.v12,
-    prepregArealMassGm2:m?.prepregArealMassGm2,resinSystem:m?.resinSystem,
-    source:m?.provenance?.datasheetRef||m?.supplierCertificate||null
-   }]));
-   const packet=await sealDefinition(createDefinition({...source,scopeConfirmed:true,materialCards:cards}));
+   const packet=await sealDefinition(createDefinition({...source,scopeConfirmed:true}));
    let previous=null;try{previous=await loadStored()}catch{}
    const diff=previous?compareDefinitions(previous.definition,packet.definition):null;
    // Explicit publication in this tab only; no enterprise or network write.

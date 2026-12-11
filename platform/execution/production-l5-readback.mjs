@@ -7,11 +7,12 @@ async function digest(value) {
   return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
 }
 export async function verifyProductionWipReadback({ bridge, job, observed } = {}) {
-  if(job?.actionType!=='PRODUCTION.OBSERVE_WIP'||!Array.isArray(observed?.data?.records)
-     ||observed.sourceAuthority!=='getProductionJobCards'||!observed?.nonce) fail('PRODUCTION_READBACK_SOURCE_INVALID');
+  const validNonce = nonce => typeof nonce==='string' && nonce.trim().length>0;
+  if(job?.actionType!=='PRODUCTION.OBSERVE_WIP'||observed?.actionType!==job.actionType||!Array.isArray(observed?.data?.records)
+     ||observed.sourceAuthority!=='getProductionJobCards'||!validNonce(observed.nonce)) fail('PRODUCTION_READBACK_SOURCE_INVALID');
   if(typeof bridge?.execute!=='function') fail('PRODUCTION_READBACK_BRIDGE_MISSING');
   const independent = await bridge.execute({...job}); // client generates a fresh signed nonce
-  if(independent?.nonce===observed.nonce||independent?.actionType!==job.actionType
+  if(!validNonce(independent?.nonce)||independent.nonce===observed.nonce||independent?.actionType!==job.actionType
       ||independent?.sourceAuthority!==observed.sourceAuthority
       ||!Array.isArray(independent?.data?.records)) fail('PRODUCTION_READBACK_INDEPENDENCE_INVALID');
   const sourceContentSha256 = await digest(observed.data);

@@ -119,6 +119,12 @@ export function createVyndiReadBridgeClient({
           error.upstreamHttpStatus=409;
           throw error;
         }
+        // A specifically admitted WIP lineage denial needs independent source disposition, never replay.
+        if(job.actionType==='PRODUCTION.OBSERVE_WIP' && response.status===409 && payload?.error==='source_wip_provenance_unverified'){
+          const error=terminalError('VYNDI_BRIDGE_WIP_PROVENANCE_UNVERIFIED');
+          error.upstreamHttpStatus=409;
+          throw error;
+        }
         // Do not persist or propagate untrusted upstream error strings. Numeric
         // HTTP status is sufficient to distinguish temporary DB/bootstrap
         // faults from authentication and source-authority denials.

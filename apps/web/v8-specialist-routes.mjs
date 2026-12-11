@@ -31,7 +31,7 @@ export const SLOT_ROUTES=Object.freeze({
  ...group('product',[
   workspace('engineering-viewer'),
   workspace('vaea-cad'),
-  native('#factory/8','m6-source'),
+  workspace('engineering-thread'),
   workspace('vaea-clt'),
   workspace('vaea-cad',null,{view:'qualification'}),
   workspace('vaea-architecture'),

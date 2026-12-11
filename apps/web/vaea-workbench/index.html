@@ -593,6 +593,27 @@
         <label>Companion pairing token (optional if already paired)<input id="freecadPairingToken" type="password" autocomplete="off"></label>
         <div class="studio-actions"><button id="freecadHealth" type="button">FreeCAD health</button><button id="freecadInspectStep" type="button" disabled>Inspect selected STEP</button></div>
         <pre id="freecadInspectionStatus" role="status" aria-live="polite">Select a STEP file. Inspection runs locally only on request.</pre>
+        <details id="freecadComponentStudio">
+          <summary>Component swapping · development assembly</summary>
+          <p class="tool-note">Select independently exported STEP solids already placed in the same assembly datum. Replacing a slot changes the candidate component; no inferred positioning, mating or production clearance is asserted. Total input limit 10 MB.</p>
+          <div class="suite-form-grid">
+            <label>Frame (required)<input type="file" accept=".step,.stp" data-freecad-component="frame"></label>
+            <label>Fork (required)<input type="file" accept=".step,.stp" data-freecad-component="fork"></label>
+            <label>Seatpost (required)<input type="file" accept=".step,.stp" data-freecad-component="seatpost"></label>
+            <label>Front wheel<input type="file" accept=".step,.stp" data-freecad-component="front_wheel"></label>
+            <label>Rear wheel<input type="file" accept=".step,.stp" data-freecad-component="rear_wheel"></label>
+            <label>Stem<input type="file" accept=".step,.stp" data-freecad-component="stem"></label>
+            <label>Handlebar<input type="file" accept=".step,.stp" data-freecad-component="handlebar"></label>
+            <label>Crankset<input type="file" accept=".step,.stp" data-freecad-component="crankset"></label>
+            <label>Saddle<input type="file" accept=".step,.stp" data-freecad-component="saddle"></label>
+            <label>Front brake<input type="file" accept=".step,.stp" data-freecad-component="front_brake"></label>
+            <label>Rear brake<input type="file" accept=".step,.stp" data-freecad-component="rear_brake"></label>
+            <label>Bottom bracket<input type="file" accept=".step,.stp" data-freecad-component="bottom_bracket"></label>
+          </div>
+          <label class="check-label"><span>All selected files use the same verified assembly datum (user confirmation)</span><input id="freecadCommonDatum" type="checkbox"></label>
+          <div class="studio-actions"><button id="freecadAssembleVariant" type="button" disabled>Build candidate assembly</button><button id="freecadLoadCandidate" type="button" disabled>Load candidate in viewer</button><button id="freecadDownloadCandidate" type="button" disabled>Download STEP</button><button id="freecadDownloadEvidence" type="button" disabled>Export evidence JSON</button></div>
+          <pre id="freecadAssemblyStatus" role="status" aria-live="polite">Select frame, fork and seatpost STEP files, then confirm their common datum.</pre>
+        </details>
       </section>
     </aside>
   </main>

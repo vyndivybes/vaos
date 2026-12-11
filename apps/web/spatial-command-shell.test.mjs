@@ -29,5 +29,5 @@ test('archived spatial motion has user control and reduced-motion fallback',asyn
 });
 test('retired spatial route redirects to authenticated V8',async()=>{
  const worker=await read('./cloudflare-worker.mjs');
- assert.match(worker,/\['\/spatial-command\.html', '\/v8'\]/);
+ assert.match(worker,/\['\/spatial-command\.html', '\/v8#factory\/6'\]/);
 });

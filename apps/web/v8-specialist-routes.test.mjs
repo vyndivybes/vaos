@@ -37,3 +37,11 @@ test('native focus never dispatches an action or promotes a record',()=>{
  assert.equal(scrolled,1);assert.equal(focused,1);assert.equal(executed,0);
  assert.equal(focusNativeSlot(doc,slotRoute('unknown')),false);
 });
+
+test('every generic tile is classified, not silently routed to a fallback',()=>{
+ const start=html.indexOf('const generic='),end=html.indexOf(';\nfunction bike()',start);
+ assert.ok(start>=0&&end>start);
+ const keys=[...html.slice(start,end).matchAll(/\['[^']*','[^']*','([^']+)'\]/g)].map(m=>m[1]).filter(k=>!k.includes(':'));
+ assert.ok(keys.length>50);
+ for(const key of keys)assert.ok(slotRoute(key),key);
+});

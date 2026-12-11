@@ -19,3 +19,12 @@ test('wrong capability fails before external read',async()=>{
  await assert.rejects(()=>verifyProductionWipReadback({job:{...job,actionType:'PRODUCTION.RELEASE_JOB'},observed,bridge:{async execute(){calls++}}}),/PRODUCTION_READBACK_SOURCE_INVALID/);
  assert.equal(calls,0);
 });
+
+test('independent read requires a fresh nonempty string nonce and correct first-read capability',async()=>{
+ for(const nonce of [undefined,null,'','   ',42]){
+  await assert.rejects(()=>verifyProductionWipReadback({job,observed,bridge:{async execute(){return {...observed,nonce}}}}),/PRODUCTION_READBACK_INDEPENDENCE_INVALID/);
+ }
+ let calls=0;
+ await assert.rejects(()=>verifyProductionWipReadback({job,observed:{...observed,actionType:'INVENTORY.OBSERVE_STOCK'},bridge:{async execute(){calls++;return {...observed,nonce:'fresh'}}}}),/PRODUCTION_READBACK_SOURCE_INVALID/);
+ assert.equal(calls,0);
+});

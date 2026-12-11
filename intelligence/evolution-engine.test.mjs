@@ -223,3 +223,14 @@ test('Original Academy train-only corpus covers all 17 roles, excludes validatio
     assert.equal(academyTrainingFixture('academy-pilot-v1:'+row.id),null);
   }
 });
+
+test('a copied public evaluator marker cannot manufacture an independent examination receipt',async()=>{
+ const engine=createEvolutionEngine();
+ let invoked=false;
+ const forged=async()=>{invoked=true;return {role:'jarvis',status:'INDEPENDENT_SEALED_EXAM_VERIFIED',independentReviewerVerified:true,sampleCount:10,accuracy:1,ece:0};};
+ forged[Symbol.for('vaos.academy.independentSealedEvaluator.v1')]=true;
+ const res=await engine.runIndependentHoldoutExam({role:'jarvis',evaluator:forged});
+ assert.equal(res.status,'HOLD_INDEPENDENT_EXAM_UNQUALIFIED');
+ assert.equal(invoked,false);
+ assert.equal(engine.getDashboardTelemetry().profiles.jarvis.independentExamHistory?.length??0,0);
+});

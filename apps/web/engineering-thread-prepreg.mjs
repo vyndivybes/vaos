@@ -85,10 +85,10 @@ export function validateReferencePlySheet(sheet){
  if(!obj(sheet)||!validText(sheet.source,220)||!validText(sheet.revision,100)||!sha(sheet.sha256)||!Array.isArray(sheet.rows)||!sheet.rows.length||sheet.rows.length>2000)throw Error('Invalid reference ply sheet');
  const ids=new Set();
  const rows=sheet.rows.map(p=>{
-  if(!obj(p)||!validText(p.id,120)||!validText(p.patchId,120)||!validText(p.materialId,120)||!['XS','S','M','L','XL'].includes(p.size)||!finite(p.orientationDeg,-360,360)||!finite(p.thicknessMm,.000001,10)||!Number.isSafeInteger(p.quantity)||p.quantity<1||p.quantity>256)throw Error('Invalid reference ply row');
+  if(!obj(p)||!validText(p.id,120)||!validText(p.patchId,120)||!validText(p.materialId,120)||!['XS','S','M','L','XL'].includes(p.size)||!(finite(p.orientationDeg,-360,360)||(p.orientationDeg===null&&validText(p.orientationLabel,40)&&/WOV|TWILL|(?:^|[-_])TW(?:[-_0-9]|$)|FABRIC/i.test(p.materialId)))||!finite(p.thicknessMm,.000001,10)||!Number.isSafeInteger(p.quantity)||p.quantity<1||p.quantity>256)throw Error('Invalid reference ply row');
   if(ids.has(p.id))throw Error('Duplicate source ply ID');ids.add(p.id);
   const out={id:p.id,size:p.size,patchId:p.patchId,materialId:p.materialId,orientationDeg:p.orientationDeg,thicknessMm:p.thicknessMm,quantity:p.quantity};
-  for(const k of ['sourceSide','sourceSurface','sourceStatus','sourceNote'])if(validText(p[k],220))out[k]=p[k];
+  for(const k of ['orientationLabel','sourceSide','sourceSurface','sourceStatus','sourceNote'])if(validText(p[k],220))out[k]=p[k];
   return out;
  });
  return {source:sheet.source,revision:sheet.revision,sha256:sheet.sha256.toLowerCase(),rows,productionAuthorized:false};

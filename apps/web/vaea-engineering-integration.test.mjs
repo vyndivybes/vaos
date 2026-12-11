@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
-import {summarizePatchStacks} from './vaea-workbench/engineering-integration.mjs';
+import {summarizePatchStacks,evaluateFreecadInspection} from './vaea-workbench/engineering-integration.mjs';
 const bundle=readFileSync(new URL('./vaea-workbench/assets/index-CTMyRdsP.js',import.meta.url),'utf8');
 test('embedded STEP loader resolves shipped WASM under workbench prefix',()=>{
  assert.ok(bundle.includes('/vaea-workbench/vendor/occt-import-js.wasm'));
@@ -22,4 +22,10 @@ test('workbench integration uses actual patch rows and explicit FreeCAD inspecti
  const html=readFileSync(new URL('./vaea-workbench/index.html',import.meta.url),'utf8');
  assert.ok(html.includes('freecadInspectStep'));
  assert.ok(html.includes('freecadHealth'));
+});
+
+test('FreeCAD inspection fails closed on invalid geometry and worker failure',()=>{
+ const good={worker_ok:true,finite:true,shape_valid:true,roundtrip_valid:true,invalid_solids:0,solids:1,faces:12,volume_mm3:50};
+ assert.deepEqual(evaluateFreecadInspection(good),{status:'GEOMETRY_SCREENED',productionAuthorized:false});
+ for(const change of [{worker_ok:false},{finite:false},{shape_valid:false},{roundtrip_valid:false},{invalid_solids:1},{solids:0},{volume_mm3:NaN}])assert.deepEqual(evaluateFreecadInspection({...good,...change}),{status:'REVIEW_REQUIRED',productionAuthorized:false});
 });

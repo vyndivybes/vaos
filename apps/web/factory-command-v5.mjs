@@ -10,6 +10,7 @@ import {createProductViewerState} from './factory-twin-product-viewer.mjs';
 import {PRODUCTION_BOM} from './factory-twin-bom-data.mjs';
 import {TEMPORARY_STEP_REFERENCE,TORAY_TECHNICAL_DATASHEETS,GOVERNANCE_STATUS,buildTestLaminateSchedule} from './factory-twin-laminate-test-data.mjs';
 import {simulateCfrpCureCycle} from './factory-twin-cure-physics.mjs';
+import {originalTaskBaseline,evaluateCapacityBalance,sweepCapacityBalance} from './factory-twin-capacity-balance.mjs';
 import {openEquipmentReference,renderEquipmentPhotos} from './factory-command-v5-equipment-reference.mjs';
 import {FACTORY_TWO_LINE_SECTIONS,getIsolatedSectionDashboard,exportFactoryAnalyticsPayload} from './lib/factory-equipment-twin.mjs';
 import {setupFactoryJarvis} from './factory-command-v5-jarvis-ui.mjs';
@@ -612,11 +613,7 @@ async function init(){
    return;
   }
   // The companion accepts at most 15 MB of JSON, including base64 overhead.
-  if(file.size>11_000_000){
-   status.textContent='This STEP exceeds the local companion inspection limit. Open the complete assembly in FreeCAD, or select a smaller component STEP for inspection.';
-   return;
-  }
-  if(!/\.(step|stp)$/i.test(file.name)||file.size<1||file.size>MAX_STEP_BYTES){$('command-product-upload-status').textContent='HOLD — STEP/STP up to 10 MB required.';return;}
+  if(!/\.(step|stp)$/i.test(file.name)||file.size<1||file.size>MAX_STEP_BYTES){$('command-product-upload-status').textContent='HOLD \u2014 STEP/STP up to 25 MB required.';return;}
   const buf=await file.arrayBuffer(),hash=await sha256Hex(buf),txt=new TextDecoder().decode(buf);
   if(e.target.files?.[0]!==file)return;
   if(!txt.trimStart().startsWith('ISO-10303-21;')){$('command-product-upload-status').textContent='HOLD — invalid STEP header.';return;}
@@ -625,6 +622,7 @@ async function init(){
   uploadedStep={filename:file.name,sizeBytes:file.size,sha256:hash,entities,contentBase64:btoa(b64)};
   $('command-product-bom').textContent='Uploaded STEP: '+file.name+' ('+entities.length+' entities \u00b7 SHA '+hash.slice(0,12)+')';
   $('command-product-upload-status').textContent='STEP ready for FreeCAD check: '+file.name+(entities.length?' \u00b7 '+entities.slice(0,5).join(', '):'');
+  try{setWorkspaceTab('product');const occtRes=await scene?.showStepBuffer?.(buf,file.name);if(occtRes?.ok){$('command-product-upload-status').textContent='3D STEP rendered in-browser: '+file.name+' ('+occtRes.parts+' parts \u00b7 '+occtRes.triangles.toLocaleString()+' tris)';}}catch(err){$('command-product-upload-status').textContent='STEP parsed (FreeCAD ready); in-browser 3D skipped: '+String(err?.message||err);}
  });
  $('command-product-upload-datasheet')?.addEventListener('change',async e=>{
   const file=e.target.files?.[0],epoch=++uploadEpoch;invalidateCustom();uploadedMaterials=Object.create(null);if(!file)return;
@@ -651,6 +649,7 @@ async function init(){
  });
  $('command-product-freecad-btn')?.addEventListener('click',async()=>{
   if(!uploadedStep){$('command-product-upload-status').textContent='Upload a .step/.stp file first.';return;}
+  if(uploadedStep.sizeBytes>11_000_000){$('command-product-upload-status').textContent='Rendered in-browser; exceeds 11 MB local FreeCAD companion limit.';return;}
   const inspected=uploadedStep;
   const st=$('command-product-upload-status');st.textContent='Running local FreeCAD check on '+uploadedStep.filename+'...';
   try{
@@ -772,8 +771,29 @@ async function init(){
   const cmp=compareFactoryScenarios({throughputPerShift:412,wipUnits:128,utilizationPct:82,curingWaitMinutes:18,unitCostInr:42000},{throughputPerShift:465,wipUnits:104,utilizationPct:89,curingWaitMinutes:9,unitCostInr:39800});
   statusNode.textContent=`Layer: ${passport.dataLayer} · Status: ${passport.status} · Physical actuation: disabled`;
   summaryNode.replaceChildren();
+  const mcKnobState=window.__vaosMcKnobs||(window.__vaosMcKnobs={...originalTaskBaseline()});
+  const mcBase=evaluateCapacityBalance(mcKnobState,{n:100});
+  const mcSweep=sweepCapacityBalance(mcKnobState,[{shiftHours:10,kitsPerShift:18},{shiftHours:12,kitsPerShift:20,utilizationPercent:85},{shifts:26,shiftHours:10,kitsPerShift:20,utilizationPercent:85}],{n:100});
+  const stageZoneMap={cutting:'prepreg-laser',layup:'layup-cleanroom',curing:'curing',dressing:'cnc-trim',paint:'paint-booth',assembly:'final-assembly',finalQA:'frame-qa'};
+  const wipMap={};for(const st of mcBase.stages||[])if(stageZoneMap[st.id])wipMap[stageZoneMap[st.id]]=st.meanUtilizationPercent;
+  scene?.setWipLevels?.(wipMap);
+  const bestP50=mcSweep.best?.percentiles?.p50??'--';
+  const bestProb=Math.round((mcSweep.best?.pAtLeastTarget??0)*100);
+  const baseProb=Math.round((mcBase.pAtLeastTarget??0)*100);
+  if(!summaryNode.parentElement.querySelector('#command-mc-whatif')){
+   const bar=el('div','command-bi-toolbar');bar.id='command-mc-whatif';
+   for(const [id,lbl,min,max,val] of [['shifts','Shifts/mo',18,28,mcKnobState.shifts],['shiftHours','Shift hrs',6,12,mcKnobState.shiftHours],['kitsPerShift','Kits/shift',10,25,mcKnobState.kitsPerShift],['utilizationPercent','Util %',60,95,mcKnobState.utilizationPercent]]){
+    const wrap=el('label',null,lbl+' ');const inp=document.createElement('input');inp.type='number';inp.min=String(min);inp.max=String(max);inp.value=String(val);inp.style.width='4.2rem';
+    inp.addEventListener('change',()=>{mcKnobState[id]=Math.max(min,Math.min(max,Number(inp.value)||val));renderNextTwinPanel(layer);});
+    wrap.append(inp);bar.append(wrap);
+   }
+   summaryNode.after(bar);
+  }
   for(const [k,v] of [
    ['Scenario B vs A throughput',`+${cmp.throughputDelta} units/shift`],
+   ['MC What-If (P10/P50/P90)',`${mcBase.percentiles?.p10}/${mcBase.percentiles?.p50}/${mcBase.percentiles?.p90}/mo (${baseProb}% >= 300)`],
+   ['Best Sweep (N=100)',`${bestP50}/mo (${bestProb}% >= 300)`],
+   ['Primary Bottleneck',`${mcBase.bottleneckStageName||'--'}`],
    ['Curing wait delta',`${cmp.curingWaitMinutesDelta} min`],
    ['Lot / Serial',`${passport.lotId} / ${passport.serialId}`],
    ['Live OT verified',passport.liveVerified?'YES':'HOLD (no gateway)']

@@ -63,6 +63,12 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     rim.position=new Vector3(22,18,-20);
     rim.diffuse=hex('#7fd8f0');
     rim.intensity=1.15;
+    const bayBounce = new DirectionalLight('bay-bounce',new Vector3(.2,.95,.25),scene);
+    bayBounce.diffuse=hex('#2b5268');
+    bayBounce.intensity=.42;
+    scene.fogMode=2;
+    scene.fogDensity=.0042;
+    scene.fogColor=hex('#07111a');
     scene.imageProcessingConfiguration.toneMappingEnabled=true;
     scene.imageProcessingConfiguration.toneMappingType=1;
     scene.imageProcessingConfiguration.exposure=1.08;
@@ -312,14 +318,27 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       const closeBtn=document.createElement('button');closeBtn.type='button';closeBtn.textContent='x';closeBtn.style.cssText='background:none;border:0;color:#9cc4d4;cursor:pointer;font-size:13px';
       closeBtn.addEventListener('click',()=>{overheadHud.hidden=true;activeHud=null;});
       hdr.append(strong,closeBtn);
-      const sub=document.createElement('div');sub.textContent=dept+' \u00b7 SCENARIO (no live PLC feed)';sub.style.cssText='font-size:11px;opacity:.82;margin-bottom:8px';
+      const svgNS='http://www.w3.org/2000/svg';
+      const icon=document.createElementNS(svgNS,'svg');
+      icon.setAttribute('viewBox','0 0 64 28');icon.setAttribute('width','64');icon.setAttribute('height','28');
+      icon.style.cssText='display:block;margin:4px 0 6px;border-radius:6px;background:rgba(15,36,52,.9);border:1px solid rgba(128,231,245,.25)';
+      const frameRect=document.createElementNS(svgNS,'rect');
+      frameRect.setAttribute('x','6');frameRect.setAttribute('y','7');frameRect.setAttribute('width','52');frameRect.setAttribute('height','14');frameRect.setAttribute('rx','3');
+      frameRect.setAttribute('fill','none');frameRect.setAttribute('stroke','#8de7ff');frameRect.setAttribute('stroke-width','1.5');
+      const coreDot=document.createElementNS(svgNS,'circle');
+      coreDot.setAttribute('cx','18');coreDot.setAttribute('cy','14');coreDot.setAttribute('r','3.2');coreDot.setAttribute('fill','#e1b956');
+      const trace=document.createElementNS(svgNS,'path');
+      trace.setAttribute('d','M26 14 L34 10 L42 18 L52 12');trace.setAttribute('fill','none');trace.setAttribute('stroke','#4fd1c5');trace.setAttribute('stroke-width','1.6');
+      icon.append(frameRect,coreDot,trace);
+      const hudBadge=document.createElement('span');hudBadge.textContent='SCENARIO \u00b7 NO LIVE PLC';hudBadge.style.cssText='display:inline-block;padding:2px 6px;border-radius:4px;background:rgba(225,185,86,.16);color:#e1b956;font-size:10px;font-weight:600;margin-bottom:5px';
+      const sub=document.createElement('div');sub.textContent=dept+(fac?.note?' \u00b7 '+fac.note:'');sub.style.cssText='font-size:11px;opacity:.85;margin-bottom:8px';
       const bar=document.createElement('div');bar.style.cssText='display:flex;gap:6px';
       const focusBtn=document.createElement('button');focusBtn.type='button';focusBtn.textContent='Focus';focusBtn.style.cssText='padding:4px 8px;border-radius:6px;border:1px solid rgba(128,231,245,.4);background:#0f2434;color:#e6f6fb;cursor:pointer;font-size:11px';
       focusBtn.addEventListener('click',()=>select(hit.zoneId,{assetId:hit.assetId,equipmentId:hit.equipmentId}));
       const inspBtn=document.createElement('button');inspBtn.type='button';inspBtn.textContent='Inspect';inspBtn.style.cssText='padding:4px 8px;border-radius:6px;border:1px solid rgba(128,231,245,.4);background:#0f2434;color:#e6f6fb;cursor:pointer;font-size:11px';
       inspBtn.addEventListener('click',()=>{if(hit.controlBoard)onControlInspect(hit.zoneId,hit);else onInspect(hit.zoneId,hit);});
       bar.append(focusBtn,inspBtn);
-      overheadHud.append(hdr,sub,bar);
+      overheadHud.append(hdr,hudBadge,icon,sub,bar);
       activeHud={anchor:(pickedPoint||new Vector3(0,1.2,0)).add(new Vector3(0,1.6,0))};
       overheadHud.hidden=false;
     };
@@ -483,19 +502,31 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       canvas.setAttribute('aria-label','Interactive Babylon.js factory model. Use the department directory for keyboard selection.');
       renderLabel();onProductView(false);
     }
-    function showProduct(options={}){
-      if(xrActive||disposed)return false;
-      const mode=['solid','wireframe','transparent','sectional'].includes(options.mode)?options.mode:'solid';
-      const component=['all','frame','fork'].includes(options.component)?options.component:'all';
+    let occtLoaderPromise=null;
+    async function loadOcct(){
+      if(typeof window.occtimportjs==='function')return window.occtimportjs({locateFile:f=>new URL('./vaea-workbench/vendor/'+f,import.meta.url).href});
+      if(!occtLoaderPromise){
+        occtLoaderPromise=new Promise((resolve,reject)=>{
+          const s=document.createElement('script');
+          s.src=new URL('./vaea-workbench/vendor/occt-import-js.js',import.meta.url).href;
+          s.onload=()=>typeof window.occtimportjs==='function'?resolve():reject(new Error('occt-import-js failed to initialize'));
+          s.onerror=()=>reject(new Error('Unable to load occt-import-js.js'));
+          document.head.appendChild(s);
+        });
+      }
+      await occtLoaderPromise;
+      return window.occtimportjs({locateFile:f=>new URL('./vaea-workbench/vendor/'+f,import.meta.url).href});
+    }
+    function ensureProductScene(){
       if(!product){
         camera.detachControl();scene.detachControl();
         let ps;
         try{
           ps=new Scene(engine);ps.useRightHandedSystem=true;ps.clearColor=new Color4(.025,.051,.078,1);
           const pc=new ArcRotateCamera('product-orbit',.8,1.05,2.6,new Vector3(.1,.52,0),ps);
-          pc.lowerRadiusLimit=.8;pc.upperRadiusLimit=6;pc.wheelDeltaPercentage=.035;
-          const fill=new HemisphericLight('product-fill',new Vector3(0,1,.2),ps);fill.intensity=1.15;
-          const lamp=new DirectionalLight('product-key',new Vector3(-.5,-1,-.7),ps);lamp.intensity=2;
+          pc.lowerRadiusLimit=.6;pc.upperRadiusLimit=8;pc.wheelDeltaPercentage=.035;
+          const fill=new HemisphericLight('product-fill',new Vector3(0,1,.2),ps);fill.intensity=1.2;
+          const lamp=new DirectionalLight('product-key',new Vector3(-.5,-1,-.7),ps);lamp.intensity=2.1;
           pc.attachControl(canvas,true);product={scene:ps,camera:pc,meshes:[],materials:[]};
         }catch(error){ps?.dispose();scene.attachControl();camera.attachControl(canvas,true);throw error;}
       }
@@ -503,6 +534,83 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       for(const mesh of product.meshes)mesh.dispose();
       for(const mat of product.materials)mat.dispose();
       product.meshes=[];product.materials=[];
+      return ps;
+    }
+    async function showStepBuffer(buffer,filename='uploaded.step'){
+      if(xrActive||disposed||!buffer)return {ok:false,reason:'UNAVAILABLE'};
+      const occt=await loadOcct();
+      const res=occt.ReadStepFile(new Uint8Array(buffer),null);
+      if(!res?.success||!Array.isArray(res.meshes)||!res.meshes.length)return {ok:false,reason:'NO_MESHES'};
+      const ps=ensureProductScene();
+      const root=new TransformNode('step-assembly-root',ps);
+      let triCount=0,minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
+      res.meshes.forEach((m,idx)=>{
+        const pos=m?.attributes?.position?.array;
+        if(!pos?.length)return;
+        const idxArr=m?.index?.array;
+        for(let i=0;i<pos.length;i+=3){
+          const x=pos[i],y=pos[i+1],z=pos[i+2];
+          if(x<minX)minX=x;if(y<minY)minY=y;if(z<minZ)minZ=z;
+          if(x>maxX)maxX=x;if(y>maxY)maxY=y;if(z>maxZ)maxZ=z;
+        }
+        const mesh=new Mesh(m.name||('step-part-'+idx),ps),data=new VertexData();
+        data.positions=Array.from(pos);
+        data.indices=idxArr?Array.from(idxArr):Array.from({length:pos.length/3},(_,k)=>k);
+        triCount+=Math.floor(data.indices.length/3);
+        data.normals=m?.attributes?.normal?.array?Array.from(m.attributes.normal.array):[];
+        if(!data.normals.length)VertexData.ComputeNormals(data.positions,data.indices,data.normals);
+        data.applyToMesh(mesh);
+        mesh.parent=root;
+        const mat=new PBRMaterial('step-mat-'+idx,ps);
+        const c=Array.isArray(m.color)?m.color:null;
+        mat.albedoColor=c?new Color3(c[0],c[1],c[2]):hex(idx%2===0?'#2a3542':'#4b6b84');
+        mat.metallic=.48;mat.roughness=.32;mat.backFaceCulling=false;
+        if(mat.clearCoat){mat.clearCoat.isEnabled=true;mat.clearCoat.intensity=.55;mat.clearCoat.roughness=.18;}
+        mesh.material=mat;
+        product.meshes.push(mesh);product.materials.push(mat);
+      });
+      const span=Math.max(maxX-minX,maxY-minY,maxZ-minZ,.001);
+      const scale=2.0/span;
+      const cx=(minX+maxX)/2,cy=(minY+maxY)/2,cz=(minZ+maxZ)/2;
+      root.scaling.setAll(scale);
+      root.position.set(-cx*scale,0.65-cy*scale,-cz*scale);
+      product.meshes.push(root);
+      product.camera.setTarget(new Vector3(0,0.65,0));
+      product.camera.radius=2.6;
+      host.dataset.productView='true';layer.hidden=true;
+      canvas.setAttribute('aria-label','In-browser OCCT 3D STEP geometry for '+filename+'. Drag to orbit, scroll to zoom.');
+      focus.textContent='Product Twin \u00b7 In-browser OCCT STEP \u00b7 '+filename+' \u00b7 '+res.meshes.length+' parts';
+      diagnostic.textContent='Client-side OCCT WASM tessellation \u00b7 '+triCount.toLocaleString()+' triangles \u00b7 no solver release';
+      onProductView(true);
+      return {ok:true,parts:res.meshes.length,triangles:triCount};
+    }
+    const wipStacks=new Map();
+    function setWipLevels(levels={}){
+      for(const arr of wipStacks.values())for(const m of arr)m.dispose();
+      wipStacks.clear();
+      for(const [zoneId,rawVal] of Object.entries(levels||{})){
+        const room=roomData.get(zoneId);const val=Number(rawVal)||0;
+        if(!room||val<=0)continue;
+        const count=Math.max(1,Math.min(8,Math.ceil(val/14)));
+        const color=val>=85?'#ff5a67':val>=60?'#ffb04e':'#37d8ff';
+        const stack=[];
+        for(let i=0;i<count;i++){
+          const tray=CreateBox('wip-'+zoneId+'-'+i,{width:.46,height:.11,depth:.34},scene);
+          tray.position.set(room.x+room.w*.36,.08+i*.13,room.z+room.d*.34);
+          tray.isPickable=false;
+          const mat=new PBRMaterial('wip-mat-'+zoneId+'-'+i,scene);
+          mat.albedoColor=hex(color);mat.emissiveColor=hex(color).scale(val>=85?.45:.18);
+          mat.metallic=.25;mat.roughness=.3;
+          tray.material=mat;stack.push(tray);
+        }
+        wipStacks.set(zoneId,stack);
+      }
+    }
+    function showProduct(options={}){
+      if(xrActive||disposed)return false;
+      const mode=['solid','wireframe','transparent','sectional'].includes(options.mode)?options.mode:'solid';
+      const component=['all','frame','fork'].includes(options.component)?options.component:'all';
+      const ps=ensureProductScene();
       const palette=['#37c8ff','#ffb84d','#ff6bd5','#7dff8a'];
       for(const part of buildReferenceProductGeometry({component,section:mode==='sectional'?options.section:null,ply:options.ply})){
         const mesh=new Mesh(part.name,ps),data=new VertexData();
@@ -532,6 +640,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     return {
       select,
       showProduct,
+      showStepBuffer,
+      setWipLevels,
       async startXR(mode) {
         if(product){onXRStatus('Return to factory view before starting XR.');return;}
         try {
@@ -609,6 +719,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       dispose() {
         delete host.dataset.labRig;delete host.dataset.labStroke;
         disposed=true;
+        for(const arr of wipStacks.values())for(const m of arr)m.dispose();wipStacks.clear();
         xr?.dispose();
         product?.scene.dispose();product=null;
         observer.disconnect();

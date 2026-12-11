@@ -13,7 +13,7 @@ export function supplierReferenceCards(){
 export function initPrepregControls(getSource,{doc=document,onInvalidate=()=>{}}={}){
  const root=doc.getElementById('engineeringPrepregControls');if(!root)return {resolveSource:getSource};
  const get=id=>doc.getElementById(id),tier=get('prepregTier'),grade=get('prepregGrade'),fields=get('prepregFields'),src=get('prepregSource'),output=get('prepregResults'),zone=get('prepregZone'),assign=get('prepregAssignments'),step=get('stepFile'),stepStatus=get('prepregStepStatus'),scope=get('engineeringThreadScope');
- let cards=validatePrepregCards({schema:'VAOS_PREPREG_CARDS_V1',cards:supplierReferenceCards()}),maps=Object.fromEntries(Object.keys(TIERS).map(k=>[k,{}])),selectedHash=null,pending=false,serial=0,materialSerial=0,timer=null;
+ let cards=validatePrepregCards({schema:'VAOS_PREPREG_CARDS_V1',cards:supplierReferenceCards()}),maps=Object.fromEntries(Object.keys(TIERS).map(k=>[k,{}])),selectedHash=null,pending=false,serial=0,materialSerial=0,timer=null,referencePlySheet=null;
  const say=(message)=>{output.textContent=message;};
  const map=()=>maps[tier.value]||{};
  const opt=(value,label=value)=>{const o=doc.createElement('option');o.value=value;o.textContent=label;return o};
@@ -33,12 +33,16 @@ export function initPrepregControls(getSource,{doc=document,onInvalidate=()=>{}}
   }
   src.value=c.source||'';
  }
+ function sourceRows(s=currentSource()){
+  const actual=s.plyBook?.plies||[];return actual.length?actual:(referencePlySheet?.rows||[]).filter(p=>p.size===s.size);
+ }
  function renderAssignments(){
-  assign.replaceChildren();const s=currentSource(),rows=s.plyBook?.plies||[];
+  assign.replaceChildren();const s=currentSource(),rows=sourceRows(s);
   const prev=zone.value;const zones=[...new Set(rows.map(p=>p.patchId))];zone.replaceChildren(...zones.map(z=>opt(z)));
   if(zones.includes(prev))zone.value=prev;
   if(tier.value==='base'){assign.textContent='Select a tier to create a separate editable development variant.';return;}
   const m=map(),list=rows.filter(p=>p.patchId===zone.value);
+  if(!s.plyBook?.plies?.length&&referencePlySheet){const notice=doc.createElement('p');notice.textContent=referencePlySheet.revision+' · source starter rows only; incomplete topology, no full stack or publication.';assign.append(notice);}
   if(!list.length){assign.textContent='Load the controlled Ply Book in Design Studio first.';return;}
   for(const p of list){
    const label=doc.createElement('label');label.textContent=p.id+' · '+p.materialId+' · '+p.orientationDeg+'° · '+p.quantity+' × ';
@@ -63,9 +67,16 @@ export function initPrepregControls(getSource,{doc=document,onInvalidate=()=>{}}
     'Cured ply thickness '+fmt(d.curedPlyThicknessMm)+' mm ('+d.thicknessBasis+') · prepreg mass '+fmt(d.prepregArealMassGm2)+' g/m² · density '+fmt(d.densityGcm3)+' g/cm³ · Vf '+fmt(d.fiberVolumeFraction===null?null:100*d.fiberVolumeFraction)+'%',
     'CAD: '+(s.cadSha256?'verified reference '+s.cadSha256.slice(0,16):'unmatched / geometry-dependent results on HOLD')];
    if(tier.value!=='base'){
-    const rows=s.plyBook?.plies||[],m=map(),missing=rows.filter(p=>!m[p.id]);
+    const rows=sourceRows(s),m=map(),missing=rows.filter(p=>!m[p.id]);
     lines.push(tier.value.toUpperCase()+' · '+(rows.length-missing.length)+'/'+rows.length+' source rows explicitly assigned.');
-    if(rows.length&&!missing.length){
+    if(!s.plyBook?.plies?.length&&referencePlySheet){
+     lines.push(referencePlySheet.revision+' · '+referencePlySheet.source+' · reference starter sheet, not full laminate');
+     for(const p of rows.filter(x=>x.patchId===zone.value)){
+      const selected=m[p.id];const derived=selected&&selected!=='SOURCE'?derivePrepreg(checked[selected]):null;
+      lines.push(p.id+' · '+p.orientationDeg+'° · '+p.materialId+' → '+(selected||'unassigned')+' · source CPT '+fmt(p.thicknessMm)+' mm · candidate CPT '+fmt(derived?.curedPlyThicknessMm)+' mm · candidate prepreg '+fmt(derived?.prepregArealMassGm2)+' g/m²');
+     }
+     lines.push('Complete stack/CLT and geometry-linked mass HOLD — source rows do not establish complete overlap, physical side or layup order.');
+    }else if(rows.length&&!missing.length){
      const v=buildPrepregVariant(s,{tier:tier.value,cards,assignments:m}),definition=createDefinition({...v,scopeConfirmed:true});
      const p=patchInventory(definition).find(p=>p.patchId===zone.value&&p.side===get('prepregSide').value);
      if(p){
@@ -96,7 +107,7 @@ export function initPrepregControls(getSource,{doc=document,onInvalidate=()=>{}}
  src.addEventListener('input',()=>{++materialSerial;cards[grade.value]={...cards[grade.value],source:src.value||null};changed('Material source changed.');calculate();});
  get('prepregPropose').addEventListener('click',()=>{
   if(tier.value==='base')return;
-  for(const p of currentSource().plyBook?.plies||[]){
+  for(const p of sourceRows()){
    if(isWoven(p.materialId)){map()[p.id]='SOURCE';continue;}
    // A proposal, not an approved substitution. T300 and M40J remain explicit per-ply choices.
    map()[p.id]=tier.value!=='economical'&&/T800/i.test(p.materialId)&&Math.abs(p.orientationDeg%180)===0?'T800H':'T700S';
@@ -121,7 +132,7 @@ export function initPrepregControls(getSource,{doc=document,onInvalidate=()=>{}}
    if(!step)throw Error('STEP picker unavailable');
    const dt=new DataTransfer();dt.items.add(new File([admitted.bytes],admitted.filename,{type:'application/octet-stream'}));
    step.files=dt.files;
-   cards={...cards,...admitted.cards};maps=Object.fromEntries(Object.keys(TIERS).map(k=>[k,{}]));
+   cards={...cards,...admitted.cards};referencePlySheet=admitted.referencePlySheet;maps=Object.fromEntries(Object.keys(TIERS).map(k=>[k,{}]));
    changed('Private reference bundle admitted; loading STEP and material cards.');
    renderFields();step.dispatchEvent(new Event('change',{bubbles:true}));refresh();
   }catch(err){if(epoch===materialSerial)say('HOLD — '+err.message);}

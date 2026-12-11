@@ -647,6 +647,29 @@ async function init(){
    $('command-product-upload-status').textContent='Development layup loaded · '+uploadedLayupPlies.length+' physical plies. Calculate explicitly; no release.';
   }catch(err){if(epoch===uploadEpoch)$('command-product-upload-status').textContent='HOLD — '+err.message;}
  });
+ if($('command-product-freecad-btn')&&!$('command-product-fea-btn')){
+  const feaBtn=document.createElement('button');feaBtn.type='button';feaBtn.id='command-product-fea-btn';feaBtn.textContent='Run Zone FEA (3D)';
+  $('command-product-freecad-btn').after(feaBtn);
+  feaBtn.addEventListener('click',async()=>{
+   const st=$('command-product-stress')||$('command-product-upload-status');
+   const zoneId=$('command-product-zone')?.value||'DT';
+   const grade=$('command-product-grade')?.value||'T700S';
+   if(st)st.textContent='Running CalculiX zone FEA for '+zoneId+' ('+grade+')...';
+   try{
+    const tok=localStorage.getItem('vaos_companion_token')||'';
+    const r=await fetch('http://127.0.0.1:47831/api/fea/solve-zone',{method:'POST',headers:{'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{})},body:JSON.stringify({zoneId,grade,loadN:1200}),signal:AbortSignal.timeout(45000)});
+    const data=await r.json();
+    if(!r.ok||data.ok!==true)throw new Error(data.error||'CalculiX solve failed');
+    const maxMpa=Number(data.maxStressMpa||data.vonMisesMaxMpa||0);
+    const allowMpa=Number(data.allowableMpa||1450);
+    const res=scene?.applyStressColormap?.({status:'VERIFIED',maxStressMpa:maxMpa,allowableMpa:allowMpa});
+    if(st)st.textContent='CalculiX VERIFIED ('+zoneId+'): peak '+maxMpa.toFixed(1)+' MPa'+(res?.applied?' \u00b7 3D vertex contour applied':'');
+   }catch(err){
+    scene?.applyStressColormap?.({status:'HOLD'});
+    if(st)st.textContent='HOLD \u2014 no verified solver evidence ('+String(err?.message||err)+')';
+   }
+  });
+ }
  $('command-product-freecad-btn')?.addEventListener('click',async()=>{
   if(!uploadedStep){$('command-product-upload-status').textContent='Upload a .step/.stp file first.';return;}
   if(uploadedStep.sizeBytes>11_000_000){$('command-product-upload-status').textContent='Rendered in-browser; exceeds 11 MB local FreeCAD companion limit.';return;}
@@ -771,7 +794,13 @@ async function init(){
   const cmp=compareFactoryScenarios({throughputPerShift:412,wipUnits:128,utilizationPct:82,curingWaitMinutes:18,unitCostInr:42000},{throughputPerShift:465,wipUnits:104,utilizationPct:89,curingWaitMinutes:9,unitCostInr:39800});
   statusNode.textContent=`Layer: ${passport.dataLayer} · Status: ${passport.status} · Physical actuation: disabled`;
   summaryNode.replaceChildren();
-  const mcKnobState=window.__vaosMcKnobs||(window.__vaosMcKnobs={...originalTaskBaseline()});
+  const v8Saved=(()=>{try{return JSON.parse(localStorage.getItem('vaos_v8_params')||'{}');}catch{return {};}})();
+  const urlParams=new URLSearchParams(window.location?.search||'');
+  const initZone=urlParams.get('zone')||v8Saved.zone;
+  const initGrade=urlParams.get('grade')||v8Saved.grade;
+  if(initZone&&$('command-product-zone'))$('command-product-zone').value=initZone;
+  if(initGrade&&$('command-product-grade'))$('command-product-grade').value=initGrade;
+  const mcKnobState=window.__vaosMcKnobs||(window.__vaosMcKnobs={...originalTaskBaseline(),...(v8Saved.knobs||{})});
   const mcBase=evaluateCapacityBalance(mcKnobState,{n:100});
   const mcSweep=sweepCapacityBalance(mcKnobState,[{shiftHours:10,kitsPerShift:18},{shiftHours:12,kitsPerShift:20,utilizationPercent:85},{shifts:26,shiftHours:10,kitsPerShift:20,utilizationPercent:85}],{n:100});
   const stageZoneMap={cutting:'prepreg-laser',layup:'layup-cleanroom',curing:'curing',dressing:'cnc-trim',paint:'paint-booth',assembly:'final-assembly',finalQA:'frame-qa'};

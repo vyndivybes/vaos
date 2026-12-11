@@ -1,5 +1,6 @@
 import { mountJarvisHandsFreeConsole } from './v8-jarvis-console.mjs';
 import { mountV8WorkspaceNavigation, VAEA_VIEWS, workspaceHash } from './v8-workspace-navigation.mjs';
+import { originalTaskBaseline, evaluateCapacityBalance } from './factory-twin-capacity-balance.mjs';
 // M11 P3: Live parity runtime bridge for V8 homepage.
 // Preserves vaos-v8.html visual design while enforcing fail-closed session verification,
 // durable logout revocation, legacy workspace rollback, and qualified native 3D twin handoff.
@@ -249,6 +250,34 @@ export function hydrateV8InspectorDrawer(doc, { navigate = path => window.locati
   allBtn.addEventListener('click', () => navigate('/v8#tool/directory'));
   box.appendChild(allBtn);
 
+  const mcBox = doc.createElement('div');
+  mcBox.id = 'v8-eng-mc-panel';
+  mcBox.style.cssText = 'margin-top:10px;padding:10px;border:1px solid rgba(110,200,255,0.22);border-radius:8px;background:rgba(10,24,38,0.65);font-size:12px;';
+  const saved = (() => { try { return JSON.parse(localStorage.getItem('vaos_v8_params') || '{}'); } catch { return {}; } })();
+  const state = { zone: saved.zone || 'DT', grade: saved.grade || 'T700S', ...originalTaskBaseline(), ...(saved.knobs || {}) };
+  const saveAndSync = () => {
+    try { localStorage.setItem('vaos_v8_params', JSON.stringify({ zone: state.zone, grade: state.grade, knobs: { shifts: state.shifts, shiftHours: state.shiftHours, kitsPerShift: state.kitsPerShift, utilizationPercent: state.utilizationPercent } })); } catch {}
+    const mc = evaluateCapacityBalance(state, { n: 100 });
+    kpiEl.textContent = `MC P10/P50/P90: ${mc.percentiles?.p10}/${mc.percentiles?.p50}/${mc.percentiles?.p90}/mo ? Bottleneck: ${mc.bottleneckStageName || '--'}`;
+    const frame = doc.getElementById('v8-native-3d-frame');
+    if (frame) frame.src = `/factory-command-v5.html?zone=${encodeURIComponent(state.zone)}&grade=${encodeURIComponent(state.grade)}`;
+  };
+  const hdr = doc.createElement('div'); hdr.textContent = 'VAEA Zone & Monte Carlo Parameters (Syncs V8 -> V5)'; hdr.style.cssText = 'font-weight:600;margin-bottom:6px;color:#8ee3ff;';
+  const row = doc.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;';
+  const mkSel = (opts, val, onChg) => { const s = doc.createElement('select'); s.style.cssText = 'padding:3px 6px;border-radius:4px;background:#0a1929;color:#e6f4ff;border:1px solid #2b5a7d;'; for (const o of opts) { const op = doc.createElement('option'); op.value = o; op.textContent = o; if (o === val) op.selected = true; s.appendChild(op); } s.addEventListener('change', () => onChg(s.value)); return s; };
+  const mkNum = (lbl, key, min, max) => { const w = doc.createElement('label'); w.textContent = lbl + ' '; w.style.cssText = 'display:inline-flex;align-items:center;gap:4px;'; const i = doc.createElement('input'); i.type = 'number'; i.min = String(min); i.max = String(max); i.value = String(state[key]); i.style.cssText = 'width:46px;padding:2px 4px;border-radius:4px;background:#0a1929;color:#e6f4ff;border:1px solid #2b5a7d;'; i.addEventListener('change', () => { state[key] = Math.max(min, Math.min(max, Number(i.value) || state[key])); saveAndSync(); }); w.appendChild(i); return w; };
+  row.appendChild(mkSel(['DT','TT','HT','ST','CS','SS','BB','DO','FB'], state.zone, v => { state.zone = v; saveAndSync(); }));
+  row.appendChild(mkSel(['T700S','T800H','T300','M40J'], state.grade, v => { state.grade = v; saveAndSync(); }));
+  row.appendChild(mkNum('Shifts', 'shifts', 18, 28));
+  row.appendChild(mkNum('Hrs', 'shiftHours', 6, 12));
+  row.appendChild(mkNum('Kits', 'kitsPerShift', 10, 25));
+  row.appendChild(mkNum('Util%', 'utilizationPercent', 60, 95));
+  const kpiEl = doc.createElement('div'); kpiEl.style.cssText = 'margin-top:6px;color:#bfe8ff;';
+  const openBtn = doc.createElement('button'); openBtn.type = 'button'; openBtn.textContent = 'Open Synced 3D Twin'; openBtn.style.cssText = 'margin-top:6px;padding:4px 8px;border-radius:4px;background:#134e6f;color:#fff;border:0;cursor:pointer;';
+  openBtn.addEventListener('click', () => navigate(`/factory-command-v5.html?zone=${encodeURIComponent(state.zone)}&grade=${encodeURIComponent(state.grade)}`));
+  mcBox.append(hdr, row, kpiEl, openBtn);
+  box.appendChild(mcBox);
+  saveAndSync();
   detail.appendChild(box);
   return true;
 }

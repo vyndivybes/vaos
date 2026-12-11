@@ -40,7 +40,7 @@ export function initFactoryThread(doc=document){
  let packet=null,d=null,areas=new Map(),revision=0,baseline=null,lastReceipt=null;
  const desOut=get('threadDesOutput'),desRun=get('threadDesRun'),receipt=get('threadReceiptDownload');
  const resetDes=()=>{if(desOut)desOut.textContent='No revision comparison calculated';lastReceipt=null;if(receipt)receipt.disabled=true;};
- function resetResults(){resetDes();output.replaceChildren();clt.textContent='CLT not calculated';cure.textContent='Reference cure not calculated';}
+ function resetResults(){resetDes();output.replaceChildren();clt.textContent='CLT not calculated';cure.textContent='Reference cure not calculated';const instructions=get('threadInstructions');if(instructions)instructions.textContent='Work instructions not calculated';}
  function disable(){run.disabled=!d;select.disabled=!d;}
  function clear(message){packet=d=null;areas.clear();select.replaceChildren();areaHost.replaceChildren();resetResults();status.textContent=message;disable();}
  function displayDefinition(){

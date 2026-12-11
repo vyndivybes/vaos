@@ -48,3 +48,27 @@ test('live factory runtime no longer supplies silent material or ply defaults',(
  assert.match(runtime,/initFactoryThread/);
  const ui=readFileSync(new URL('./engineering-thread-ui.mjs',import.meta.url),'utf8');assert.match(ui,/patchSchedule/);
 });
+
+test('ply and geometry revisions remain distinct and require explicit scope binding',()=>{
+ const s=source();s.plyBook.revision='PLY-REV-7';
+ assert.throws(()=>createDefinition(s));s.scopeConfirmed=true;
+ const d=createDefinition(s);assert.equal(d.revision,'R1');assert.equal(d.plyRevision,'PLY-REV-7');
+ assert.equal(d.scopeConfirmed,true);assert.equal(d.releaseAuthorized,false);
+});
+test('revision-sensitive DES uses the same original engine and changes only the explicit layup duration',async()=>{
+ const {runDesignChangeScenario}=await import('./engineering-thread-impact.mjs');
+ const old=createDefinition(source()),s=source();s.revision=s.plyBook.revision='R2';s.plyBook.plies[0].quantity=3;
+ const next=createDefinition(s);
+ assert.equal(runDesignChangeScenario(old,next,{grossStarts:316,minutesPerPly:2,component:'FRAME'}).status,'HOLD');
+ const r=runDesignChangeScenario(old,next,{grossStarts:316,minutesPerPly:2,component:'FRAME',scopeConfirmed:true,seed:912345});
+ assert.equal(r.status,'SCENARIO');assert.equal(r.baselineLayupMinutes,90);assert.equal(r.candidateLayupMinutes,94);
+ assert.equal(r.baseline.conserved,true);assert.equal(r.candidate.conserved,true);
+ assert.equal(r.productionAuthorized,false);assert.equal(r.workingDays,22);assert.equal(r.shiftHours,8);
+ const mismatch=source();mismatch.size='L';assert.equal(runDesignChangeScenario(old,createDefinition(mismatch),{grossStarts:316,minutesPerPly:2,component:'FRAME',scopeConfirmed:true,seed:912345}).status,'HOLD');
+});
+test('manufacturing work instructions preserve missing cut/datum/sequence evidence rather than inventing it',async()=>{
+ const {projectWorkInstructions}=await import('./engineering-thread-impact.mjs');
+ const d=createDefinition(source()),r=projectWorkInstructions(d);
+ assert.equal(r.rows.length,4);assert.equal(r.rows[0].plyId,'P1');
+ assert.equal(r.status,'INCOMPLETE');assert.ok(r.rows[0].missing.includes('plyCutId'));assert.equal(r.releaseAuthorized,false);
+});

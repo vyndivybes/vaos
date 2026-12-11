@@ -1,5 +1,5 @@
 import http from 'node:http';
-import {randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
+import {randomBytes,randomUUID,timingSafeEqual,createHash} from 'node:crypto';
 import {existsSync} from 'node:fs';
 import {readFile,writeFile,mkdir,unlink} from 'node:fs/promises';
 import {resolve,extname} from 'node:path';
@@ -20,6 +20,7 @@ import {proposeSkill,validateSkill,skillHash,testSkill} from './forge.mjs';
 import {lockDataDirectory} from './lock.mjs';
 import {createConversationMemory} from './conversation-memory.mjs';
 import {createNeuralVoice,cleanupNeuralAudio} from './neural-voice.mjs';
+import {assembleVariant,validateAssemblyRequest} from './freecad-assembly.mjs';
 
 const web=fileURLToPath(new URL('../web/',import.meta.url));
 const tokenEqual=(left,right)=>{const a=Buffer.from(left),b=Buffer.from(right);return a.length===b.length&&timingSafeEqual(a,b);};
@@ -154,7 +155,13 @@ export async function createCompanion({dataDir,token=randomBytes(32).toString('b
     }
     if(req.method==='GET'&&path==='/api/freecad/health'){
      const freecadCmd=findFreecadCmd();
-     return json(res,200,{ok:true,available:Boolean(freecadCmd&&existsSync(freecadWorker)),freecadCmd,workerScriptExists:existsSync(freecadWorker)});
+     return json(res,200,{ok:true,available:Boolean(freecadCmd&&existsSync(freecadWorker)),assemblyAvailable:Boolean(freecadCmd&&existsSync(fileURLToPath(new URL('../../factory-twin/cad-altitude/harness/freecad_assembly_worker.py',import.meta.url)))),workerScriptExists:existsSync(freecadWorker)});
+    }
+    if(req.method==='POST'&&path==='/api/freecad/assemble-variant'){
+     const freecadCmd=findFreecadCmd();
+     if(!freecadCmd)throw error('FREECAD_UNAVAILABLE',503);
+     const parts=validateAssemblyRequest(await body(req));
+     return json(res,200,await assembleVariant({dataDir,freecadCmd,parts}));
     }
     if(req.method==='POST'&&path==='/api/freecad/inspect-step'){
      const freecadCmd=findFreecadCmd();
@@ -166,10 +173,14 @@ export async function createCompanion({dataDir,token=randomBytes(32).toString('b
      const role=/^[a-z_]{2,32}$/.test(String(data.role||''))?data.role:'frame';
      const id=randomUUID(),stepPath=resolve(dataDir,'uploads',id+'.step'),outPath=resolve(dataDir,'uploads',id+'.json');
      try{
-      await writeFile(stepPath,Buffer.from(data.contentBase64,'base64'));
+      const step=Buffer.from(data.contentBase64,'base64');
+      if(!step.length||step.length>10000000||step.toString('base64')!==data.contentBase64||!step.subarray(0,128).toString('utf8').trimStart().startsWith('ISO-10303-21;'))throw error('STEP_CONTENT_INVALID');
+      await writeFile(stepPath,step);
       await execFileAsync(freecadCmd,[freecadWorker,stepPath,role,outPath],{timeout:60000,windowsHide:true});
       const parsed=JSON.parse(await readFile(outPath,'utf8'));
-      return json(res,200,{ok:true,filename,...parsed});
+      if(parsed.worker_ok!==true)throw error('FREECAD_INSPECTION_FAILED',422);
+      const {step:temporaryPath,...receipt}=parsed;
+      return json(res,200,{ok:true,filename,...receipt,sha256:createHash('sha256').update(step).digest('hex'),productionAuthorized:false});
      }finally{
       await unlink(stepPath).catch(()=>{});
       await unlink(outPath).catch(()=>{});

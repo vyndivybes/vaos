@@ -61,6 +61,7 @@ export const V8_DRAWER_MODULES = Object.freeze([
     { label: 'Engineering Viewer', href: '/engineering-viewer.html', desc: 'CAD STEP & GLB file inspector' },
   ]},
   { group: 'Operations & Intelligence', items: [
+    { label: 'Founder decision & evidence console', href: '/founder-console.html', desc: 'Governed founder decisions and G3 evidence' },
     { label: 'Mission Status', href: '/mission-status.html', desc: 'Runnable missions & queue state' },
     { label: 'Agent Supervision', href: '/agent-supervision.html', desc: '16-agent runtime & hold gates' },
     { label: 'Workforce Analytics', href: '/workforce-analytics.html', desc: 'Department KPIs & BI scorecards' },
@@ -201,6 +202,7 @@ export function hydrateV8InspectorDrawer(doc, { navigate = path => window.locati
   const detail = doc?.getElementById?.('detail');
   if (!detail || detail.dataset?.v8InspectorKind === 'metric' || detail.querySelector?.('#v8-drawer-directory') || detail.querySelector?.('#v8-inspector-launcher')) return false;
   const text = detail.textContent || '';
+  if (/Reserved migration destination|Specialist component design/i.test(text)) return false;
   if (!/Disabled in prototype|must be migrated|Not queried|Disconnected|Not dispatched/i.test(text)) return false;
 
   // Module discovery is not source or execution evidence. Preserve the original states.

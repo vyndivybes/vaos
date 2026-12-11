@@ -9,6 +9,9 @@ export const VAEA_ROUTES=Object.freeze({
  analysis:{panel:'structure',ids:['openAnalysisStudio','suiteSimPrepare','analysisStudio'],open:'openAnalysisStudio'},
  history:{panel:'laminate',ids:['openHistoricalEngineering','historicalEngineeringRoom'],open:'openHistoricalEngineering'},
  bom:{panel:'structure',ids:['suiteBomSet'],details:true},
+ materials:{panel:'laminate',ids:['compositesMaterialsBtn','suiteMaterialQualification'],open:'compositesMaterialsBtn',details:true},
+ revision:{panel:'structure',ids:['suiteRevisionFile','suiteRevisionSummary'],details:true},
+ qualification:{panel:'validation',ids:['suiteEvidenceRegistry','suiteClosureMatrix','suiteReadiness'],details:true},
 });
 export function selectVaeaView(doc,view){
  const route=Object.hasOwn(VAEA_ROUTES,view)?VAEA_ROUTES[view]:null;

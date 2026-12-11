@@ -72,3 +72,30 @@ test('manufacturing work instructions preserve missing cut/datum/sequence eviden
  assert.equal(r.rows.length,4);assert.equal(r.rows[0].plyId,'P1');
  assert.equal(r.status,'INCOMPLETE');assert.ok(r.rows[0].missing.includes('plyCutId'));assert.equal(r.releaseAuthorized,false);
 });
+
+test('both CLT engines honor explicit twisting moment and reject non-finite Mxy',async()=>{
+ const {analyzeLaminate:packageAnalyze}=await import('../../packages/composite-laminate/laminate.mjs');
+ const E=70e9,nu=.3,G=E/(2*(1+nu)),t=.002,Mxy=2;
+ const input={units:{length:'m',stress:'Pa'},plies:[{E1:E,E2:E,G12:G,nu12:nu,thickness:t,angleDeg:0}],loads:{Nx:0,Ny:0,Nxy:0,Mx:0,My:0,Mxy}};
+ for(const analyze of [analyzeLaminate,packageAnalyze]){
+  const result=analyze(input);
+  const expected=Mxy/(G*t**3/12);
+  assert.ok(Math.abs(result.curvature[2]-expected)<1e-12*Math.max(1,Math.abs(expected)), 'pure twisting curvature must equal Mxy/D66');
+  assert.equal(result.loads.Mxy,Mxy);
+  const zero=analyze({...input,loads:{...input.loads,Mxy:0}});
+  assert.equal(zero.curvature[2],0);
+  assert.throws(()=>analyze({...input,loads:{...input.loads,Mxy:Infinity}}),e=>e.code==='NON_FINITE_LOAD');
+  assert.throws(()=>analyze({...input,loads:{...input.loads,Mxy:null}}),e=>e.code==='NON_FINITE_LOAD');
+  const {Mxy:omitted,...legacy}=input.loads;
+  assert.equal(analyze({...input,loads:legacy}).curvature[2],0);
+ }
+});
+test('both CLT engines distinguish equal-angle mixed-stiffness plies from symmetric laminate',async()=>{
+ const {analyzeLaminate:packageAnalyze}=await import('../../packages/composite-laminate/laminate.mjs');
+ const p={E1:140e9,E2:10e9,G12:5e9,nu12:.3,thickness:.0002,angleDeg:0};
+ const input={units:{length:'m',stress:'Pa'},plies:[p,{...p,E1:70e9}],loads:{Nx:0,Ny:0,Nxy:0,Mx:0,My:0,Mxy:0}};
+ for(const analyze of [analyzeLaminate,packageAnalyze]){
+  const r=analyze(input);assert.equal(r.symmetric,false);assert.ok(Math.abs(r.B[0][0])>1);
+  const s=analyze({...input,plies:[p,{...p}]});assert.equal(s.symmetric,true);assert.ok(s.maxAbsB<1e-9);
+ }
+});

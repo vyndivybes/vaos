@@ -1,5 +1,6 @@
 import {THREAD_KEY,createDefinition,sealDefinition,verifyDefinition,patchInventory,patchSchedule,manufacturingProjection,compareDefinitions} from './engineering-thread.mjs';
 import {runDesignChangeScenario,projectWorkInstructions} from './engineering-thread-impact.mjs';
+import {buildTorayTierSource} from './engineering-thread-variants.mjs';
 import {analyzeLaminate} from './factory-twin-clt-engine.mjs';
 import {simulateCfrpCureCycle} from './factory-twin-cure-physics.mjs';
 const by=(doc,id)=>doc.getElementById(id);
@@ -11,11 +12,20 @@ function saveFile(doc,packet){const url=URL.createObjectURL(new Blob([JSON.strin
 export function initDesignThread(getSource,doc=document){
  const button=by(doc,'engineeringThreadPublish'),download=by(doc,'engineeringThreadDownload'),status=by(doc,'engineeringThreadStatus');
  if(!button||!download||!status)return;
- let current=null;
+ let current=null,epoch=0;
+ const tier=by(doc,'engineeringTorayTier'),step=by(doc,'stepFile');
+ const ids=id=>(by(doc,id)?.value||'').split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
+ const invalidate=()=>{epoch++;current=null;download.disabled=true;try{store().removeItem(THREAD_KEY)}catch{};const scope=by(doc,'engineeringThreadScope');if(scope)scope.checked=false;status.textContent='Definition changed — previous snapshot invalidated. Confirm current geometry and ply scope, then publish again.';};
+ for(const id of ['engineeringTorayTier','engineeringTorayFaw','engineeringTorayRc','engineeringTorayDensity','engineeringToraySecondary','engineeringTorayHighModulus','stepFile','authorityRevision'])by(doc,id)?.addEventListener('change',invalidate);
  button.addEventListener('click',async()=>{
   button.disabled=true;download.disabled=true;current=null;
   try{
-   const source=getSource();
+   const selectedEpoch=epoch,source=getSource();
+   if(tier?.value&&tier.value!=='original'&&step?.files?.[0]){
+    const file=step.files[0],buf=await file.arrayBuffer();
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),b=>b.toString(16).padStart(2,'0')).join('');
+    if(selectedEpoch!==epoch||source.cadSha256!==hash||getSource().cadSha256!==hash)throw Error('Loaded STEP revision is not current; finish geometry import first');
+   }
    if(by(doc,'engineeringThreadScope')?.checked!==true)throw Error('Confirm geometry revision, ply revision and size scope first');
    const cards=Object.fromEntries(Object.entries(source.materialCards||{}).map(([id,m])=>[id,{
     // The VAEA integrated engineering suite explicitly declares MPa and mm.
@@ -23,7 +33,10 @@ export function initDesignThread(getSource,doc=document){
     prepregArealMassGm2:m?.prepregArealMassGm2,resinSystem:m?.resinSystem,
     source:m?.provenance?.datasheetRef||m?.supplierCertificate||null
    }]));
-   const packet=await sealDefinition(createDefinition({...source,scopeConfirmed:true,materialCards:cards}));
+   const base={...source,scopeConfirmed:true,materialCards:cards};
+   const variant=tier?.value&&tier.value!=='original'?buildTorayTierSource(base,{tier:tier.value,basis:{fawGm2:number(by(doc,'engineeringTorayFaw')),resinMassFraction:number(by(doc,'engineeringTorayRc'))/100,matrixDensityGcm3:number(by(doc,'engineeringTorayDensity'))},secondaryPlyIds:tier.value==='economical'?ids('engineeringToraySecondary'):[],highModulusPlyIds:tier.value==='pro'?ids('engineeringTorayHighModulus'):[]}):base;
+   const packet=await sealDefinition(createDefinition(variant));
+   if(epoch!==selectedEpoch||getSource().cadSha256!==source.cadSha256)throw Error('Geometry or variant changed during publication');
    let previous=null;try{previous=await loadStored()}catch{}
    const diff=previous?compareDefinitions(previous.definition,packet.definition):null;
    // Explicit publication in this tab only; no enterprise or network write.
@@ -31,7 +44,7 @@ export function initDesignThread(getSource,doc=document){
    status.textContent='DEVELOPMENT snapshot '+packet.definition.configurationId+' / '+packet.definition.revision+' · Ply '+packet.definition.plyRevision+' / '+packet.definition.size+' · '+packet.definition.plies.length+' source rows · SHA-256 '+packet.sha256.slice(0,16)+(diff?.changed?' · prior downstream results must be recomputed':'')+' · session-local, no release. Republish after edits.';
   }catch(e){status.textContent='HOLD — '+e.message+' · no new snapshot published.';}finally{button.disabled=false;}
  });
- download.addEventListener('click',()=>{if(current)saveFile(doc,current)});
+ download.addEventListener('click',()=>{if(current){if(current.definition.cadSha256!==getSource().cadSha256){invalidate();return;}saveFile(doc,current)}});
 }
 export function initFactoryThread(doc=document){
  const root=by(doc,'engineeringThreadFactory');if(!root)return;

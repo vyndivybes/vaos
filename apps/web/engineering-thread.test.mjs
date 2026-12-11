@@ -149,3 +149,11 @@ test('live input invalidation rejects withdrawn session snapshots, while standal
  assert.equal(checkThreadSnapshot(JSON.stringify({...p,sha256:'b'.repeat(64)}),p,false),false);
  assert.equal(checkThreadSnapshot(JSON.stringify(p),p,true),true);
 });
+
+test('reference source sheets remain incomplete source evidence without inventing side, order or stack',async()=>{
+ const {validateReferencePlySheet}=await import('./engineering-thread-prepreg.mjs');
+ const sheet={source:'Rev-1 source extract',revision:'Rev-1 Issue A',sha256:'a'.repeat(64),rows:[{id:'M-DT-P2',size:'M',patchId:'DT',materialId:'UD-T800S',orientationDeg:0,thicknessMm:.229,quantity:1,sourceSide:'Center',sourceSurface:'IML',sourceStatus:'Defined'}]};
+ const x=validateReferencePlySheet(sheet);assert.equal(x.rows[0].sourceSide,'Center');assert.equal(x.rows[0].layupOrder,undefined);assert.equal(x.productionAuthorized,false);
+ assert.throws(()=>validateReferencePlySheet({...sheet,rows:[sheet.rows[0],sheet.rows[0]]}),/duplicate/i);
+ assert.throws(()=>validateReferencePlySheet({...sheet,rows:[{...sheet.rows[0],thicknessMm:'0.229'}]}));
+});

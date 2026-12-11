@@ -331,16 +331,19 @@ test('M11 V8 route goes through canonical session and preserves the original wor
  assert.equal(legacy.status,200);assert.equal(sessionReads,2);
 });
 
-test('legacy V3/visual/spatial/factory-twin routes 307 redirect to V8 and Factory Command V5', async () => {
+test('legacy V3/visual/spatial/factory-twin routes 307 redirect to matching V8 workspaces', async () => {
   const app = createCloudflareApp({ assetFetcher });
   for (const path of ['/v3', '/v3/', '/v3/index.html', '/visual-command', '/visual-command.html', '/spatial-command', '/spatial-command.html']) {
     const res = await app.fetch(new Request('https://vaos.example' + path));
     assert.equal(res.status, 307, path);
-    assert.equal(new URL(res.headers.get('location')).pathname, '/v8', path);
+    const location = new URL(res.headers.get('location'));
+    assert.equal(location.pathname, '/v8', path);
+    assert.equal(location.hash, path.includes('visual-command') ? '#tool/visual-intelligence' : path.includes('spatial-command') ? '#factory/6' : '', path);
   }
   for (const path of ['/factory-twin', '/factory-twin.html']) {
     const res = await app.fetch(new Request('https://vaos.example' + path));
     assert.equal(res.status, 307, path);
-    assert.equal(new URL(res.headers.get('location')).pathname, '/factory-command-v5.html', path);
+    assert.equal(new URL(res.headers.get('location')).pathname, '/v8', path);
+    assert.equal(new URL(res.headers.get('location')).hash, '#tool/factory-native', path);
   }
 });

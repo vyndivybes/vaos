@@ -16,6 +16,9 @@ const tool=(id,label,domain,href)=>({id,label,domain,href});
 export const WORKSPACES=Object.freeze([
  ...VAEA_VIEWS,
  tool('factory-native','Factory Command / Native 3D','factory','/factory-command-v5.html'),
+ {...tool('factory-controls','PLC, PCB and CAN simulation','factory','/factory-command-v5.html#command-machine-controls'),slotAnchor:'command-machine-controls'},
+ {...tool('factory-robotics','Robot workcells','factory','/factory-command-v5.html#command-robotics'),slotAnchor:'command-robotics'},
+ {...tool('factory-utilities','Utilities and control spine','factory','/factory-command-v5.html#command-utility-spine-panel'),slotAnchor:'command-utility-spine-panel'},
  tool('founder-console','Founder decision & evidence console','command','/founder-console.html'),
  tool('engineering-viewer','Engineering artifact viewer','product','/engineering-viewer.html'),
  tool('engineering-thread','Engineering digital thread','product','/factory-command-v5.html#engineeringThreadFactory'),
@@ -108,7 +111,7 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
    const b=button(item.label,()=>goHash(workspaceHash(item.id)));b.setAttribute('aria-pressed',String(item.id===w.id));choices.append(b);
   }
   const path=w.href.split('#')[0];desiredHref=w.href;desiredWorkspace=w;
-  const focusChild=()=>{if(!desiredWorkspace?.slotAnchor||!frame?.contentDocument)return;const target=frame.contentDocument.getElementById(desiredWorkspace.slotAnchor);if(!target)return;let details=target.closest('details');while(details){details.open=true;details=details.parentElement?.closest('details');}target.scrollIntoView({block:'start',behavior:'auto'});};
+  const focusChild=()=>{if(!desiredWorkspace?.slotAnchor||!frame?.contentDocument)return;const target=frame.contentDocument.getElementById(desiredWorkspace.slotAnchor);if(!target)return;let details=target.closest('details');while(details){details.open=true;details=details.parentElement?.closest('details');}if(target.matches('details'))target.open=true;target.scrollIntoView({block:'start',behavior:'auto'});};
   if(frame&&framePath===path){
    try{if(canonicalPath(frame.contentWindow.location.pathname)===canonicalPath(path)){frame.contentWindow.location.hash=w.href.split('#')[1]||'';focusChild();status.textContent=w.partial||'Selected section requested · operational qualification remains independent.';}else frame.src=w.href;}catch{frame.src=w.href;}
   }else{

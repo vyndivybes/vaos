@@ -388,7 +388,15 @@ export function bootV8LiveRuntime() {
   document.addEventListener('click', e => {
     const b = e.target?.closest?.('button');
     if (!b) return;
-    if (b.dataset?.m34Native === '1') { e.preventDefault(); e.stopImmediatePropagation(); mountInlineNative3D(document); }
+    if (b.dataset?.m34Native === '1') {
+      const path = document.getElementById('m34-product-canvas')
+        ? '/vaea-workbench/index.html#cad'
+        : '/factory-command-v5';
+      if (workspace?.open(path)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }
     else if (b.dataset?.m34Dispose === '1' || b.hasAttribute('data-nx-flat')) disposeInlineNative3D(document);
   }, true);
   mountJarvisHandsFreeConsole({ doc: document });

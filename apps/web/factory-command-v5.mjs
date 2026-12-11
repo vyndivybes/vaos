@@ -1,3 +1,6 @@
+import {parseMaterial,parseLayup} from './engineering-thread.mjs';
+import {initFactoryThread} from './engineering-thread-ui.mjs';
+import {evaluateFreecadInspection,MAX_STEP_BYTES} from './vaea-workbench/engineering-integration.mjs';
 import {mountRobotSimulationPanel} from './factory-robot-simulation.mjs';
 import {requireTwinSession,twinSessionMessage} from './twin-session.mjs';
 import {LAB_REFERENCE_METHODS,labReferenceSample,encodeBoardFrame,decodeBoardFrame} from './factory-command-v5-scientific-lab.mjs';
@@ -578,27 +581,34 @@ async function init(){
  $('command-product-cure').textContent=cure?.status==='SCENARIO'?'Reference cure: '+cure.totalCycleMinutes+' min · final cure '+cure.finalDegreeOfCurePercent+'% · not certified':'Reference cure unavailable';
  const runProductClt=async()=>{
   schedule=buildActiveSchedule();
+  const output=$('command-product-clt');
+  if(!schedule){output.textContent='HOLD — import valid explicit material and layup, or reset to reference scenario.';return;}
   const plyInput=$('command-product-ply');
   if(plyInput){plyInput.max=String(Math.max(0,schedule.plies.length-1));if(Number(plyInput.value)>Number(plyInput.max))plyInput.value=plyInput.max;}
-  scheduleLoaded=true;if(plyInput)plyInput.disabled=false;renderProduct();
-  const output=$('command-product-clt');output.textContent='Rev-1 test schedule loaded ('+schedule.zone+' \u00b7 '+schedule.grade+') \u00b7 checking analytical engine\u2026';
+  scheduleLoaded=!uploadedLayupPlies;if(plyInput)plyInput.disabled=!!uploadedLayupPlies;renderProduct();
+  output.textContent=(uploadedLayupPlies?'Imported development schedule':'Rev-1 synthetic test schedule')+' · calculating with explicit reference loads Nx=1000 N/m; all others zero.';
   let laminateEngine=null;
   try{const mod=await import('./factory-twin-clt-engine.mjs');laminateEngine={analyzeLaminate:mod.analyzeLaminate};}catch{}
   const viewer=createProductViewerState({components:[{id:'frame'},{id:'fork'}],schedule,laminateEngine,evidenceState:'SYNTHETIC'});
   const result=viewer.computeLaminate(schedule,{Nx:1000,Ny:0,Nxy:0,Mx:0,My:0,Mxy:0});
-  const e1Gpa=(TORAY_TECHNICAL_DATASHEETS[schedule.grade].composite.E1Pa/1e9).toFixed(0);
-  output.textContent=result.status==='OK'&&result.abd?'ANALYTICAL_CLT \u00b7 '+schedule.revision+' \u00b7 '+schedule.zoneLabel+' \u00b7 Toray '+schedule.grade+' (E1='+e1Gpa+' GPa lot avg; E2/G12/nu12 synthetic test) \u00b7 '+GOVERNANCE_STATUS.materialGate+' \u00b7 '+GOVERNANCE_STATUS.releaseState+'\nA (N/m):\n'+result.abd.A.map(row=>row.map(v=>v.toExponential(3)).join(' ')).join('\n')+'\nD11 (N m): '+result.abd.D[0][0].toExponential(4):result.status+' \u00b7 '+(result.detail||result.message||'No result fabricated');
+  output.textContent=result.status==='OK'&&result.abd?'ANALYTICAL_CLT · '+schedule.revision+' · '+(uploadedLayupPlies?'Imported material/stack; no geometric overlay':'Synthetic test material/stack')+' · screening only\nA (N/m):\n'+result.abd.A.map(row=>row.map(v=>v.toExponential(3)).join(' ')).join('\n')+'\nD11 (N m): '+result.abd.D[0][0].toExponential(4):result.status+' · '+(result.detail||result.message||'No result fabricated');
  };
  $('command-product-load').addEventListener('click',runProductClt);
  for(const id of ['command-product-zone','command-product-grade'])$(id)?.addEventListener('change',()=>{schedule=selectedSchedule();if(scheduleLoaded)runProductClt();});
- let uploadedStep=null,uploadedMaterialOverride=null,uploadedLayupPlies=null;
+ let uploadedStep=null,uploadedMaterials=Object.create(null),uploadedLayupPlies=null,customRequested=false,uploadEpoch=0;
  const sha256Hex=async buf=>{const d=await crypto.subtle.digest('SHA-256',buf);return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('');};
  const parseCsvRows=txt=>{const lines=txt.trim().split(/\r?\n/).filter(Boolean);if(lines.length<2)return [];const hdr=lines[0].split(',').map(s=>s.trim());return lines.slice(1).map(l=>{const cols=l.split(',').map(s=>s.trim());const row={};hdr.forEach((h,i)=>row[h]=cols[i]);return row;});};
  const prevSelected=selectedSchedule;
- const buildActiveSchedule=()=>{const base=prevSelected();const plies=(uploadedLayupPlies||base.plies).map(p=>uploadedMaterialOverride?{...p,material:{...p.material,...uploadedMaterialOverride}}:p);return {...base,revision:uploadedLayupPlies?'UPLOADED-LAYUP':base.revision,plies};};
+ const buildActiveSchedule=()=>customRequested?(uploadedLayupPlies?{revision:'UPLOADED-DEVELOPMENT-LAYUP',zone:'USER-ENTERED',grade:'USER-ENTERED',plies:uploadedLayupPlies}:null):prevSelected();
+ const invalidateCustom=()=>{customRequested=true;uploadedLayupPlies=null;scheduleLoaded=false;$('command-product-ply').disabled=true;$('command-product-clt').textContent='HOLD — explicit material and layup required; reference overlay invalidated.';renderProduct();};
+ $('command-product-reset-reference')?.addEventListener('click',()=>{uploadEpoch++;customRequested=false;uploadedLayupPlies=null;uploadedMaterials=Object.create(null);scheduleLoaded=false;$('command-product-clt').textContent='Reference scenario selected; calculate explicitly.';$('command-product-upload-status').textContent='Synthetic reference selected; not DesignStudio data.';renderProduct();});
+ initFactoryThread(document);
  $('command-product-upload-step')?.addEventListener('change',async e=>{
-  const file=e.target.files?.[0];if(!file)return;
+  const file=e.target.files?.[0];uploadedStep=null;if(!file)return;
+  if(!/\.(step|stp)$/i.test(file.name)||file.size<1||file.size>MAX_STEP_BYTES){$('command-product-upload-status').textContent='HOLD — STEP/STP up to 10 MB required.';return;}
   const buf=await file.arrayBuffer(),hash=await sha256Hex(buf),txt=new TextDecoder().decode(buf);
+  if(e.target.files?.[0]!==file)return;
+  if(!txt.trimStart().startsWith('ISO-10303-21;')){$('command-product-upload-status').textContent='HOLD — invalid STEP header.';return;}
   const entities=[...txt.matchAll(/PRODUCT\('([^']+)'/g)].map(m=>m[1]).slice(0,25);
   let b64='';const bytes=new Uint8Array(buf);for(let i=0;i<bytes.length;i+=8192)b64+=String.fromCharCode(...bytes.subarray(i,i+8192));
   uploadedStep={filename:file.name,sizeBytes:file.size,sha256:hash,entities,contentBase64:btoa(b64)};
@@ -606,37 +616,38 @@ async function init(){
   $('command-product-upload-status').textContent='STEP ready for FreeCAD check: '+file.name+(entities.length?' \u00b7 '+entities.slice(0,5).join(', '):'');
  });
  $('command-product-upload-datasheet')?.addEventListener('change',async e=>{
-  const file=e.target.files?.[0];if(!file)return;
-  const buf=await file.arrayBuffer(),hash=await sha256Hex(buf);
-  if(/\.pdf$/i.test(file.name)){$('command-product-upload-status').textContent='PDF datasheet recorded: '+file.name+' (SHA '+hash.slice(0,12)+') \u00b7 select Toray grade or upload JSON/CSV for CLT values.';return;}
-  const txt=new TextDecoder().decode(buf);
-  const raw=/\.json$/i.test(file.name)?JSON.parse(txt):(parseCsvRows(txt)[0]||{});
-  const toPa=v=>{const n=Number(v);return Number.isFinite(n)&&n>0?(n<1e4?n*1e9:n):null;};
-  const E1=toPa(raw.E1||raw.E1Pa||raw.E1Gpa),E2=toPa(raw.E2||raw.E2Pa||raw.E2Gpa),G12=toPa(raw.G12||raw.G12Pa||raw.G12Gpa),nu12=Number(raw.nu12);
-  uploadedMaterialOverride={name:raw.name||raw.grade||file.name,...(E1?{E1}:{}),...(E2?{E2}:{}),...(G12?{G12}:{}),...(Number.isFinite(nu12)&&nu12>0&&nu12<1?{nu12}:{}),isTestOnly:false};
-  $('command-product-upload-status').textContent='Datasheet loaded: '+file.name+' (SHA '+hash.slice(0,12)+')';
-  schedule=buildActiveSchedule();if(scheduleLoaded)runProductClt();
+  const file=e.target.files?.[0],epoch=++uploadEpoch;invalidateCustom();uploadedMaterials=Object.create(null);if(!file)return;
+  try{
+   if(file.size>2_000_000)throw Error('Material file too large');
+   const buf=await file.arrayBuffer(),hash=await sha256Hex(buf);if(epoch!==uploadEpoch)return;
+   if(/\.pdf$/i.test(file.name)){ $('command-product-upload-status').textContent='PDF reference SHA '+hash.slice(0,12)+' · no elastic constants admitted.';return;}
+   const txt=new TextDecoder().decode(buf),raw=/\.json$/i.test(file.name)?JSON.parse(txt):parseCsvRows(txt);
+   const list=Array.isArray(raw)?raw:[raw];if(!list.length||list.length>100)throw Error('Explicit material cards required');
+   const admitted=Object.create(null);for(const row of list){const id=row?.materialId;if(typeof id!=='string'||!id.trim()||Object.hasOwn(admitted,id))throw Error('Unique materialId required');admitted[id]=parseMaterial(row);}
+   uploadedMaterials=admitted;
+   $('command-product-upload-status').textContent=Object.keys(admitted).length+' development material card(s) · SHA '+hash.slice(0,12)+' · upload matching explicit layup next. No qualification claim.';
+  }catch(err){if(epoch===uploadEpoch)$('command-product-upload-status').textContent='HOLD — '+err.message;}
  });
  $('command-product-upload-layup')?.addEventListener('change',async e=>{
-  const file=e.target.files?.[0];if(!file)return;
-  const txt=await file.text();
-  const raw=/\.json$/i.test(file.name)?JSON.parse(txt):parseCsvRows(txt);
-  const list=Array.isArray(raw)?raw:(raw.plies||[]);
-  const baseMat=prevSelected().plies[0].material;
-  uploadedLayupPlies=list.map(r=>({angleDeg:Number(r.angleDeg??r.angle??0),thicknessMm:Number(r.thicknessMm??r.thickness??0.229),spec:r.spec||r.material||'UPLOADED',material:baseMat})).filter(p=>Number.isFinite(p.angleDeg)&&Number.isFinite(p.thicknessMm)&&p.thicknessMm>0);
-  if(!uploadedLayupPlies.length){$('command-product-upload-status').textContent='Layup sheet had no valid plies (need angleDeg, thicknessMm).';uploadedLayupPlies=null;return;}
-  $('command-product-upload-status').textContent='Layup sheet loaded: '+file.name+' ('+uploadedLayupPlies.length+' plies)';
-  schedule=buildActiveSchedule();runProductClt();
+  const file=e.target.files?.[0],epoch=++uploadEpoch;invalidateCustom();if(!file)return;
+  try{
+   if(file.size>2_000_000)throw Error('Layup file too large');const txt=await file.text();if(epoch!==uploadEpoch)return;
+   const raw=/\.json$/i.test(file.name)?JSON.parse(txt):parseCsvRows(txt),list=Array.isArray(raw)?raw:raw.plies;
+   if(!Array.isArray(list)||!list.length||list.some((r,i)=>Number(r.layupOrder)!==i+1||!['OML','MID','IML'].includes(r.surface))||list[0].surface!=='OML'||list.at(-1).surface!=='IML'||list.some((r,i)=>i&&['OML','MID','IML'].indexOf(r.surface)<['OML','MID','IML'].indexOf(list[i-1].surface)))throw Error('Explicit sequential layupOrder and OML-to-IML surfaces required');
+   uploadedLayupPlies=parseLayup(list,uploadedMaterials);
+   $('command-product-upload-status').textContent='Development layup loaded · '+uploadedLayupPlies.length+' physical plies. Calculate explicitly; no release.';
+  }catch(err){if(epoch===uploadEpoch)$('command-product-upload-status').textContent='HOLD — '+err.message;}
  });
  $('command-product-freecad-btn')?.addEventListener('click',async()=>{
   if(!uploadedStep){$('command-product-upload-status').textContent='Upload a .step/.stp file first.';return;}
+  const inspected=uploadedStep;
   const st=$('command-product-upload-status');st.textContent='Running local FreeCAD check on '+uploadedStep.filename+'...';
   try{
    const tok=localStorage.getItem('vaos_companion_token')||'';
-   const r=await fetch('http://127.0.0.1:47831/api/freecad/inspect-step',{method:'POST',headers:{'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{})},body:JSON.stringify({filename:uploadedStep.filename,contentBase64:uploadedStep.contentBase64,role:'frame'})});
+   const r=await fetch('http://127.0.0.1:47831/api/freecad/inspect-step',{method:'POST',headers:{'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{})},body:JSON.stringify({filename:uploadedStep.filename,contentBase64:uploadedStep.contentBase64,role:'frame'}),signal:AbortSignal.timeout(75000)});
    const data=await r.json();
-   if(!r.ok)throw new Error(data.error||('HTTP '+r.status));
-   st.textContent='FreeCAD OK: '+data.solids+' solids, '+data.faces+' faces, vol '+data.volume_mm3+' mm3, roundtrip '+(data.roundtrip_valid?'VALID':'INVALID');
+   if(!r.ok||data.ok!==true||uploadedStep!==inspected||data.sha256!==inspected.sha256)throw new Error(data.error||'Inspection identity or response invalid');
+   const screening=evaluateFreecadInspection(data);st.textContent=screening.status+' · '+data.solids+' solids · '+data.faces+' faces · '+data.volume_mm3+' mm³ · no release.';
   }catch(err){st.textContent='FreeCAD companion unavailable ('+String(err?.message||err)+') \u00b7 start VAOS Companion on 127.0.0.1:47831 with FreeCAD installed.';}
  });
  $('command-product-open').addEventListener('click',()=>{setWorkspaceTab(productTab?'overview':'product');$('command-stage').scrollIntoView({block:'start'});});

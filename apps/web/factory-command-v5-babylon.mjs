@@ -59,10 +59,15 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     const key = new DirectionalLight('softbox',new Vector3(.55,-1,-.48),scene);
     key.position=new Vector3(-18,30,16);
     key.intensity=2.05;
+    const rim = new DirectionalLight('studio-rim',new Vector3(-.65,-.7,.7),scene);
+    rim.position=new Vector3(22,18,-20);
+    rim.diffuse=hex('#7fd8f0');
+    rim.intensity=1.15;
     scene.imageProcessingConfiguration.toneMappingEnabled=true;
-    scene.imageProcessingConfiguration.exposure=.98;
-    scene.imageProcessingConfiguration.contrast=1.1;
-    const shadow = new ShadowGenerator(1024,key);
+    scene.imageProcessingConfiguration.toneMappingType=1;
+    scene.imageProcessingConfiguration.exposure=1.08;
+    scene.imageProcessingConfiguration.contrast=1.18;
+    const shadow = new ShadowGenerator(2048,key);
     shadow.useBlurExponentialShadowMap=true;
     shadow.blurKernel=12;
     shadow.darkness=.26;
@@ -76,6 +81,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       mat.roughness=roughness;
       mat.alpha=alpha;
       if(emissive)mat.emissiveColor=hex(emissive);
+      if(alpha===1&&metallic>=.2){mat.clearCoat.isEnabled=true;mat.clearCoat.intensity=.32;mat.clearCoat.roughness=.24;}
       return mat;
     }
     const steel=material('brushed perimeter','#416071',.48,.33);
@@ -289,6 +295,34 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     layer.className='command-cutaway-callouts';
     layer.setAttribute('aria-hidden','true');
     host.append(layer);
+    const overheadHud=document.createElement('div');
+    overheadHud.id='command-overhead-hud';
+    overheadHud.hidden=true;
+    overheadHud.style.cssText='position:absolute;z-index:12;min-width:220px;max-width:270px;padding:10px 12px;border-radius:10px;background:rgba(7,14,22,.92);border:1px solid rgba(128,231,245,.45);color:#e6f6fb;font:12px/1.4 system-ui,sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.55);pointer-events:auto;transform:translate(-50%,-100%)';
+    host.append(overheadHud);
+    let activeHud=null;
+    const openOverheadHud=(hit,pickedPoint)=>{
+      if(!hit){overheadHud.hidden=true;activeHud=null;return;}
+      const fac=getCommandFacility(hit.zoneId);
+      const title=hit.equipmentId||hit.assetId||hit.zoneId||'Equipment';
+      const dept=fac?.title||hit.zoneId||'Factory Cell';
+      overheadHud.replaceChildren();
+      const hdr=document.createElement('div');hdr.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px';
+      const strong=document.createElement('strong');strong.textContent=title;strong.style.color='#8de7ff';
+      const closeBtn=document.createElement('button');closeBtn.type='button';closeBtn.textContent='x';closeBtn.style.cssText='background:none;border:0;color:#9cc4d4;cursor:pointer;font-size:13px';
+      closeBtn.addEventListener('click',()=>{overheadHud.hidden=true;activeHud=null;});
+      hdr.append(strong,closeBtn);
+      const sub=document.createElement('div');sub.textContent=dept+' \u00b7 SCENARIO (no live PLC feed)';sub.style.cssText='font-size:11px;opacity:.82;margin-bottom:8px';
+      const bar=document.createElement('div');bar.style.cssText='display:flex;gap:6px';
+      const focusBtn=document.createElement('button');focusBtn.type='button';focusBtn.textContent='Focus';focusBtn.style.cssText='padding:4px 8px;border-radius:6px;border:1px solid rgba(128,231,245,.4);background:#0f2434;color:#e6f6fb;cursor:pointer;font-size:11px';
+      focusBtn.addEventListener('click',()=>select(hit.zoneId,{assetId:hit.assetId,equipmentId:hit.equipmentId}));
+      const inspBtn=document.createElement('button');inspBtn.type='button';inspBtn.textContent='Inspect';inspBtn.style.cssText='padding:4px 8px;border-radius:6px;border:1px solid rgba(128,231,245,.4);background:#0f2434;color:#e6f6fb;cursor:pointer;font-size:11px';
+      inspBtn.addEventListener('click',()=>{if(hit.controlBoard)onControlInspect(hit.zoneId,hit);else onInspect(hit.zoneId,hit);});
+      bar.append(focusBtn,inspBtn);
+      overheadHud.append(hdr,sub,bar);
+      activeHud={anchor:(pickedPoint||new Vector3(0,1.2,0)).add(new Vector3(0,1.6,0))};
+      overheadHud.hidden=false;
+    };
     let labelMode='rooms';
     const labels=TAGS.map(([text,id,offset])=>{
       const asset=INDUSTRIAL_LAYOUT.find(p=>p.assetId===id)??cellSupport.find(p=>p.assetId===id)??INDUSTRIAL_TRANSFER_LINES.find(p=>p.id===id)??INDUSTRIAL_CRANE_ANCHOR;
@@ -348,6 +382,12 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         item.line.style.width=Math.hypot(dx,dy)+'px';
         item.line.style.rotate=Math.atan2(dy,dx)+'rad';
       }
+      if(activeHud&&!product){
+        const hp=point(activeHud.anchor);
+        const hx=hp.x*(width/engine.getRenderWidth()),hy=hp.y*(height/engine.getRenderHeight());
+        overheadHud.hidden=hp.z<0||hp.z>1||hx<40||hx>width-40||hy<40||hy>height-20;
+        if(!overheadHud.hidden){overheadHud.style.left=hx+'px';overheadHud.style.top=hy+'px';}
+      }else if(product){overheadHud.hidden=true;}
     }
     const overviewPose=()=>industrialBabylonOverview(hostAspect());
     function frameOverview(plan=false){
@@ -389,7 +429,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       pointerStart=null;
       const hit=event.pickInfo?.pickedMesh?.metadata;
       if(distance<6&&hit?.equipmentId){
-        if(hit.controlBoard)onControlInspect(hit.zoneId,hit);else onInspect(hit.zoneId,hit);
+        openOverheadHud(hit,event.pickInfo?.pickedPoint||event.pickInfo?.pickedMesh?.getAbsolutePosition?.());
+      if(hit.controlBoard)onControlInspect(hit.zoneId,hit);else onInspect(hit.zoneId,hit);
       }
     });
     const graphics=createFactoryQualityController();

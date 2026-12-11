@@ -99,3 +99,40 @@ test('both CLT engines distinguish equal-angle mixed-stiffness plies from symmet
   const s=analyze({...input,plies:[p,{...p}]});assert.equal(s.symmetric,true);assert.ok(s.maxAbsB<1e-9);
  }
 });
+
+test('three development tiers use supplier grade-specific cards, preserve source rows and bind the selected STEP digest',async()=>{
+ const {buildTorayTierSource,deriveCandidatePly}=await import('./engineering-thread-variants.mjs');
+ const raw=source();raw.plyBook.revision='Rev-1 Issue A';raw.plyBook.plies=[{...raw.plyBook.plies[0],id:'BASE',materialId:'UD-T700S'},{...raw.plyBook.plies[1],id:'AXIAL',materialId:'UD-T800S'},{...raw.plyBook.plies[1],id:'AXIAL2',patchId:'TT',materialId:'UD-T800S'}];
+ const before=structuredClone(raw),basis={fawGm2:150,resinMassFraction:.35,matrixDensityGcm3:1.2};
+ const e=buildTorayTierSource(raw,{tier:'economical',basis,secondaryPlyIds:['BASE']});
+ const p=buildTorayTierSource(raw,{tier:'premium',basis});
+ const pro=buildTorayTierSource(raw,{tier:'pro',basis,highModulusPlyIds:['AXIAL']});
+ assert.deepEqual(raw,before);
+ assert.deepEqual(e.plyBook.plies.map(x=>x.materialId),['T300','T700S','T700S']);
+ assert.deepEqual(p.plyBook.plies.map(x=>x.materialId),['T700S','T800H','T800H']);
+ assert.deepEqual(pro.plyBook.plies.map(x=>x.materialId),['T700S','M40J','T800H']);
+ assert.equal(pro.plyBook.plies[1].orientationDeg,0);
+ assert.equal(pro.plyBook.plies[0].quantity,2);
+ assert.equal(pro.materialCards.M40J.E1MPa,226000);
+ assert.equal(pro.materialCards.M40J.resinSystem,null);
+ assert.ok(Math.abs(deriveCandidatePly('T700S',basis).thicknessMm-.15064102564102566)<1e-12);
+ assert.deepEqual(pro.patchAreas,{});
+ assert.equal(pro.bom.items[0].massG,null);
+ const d=createDefinition(pro);assert.equal(d.cadSha256,raw.cadSha256);assert.equal(d.productionAuthorized,false);assert.equal(d.releaseAuthorized,false);
+ const changed=buildTorayTierSource({...raw,cadSha256:'b'.repeat(64)},{tier:'premium',basis});
+ assert.ok(compareDefinitions(createDefinition(p),createDefinition(changed)).invalidates.includes('FEA'));
+ assert.notEqual((await sealDefinition(createDefinition(p))).sha256,(await sealDefinition(createDefinition(pro))).sha256);
+});
+test('tier selection rejects stale or missing geometry, wrong ply revision and unsupported substitutions',async()=>{
+ const {buildTorayTierSource}=await import('./engineering-thread-variants.mjs');
+ const raw=source();raw.plyBook.revision='Rev-1 Issue A';raw.plyBook.plies=[{...raw.plyBook.plies[0],id:'BASE',materialId:'UD-T700S'},{...raw.plyBook.plies[1],id:'AXIAL',materialId:'UD-T800S'}];
+ const basis={fawGm2:150,resinMassFraction:.35,matrixDensityGcm3:1.2};
+ assert.throws(()=>buildTorayTierSource({...raw,cadSha256:null},{tier:'premium',basis}),/STEP/);
+ assert.throws(()=>buildTorayTierSource({...raw,plyBook:{...raw.plyBook,revision:'Rev-0.1'}},{tier:'premium',basis}),/Rev-1/);
+ assert.throws(()=>buildTorayTierSource(raw,{tier:'pro',basis,highModulusPlyIds:['BASE']}),/axial/);
+ assert.throws(()=>buildTorayTierSource(raw,{tier:'economical',basis,secondaryPlyIds:['missing']}),/Unknown/);
+ assert.throws(()=>buildTorayTierSource(raw,{tier:'premium',basis,secondaryPlyIds:['BASE']}),/tier/);
+ assert.throws(()=>buildTorayTierSource(raw,{tier:'premium',basis:{...basis,resinMassFraction:1}}));
+ const woven={...raw,plyBook:{...raw.plyBook,plies:[...raw.plyBook.plies,{...raw.plyBook.plies[1],id:'WOV',patchId:'BB',materialId:'WOV-T800S-TW200'}]}};
+ const d=buildTorayTierSource(woven,{tier:'premium',basis});assert.equal(d.plyBook.plies.at(-1).materialId,'WOV-T800S-TW200');assert.equal(createDefinition(d).materials['WOV-T800S-TW200'].elastic,null);
+});

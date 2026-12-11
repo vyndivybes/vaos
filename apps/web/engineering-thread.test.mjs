@@ -130,3 +130,22 @@ test('new material attachment invalidates numerical card until independently tra
  assert.throws(()=>validatePrepregCards({schema:'VAOS_PREPREG_CARDS_V1',cards:{T700S:{E1GPa:'134'}}}));
  assert.throws(()=>validatePrepregCards({schema:'VAOS_PREPREG_CARDS_V1',cards:{T700S:{E1GPa:-1}}}));
 });
+
+test('reference bundle verifies actual STEP bytes and material cards before browser admission',async()=>{
+ const {admitReferenceBundle}=await import('./engineering-thread-prepreg.mjs');
+ const bytes=new TextEncoder().encode('ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;\n');
+ const sha=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
+ const b={schema:'VAOS_ENGINEERING_INPUT_BUNDLE_V1',cad:{filename:'model.step',sha256:sha,contentBase64:btoa(String.fromCharCode(...bytes))},materialCards:{schema:'VAOS_PREPREG_CARDS_V1',cards:{T700S:{E1GPa:134,source:'reference'}}}};
+ const x=await admitReferenceBundle(b);assert.equal(x.sha256,sha);assert.deepEqual(x.bytes,bytes);assert.equal(x.cards.T700S.E1GPa,134);
+ await assert.rejects(admitReferenceBundle({...b,cad:{...b.cad,sha256:'0'.repeat(64)}}),/hash/i);
+ await assert.rejects(admitReferenceBundle({...b,cad:{...b.cad,filename:'test.exe'}}),/STEP/i);
+});
+test('live input invalidation rejects withdrawn session snapshots, while standalone imports remain explicit',async()=>{
+ const {checkThreadSnapshot}=await import('./engineering-thread.mjs');
+ const p=await sealDefinition(createDefinition(source()));
+ assert.equal(checkThreadSnapshot(null,p,true),false);
+ assert.equal(checkThreadSnapshot(null,p,false),true);
+ assert.equal(checkThreadSnapshot('{',p,false),false);
+ assert.equal(checkThreadSnapshot(JSON.stringify({...p,sha256:'b'.repeat(64)}),p,false),false);
+ assert.equal(checkThreadSnapshot(JSON.stringify(p),p,true),true);
+});

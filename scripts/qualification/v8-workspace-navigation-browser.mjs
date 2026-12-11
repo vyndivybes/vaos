@@ -91,6 +91,7 @@ try{
    await design.locator('#suitePlyFile').setInputFiles({name:'fixture-ply.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({plyBook,materialDensity:{'THREAD-UD':1.5}}))});
    await design.locator('#suiteMaterialFile').setInputFiles({name:'fixture-material.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({cards:{'THREAD-UD':{label:'Synthetic browser qualification',E1:135000,E2:9000,G12:5000,v12:.3,prepregArealMassGm2:235}}}))});
    await design.locator('#suitePlySummary').waitFor({state:'attached'});
+   await design.locator('#engineeringThreadScope').check();
    await design.locator('#engineeringThreadPublish').click();
    await design.locator('#engineeringThreadDownload:not([disabled])').waitFor({state:'attached'});
    assert.match(await design.locator('#engineeringThreadStatus').textContent(),/DEVELOPMENT snapshot.*SHA-256/);

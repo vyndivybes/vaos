@@ -56,14 +56,14 @@ function positiveMap(o,allowed){const out={};for(const [k,v] of Object.entries(o
 export function validateSourcePlyBook(s){
  if(!record(s)||!safeId(s.configurationId)||!safeId(s.revision))invalid('Configuration and revision required');
  const b=s.plyBook;
- if(b?.schema!=='VYNDI_PLY_BOOK_V1'||b.configurationId!==s.configurationId||b.revision!==s.revision||!Array.isArray(b.plies)||!b.plies.length||b.plies.length>2000)invalid('Ply Book identity mismatch or missing rows');
+ if(b?.schema!=='VYNDI_PLY_BOOK_V1'||b.configurationId!==s.configurationId||!safeId(b.revision)||(!s.allowDistinctRevision&&b.revision!==s.revision&&s.scopeConfirmed!==true)||!Array.isArray(b.plies)||!b.plies.length||b.plies.length>2000)invalid('Ply Book identity mismatch or missing rows');
  const plies=b.plies.map(canonicalPly);
  if(new Set(plies.map(p=>p.id)).size!==plies.length||plies.reduce((n,p)=>n+p.quantity*(p.side==='BOTH'?2:1),0)>10000)invalid('Duplicate or excessive ply rows');
  return plies;
 }
 export function createDefinition(s){
  if(!safeId(s?.size))invalid('Size required');
- const plies=validateSourcePlyBook(s);
+ const plies=validateSourcePlyBook({...s,allowDistinctRevision:false});
  const ids=new Set(plies.map(p=>p.materialId)),patches=new Set(plies.map(p=>p.patchId)),materials={};
  for(const id of ids){
   const m=own(s.materialCards,id)?s.materialCards[id]:null;
@@ -71,7 +71,7 @@ export function createDefinition(s){
   materials[id]={elastic,prepregArealMassGm2:positive(m?.prepregArealMassGm2)?m.prepregArealMassGm2:null,resinSystem:str(m?.resinSystem)?m.resinSystem:null,source:str(m?.source,300)?m.source:null};
  }
  const bom=canonicalBom(s.bom?.items||[]);
- return {schema:SCHEMA,configurationId:s.configurationId,revision:s.revision,size:s.size,cadSha256:sha(s.cadSha256)?s.cadSha256.toLowerCase():null,plies,materials,bom,referencePatchAreasMm2:positiveMap(s.patchAreas,patches),densityGcm3:positiveMap(s.materialDensity,ids),status:'DEVELOPMENT',...lock};
+ return {schema:SCHEMA,configurationId:s.configurationId,revision:s.revision,plyRevision:s.plyBook.revision,scopeConfirmed:s.scopeConfirmed===true,size:s.size,cadSha256:sha(s.cadSha256)?s.cadSha256.toLowerCase():null,plies,materials,bom,referencePatchAreasMm2:positiveMap(s.patchAreas,patches),densityGcm3:positiveMap(s.materialDensity,ids),status:'DEVELOPMENT',...lock};
 }
 function reconstructed(d){
  if(!record(d)||d.schema!==SCHEMA||d.status!=='DEVELOPMENT'||Object.keys(lock).some(k=>d[k]!==false))invalid('Invalid development authority');
@@ -81,7 +81,7 @@ function reconstructed(d){
   const e=m.elastic;
   cards[id]={...(e?{E1Pa:e.E1,E2Pa:e.E2,G12Pa:e.G12,nu12:e.nu12}:{}),prepregArealMassGm2:m.prepregArealMassGm2,resinSystem:m.resinSystem,source:m.source};
  }
- return createDefinition({configurationId:d.configurationId,revision:d.revision,size:d.size,cadSha256:d.cadSha256,plyBook:{schema:'VYNDI_PLY_BOOK_V1',configurationId:d.configurationId,revision:d.revision,plies:d.plies},materialCards:cards,bom:{items:d.bom},patchAreas:d.referencePatchAreasMm2,materialDensity:d.densityGcm3});
+ return createDefinition({configurationId:d.configurationId,revision:d.revision,size:d.size,scopeConfirmed:d.scopeConfirmed,cadSha256:d.cadSha256,plyBook:{schema:'VYNDI_PLY_BOOK_V1',configurationId:d.configurationId,revision:d.plyRevision,plies:d.plies},materialCards:cards,bom:{items:d.bom},patchAreas:d.referencePatchAreasMm2,materialDensity:d.densityGcm3});
 }
 const stable=o=>Array.isArray(o)?o.map(stable):record(o)?Object.fromEntries(Object.keys(o).sort().map(k=>[k,stable(o[k])])):o;
 const encode=o=>JSON.stringify(stable(o));

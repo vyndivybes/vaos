@@ -62,7 +62,7 @@ export function initFreecadInspection(doc=document){
   }
   function update(){health.disabled=busy;inspect.disabled=busy||!file;}
   picker.addEventListener('change',()=>{file=picker.files?.[0]||null;display(file?'Selected '+file.name+' — inspection not run.':'Select a STEP file.');update();});
-  health.addEventListener('click',async()=>{busy=true;update();try{const data=await request('health');display(data.available?'Local FreeCAD available. Select and inspect a STEP file.':'Companion reachable; FreeCAD executable or worker unavailable.');}catch(e){display('FreeCAD unavailable: '+e.message);}finally{busy=false;update();}});
+  health.addEventListener('click',async()=>{busy=true;update();try{const data=await request('health');display(data.available?('Local FreeCAD available. Component assembly: '+(data.assemblyAvailable?'available':'not available')+'. Select and inspect a STEP file.'):'Companion reachable; FreeCAD executable or worker unavailable.');}catch(e){display('FreeCAD unavailable: '+e.message);}finally{busy=false;update();}});
   inspect.addEventListener('click',async()=>{
     if(!file||busy)return;
     const selected=file;
@@ -72,13 +72,63 @@ export function initFreecadInspection(doc=document){
       const buf=await selected.arrayBuffer(), bytes=new Uint8Array(buf);
       const sha=[...new Uint8Array(await crypto.subtle.digest('SHA-256',buf))].map(b=>b.toString(16).padStart(2,'0')).join('');
       const data=await request('inspect-step',{filename:selected.name,contentBase64:encodeBytes(bytes),role:'frameset'});
+      if(data.sha256!==sha)throw Error('Inspection input hash mismatch.');
       if(file!==selected){display('STEP selection changed. Inspect the current file.');return;}
       const result=evaluateFreecadInspection(data);
       display([result.status,selected.name,'SHA-256: '+sha,'Solids: '+(data.solids??'unavailable')+' · Faces: '+(data.faces??'unavailable')+' · Volume mm³: '+(data.volume_mm3??'unavailable'),'Shape valid: '+(data.shape_valid===true?'yes':'not verified')+' · Round-trip valid: '+(data.roundtrip_valid===true?'yes':'not verified'),data.worker_error||'', 'Development inspection only — no design or production release.'].filter(Boolean).join('\n'));
     }catch(e){display('FreeCAD inspection unavailable: '+e.message);}finally{busy=false;update();}
   });update();
 }
+export function initComponentStudio(doc=document){
+ const get=id=>doc.getElementById(id);
+ const build=get('freecadAssembleVariant'),load=get('freecadLoadCandidate'),download=get('freecadDownloadCandidate'),evidence=get('freecadDownloadEvidence'),status=get('freecadAssemblyStatus'),datum=get('freecadCommonDatum');
+ const inputs=[...doc.querySelectorAll('[data-freecad-component]')];
+ if(!build||!load||!download||!evidence||!status||!datum||!inputs.length)return;
+ let candidate=null,busy=false,revision=0;
+ const show=s=>{status.textContent=s;};
+ const files=()=>inputs.flatMap(i=>i.files?.[0]?[{role:i.dataset.freecadComponent,file:i.files[0]}]:[]);
+ const update=()=>{
+   const roles=new Set(files().map(p=>p.role));
+   build.disabled=busy||!datum.checked||!['frame','fork','seatpost'].every(r=>roles.has(r));
+   for(const control of [load,download,evidence])control.disabled=busy||!candidate;
+ };
+ const invalidate=()=>{revision++;candidate=null;show('Selection changed — candidate must be rebuilt.');update();};
+ for(const input of inputs)input.addEventListener('change',invalidate);
+ datum.addEventListener('change',invalidate);
+ const sha256=async bytes=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
+ const bytesFromBase64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+ function save(blob,name){const url=URL.createObjectURL(blob),link=doc.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ build.addEventListener('click',async()=>{
+   if(build.disabled)return;
+   const start=revision,selected=files();candidate=null;busy=true;update();show('Building local FreeCAD development assembly…');
+   try{
+     const total=selected.reduce((s,p)=>s+p.file.size,0);
+     if(total>MAX_STEP_BYTES||selected.some(p=>!p.file.size||!/\.(step|stp)$/i.test(p.file.name)))throw Error('Select nonempty STEP files; combined input limit 10 MB.');
+     const token=get('freecadPairingToken')?.value.trim()||localStorage.getItem('vaos_companion_token');
+     if(!token)throw Error('Pair the local VAOS Companion first.');
+     const parts=[],hashes=new Map();
+     for(const p of selected){const bytes=new Uint8Array(await p.file.arrayBuffer());hashes.set(p.role,await sha256(bytes));parts.push({role:p.role,filename:p.file.name,contentBase64:encodeBytes(bytes)});}
+     const response=await fetch('http://127.0.0.1:47831/api/freecad/assemble-variant',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({parts,commonDatumConfirmed:true}),cache:'no-store',signal:AbortSignal.timeout(105000)});
+     const data=await response.json();
+     if(!response.ok||data.ok!==true||data.status!=='DEVELOPMENT_CANDIDATE'||data.productionAuthorized!==false||data.clearanceAuthorized!==false)throw Error(data.error||'Assembly receipt invalid.');
+     if(start!==revision){show('Inputs changed during assembly — rebuild required.');return;}
+     if(!Array.isArray(data.components)||data.components.length!==parts.length||new Set(data.components.map(p=>p.role)).size!==parts.length||data.components.some(p=>hashes.get(p.role)!==p.sha256))throw Error('Assembly source hash mismatch.');
+     const bytes=bytesFromBase64(data.contentBase64);
+     if(await sha256(bytes)!==data.sha256)throw Error('Candidate STEP hash mismatch.');
+     if(start!==revision){show('Inputs changed during assembly — rebuild required.');return;}
+     const {contentBase64,...receipt}=data;
+     candidate={bytes,receipt};
+     const pairs=data.receipt?.interference_screening||[];
+     const review=pairs.filter(p=>p.status==='OVERLAP_REVIEW'||p.status==='UNSOLVED');
+     show(['DEVELOPMENT CANDIDATE — NOT RELEASED',parts.length+' components · '+data.receipt.solids+' solids','SHA-256: '+data.sha256,'Interference pairs requiring review: '+review.length,...review.map(p=>p.roles.join(' / ')+': '+p.status+(p.overlap_volume_mm3==null?'':' · '+p.overlap_volume_mm3+' mm³')),'Common datum is user confirmed, not independently verified.'].join('\n'));
+   }catch(e){show('Assembly unavailable: '+e.message);}finally{busy=false;update();}
+ });
+ load.addEventListener('click',()=>{if(!candidate)return;try{const transfer=new DataTransfer();transfer.items.add(new File([candidate.bytes],'vaea-development-candidate.step',{type:'application/step'}));const picker=get('stepFile');picker.files=transfer.files;picker.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){show('Viewer import unavailable. Download the candidate STEP and use the existing STEP picker.');}});
+ download.addEventListener('click',()=>{if(candidate)save(new Blob([candidate.bytes],{type:'application/step'}),'vaea-development-candidate.step');});
+ evidence.addEventListener('click',()=>{if(candidate)save(new Blob([JSON.stringify(candidate.receipt,null,2)],{type:'application/json'}),'vaea-development-candidate-evidence.json');});
+ update();
+}
 if(typeof document!=='undefined'){
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>initFreecadInspection(),{once:true});
-  else initFreecadInspection();
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{initFreecadInspection();initComponentStudio();},{once:true});
+  else {initFreecadInspection();initComponentStudio();}
 }

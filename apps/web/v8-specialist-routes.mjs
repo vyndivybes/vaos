@@ -1,10 +1,10 @@
 // Explicit route reconciliation for inventory tiles. No routing by keyword,
  // no automatic read, compute, write, signoff or execution when opening.
 const native=(hash,anchor,options={})=>({kind:'native',hash,anchor,...options});
-const workspace=(tool,anchor=null)=>({kind:'workspace',tool,anchor});
+const workspace=(tool,anchor=null,options={})=>({kind:'workspace',tool,anchor,...options});
 const hold=reason=>({kind:'hold',reason});
 const provider=id=>native('#systems/4','m10-provider',{selection:id});
-const probe=id=>native('#systems/5','data-m10-probe="'+id+'"',{selector:true});
+const probe=id=>native('#systems/5','data-m10-probe="'+id+'"',{selector:true,sourcePattern:'data-m10-probe='});
 const group=(domain,rows)=>Object.fromEntries(rows.map((r,i)=>['locked-'+domain+'-'+String(i+1).padStart(2,'0'),r]));
 export const SLOT_ROUTES=Object.freeze({
  ...group('command',[
@@ -33,7 +33,7 @@ export const SLOT_ROUTES=Object.freeze({
   workspace('vaea-cad'),
   native('#factory/8','m6-source'),
   workspace('vaea-clt'),
-  native('#product/2','Engineering integration sockets',{heading:true}),
+  workspace('vaea-cad',null,{view:'qualification'}),
   workspace('vaea-architecture'),
  ]),
  ...group('factory',[
@@ -49,7 +49,7 @@ export const SLOT_ROUTES=Object.freeze({
   native('#factory/7','m5-board'),
   native('#factory/7','m5-method'),
   native('#factory/8','Manufacturing genealogy & recall',{heading:true}),
-  native('#factory/6','m34-native-host'),
+  native('#factory/6','data-m34-native="1"',{selector:true}),
  ]),
  ...group('workforce',[
   native('#workforce/4','m7-mission-id'),
@@ -59,7 +59,7 @@ export const SLOT_ROUTES=Object.freeze({
   workspace('skills'),
  ]),
  ...group('jarvis',[
-  native('#jarvis/5','m8-project'),
+  native('#jarvis/4','m8-ledger-agent'),
   native('#jarvis/6','m8-speech-text'),
   native('#jarvis/6','m8-file'),
   native('#jarvis/4','m8-role-detail'),
@@ -86,18 +86,18 @@ export const SLOT_ROUTES=Object.freeze({
   probe('windmill'),
   provider('dify'),
   provider('activepieces'),
-  workspace('slack-qualification'),
-  workspace('neural-knowledge','brain-source-graph'),
+  workspace('slack-qualification',null,{partial:'Slack is available; document service qualification remains separate.'}),
+  workspace('neural-knowledge','brain-source-summary',{partial:'Source readiness view; NVIDIA-specific live qualification remains unverified.'}),
   native('#systems/5','Infrastructure and deployment',{heading:true}),
  ]),
 });
 export const GENERIC_ROUTES=Object.freeze({
  // Every route is a real functional view or a deliberately unresolved capability.
- pnl:native('#enterprise/0','data-kpi-card="m2f_grossProfitInr"',{selector:true,sourcePattern:'m2f_'+''}),
+ pnl:native('#enterprise/0','data-kpi-card="m2f_grossProfitInr"',{selector:true,sourcePattern:'grossProfitInr'}),
  cash:native('#enterprise/0','data-kpi-card="m1_cash"',{selector:true,sourcePattern:"m1Money('cash')"}),
- budget:native('#enterprise/0','Posted financial scorecard',{heading:true}),
+ budget:native('#enterprise/0','data-kpi-card="m2f_directCashCapexInr"',{selector:true,sourcePattern:'directCashCapexInr'}),
  cost:native('#enterprise/0','data-kpi-card="m1_unitCost"',{selector:true,sourcePattern:"m1Money('unitCost')"}),
- fpa:workspace('prelaunch','fpa-18m-panel'),ledger:native('#enterprise/0','Posted financial scorecard',{heading:true}),
+ fpa:workspace('prelaunch','fpa-18m-panel'),ledger:native('#enterprise/0','Source reconciliation',{heading:true}),
  purchase:native('#enterprise/1','data-m2-dept="procurement"',{selector:true,sourcePattern:'data-m2-dept='}),
  grn:native('#enterprise/1','data-m2-dept="procurement"',{selector:true,sourcePattern:'data-m2-dept='}),
  inventory:native('#factory/8','m6-kind'),sales:workspace('factory-native','command-sales-evidence'),dispatch:workspace('factory-native','command-dispatch-trial'),
@@ -106,7 +106,7 @@ export const GENERIC_ROUTES=Object.freeze({
  market:workspace('market-intelligence','public-intel-title'),competitors:workspace('market-intelligence','public-intel-title'),pricing:workspace('market-intelligence','model-title'),
  case1:workspace('market-intelligence','private-case-heading'),case2:workspace('market-intelligence','private-case-heading'),case3:workspace('market-intelligence','private-case-heading'),
  series:workspace('market-intelligence','market-indicator-backtests'),conformal:workspace('market-intelligence','market-indicator-backtests'),backtest:workspace('market-intelligence','market-indicator-backtests'),
- ply:workspace('vaea-architecture'),clt:workspace('vaea-clt'),materials:workspace('vaea-clt'),cure:workspace('factory-native','command-machine-controls'),fea:workspace('vaea-analysis'),changes:workspace('vaea-cad'),
+ ply:workspace('vaea-architecture'),clt:workspace('vaea-clt'),materials:workspace('vaea-clt',null,{view:'materials'}),cure:workspace('factory-native','command-machine-controls'),fea:workspace('vaea-analysis'),changes:workspace('vaea-cad',null,{view:'revision'}),
  plc:native('#factory/7','m5-fault'),can:native('#factory/7','m5-board'),pcb:native('#factory/7','m5-pcb'),robot:workspace('factory-native','command-robotics'),hmi:workspace('factory-native','command-machine-controls'),telemetry:workspace('factory-native','command-section-dashboard'),
  ...Object.fromEntries(Array.from({length:7},(_,i)=>['lab'+(i+3),native('#factory/7','m5-method',{selection:String(i)})])),
  missions:workspace('missions'),exchange:workspace('agent-exchange'),receipts:native('#workforce/4','m7-mission-output'),competency:native('#academy/4','Role learning station',{heading:true}),exercises:workspace('workforce-exercise'),learning:native('#academy/5','Canonical dataset explorer',{heading:true}),
@@ -114,8 +114,8 @@ export const GENERIC_ROUTES=Object.freeze({
  autonomy:native('#jarvis/7','A01–A10 autonomy qualification',{heading:true}),sandbox:workspace('l5-lab'),providers:native('#jarvis/7','Unified model gateway',{heading:true}),
  graph:workspace('neural-knowledge','brain-source-graph'),library:workspace('neural-knowledge','brain-repository-search'),graphify:workspace('neural-knowledge','graphify-code-lens-neural'),
  retrieval:native('#jarvis/5','m8-memory-q'),lora:native('#academy/7','Recorded model adaptation and safety failures',{heading:true}),rl:native('#academy/7','m9-episodes'),evaluation:native('#academy/6','m9-pairs'),
- approvals:workspace('founder-console','founder-decision-queue'),risk:workspace('founder-console','g3-action-heading'),identity:native('#governance/4','Identity and session assurance',{heading:true}),
- ncr:workspace('founder-console','g3-cross-heading'),inspection:workspace('vaea-analysis'),release:workspace('founder-console','g3-action-heading'),dpp:native('#factory/8','m6-id'),commission:native('#factory/5','Equipment reconciliation',{heading:true}),
+ approvals:workspace('founder-console','founder-decision-queue'),risk:hold('No dedicated V8 risk register has been independently identified. The G3 corrective-action workspace is not a substitute.'),identity:native('#governance/4','Identity and session assurance',{heading:true}),
+ ncr:hold('Dedicated NCR/CAPA workflow is not qualified in V8. Source discrepancies are not an NCR register.'),inspection:workspace('vaea-analysis'),release:workspace('founder-console','g3-action-heading'),dpp:native('#factory/8','m6-id'),commission:native('#factory/5','Equipment reconciliation',{heading:true}),
  audit:workspace('founder-console','g3-source-heading'),qualification:workspace('founder-console','g3-intelligence-panel'),recovery:workspace('prelaunch','launch-brief'),schedule:workspace('factory-native','ops-schedule'),
  vyndi:provider('vyndi'),windmill:probe('windmill'),automation:provider('activepieces'),spark:provider('spark'),google:probe('google'),slack:workspace('slack-qualification'),ontology:workspace('neural-knowledge','brain-source-summary'),dify:provider('dify'),github:provider('github'),
  workers:provider('cloudflare'),r2:provider('cloudflare'),db:provider('supabase'),secrets:provider('infisical'),obs:provider('grafana'),ci:native('#systems/5','Infrastructure and deployment',{heading:true}),
@@ -129,7 +129,9 @@ export function focusNativeSlot(doc,r){
  else if(r.selector)target=doc.querySelector?.('['+r.anchor+']');
  else target=doc.getElementById(r.anchor);
  if(!target)return false;
- if(r.selection!==undefined&&target.tagName==='SELECT'&&[...target.options].some(o=>o.value===r.selection)){
+ if(r.selection!==undefined&&target.tagName==='SELECT'){
+  if(![...target.options].some(o=>o.value===r.selection)&&r.anchor==='m10-provider'){const filter=doc.getElementById('m10-filter');if(filter){filter.value='all';filter.dispatchEvent(new Event('change',{bubbles:true}));target=doc.getElementById(r.anchor);}}
+  if(!target||![...target.options].some(o=>o.value===r.selection))return false;
   target.value=r.selection;target.dispatchEvent(new Event('change',{bubbles:true}));
  }
  target.scrollIntoView?.({block:'start',behavior:'auto'});target.setAttribute?.('tabindex','-1');target.focus?.({preventScroll:true});

@@ -605,6 +605,17 @@ async function init(){
  initFactoryThread(document);
  $('command-product-upload-step')?.addEventListener('change',async e=>{
   const file=e.target.files?.[0];uploadedStep=null;if(!file)return;
+  const status=$('command-product-upload-status');
+  $('command-product-bom').textContent='No STEP inspection loaded';
+  if(!/\.(step|stp)$/i.test(file.name)){
+   status.textContent='Choose a .step or .stp export. FreeCAD .FCStd is the editable source document.';
+   return;
+  }
+  // The companion accepts at most 15 MB of JSON, including base64 overhead.
+  if(file.size>11_000_000){
+   status.textContent='This STEP exceeds the local companion inspection limit. Open the complete assembly in FreeCAD, or select a smaller component STEP for inspection.';
+   return;
+  }
   if(!/\.(step|stp)$/i.test(file.name)||file.size<1||file.size>MAX_STEP_BYTES){$('command-product-upload-status').textContent='HOLD — STEP/STP up to 10 MB required.';return;}
   const buf=await file.arrayBuffer(),hash=await sha256Hex(buf),txt=new TextDecoder().decode(buf);
   if(e.target.files?.[0]!==file)return;

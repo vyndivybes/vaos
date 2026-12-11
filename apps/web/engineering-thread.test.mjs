@@ -45,5 +45,6 @@ test('comparison reports thickness deltas and invalidates downstream evidence fo
 test('live factory runtime no longer supplies silent material or ply defaults',()=>{
  const runtime=readFileSync(new URL('./factory-command-v5.mjs',import.meta.url),'utf8');
  assert.doesNotMatch(runtime,/r\.angleDeg\?\?r\.angle\?\?0|r\.thicknessMm\?\?r\.thickness\?\?0\.229|n<1e4\?n\*1e9:n/);
- assert.match(runtime,/patchSchedule/);
+ assert.match(runtime,/initFactoryThread/);
+ const ui=readFileSync(new URL('./engineering-thread-ui.mjs',import.meta.url),'utf8');assert.match(ui,/patchSchedule/);
 });

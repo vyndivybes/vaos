@@ -12,6 +12,8 @@ import {
 
 export const SEALED_EVALUATOR_BRAND = Symbol.for('vaos.academy.independentSealedEvaluator.v1');
 const ROLE_SET = new Set(EVOLUTION_ROLES);
+const verifiedEvaluatorInstances = new WeakSet();
+export const isIndependentSealedEvaluator = evaluator => typeof evaluator === 'function' && verifiedEvaluatorInstances.has(evaluator);
 const round = (x) => Math.round(x * 1e8) / 1e8;
 
 export function createIndependentSealedEvaluator({
@@ -107,5 +109,6 @@ export function createIndependentSealedEvaluator({
     });
   };
   evaluateSealedHoldout[SEALED_EVALUATOR_BRAND] = true;
+  verifiedEvaluatorInstances.add(evaluateSealedHoldout);
   return Object.freeze(evaluateSealedHoldout);
 }

@@ -168,7 +168,7 @@
    <label>Toray Grade <select id="command-product-grade"><option value="T800H">T800H (E1=168 GPa lot avg)</option><option value="T700S">T700S (E1=134 GPa lot avg)</option><option value="T300">T300 (E1=140 GPa lot avg)</option><option value="M40J">M40J (E1=226 GPa lot avg)</option></select></label>
      <label>View <select id="command-product-mode"><option value="solid">Solid</option><option value="wireframe">Wireframe</option><option value="transparent">Transparent</option><option value="sectional">Sectional (open cut)</option></select></label>
      <label>Section offset (m) <input id="command-product-section" type="range" min="-0.6" max="0.7" step="0.01" value="0.2"></label>
-     <button id="command-product-load" type="button">Load synthetic ply schedule &amp; calculate CLT</button>
+     <button id="command-product-load" type="button">Calculate selected development / reference CLT</button> <button id="command-product-reset-reference" type="button">Reset to synthetic reference</button>
      <label>Ply overlay <input id="command-product-ply" type="range" min="0" max="3" step="1" value="0" disabled></label>
    <label>Upload STEP (.step/.stp) <input id="command-product-upload-step" type="file" accept=".step,.stp"></label>
    <label>Upload Datasheet (.json/.csv/.pdf) <input id="command-product-upload-datasheet" type="file" accept=".json,.csv,.pdf"></label>
@@ -179,7 +179,21 @@
     </div>
     <p id="command-product-status" role="status">Select Product Twin to inspect in the shared 3D canvas.</p>
     <pre id="command-product-clt">LOCKED_NO_VALID_SCHEDULE</pre>
-    <p id="command-product-upload-status">No custom STEP/datasheet/layup uploaded yet \u00b7 using Rev-1 test schedule.</p><p id="command-product-bom"></p><p id="command-product-cure"></p><p id="command-product-stress">NO_APPROVED_SOLVER_DATA</p>
+    <p id="command-product-upload-status">No custom STEP/datasheet/layup uploaded yet \u00b7 using Rev-1 test schedule.</p><p id="command-product-bom"></p><p id="command-product-cure"></p><p id="command-product-stress">NO_APPROVED_SOLVER_DATA</p><section id="engineeringThreadFactory" class="command-panel" aria-labelledby="thread-heading">
+ <h3 id="thread-heading">DesignStudio → Product &amp; Factory digital thread</h3>
+ <p>Explicit immutable development snapshot. No physical release, automatic source write, approved resin, or machine-control authority.</p>
+ <div class="command-controls"><button id="threadLoad" type="button">Load DesignStudio snapshot from this V8 tab</button> <label>Import snapshot JSON <input id="threadImport" type="file" accept=".json"></label></div>
+ <p id="threadFactoryStatus" role="status"></p>
+ <label>Patch / side <select id="threadPatch"></select></label>
+ <details><summary>Explicit geometry areas and manufacturing assumptions</summary>
+ <p>Enter area of each physical ply on each side; reference patch areas are deliberately not assumed to be per-side or individual cut areas. Estimates require uniform area within each patch side.</p>
+ <div id="threadAreas" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px"></div>
+ <div style="display:flex;flex-wrap:wrap;gap:8px"><label>Gross starts <input id="threadStarts" type="number" min="1" placeholder="Required"></label><label>Trim allowance % <input id="threadWaste" type="number" min="0" max="100" placeholder="Required"></label><label>Labour min / physical ply <input id="threadMinutes" type="number" min="0" step="any" placeholder="Required"></label><label>Prepreg INR/kg (blended scenario) <input id="threadPrice" type="number" min="0" step="any" placeholder="Required"></label></div></details>
+ <details><summary>CLT load resultants (SI)</summary><p>Enter every component explicitly. N resultants N/m; M resultants N·m/m.</p><div style="display:flex;flex-wrap:wrap;gap:8px"><label>Nx <input id="threadNx" type="number" step="any" placeholder="Required"></label><label>Ny <input id="threadNy" type="number" step="any" placeholder="Required"></label><label>Nxy <input id="threadNxy" type="number" step="any" placeholder="Required"></label><label>Mx <input id="threadMx" type="number" step="any" placeholder="Required"></label><label>My <input id="threadMy" type="number" step="any" placeholder="Required"></label><label>Mxy <input id="threadMxy" type="number" step="any" placeholder="Required"></label></div></details>
+ <label><input id="threadReferenceCure" type="checkbox"> Run reference epoxy cure scenario using selected laminate thickness (not actual resin)</label>
+ <button id="threadRun" type="button" disabled>Calculate development engineering impact</button>
+ <div id="threadProjection" aria-live="polite"></div><pre id="threadClt" style="white-space:pre-wrap"></pre><p id="threadCure" role="status"></p>
+ </section>
     <p><a href="#command-cure-physics-form">Cure physics</a> · <a href="#command-gltf-result">Metric CAD</a> · <a href="#ops-title">MES / QA / maintenance</a> · <a href="#command-workbench-title">Engineering workbench</a></p>
    </section>
    <section id="command-robotics" class="command-panel" aria-labelledby="command-robotics-title">

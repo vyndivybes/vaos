@@ -796,6 +796,11 @@ async function init(){
   summaryNode.replaceChildren();
   const v8Saved=(()=>{try{return JSON.parse(localStorage.getItem('vaos_v8_params')||'{}');}catch{return {};}})();
   const urlParams=new URLSearchParams(window.location?.search||'');
+  if(urlParams.get('embed')==='v8'&&!document.getElementById('vaos-v8-embed-style')){
+   const st=document.createElement('style');st.id='vaos-v8-embed-style';
+   st.textContent='body>.command-topbar,body>header,.command-topbar{display:none!important}';
+   document.head.appendChild(st);
+  }
   const initZone=urlParams.get('zone')||v8Saved.zone;
   const initGrade=urlParams.get('grade')||v8Saved.grade;
   if(initZone&&$('command-product-zone'))$('command-product-zone').value=initZone;

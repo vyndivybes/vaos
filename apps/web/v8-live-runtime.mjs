@@ -260,7 +260,7 @@ export function hydrateV8InspectorDrawer(doc, { navigate = path => window.locati
     const mc = evaluateCapacityBalance(state, { n: 100 });
     kpiEl.textContent = `MC P10/P50/P90: ${mc.percentiles?.p10}/${mc.percentiles?.p50}/${mc.percentiles?.p90}/mo ? Bottleneck: ${mc.bottleneckStageName || '--'}`;
     const frame = doc.getElementById('v8-native-3d-frame');
-    if (frame) frame.src = `/factory-command-v5.html?zone=${encodeURIComponent(state.zone)}&grade=${encodeURIComponent(state.grade)}`;
+    if (frame) frame.src = `/factory-command-v5.html?embed=v8&zone=${encodeURIComponent(state.zone)}&grade=${encodeURIComponent(state.grade)}`;
   };
   const hdr = doc.createElement('div'); hdr.textContent = 'VAEA Zone & Monte Carlo Parameters (Syncs V8 -> V5)'; hdr.style.cssText = 'font-weight:600;margin-bottom:6px;color:#8ee3ff;';
   const row = doc.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;';
@@ -349,7 +349,9 @@ export function mountInlineNative3D(doc) {
   host.style.display = 'block';
   if (!doc.getElementById('v8-native-3d-frame')) {
     const f = doc.createElement('iframe');
-    f.id = 'v8-native-3d-frame'; f.src = target; f.title = 'VAOS Native 3D Twin';
+    const saved = (() => { try { return JSON.parse(localStorage.getItem('vaos_v8_params') || '{}'); } catch { return {}; } })();
+    const qs = `?embed=v8&zone=${encodeURIComponent(saved.zone || 'DT')}&grade=${encodeURIComponent(saved.grade || 'T700S')}`;
+    f.id = 'v8-native-3d-frame'; f.src = target.includes('/factory-command-v5') ? '/factory-command-v5.html' + qs : target; f.title = 'VAOS Native 3D Twin';
     f.setAttribute('allow', 'fullscreen');
     host.replaceChildren ? host.replaceChildren(f) : host.appendChild(f);
   }
@@ -452,9 +454,9 @@ export function bootV8LiveRuntime() {
 
   const view = document.getElementById('view');
   if (view && typeof MutationObserver !== 'undefined') {
-    const observer = new MutationObserver(() => { attachNativeTwinLauncher(document); attachFullscreenButton(document); });
+    const observer = new MutationObserver(() => { attachNativeTwinLauncher(document); attachFullscreenButton(document); if (document.getElementById('m34-native-host') && !document.getElementById('v8-native-3d-frame')) mountInlineNative3D(document); });
     observer.observe(view, { childList: true, subtree: true });
-    attachNativeTwinLauncher(document); attachFullscreenButton(document);
+    attachNativeTwinLauncher(document); attachFullscreenButton(document); if (document.getElementById('m34-native-host') && !document.getElementById('v8-native-3d-frame')) mountInlineNative3D(document);
   }
 }
 

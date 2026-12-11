@@ -30,7 +30,7 @@ export function parseLayup(rows,materials){
  if(!Array.isArray(rows)||!rows.length||rows.length>256||!record(materials))invalid('Explicit physical ply rows required');
  const out=[];
  for(const r of rows){
-  if(!record(r)||!own(r,'angleDeg')||!own(r,'thicknessMm')||!safeId(r.materialId)||!own(materials,r.materialId))invalid('Ply requires angleDeg, thicknessMm and known materialId');
+  if(!record(r)||!own(r,'angleDeg')||!own(r,'thicknessMm')||!safeId(r.materialId)||!own(materials,r.materialId)||(own(r,'quantity')&&scalar(r.quantity)!==1))invalid('Ply requires angleDeg, thicknessMm and known materialId');
   const angleDeg=scalar(r.angleDeg),thicknessMm=scalar(r.thicknessMm);
   if(!bound(angleDeg,-360,360)||!bound(thicknessMm,.000001,100))invalid('Invalid ply angle/thickness');
   const m=materials[r.materialId];
@@ -53,12 +53,17 @@ function canonicalBom(items){
  return items.map(r=>{if(!record(r)||!safeId(r.id)||ids.has(r.id)||!integer(r.qty)||(r.massG!==null&&!positive(r.massG)))invalid('Invalid BOM row');ids.add(r.id);return {id:r.id,qty:r.qty,massG:r.massG,description:str(r.description,300)?r.description:r.id};});
 }
 function positiveMap(o,allowed){const out={};for(const [k,v] of Object.entries(o||{}))if(allowed.has(k)&&positive(v))out[k]=v;return out}
-export function createDefinition(s){
- if(!record(s)||!safeId(s.configurationId)||!safeId(s.revision)||!safeId(s.size))invalid('Configuration, revision and size required');
+export function validateSourcePlyBook(s){
+ if(!record(s)||!safeId(s.configurationId)||!safeId(s.revision))invalid('Configuration and revision required');
  const b=s.plyBook;
  if(b?.schema!=='VYNDI_PLY_BOOK_V1'||b.configurationId!==s.configurationId||b.revision!==s.revision||!Array.isArray(b.plies)||!b.plies.length||b.plies.length>2000)invalid('Ply Book identity mismatch or missing rows');
  const plies=b.plies.map(canonicalPly);
  if(new Set(plies.map(p=>p.id)).size!==plies.length||plies.reduce((n,p)=>n+p.quantity*(p.side==='BOTH'?2:1),0)>10000)invalid('Duplicate or excessive ply rows');
+ return plies;
+}
+export function createDefinition(s){
+ if(!safeId(s?.size))invalid('Size required');
+ const plies=validateSourcePlyBook(s);
  const ids=new Set(plies.map(p=>p.materialId)),patches=new Set(plies.map(p=>p.patchId)),materials={};
  for(const id of ids){
   const m=own(s.materialCards,id)?s.materialCards[id]:null;

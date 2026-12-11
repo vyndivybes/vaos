@@ -1,4 +1,5 @@
 import { mountJarvisHandsFreeConsole } from './v8-jarvis-console.mjs';
+import { mountV8WorkspaceNavigation, VAEA_VIEWS, workspaceHash } from './v8-workspace-navigation.mjs';
 // M11 P3: Live parity runtime bridge for V8 homepage.
 // Preserves vaos-v8.html visual design while enforcing fail-closed session verification,
 // durable logout revocation, legacy workspace rollback, and qualified native 3D twin handoff.
@@ -56,7 +57,7 @@ export async function performLiveLogout({ fetcher = globalThis.fetch, redirect =
 export const V8_DRAWER_MODULES = Object.freeze([
   { group: '3D & Engineering', items: [
     { label: 'Factory Command V5', href: '/factory-command-v5.html', desc: 'Carbon bike 3D factory twin & DES' },
-    { label: 'Product Twin (R56)', href: '/product-twin.html', desc: 'VYNDI Altitude R56 frame & fork' },
+    ...VAEA_VIEWS.map(w=>({label:w.label,href:w.href,desc:'VAEA development engineering workspace'})),
     { label: 'Engineering Viewer', href: '/engineering-viewer.html', desc: 'CAD STEP & GLB file inspector' },
   ]},
   { group: 'Operations & Intelligence', items: [
@@ -146,7 +147,7 @@ export function openV8ToolsDrawer(doc, { navigate = path => window.location.assi
   return true;
 }
 
-export function mountV8ToolsDrawer({ doc, navigate } = {}) {
+export function mountV8ToolsDrawer({ doc, navigate, openDirectory } = {}) {
   const bar = doc?.querySelector?.('.topcontrols');
   if (!bar || doc.getElementById('v8-tools-drawer-btn')) return false;
   const btn = doc.createElement('button');
@@ -154,7 +155,7 @@ export function mountV8ToolsDrawer({ doc, navigate } = {}) {
   btn.type = 'button';
   btn.textContent = 'Tools & modules';
   btn.title = 'Open nestled VAOS modules, 3D twins, and lab drills';
-  btn.addEventListener('click', () => openV8ToolsDrawer(doc, { navigate }));
+  btn.addEventListener('click', () => openDirectory ? openDirectory() : openV8ToolsDrawer(doc, { navigate }));
   bar.appendChild(btn);
   return true;
 }
@@ -162,9 +163,9 @@ export function mountV8ToolsDrawer({ doc, navigate } = {}) {
 const INSPECTOR_MODULE_ROUTES = [
   { match: /vyndi|r56|component|cad|step|product/i, targets: [
     { label: 'Factory Command V5', href: '/factory-command-v5.html' },
-    { label: 'Product Twin (R56)', href: '/product-twin.html' },
+    { label: 'VAEA DesignStudio', href: '/vaea-workbench/index.html' },
     { label: 'Engineering Viewer', href: '/engineering-viewer.html' },
-    { label: 'VAEA Workbench', href: '/vaea-workbench/index.html' },
+    ...VAEA_VIEWS.slice(1).map(w=>({label:w.label,href:w.href})),
   ]},
   { match: /jarvis|co-pilot|\bai\b/i, targets: [
     { label: 'Agent Supervision', href: '/agent-supervision.html' },
@@ -222,14 +223,14 @@ export function hydrateV8InspectorDrawer(doc, { navigate = path => window.locati
     const inlineBtn = doc.createElement('button');
     inlineBtn.type = 'button';
     inlineBtn.dataset.v8InlineHref = target.href;
-    inlineBtn.textContent = 'Launch ' + target.label + ' inline';
+    inlineBtn.textContent = 'Open ' + target.label + ' in V8';
     inlineBtn.style.cssText = 'flex:1;padding:8px 10px;border-radius:8px;cursor:pointer';
-    inlineBtn.addEventListener('click', () => openV8ToolsDrawer(doc, { navigate, initialHref: target.href }));
+    inlineBtn.addEventListener('click', () => navigate(target.href));
 
     const openBtn = doc.createElement('button');
     openBtn.type = 'button';
     openBtn.dataset.v8OpenHref = target.href;
-    openBtn.textContent = 'Open full page';
+    openBtn.textContent = 'Open workspace';
     openBtn.style.cssText = 'padding:8px 10px;border-radius:8px;cursor:pointer';
     openBtn.addEventListener('click', () => navigate(target.href));
 
@@ -241,9 +242,9 @@ export function hydrateV8InspectorDrawer(doc, { navigate = path => window.locati
   const allBtn = doc.createElement('button');
   allBtn.type = 'button';
   allBtn.id = 'v8-inspector-all-modules';
-  allBtn.textContent = 'Browse all 19 modules';
+  allBtn.textContent = 'Browse all workspaces';
   allBtn.style.cssText = 'padding:8px 10px;border-radius:8px;cursor:pointer';
-  allBtn.addEventListener('click', () => openV8ToolsDrawer(doc, { navigate }));
+  allBtn.addEventListener('click', () => navigate('/v8#tool/directory'));
   box.appendChild(allBtn);
 
   detail.appendChild(box);
@@ -257,7 +258,7 @@ export function mountV8LiveControls({ doc, onLogout, navigate }) {
     const legacyBtn = doc.createElement('button');
     legacyBtn.id = 'v8-legacy-workspace';
     legacyBtn.type = 'button';
-    legacyBtn.textContent = 'Legacy workspace';
+    legacyBtn.textContent = 'Legacy rollback';
     legacyBtn.title = 'Open previous operational workspace (?legacy=1)';
     legacyBtn.addEventListener('click', () => navigate('/workspace.html?legacy=1'));
     bar.appendChild(legacyBtn);
@@ -287,14 +288,14 @@ export function attachNativeTwinLauncher(doc) {
   const statusEl = doc?.getElementById?.('m34-native-status');
   if (!statusEl || doc.getElementById('v8-open-native-3d')) return false;
   const isProduct = Boolean(doc.getElementById('m34-product-canvas'));
-  const target = isProduct ? '/product-twin.html' : '/factory-command-v5.html';
+  const target = isProduct ? 'vaea-cad' : 'factory-native';
   const btn = doc.createElement('button');
   btn.id = 'v8-open-native-3d';
   btn.type = 'button';
-  btn.textContent = isProduct ? 'Open 3D Product Twin' : 'Open Native 3D Factory Twin';
+  btn.textContent = isProduct ? 'Open VAEA DesignStudio' : 'Open Native 3D Factory workspace';
   btn.style.marginLeft = '8px';
   btn.addEventListener('click', () => {
-    window.location.assign(target);
+    window.location.hash = workspaceHash(target);
   });
   statusEl.appendChild(btn);
   return true;
@@ -312,7 +313,7 @@ export function injectV8ViewportFix(doc) {
 export function mountInlineNative3D(doc) {
   const host = doc?.getElementById?.('m34-native-host'), fb = doc?.getElementById?.('m34-native-fallback');
   if (!host) return false;
-  const target = doc.getElementById('m34-product-canvas') ? '/product-twin' : '/factory-command-v5';
+  const target = doc.getElementById('m34-product-canvas') ? '/vaea-workbench/index.html#cad' : '/factory-command-v5';
   if (fb) fb.style.display = 'none';
   host.style.display = 'block';
   if (!doc.getElementById('v8-native-3d-frame')) {
@@ -362,7 +363,12 @@ export function attachFullscreenButton(doc) {
 
 export function bootV8LiveRuntime() {
   const redirect = path => window.location.replace(path);
-  const navigate = path => window.location.assign(path);
+  const workspace = mountV8WorkspaceNavigation({doc:document,win:window});
+  const navigate = path => {
+    if(path==='/workspace.html?legacy=1'){window.location.assign(path);return;}
+    if(path==='/v8#tool/directory'){workspace?.openDirectory();return;}
+    workspace?.open(path);
+  };
   const updateNotice = (state) => {
     const notice = document.querySelector('aside .notice');
     if (!notice) return;
@@ -384,7 +390,7 @@ export function bootV8LiveRuntime() {
     else if (b.dataset?.m34Dispose === '1' || b.hasAttribute('data-nx-flat')) disposeInlineNative3D(document);
   }, true);
   mountJarvisHandsFreeConsole({ doc: document });
-  mountV8ToolsDrawer({ doc: document, navigate });
+  mountV8ToolsDrawer({ doc: document, navigate, openDirectory: workspace?.openDirectory });
   mountV8LiveControls({
     doc: document,
     navigate,

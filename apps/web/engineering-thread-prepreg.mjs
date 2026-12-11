@@ -66,3 +66,17 @@ export function buildPrepregVariant(source,{tier,cards,assignments}={}){
  });
  return {...source,configurationId:id,plyBook:{...source.plyBook,configurationId:id,revision:source.plyBook.revision,plies},materialCards,materialDensity,patchAreas:{},productionAuthorized:false,releaseAuthorized:false,actuationAuthorized:false};
 }
+
+export async function admitReferenceBundle(packet){
+ if(!obj(packet)||packet.schema!=='VAOS_ENGINEERING_INPUT_BUNDLE_V1')throw Error('Invalid reference bundle schema');
+ const c=packet.cad;
+ if(!obj(c)||!validText(c.filename,200)||!/\.(step|stp)$/i.test(c.filename)||!sha(c.sha256)||typeof c.contentBase64!=='string'||c.contentBase64.length>13_333_336)throw Error('STEP reference bundle requires filename, digest and up to 10 MB of bytes');
+ const cards=validatePrepregCards(packet.materialCards);
+ let bytes;try{bytes=Uint8Array.from(atob(c.contentBase64),v=>v.charCodeAt(0))}catch{throw Error('Invalid STEP base64');}
+ if(!bytes.length||bytes.length>10_000_000)throw Error('STEP reference size invalid');
+ const decoder=new TextDecoder('ascii');
+ if(!decoder.decode(bytes.subarray(0,64)).trimStart().startsWith('ISO-10303-21;')||!decoder.decode(bytes.subarray(-128)).trimEnd().endsWith('END-ISO-10303-21;'))throw Error('STEP exchange-file boundaries invalid');
+ const actual=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
+ if(actual!==c.sha256.toLowerCase())throw Error('STEP reference hash mismatch');
+ return {filename:c.filename,sha256:actual,bytes,cards};
+}

@@ -243,12 +243,12 @@ const LEGACY_V8_REDIRECTS = new Map([
   ['/v3', '/v8'],
   ['/v3/', '/v8'],
   ['/v3/index.html', '/v8'],
-  ['/visual-command', '/v8'],
-  ['/visual-command.html', '/v8'],
-  ['/spatial-command', '/v8'],
-  ['/spatial-command.html', '/v8'],
-  ['/factory-twin', '/factory-command-v5.html'],
-  ['/factory-twin.html', '/factory-command-v5.html'],
+  ['/visual-command', '/v8#tool/visual-intelligence'],
+  ['/visual-command.html', '/v8#tool/visual-intelligence'],
+  ['/spatial-command', '/v8#factory/6'],
+  ['/spatial-command.html', '/v8#factory/6'],
+  ['/factory-twin', '/v8#tool/factory-native'],
+  ['/factory-twin.html', '/v8#tool/factory-native'],
 ]);
 
 function loginRedirect(request) {

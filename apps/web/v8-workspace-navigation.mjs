@@ -35,6 +35,8 @@ export const WORKSPACES=Object.freeze([
 ]);
 const byId=new Map(WORKSPACES.map(w=>[w.id,w]));
 const byHref=new Map(WORKSPACES.map(w=>[w.href,w]));
+for(const w of WORKSPACES)if(w.href.endsWith('.html'))byHref.set(w.href.slice(0,-5),w);
+const canonicalPath=p=>p.replace(/\/index\.html$/,'/').replace(/\.html$/,'').replace(/\/$/,'');
 const aliases=new Map([
  ['/vaea-workbench/index.html','vaea-cad'],['/vaea-workbench/','vaea-cad'],
  ['/factory-command-v5','factory-native'],['/factory-twin','factory-native'],['/factory-twin.html','factory-native'],
@@ -91,16 +93,17 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
   }
   const path=w.href.split('#')[0];desiredHref=w.href;
   if(frame&&framePath===path){
-   try{if(frame.contentWindow.location.pathname===path){frame.contentWindow.location.hash=w.href.split('#')[1]||'';}else frame.src=w.href;}catch{frame.src=w.href;}
+   try{if(canonicalPath(frame.contentWindow.location.pathname)===canonicalPath(path)){frame.contentWindow.location.hash=w.href.split('#')[1]||'';}else frame.src=w.href;}catch{frame.src=w.href;}
   }else{
    frame=doc.createElement('iframe');framePath=path;frame.src=w.href;frame.title=w.label;
    frame.setAttribute('allow','fullscreen');frame.style.cssText='display:block;width:100%;height:calc(100dvh - 170px);min-height:560px;border:1px solid rgba(128,231,245,.25);border-radius:12px;background:#070c12';
    const thisFrame=frame;
    frame.addEventListener('load',()=>{if(frame!==thisFrame)return;try{
      const loc=frame.contentWindow.location;
-     if(loc.pathname==='/v8'){goHash(loc.hash||previousHash);return;}
+     if(loc.pathname==='/v8'){const next=loc.hash||previousHash;if(next===win.location.hash){status.textContent='Unexpected recursive V8 route · qualification HOLD';return;}goHash(next);return;}
      if(loc.pathname==='/login'){status.textContent='Session verification required inside workspace.';return;}
-     if(loc.pathname===framePath&&desiredHref?.includes('#')&&loc.hash!=='#'+desiredHref.split('#')[1])loc.hash=desiredHref.split('#')[1];
+     if(canonicalPath(loc.pathname)!==canonicalPath(framePath)){status.textContent='Unexpected workspace route · qualification HOLD';return;}
+     if(desiredHref?.includes('#')&&loc.hash!=='#'+desiredHref.split('#')[1])loc.hash=desiredHref.split('#')[1];
      const child=frame.contentDocument;
      child?.addEventListener('click',event=>{
       const anchor=event.target?.closest?.('a[href]');if(!anchor)return;

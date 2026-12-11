@@ -45,7 +45,7 @@ export function initPrepregControls(getSource,{doc=document,onInvalidate=()=>{}}
   if(!s.plyBook?.plies?.length&&referencePlySheet){const notice=doc.createElement('p');notice.textContent=referencePlySheet.revision+' · source starter rows only; incomplete topology, no full stack or publication.';assign.append(notice);}
   if(!list.length){assign.textContent='Load the controlled Ply Book in Design Studio first.';return;}
   for(const p of list){
-   const label=doc.createElement('label');label.textContent=p.id+' · '+p.materialId+' · '+p.orientationDeg+'° · '+p.quantity+' × ';
+   const label=doc.createElement('label');label.textContent=p.id+' · '+p.materialId+' · '+(p.orientationLabel||p.orientationDeg+'°')+' · '+p.quantity+' × ';
    const sel=doc.createElement('select');sel.append(opt('','Assign explicitly'),opt('SOURCE','Keep original source card'),...(isWoven(p.materialId)?[]:TIERS[tier.value].map(g=>opt(g))));
    sel.value=m[p.id]||'';
    sel.addEventListener('change',()=>{if(sel.value)m[p.id]=sel.value;else delete m[p.id];changed('Ply assignment changed — republish after review.');calculate();});
@@ -73,7 +73,7 @@ export function initPrepregControls(getSource,{doc=document,onInvalidate=()=>{}}
      lines.push(referencePlySheet.revision+' · '+referencePlySheet.source+' · reference starter sheet, not full laminate');
      for(const p of rows.filter(x=>x.patchId===zone.value)){
       const selected=m[p.id];const derived=selected&&selected!=='SOURCE'?derivePrepreg(checked[selected]):null;
-      lines.push(p.id+' · '+p.orientationDeg+'° · '+p.materialId+' → '+(selected||'unassigned')+' · source CPT '+fmt(p.thicknessMm)+' mm · candidate CPT '+fmt(derived?.curedPlyThicknessMm)+' mm · candidate prepreg '+fmt(derived?.prepregArealMassGm2)+' g/m²');
+      lines.push(p.id+' · '+(p.orientationLabel||p.orientationDeg+'°')+' · '+p.materialId+' → '+(selected||'unassigned')+' · source CPT '+fmt(p.thicknessMm)+' mm · candidate CPT '+fmt(derived?.curedPlyThicknessMm)+' mm · candidate prepreg '+fmt(derived?.prepregArealMassGm2)+' g/m²');
      }
      lines.push('Complete stack/CLT and geometry-linked mass HOLD — source rows do not establish complete overlap, physical side or layup order.');
     }else if(rows.length&&!missing.length){

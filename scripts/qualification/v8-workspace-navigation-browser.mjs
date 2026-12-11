@@ -78,6 +78,38 @@ try{
    await page.locator('[data-module="pnl"][data-v8-route-state="ROUTED"]').click();
    await page.waitForURL('**/v8#enterprise/0/pnl');
    await page.locator('[data-kpi-card="m2f_grossProfitInr"]').waitFor({state:'visible'});
+   // Real DesignStudio state → immutable development snapshot → existing Factory Twin.
+   await page.evaluate(()=>{location.hash='#tool/vaea-clt';});
+   const design=page.frameLocator('#v8-workspace-content iframe');
+   await design.locator('#authorityRevision').waitFor({state:'attached'});
+   const revision=await design.locator('#authorityRevision').inputValue();
+   const configurationId='R539-EK75';
+   const plyBook={schema:'VYNDI_PLY_BOOK_V1',configurationId,revision,plies:[
+    {id:'THREAD-FIXTURE-P1',patchId:'DT',materialId:'THREAD-UD',orientationDeg:45,thicknessMm:.2,quantity:2,side:'BOTH',surface:'OML',layupOrder:1},
+    {id:'THREAD-FIXTURE-P2',patchId:'DT',materialId:'THREAD-UD',orientationDeg:0,thicknessMm:.2,quantity:1,side:'BOTH',surface:'IML',layupOrder:2}
+   ]};
+   await design.locator('#suitePlyFile').setInputFiles({name:'fixture-ply.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({plyBook,materialDensity:{'THREAD-UD':1.5}}))});
+   await design.locator('#suiteMaterialFile').setInputFiles({name:'fixture-material.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({cards:{'THREAD-UD':{label:'Synthetic browser qualification',E1:135000,E2:9000,G12:5000,v12:.3,prepregArealMassGm2:235}}}))});
+   await design.locator('#suitePlySummary').waitFor({state:'attached'});
+   await design.locator('#engineeringThreadPublish').click();
+   await design.locator('#engineeringThreadDownload:not([disabled])').waitFor({state:'attached'});
+   assert.match(await design.locator('#engineeringThreadStatus').textContent(),/DEVELOPMENT snapshot.*SHA-256/);
+   await page.evaluate(()=>{location.hash='#tool/engineering-thread';});
+   const twin=page.frameLocator('#v8-workspace-content iframe');
+   await twin.locator('#threadLoad').click();
+   await twin.locator('#threadRun:not([disabled])').waitFor({state:'visible'});
+   await twin.locator('#engineeringThreadFactory details').nth(0).locator('summary').click();
+   await twin.getByRole('spinbutton',{name:'DT:LEFT area mm²',exact:true}).fill('40000');
+   await twin.getByRole('spinbutton',{name:'DT:RIGHT area mm²',exact:true}).fill('40000');
+   await twin.locator('#threadStarts').fill('316');await twin.locator('#threadWaste').fill('10');
+   await twin.locator('#threadMinutes').fill('2');await twin.locator('#threadPrice').fill('6000');
+   await twin.locator('#engineeringThreadFactory details').nth(1).locator('summary').click();
+   for(const k of ['Nx','Ny','Nxy','Mx','My','Mxy'])await twin.locator('#thread'+k).fill(k==='Nx'?'1000':'0');
+   await twin.locator('#threadRun').click();
+   assert.match(await twin.locator('#threadProjection').textContent(),/Net cured laminate estimate \(g\) · 72/);
+   assert.match(await twin.locator('#threadClt').textContent(),/ANALYTICAL DEVELOPMENT CLT/);
+   await page.screenshot({path:resolve(output,'engineering-thread-'+width+'.png'),fullPage:true});
+   console.log('DESIGNSTUDIO ENGINEERING THREAD BROWSER PASS',width,height);
    assert.deepEqual(errors,[]);
    results.push({width,height,engineeringViews:8,scope:'ISOLATED_AUTHENTICATED_FIXTURE',status:'PASS'});
    console.log('V8 NAVIGATION BROWSER PASS',width,height);

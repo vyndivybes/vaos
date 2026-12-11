@@ -2,7 +2,7 @@ import {THREAD_KEY,createDefinition,sealDefinition,verifyDefinition,patchInvento
 import {analyzeLaminate} from './factory-twin-clt-engine.mjs';
 import {simulateCfrpCureCycle} from './factory-twin-cure-physics.mjs';
 const by=(doc,id)=>doc.getElementById(id);
-const number=el=>el?.value.trim()!==''&&el?Number(el.value):null;
+const number=el=>el&&el.value.trim()!==''?Number(el.value):null;
 const format=v=>typeof v==='number'&&Number.isFinite(v)?v.toLocaleString('en-IN',{maximumFractionDigits:4}):'—';
 const store=()=>globalThis.sessionStorage;
 async function loadStored(){const raw=store().getItem(THREAD_KEY);if(!raw)return null;if(raw.length>2_000_000)throw Error('Snapshot exceeds size limit');const packet=JSON.parse(raw);await verifyDefinition(packet);return packet;}

@@ -128,7 +128,50 @@ export function initComponentStudio(doc=document){
  evidence.addEventListener('click',()=>{if(candidate)save(new Blob([JSON.stringify(candidate.receipt,null,2)],{type:'application/json'}),'vaea-development-candidate-evidence.json');});
  update();
 }
+// Historical files are local-only and never admitted to the current Ply Book.
+export const HISTORICAL_CALCULATOR_SHA256='d56c161ce03a981aca1bb19d9bfa25a201215adada91a32b9bab74da30382835';
+export function isolateHistoricalCalculator(source){
+ const policy='<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; script-src &apos;unsafe-inline&apos;; style-src &apos;unsafe-inline&apos;; img-src data: blob:; connect-src &apos;none&apos;; font-src &apos;none&apos;; base-uri &apos;none&apos;; form-action &apos;none&apos;">';
+ if(!/<head(?:\s[^>]*)?>/i.test(source))throw Error('Historical calculator head missing.');
+ return source.replace(/<head(?:\s[^>]*)?>/i,m=>m+policy);
+}
+export function initHistoricalEngineering(doc=document){
+ const get=id=>doc.getElementById(id);
+ const room=get('historicalEngineeringRoom'),open=get('openHistoricalEngineering'),close=get('closeHistoricalEngineering'),picker=get('historicalCalculatorFile'),frame=get('historicalCalculatorFrame'),status=get('historicalCalculatorStatus'),ply=get('historicalPlyFile'),plyStatus=get('historicalPlyStatus'),select=get('historicalDocumentSelect'),content=get('historicalDocumentText');
+ if(![room,open,close,picker,frame,status,ply,plyStatus,select,content].every(Boolean))return;
+ let documents=[],sequence=0,plySequence=0;
+ open.addEventListener('click',()=>{room.hidden=false;close.focus();});
+ close.addEventListener('click',()=>{room.hidden=true;open.focus();});
+ picker.addEventListener('change',async()=>{
+   const n=++sequence;frame.hidden=true;frame.removeAttribute('srcdoc');
+   try{
+     const file=picker.files?.[0];if(!file)return;
+     if(file.size>1000000)throw Error('Historical HTML exceeds size limit.');
+     const bytes=await file.arrayBuffer();
+     const sha=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
+     if(n!==sequence)return;
+     if(sha!==HISTORICAL_CALCULATOR_SHA256)throw Error('File does not match the recovered Rev 5.2 calculator SHA-256.');
+     frame.srcdoc=isolateHistoricalCalculator(new TextDecoder().decode(bytes));frame.hidden=false;
+     status.textContent='Recovered Rev 5.2 · 15-module historical calculator · isolated local reference, not released engineering.';
+   }catch(e){if(n===sequence)status.textContent='Historical calculator blocked: '+e.message;}
+ });
+ select.addEventListener('change',()=>{const d=documents[Number(select.value)];content.textContent=d?d.title+'\\nRevision: '+d.revision+' · '+d.status+'\\n\\n'+d.text:'';});
+ ply.addEventListener('change',async()=>{
+   const n=++plySequence;documents=[];select.replaceChildren();content.textContent='';
+   try{
+     const file=ply.files?.[0];if(!file)return;
+     if(file.size>1000000)throw Error('Historical reference exceeds size limit.');
+     const data=JSON.parse(await file.text());if(n!==plySequence)return;
+     if(data.schema!=='VAOS_HISTORICAL_ENGINEERING_REFERENCE_V1'||data.status!=='HISTORICAL_REFERENCE_ONLY'||data.productionAuthorized!==false||!Array.isArray(data.sources)||data.sources.length>100)throw Error('Historical reference contract invalid.');
+     documents=data.sources.filter(x=>typeof x.title==='string'&&typeof x.text==='string');
+     if(data.rev53PlyBook)documents.push({title:'Rev 5.3 structured source tables',revision:'5.3',status:'Historical reference only',text:JSON.stringify(data.rev53PlyBook,null,2)});
+     documents.forEach((d,i)=>{const option=doc.createElement('option');option.value=String(i);option.textContent=d.title;select.append(option);});
+     plyStatus.textContent=documents.length+' local reference views · no active laminate state modified.';
+     select.dispatchEvent(new Event('change'));
+   }catch(e){if(n===plySequence)plyStatus.textContent='Historical reference blocked: '+e.message;}
+ });
+}
 if(typeof document!=='undefined'){
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{initFreecadInspection();initComponentStudio();},{once:true});
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{initFreecadInspection();initComponentStudio();initHistoricalEngineering();},{once:true});
   else {initFreecadInspection();initComponentStudio();}
 }

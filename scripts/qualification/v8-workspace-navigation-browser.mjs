@@ -109,6 +109,14 @@ try{
    await twin.locator('#threadRun').click();
    assert.match(await twin.locator('#threadProjection').textContent(),/Net cured laminate estimate \(g\) · 72/);
    assert.match(await twin.locator('#threadClt').textContent(),/ANALYTICAL DEVELOPMENT CLT/);
+   assert.match(await twin.locator('#threadInstructions').textContent(),/INCOMPLETE/);
+   await twin.locator('#threadMinutes').fill('3');
+   assert.match(await twin.locator('#threadInstructions').textContent(),/not calculated/i);
+   await twin.locator('#threadRun').click();
+   assert.match(await twin.locator('#threadInstructions').textContent(),/INCOMPLETE/);
+   await twin.locator('#threadLoad').click();
+   await twin.locator('#threadRun:not([disabled])').waitFor({state:'visible'});
+   assert.match(await twin.locator('#threadInstructions').textContent(),/not calculated/i);
    await page.screenshot({path:resolve(output,'engineering-thread-'+width+'.png'),fullPage:true});
    console.log('DESIGNSTUDIO ENGINEERING THREAD BROWSER PASS',width,height);
    assert.deepEqual(errors,[]);

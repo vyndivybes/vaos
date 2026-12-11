@@ -1,0 +1,127 @@
+// One allowlisted V8 navigation contract. Native specialist assets are mounted
+// in the V8 shell; embedding a tool is not evidence of operational readiness.
+const vaea=(id,label,view)=>({id,label,view,domain:'product',href:'/vaea-workbench/index.html#'+view});
+export const VAEA_VIEWS=Object.freeze([
+ vaea('vaea-cad','CAD & FreeCAD','cad'),
+ vaea('vaea-components','Component swapping','components'),
+ vaea('vaea-architecture','Ply architecture','ply-architecture'),
+ vaea('vaea-layup','Ply book & layup','layup'),
+ vaea('vaea-clt','Composite calculator / CLT','clt'),
+ vaea('vaea-analysis','FEA & CFD analysis','analysis'),
+ vaea('vaea-history','Historical engineering archive','history'),
+ vaea('vaea-bom','BOM & manufacturing','bom'),
+]);
+const tool=(id,label,domain,href)=>({id,label,domain,href});
+export const WORKSPACES=Object.freeze([
+ ...VAEA_VIEWS,
+ tool('factory-native','Factory Command / Native 3D','factory','/factory-command-v5.html'),
+ tool('engineering-viewer','Engineering artifact viewer','product','/engineering-viewer.html'),
+ tool('missions','Mission status','workforce','/mission-status.html'),
+ tool('agent-supervision','Agent supervision','workforce','/agent-supervision.html'),
+ tool('workforce-analytics','Workforce analytics','workforce','/workforce-analytics.html'),
+ tool('visual-intelligence','Visual intelligence & BI','command','/visual-intelligence.html'),
+ tool('market-intelligence','Market intelligence','market','/market-intelligence.html'),
+ tool('neural-knowledge','Neural knowledge','academy','/neural-knowledge.html'),
+ tool('prelaunch','Prelaunch workspace','enterprise','/prelaunch-workspace.html'),
+ tool('agent-exchange','Agent exchange','workforce','/agent-exchange.html'),
+ tool('multimodal','Camera & files','jarvis','/jarvis-multimodal.html'),
+ tool('skills','Skills & voice','jarvis','/skills.html'),
+ tool('tenants','Tenant administration','governance','/tenants.html'),
+ tool('slack-qualification','Slack qualification','systems','/slack-qualification.html'),
+ tool('source-canary','A03 source canary','systems','/jarvis-a03-canary.html'),
+ tool('agent-drills','A06–A10 drills','academy','/jarvis-a06-a10.html'),
+ tool('l5-lab','L5 autonomy laboratory','academy','/jarvis-l5-sandbox.html'),
+ tool('workforce-exercise','Workforce exercise','workforce','/workforce-exercise.html'),
+]);
+const byId=new Map(WORKSPACES.map(w=>[w.id,w]));
+const byHref=new Map(WORKSPACES.map(w=>[w.href,w]));
+const aliases=new Map([
+ ['/vaea-workbench/index.html','vaea-cad'],['/vaea-workbench/','vaea-cad'],
+ ['/factory-command-v5','factory-native'],['/factory-twin','factory-native'],['/factory-twin.html','factory-native'],
+ ['/product-twin','vaea-cad'],['/product-twin.html','vaea-cad'],
+]);
+const v8Aliases=new Map([
+ ['/v3','#command/0'],['/v3/','#command/0'],['/v3/index.html','#command/0'],
+ ['/v3/#engineering','#factory/5'],['/v3/#factory','#factory/0'],
+ ['/visual-command','#command/3'],['/visual-command.html','#command/3'],
+ ['/spatial-command','#factory/6'],['/spatial-command.html','#factory/6'],
+]);
+export const workspaceHash=id=>byId.has(id)?'#tool/'+id:null;
+export function workspaceForHash(hash){return typeof hash==='string'&&hash.startsWith('#tool/')?byId.get(hash.slice(6))||null:null;}
+export function resolveWorkspace(path){
+ if(typeof path!=='string'||!path.startsWith('/')||path.startsWith('//')||path.includes('\\'))return null;
+ if(byHref.has(path))return byHref.get(path);
+ if(aliases.has(path))return byId.get(aliases.get(path));
+ if(v8Aliases.has(path))return {hash:v8Aliases.get(path)};
+ return null;
+}
+export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalThis.window}={}){
+ const view=doc?.getElementById('view'),nav=doc?.getElementById('nav'),bar=doc?.querySelector('.topcontrols');
+ if(!view||!nav||!bar||doc.getElementById('v8-workspace-host'))return null;
+ let previousHash=/^#(?:command|enterprise|market|product|factory|workforce|jarvis|academy|governance|systems)\/\d+$/.test(win.location.hash)?win.location.hash:'#product/0';
+ let active=null,frame=null,framePath=null;
+ const host=doc.createElement('section');host.id='v8-workspace-host';host.hidden=true;host.style.cssText='min-width:0;width:100%;padding:12px 0;';
+ const header=doc.createElement('div');header.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px';
+ const heading=doc.createElement('h2');heading.textContent='V8 workspaces';heading.id='v8-workspace-title';
+ const status=doc.createElement('p');status.setAttribute('role','status');status.style.cssText='font-size:12px;opacity:.8;margin:8px 0';
+ const back=doc.createElement('button');back.type='button';back.textContent='Back to V8 dashboard';back.addEventListener('click',()=>goHash(previousHash));
+ header.append(heading,back);
+ const choices=doc.createElement('div');choices.id='v8-workspace-choices';choices.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px';
+ const body=doc.createElement('div');body.id='v8-workspace-content';
+ host.append(header,choices,status,body);view.before(host);
+ function button(label,fn,id){const b=doc.createElement('button');b.type='button';b.textContent=label;if(id)b.id=id;b.addEventListener('click',fn);return b;}
+ function closeDrawer(){const drawer=doc.getElementById('drawer');if(drawer?.classList.contains('open'))doc.getElementById('close')?.click();}
+ function clear(){active=null;host.hidden=true;view.hidden=false;frame=null;framePath=null;body.replaceChildren();choices.replaceChildren();}
+ function goHash(hash){if(win.location.hash===hash)sync();else win.location.hash=hash;}
+ function showDirectory(){
+  closeDrawer();active='directory';host.hidden=false;view.hidden=true;heading.textContent='V8 specialist workspaces';choices.replaceChildren();body.replaceChildren();frame=null;framePath=null;
+  status.textContent='Open an existing functional workspace within V8. Source qualification and authority remain separate.';
+  for(const domain of [...new Set(WORKSPACES.map(w=>w.domain))]){
+   const group=doc.createElement('section');group.style.cssText='margin:12px 0';const title=doc.createElement('h3');title.textContent=domain[0].toUpperCase()+domain.slice(1);group.append(title);
+   const grid=doc.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px';for(const w of WORKSPACES.filter(x=>x.domain===domain))grid.append(button(w.label,()=>goHash(workspaceHash(w.id))));
+   group.append(grid);body.append(group);
+  }
+ }
+ function show(w){
+  closeDrawer();active=w.id;host.hidden=false;view.hidden=true;heading.textContent=w.label;status.textContent='Opening the selected workspace · operational evidence not yet verified.';
+  choices.replaceChildren();for(const item of WORKSPACES.filter(x=>x.domain===w.domain)){
+   const b=button(item.label,()=>goHash(workspaceHash(item.id)));b.setAttribute('aria-pressed',String(item.id===w.id));choices.append(b);
+  }
+  const path=w.href.split('#')[0];
+  if(frame&&framePath===path){
+   try{frame.contentWindow.location.hash=w.href.split('#')[1]||'';}catch{frame.src=w.href;}
+  }else{
+   frame=doc.createElement('iframe');framePath=path;frame.src=w.href;frame.title=w.label;
+   frame.setAttribute('allow','fullscreen');frame.style.cssText='display:block;width:100%;height:calc(100dvh - 170px);min-height:560px;border:1px solid rgba(128,231,245,.25);border-radius:12px;background:#070c12';
+   const thisFrame=frame;
+   frame.addEventListener('load',()=>{if(frame!==thisFrame)return;try{const loc=frame.contentWindow.location;status.textContent=loc.pathname==='/login'?'Session verification required inside workspace.':'Workspace loaded · data, solver and release qualification remain independent.';}catch{status.textContent='Workspace response cannot be inspected · qualification HOLD';}});
+   frame.addEventListener('error',()=>{if(frame===thisFrame)status.textContent='Workspace load failed · qualification HOLD';});
+   body.replaceChildren(frame);
+  }
+  frame.title=w.label;
+ }
+ function sync(){
+  const hash=win.location.hash;
+  if(hash==='#tool/directory'){showDirectory();return;}
+  const w=workspaceForHash(hash);if(w){show(w);return;}
+  if(/^#(?:command|enterprise|market|product|factory|workforce|jarvis|academy|governance|systems)\/\d+$/.test(hash))previousHash=hash;
+  if(active)clear();
+ }
+ function open(path){const w=resolveWorkspace(path);if(!w)return false;goHash(w.hash||workspaceHash(w.id));return true;}
+ const entry=button('VAEA DesignStudio',()=>goHash(workspaceHash('vaea-cad')),'v8-vaea-designstudio');bar.append(entry);
+ const directory=button('All workspaces',()=>goHash('#tool/directory'),'v8-all-workspaces');bar.append(directory);
+ function domainTools(){
+  const tabs=doc.getElementById('tabs');if(!tabs)return;
+  const selected=nav.querySelector('[aria-current="page"]');const domain=selected?.dataset?.go?.split(':')[0];
+  const matches=WORKSPACES.filter(w=>w.domain===domain);if(!matches.length)return;
+  if(doc.getElementById('v8-domain-tools'))return;
+  const strip=doc.createElement('div');strip.id='v8-domain-tools';strip.style.cssText='display:flex;flex-wrap:wrap;gap:6px;padding:8px 0;width:100%';
+  for(const w of matches)strip.append(button(w.label,()=>goHash(workspaceHash(w.id))));
+  tabs.append(strip);
+ }
+ doc.addEventListener('click',e=>{const el=e.target?.closest?.('[data-go],[data-tab]');if(el&&active)clear();},true);
+ win.addEventListener('hashchange',sync);win.addEventListener('popstate',sync);
+ if(typeof MutationObserver!=='undefined'){const tabs=doc.getElementById('tabs');if(tabs)new MutationObserver(domainTools).observe(tabs,{childList:true});}
+ domainTools();sync();
+ return {open,openDirectory:()=>goHash('#tool/directory')};
+}

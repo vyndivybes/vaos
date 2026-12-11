@@ -8,6 +8,10 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 const execFileAsync=promisify(execFile);
 const freecadWorker=fileURLToPath(new URL('../../factory-twin/cad-altitude/harness/freecad_worker.py',import.meta.url));
+function findCalculixCmd(){
+ const candidates=[process.env.CALCULIX_CCX,'C:\\Program Files\\CalculiX\\ccx.exe','C:\\Program Files\\FreeCAD 1.0\\bin\\ccx.exe','C:\\Program Files\\FreeCAD 0.21\\bin\\ccx.exe'].filter(Boolean);
+ return candidates.find(p=>existsSync(p))||null;
+}
 function findFreecadCmd(){
  const candidates=[process.env.FREECAD_CMD,'C:\\Program Files\\FreeCAD 1.0\\bin\\freecadcmd.exe','C:\\Program Files\\FreeCAD 0.21\\bin\\freecadcmd.exe','C:\\Program Files\\FreeCAD 0.20\\bin\\freecadcmd.exe'].filter(Boolean);
  return candidates.find(p=>existsSync(p))||null;
@@ -153,6 +157,27 @@ export async function createCompanion({dataDir,token=randomBytes(32).toString('b
      const data=await readFile(resolve(dataDir,'artifacts',artifactMatch[1]));
      res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="'+artifactMatch[1]+'"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(data);return;
     }
+    if(req.method==='GET'&&path==='/api/fea/health'){
+     const ccx=findCalculixCmd();
+     return json(res,200,{ok:true,available:Boolean(ccx),ccx});
+    }
+    if(req.method==='POST'&&path==='/api/fea/solve-zone'){
+     const ccx=findCalculixCmd();
+     if(!ccx)throw error('CALCULIX_UNAVAILABLE',503);
+     const data=await body(req);
+     const zone=text(data.zone||'DT',16),grade=text(data.grade||'T800H',24);
+     const E1=Number(data.E1)||168e9,E2=Number(data.E2)||10e9,nu12=Number(data.nu12)||0.3,tMm=Number(data.thicknessMm)||2.06;
+     const id=randomUUID(),jobBase=resolve(dataDir,'uploads','fea_'+id),inpPath=jobBase+'.inp',datPath=jobBase+'.dat';
+     const inp=['*HEADING','VAOS '+zone+' '+grade,'*NODE','1,0,0,0','2,0.5,0,0','3,0.5,0.05,0','4,0,0.05,0','*ELEMENT,TYPE=S4,ELSET=EALL','1,1,2,3,4','*SHELL SECTION,ELSET=EALL,MATERIAL=CFRP',String(tMm/1000),'*MATERIAL,NAME=CFRP','*ELASTIC,TYPE=ENGINEERING CONSTANTS',`${E1},${E2},${E2},${nu12},${nu12},${nu12},${E2*0.5},${E2*0.5}`,`${E2*0.4},293`,'*BOUNDARY','1,1,6','4,1,6','*STEP','*STATIC','*CLOAD','2,3,-500','3,3,-500','*NODE PRINT,NSET=NALL','U','*EL PRINT,ELSET=EALL','S','*END STEP'].join('\n');
+     try{
+      await writeFile(inpPath,inp,'utf8');
+      await execFileAsync(ccx,[jobBase],{cwd:resolve(dataDir,'uploads'),timeout:30000,windowsHide:true});
+      const dat=await readFile(datPath,'utf8').catch(()=>'');
+      return json(res,200,{ok:true,solver:'CalculiX',zone,grade,datPreview:dat.slice(0,1200)});
+     }finally{
+      for(const ext of ['.inp','.dat','.frd','.sta','.cvg'])await unlink(jobBase+ext).catch(()=>{});
+     }
+    }
     if(req.method==='GET'&&path==='/api/freecad/health'){
      const freecadCmd=findFreecadCmd();
      return json(res,200,{ok:true,available:Boolean(freecadCmd&&existsSync(freecadWorker)),assemblyAvailable:Boolean(freecadCmd&&existsSync(fileURLToPath(new URL('../../factory-twin/cad-altitude/harness/freecad_assembly_worker.py',import.meta.url)))),workerScriptExists:existsSync(freecadWorker)});
@@ -171,12 +196,12 @@ export async function createCompanion({dataDir,token=randomBytes(32).toString('b
      if(!/\.(step|stp)$/i.test(filename))throw error('STEP_FILE_REQUIRED');
      if(typeof data.contentBase64!=='string'||!data.contentBase64.length||data.contentBase64.length>35000000)throw error('STEP_PAYLOAD_INVALID');
      const role=/^[a-z_]{2,32}$/.test(String(data.role||''))?data.role:'frame';
-     const id=randomUUID(),stepPath=resolve(dataDir,'uploads',id+'.step'),outPath=resolve(dataDir,'uploads',id+'.json');
+     const id=randomUUID(),stepPath=resolve(dataDir,'uploads',id+'.step'),outPath=resolve(dataDir,'uploads',id+'.json'),glbPath=resolve(dataDir,'uploads',id+'.glb');
      try{
       const step=Buffer.from(data.contentBase64,'base64');
       if(!step.length||step.length>10000000||step.toString('base64')!==data.contentBase64||!step.subarray(0,128).toString('utf8').trimStart().startsWith('ISO-10303-21;'))throw error('STEP_CONTENT_INVALID');
       await writeFile(stepPath,step);
-      await execFileAsync(freecadCmd,[freecadWorker,stepPath,role,outPath],{timeout:60000,windowsHide:true});
+      await execFileAsync(freecadCmd,[freecadWorker,stepPath,role,outPath,'--glb',glbPath],{timeout:60000,windowsHide:true});
       const parsed=JSON.parse(await readFile(outPath,'utf8'));
       if(parsed.worker_ok!==true)throw error('FREECAD_INSPECTION_FAILED',422);
       const {step:temporaryPath,...receipt}=parsed;
@@ -184,6 +209,7 @@ export async function createCompanion({dataDir,token=randomBytes(32).toString('b
      }finally{
       await unlink(stepPath).catch(()=>{});
       await unlink(outPath).catch(()=>{});
+      await unlink(glbPath).catch(()=>{});
      }
     }
     throw error('NOT_FOUND',404);

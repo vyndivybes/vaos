@@ -18,6 +18,7 @@ export const WORKSPACES=Object.freeze([
  tool('factory-native','Factory Command / Native 3D','factory','/factory-command-v5.html'),
  tool('founder-console','Founder decision & evidence console','command','/founder-console.html'),
  tool('engineering-viewer','Engineering artifact viewer','product','/engineering-viewer.html'),
+ tool('engineering-thread','Engineering digital thread','product','/factory-command-v5.html#engineeringThreadFactory'),
  tool('missions','Mission status','workforce','/mission-status.html'),
  tool('agent-supervision','Agent supervision','workforce','/agent-supervision.html'),
  tool('workforce-analytics','Workforce analytics','workforce','/workforce-analytics.html'),
@@ -153,7 +154,7 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
  function domainTools(){
   const tabs=doc.getElementById('tabs');if(!tabs)return;
   const selected=nav.querySelector('[aria-current="page"]');const domain=selected?.dataset?.go?.split(':')[0];
-  const matches=WORKSPACES.filter(w=>w.domain===domain);if(!matches.length)return;
+  const matches=WORKSPACES.filter(w=>w.domain===domain||(domain==='factory'&&w.id==='engineering-thread'));if(!matches.length)return;
   if(doc.getElementById('v8-domain-tools'))return;
   const strip=doc.createElement('div');strip.id='v8-domain-tools';strip.style.cssText='display:flex;flex-wrap:wrap;gap:6px;padding:8px 0;width:100%';
   for(const w of matches)strip.append(button(w.label,()=>goHash(workspaceHash(w.id))));

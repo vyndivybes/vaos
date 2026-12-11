@@ -6,6 +6,9 @@ on:
       - 'apps/web/lib/v8-home*'
       - 'apps/web/lib/v8-kpi-functional.mjs'
       - 'apps/web/v8-live-runtime*'
+      - 'apps/web/v8-workspace-navigation*'
+      - 'apps/web/vaea-workbench/**'
+      - 'scripts/qualification/v8-workspace-navigation-browser.mjs'
       - 'apps/web/vaos-v8.html'
       - 'scripts/qualification/v8-kpi-browser.mjs'
       - '.github/workflows/v8-kpi-browser-qualification.yml'
@@ -15,6 +18,9 @@ on:
       - 'apps/web/lib/v8-home*'
       - 'apps/web/lib/v8-kpi-functional.mjs'
       - 'apps/web/v8-live-runtime*'
+      - 'apps/web/v8-workspace-navigation*'
+      - 'apps/web/vaea-workbench/**'
+      - 'scripts/qualification/v8-workspace-navigation-browser.mjs'
       - 'apps/web/vaos-v8.html'
       - 'scripts/qualification/v8-kpi-browser.mjs'
       - '.github/workflows/v8-kpi-browser-qualification.yml'
@@ -41,10 +47,16 @@ jobs:
           fi
       - name: Qualify data-first KPI browser behavior
         run: node scripts/qualification/v8-kpi-browser.mjs
+      - name: Qualify canonical workspace navigation
+        run: |
+          node --test apps/web/v8-workspace-navigation.test.mjs apps/web/v8-live-runtime.test.mjs apps/web/lib/v8-home.test.mjs
+          node scripts/qualification/v8-workspace-navigation-browser.mjs
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: v8-kpi-browser-evidence
-          path: qualification-evidence/v8-kpi/
+          path: |
+            qualification-evidence/v8-kpi/
+            qualification-evidence/v8-navigation/
           retention-days: 7
           if-no-files-found: warn

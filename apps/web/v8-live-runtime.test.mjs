@@ -108,9 +108,9 @@ test('attachFullscreenButton and toggleTwinFullscreen expand and restore .nx-can
   assert.equal(m.get('v8-twin-fullscreen').textContent, 'Full screen ?');
 });
 
-test('openV8ToolsDrawer populates V8 #drawer with all 19 nestled modules and fails closed if missing', () => {
+test('openV8ToolsDrawer populates V8 #drawer with all 26 qualified navigation entries and fails closed if missing', () => {
   assert.equal(openV8ToolsDrawer(null), false);
-  assert.equal(V8_DRAWER_MODULES.reduce((n, g) => n + g.items.length, 0), 19);
+  assert.equal(V8_DRAWER_MODULES.reduce((n, g) => n + g.items.length, 0), 26);
   const makeEl = (tag = 'div') => {
     const el = {
       tagName: tag, id: '', textContent: '', innerHTML: '', className: '', title: '', src: '',

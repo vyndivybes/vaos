@@ -243,12 +243,12 @@ const LEGACY_V8_REDIRECTS = new Map([
   ['/v3', '/v8'],
   ['/v3/', '/v8'],
   ['/v3/index.html', '/v8'],
-  ['/visual-command', '/v8'],
-  ['/visual-command.html', '/v8'],
-  ['/spatial-command', '/v8'],
-  ['/spatial-command.html', '/v8'],
-  ['/factory-twin', '/factory-command-v5.html'],
-  ['/factory-twin.html', '/factory-command-v5.html'],
+  ['/visual-command', '/v8#tool/visual-intelligence'],
+  ['/visual-command.html', '/v8#tool/visual-intelligence'],
+  ['/spatial-command', '/v8#factory/6'],
+  ['/spatial-command.html', '/v8#factory/6'],
+  ['/factory-twin', '/v8#tool/factory-native'],
+  ['/factory-twin.html', '/v8#tool/factory-native'],
 ]);
 
 function loginRedirect(request) {
@@ -286,7 +286,9 @@ function uncachedWorkspaceAsset(path, response) {
     '/neural-knowledge', '/neural-knowledge.html',
     '/spatial-command', '/spatial-command.html',
     '/agent-exchange', '/agent-exchange.html',
-    '/jarvis-l5-sandbox.html',
+    '/jarvis-l5-sandbox.html', '/vaea-workbench', '/vaea-workbench/', '/vaea-workbench/index.html',
+    '/jarvis-multimodal.html', '/tenants.html', '/slack-qualification.html', '/jarvis-a03-canary.html',
+    '/jarvis-a06-a10.html', '/workforce-exercise.html',
   ].includes(path);
   const isExecutableModule = path.endsWith('.mjs') || path.endsWith('.js');
   const isWorkspaceStylesheet = path.endsWith('.css');

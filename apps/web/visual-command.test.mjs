@@ -18,7 +18,7 @@ test('visual browser module is present in the static Cloudflare asset closure',(
  const ignore=read('./.assetsignore');
  const worker=read('./cloudflare-worker.mjs');
  assert.match(ignore,/!lib\/visual-command-model\.mjs/);
- assert.match(worker,/\['\/visual-command\.html', '\/v8'\]/);
+ assert.match(worker,/\['\/visual-command\.html', '\/v8#tool\/visual-intelligence'\]/);
 });
 
 test('visual switching is session gated and reuses the existing BI entrypoint',()=>{

@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {WORKSPACES, resolveWorkspace, workspaceHash, workspaceForHash, VAEA_VIEWS} from './v8-workspace-navigation.mjs';
+import {V8_DRAWER_MODULES} from './v8-live-runtime.mjs';
+import {VAEA_ROUTES, selectVaeaView} from './vaea-workbench/workspace-navigation.mjs';
+const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+test('each engineering function has a unique deep link and a real workbench control',()=>{
+ const html=read('./vaea-workbench/index.html');
+ assert.equal(VAEA_VIEWS.length,8);
+ for(const v of VAEA_VIEWS){
+  const entry=resolveWorkspace(v.href);
+  assert.equal(entry.id,v.id);
+  assert.equal(workspaceForHash(workspaceHash(v.id)).id,v.id);
+  assert.ok(VAEA_ROUTES[v.view]);
+  for(const id of VAEA_ROUTES[v.view].ids) assert.ok(html.includes('id="'+id+'"'),id);
+ }
+ assert.equal(new Set(VAEA_VIEWS.map(v=>v.href)).size,8);
+});
+test('all original specialist modules resolve to allowed same-origin routes and shipped assets',()=>{
+ for(const g of V8_DRAWER_MODULES)for(const v of g.items){
+  const route=resolveWorkspace(v.href);assert.ok(route,v.href);
+  if(route.href){const p=route.href.split('#')[0];assert.ok(existsSync(new URL('.'+p,import.meta.url)),p);}
+ }
+});
+test('legacy links point to matching V8 domains rather than a generic homepage',()=>{
+ assert.equal(resolveWorkspace('/v3/#engineering').hash,'#factory/5');
+ assert.equal(resolveWorkspace('/visual-command.html').hash,'#tool/visual-intelligence');
+ assert.equal(resolveWorkspace('/spatial-command.html').hash,'#factory/6');
+ assert.equal(resolveWorkspace('/factory-twin.html').id,'factory-native');
+ assert.equal(resolveWorkspace('/product-twin.html').id,'vaea-cad');
+ assert.equal(resolveWorkspace('/workspace.html?legacy=1'),null);
+ for(const bad of ['https://evil.example/product-twin.html','//evil.example','/unknown.html','/vaea-workbench/index.html#bad'])assert.equal(resolveWorkspace(bad),null);
+});
+test('VAEA view selection opens the appropriate existing controls without solving or executing',()=>{
+ const clicks=[],scrolls=[],nodes=new Map();
+ for(const route of Object.values(VAEA_ROUTES))for(const id of route.ids)nodes.set(id,{hidden:false,click(){clicks.push(id)},closest(){return null},scrollIntoView(){scrolls.push(id)},setAttribute(){}});
+ const doc={getElementById:id=>nodes.get(id)||null,querySelector:s=>({click(){clicks.push(s)}})};
+ assert.equal(selectVaeaView(doc,'ply-architecture'),true);
+ assert.ok(clicks.includes('openPlyArchitectureStudio'));
+ assert.equal(selectVaeaView(doc,'components'),true);
+ assert.equal(nodes.get('freecadComponentStudio').open,true);
+ assert.equal(selectVaeaView(doc,'unknown'),false);
+ assert.ok(!clicks.some(x=>/AssembleVariant|AnalyseLaminate|SimRun|PushEvidence/.test(x)));
+});
+test('V8 workspace navigation remains in the main shell and metric inspectors stay data-first',()=>{
+ const runtime=read('./v8-live-runtime.mjs'), source=read('./v8-workspace-navigation.mjs');
+ assert.match(runtime,/mountV8WorkspaceNavigation/);
+ assert.match(source,/v8-workspace-host/);
+ assert.match(source,/v8-vaea-designstudio/);
+ assert.match(source,/v8-domain-tools/);
+ assert.match(runtime,/v8InspectorKind === 'metric'/);
+ assert.match(read('./vaea-workbench/index.html'),/workspace-navigation\.mjs/);
+});

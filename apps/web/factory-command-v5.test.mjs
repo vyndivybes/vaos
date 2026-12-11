@@ -744,7 +744,7 @@ test('archived V3 discovery and shipped twin recovery preserve authentication',a
  assert.match(legacy,/id="ft-main"[^>]*hidden/);
  assert.match(css,/\.v3-boot-splash\s*\{pointer-events:none/);
  assert.match(shell,/engineeringRendererOwnsGpu/);
- assert.match(worker,/\['\/factory-twin', '\/factory-command-v5\.html'\]/);
+ assert.match(worker,/\['\/factory-twin', '\/v8#tool\/factory-native'\]/);
  assert.match(worker,/'\/product-twin', '\/product-twin\.html'/);
 });
 test('session diagnostics distinguish missing sign-in from service and network failures',async()=>{

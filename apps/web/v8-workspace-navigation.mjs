@@ -58,7 +58,7 @@ export function resolveWorkspace(path){
 export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalThis.window}={}){
  const view=doc?.getElementById('view'),nav=doc?.getElementById('nav'),bar=doc?.querySelector('.topcontrols');
  if(!view||!nav||!bar||doc.getElementById('v8-workspace-host'))return null;
- let previousHash=/^#(?:command|enterprise|market|product|factory|workforce|jarvis|academy|governance|systems)\/\d+$/.test(win.location.hash)?win.location.hash:'#product/0';
+ let previousHash=/^#(?:command|enterprise|market|product|factory|workforce|jarvis|academy|governance|systems)\/\d+$/.test(win.location.hash)?win.location.hash:'#command/0';
  let active=null,frame=null,framePath=null,desiredHref=null;
  const hideDashboard=()=>{view.hidden=true;view.style.display='none';};
  const showDashboard=()=>{view.hidden=false;view.style.removeProperty('display');};

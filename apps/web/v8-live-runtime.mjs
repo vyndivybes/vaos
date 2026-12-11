@@ -164,6 +164,7 @@ const INSPECTOR_MODULE_ROUTES = [
     { label: 'Factory Command V5', href: '/factory-command-v5.html' },
     { label: 'Product Twin (R56)', href: '/product-twin.html' },
     { label: 'Engineering Viewer', href: '/engineering-viewer.html' },
+    { label: 'VAEA Workbench', href: '/vaea-workbench/index.html' },
   ]},
   { match: /jarvis|co-pilot|\bai\b/i, targets: [
     { label: 'Agent Supervision', href: '/agent-supervision.html' },

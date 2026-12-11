@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Vāyú Shastr · VYNDI VAEA Engineering Workbench</title>
+  <script type="module" crossorigin src="/vaea-workbench/assets/index-CTMyRdsP.js"></script>
+  <link rel="stylesheet" crossorigin href="/vaea-workbench/assets/index-7WgzTtGr.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand-block">
+      <img class="vayu-logo" src="/vaea-workbench/brand/vayu-primary-emblem.png" alt="Vāyú Shastr Pvt Ltd">
+      <div class="brand-divider"></div>
+      <div>
+        <div class="vayu-wordmark">VĀYÚ SHASTR PVT LTD</div>
+        <div class="product-title">VYNDI · VAEA Engineering Workbench</div>
+        <div class="product-subtitle">Geometry · CAD · Aerodynamics · Composites · Manufacturing · Validation</div>
+      </div>
+    </div>
+    <div class="header-centre">
+      <div class="motto">LIGHTER · FURTHER · STRONGER</div>
+      <div class="motto-sub">ENGINEERED FOR ENDURANCE</div>
+    </div>
+    <div class="header-right">
+      <div class="header-launchers"><span>COMPOSITES TOOLS · STAGE 5</span></div>
+      <div class="authority-selector">
+        <span>AUTHORITY VIEW</span>
+        <select id="authorityRevision" aria-label="Engineering authority view">
+          <option value="5.3.8">Rev 5.3.8 · controlled reference</option>
+          <option value="5.3.9 E-K75" selected>Rev 5.3.9 E-K75 · frame authority</option>
+          <option value="5.4 FK75">Rev 5.4 FK75 · front-end development</option>
+        </select>
+      </div>
+      <div id="stateStrip"></div>
+    </div>
+  </header>
+
+  <nav class="stage-nav" aria-label="Engineering stages">
+    <button class="stage-tab active" data-stage="design"><span>1.</span> DESIGN</button>
+    <button class="stage-tab" data-stage="geometry"><span>2.</span> GEOMETRY</button>
+    <button class="stage-tab" data-stage="clearance"><span>3.</span> CLEARANCE & FIT</button>
+    <button class="stage-tab" data-stage="structure"><span>4.</span> STRUCTURE</button>
+    <button class="stage-tab" data-stage="laminate"><span>5.</span> COMPOSITES</button>
+    <button class="stage-tab" data-stage="manufacturing"><span>6.</span> MANUFACTURING</button>
+    <button class="stage-tab" data-stage="validation"><span>7.</span> VALIDATION</button>
+    <div class="menu-strip">
+      <button type="button" data-menu="file">FILE</button>
+      <button type="button" data-menu="view">VIEW</button>
+      <button type="button" data-menu="tools">TOOLS</button>
+      <button type="button" data-menu="settings">SETTINGS</button>
+      <button type="button" data-menu="help">HELP</button>
+    </div>
+  </nav>
+
+  <main class="dashboard-shell">
+    <aside id="controls" class="left-rail">
+      <section id="geometryPanel" class="panel compact-panel reference-geometry-panel">
+        <div class="panel-head"><h3>Geometry Controls</h3><span class="panel-kicker">VEDM governed</span></div>
+        <div class="control-caption">Size</div>
+        <div class="quick-choice" id="quickSize">
+          <button type="button" data-quick-size="XS">XS</button>
+          <button type="button" data-quick-size="S">S</button>
+          <button type="button" data-quick-size="M" class="active">M</button>
+          <button type="button" data-quick-size="L">L</button>
+          <button type="button" data-quick-size="XL">XL</button>
+        </div>
+        <label class="native-control">Size authority <select id="size"></select></label>
+
+        <div class="control-caption">Tyre Size (700c)</div>
+        <div class="quick-choice tyre-choice" id="quickTyre">
+          <button type="button" data-quick-tyre="28">28</button>
+          <button type="button" data-quick-tyre="30">30</button>
+          <button type="button" data-quick-tyre="32">32</button>
+          <button type="button" data-quick-tyre="35" class="active">35</button>
+          <button type="button" data-quick-tyre="38">38</button>
+          <button type="button" data-quick-tyre="40">40</button>
+        </div>
+        <label>Tyre width <input id="tyreW" type="number" step=".5"></label>
+        <label>Tyre height <input id="tyreH" type="number" step=".5"></label>
+
+        <div class="geometry-parameter-grid">
+          <label>Wheelbase <input id="wheelbase" type="number" step=".1"></label>
+          <label>Chainstay <input id="chainstay" type="number" step=".1"></label>
+          <label>Seat tube <input id="seatTubeLength" type="number" min="250" step=".5"></label>
+          <label>Seatstay <input id="seatstay" type="number" step=".1" disabled></label>
+          <label>BB drop <input id="bbDrop" type="number" step=".1"></label>
+          <label>Crank <input id="crank" type="number" step=".5"></label>
+          <label>Fork rake <input id="offset" type="number" step=".1"></label>
+          <label>Head angle <input id="headAngle" type="number" min="60" max="80" step=".1"></label>
+        </div>
+      </section>
+
+      <section id="datumPanel" class="panel compact-panel">
+        <div class="panel-head"><h3>E-K75 DT/HT Station</h3><span class="panel-kicker">datum control</span></div>
+        <button id="resetEk75" class="wide-button">Reset to E-K75 datum</button>
+        <label class="range-row"><span>Junction ΔX</span><input id="junctionX" type="range" min="-20" max="20" step=".5" value="0"><output id="junctionXo"></output></label>
+        <label class="range-row"><span>Junction ΔY</span><input id="junctionY" type="range" min="-10" max="10" step=".5" value="0"><output id="junctionYo"></output></label>
+        <label class="range-row"><span>Junction ΔZ</span><input id="junctionZ" type="range" min="-10" max="25" step=".5" value="0"><output id="junctionZo"></output></label>
+        <label class="range-row"><span>Section station</span><input id="station" type="range" min="0" max="1" step=".01" value=".35"><output id="stationO"></output></label>
+      </section>
+
+      <section id="datumStudio" class="panel compact-panel">
+        <div class="panel-head"><h3>Datum Studio</h3><span class="panel-kicker">development override</span></div>
+        <div class="tool-note">Select a datum and apply local X/Y/Z offsets. Datum edits change connected live surfaces and invalidate downstream evidence; they do not rewrite VEDM authority.</div>
+        <label>Datum <select id="datumSelect"></select></label>
+        <label>ΔX <input id="datumX" type="number" step=".5" value="0"></label>
+        <label>ΔY <input id="datumY" type="number" step=".5" value="0"></label>
+        <label>ΔZ <input id="datumZ" type="number" step=".5" value="0"></label>
+        <div class="studio-actions"><button id="datumReset">Reset selected</button><button id="datumResetAll">Reset all datums</button></div>
+        <div id="datumReadout" class="mono compare-box">Select a datum.</div>
+
+        <div class="panel-subtitle">VAEA DSS+ Seatstay</div>
+        <label>Seatstay drop <input id="seatstayDrop" type="number" min="0" max="160" step="1" value="0"></label>
+        <div id="dssStatus" class="architecture-status">UNFROZEN · 0 mm · conventional top attachment</div>
+      </section>
+
+      <section id="architecturePanel" class="panel compact-panel">
+        <div class="panel-head"><h3>VAEA Architecture</h3><span class="panel-kicker">development map</span></div>
+        <div class="architecture-grid">
+          <div><b>DT</b><span>K75 / KVF ~3.5:1</span><small>controlled station family</small></div>
+          <div><b>TT</b><span>3.2:1 aero</span><small>development surface</small></div>
+          <div><b>ST</b><span>3.0:1 KVF</span><small>development surface</small></div>
+          <div><b>DSS+</b><span>Dropped seatstay</span><small>drop dimension unfrozen</small></div>
+        </div>
+      </section>
+
+      <section id="tubeDesigner" class="panel studio-panel">
+        <div class="panel-head"><h3>VAEA Tube Shape Studio</h3><span class="panel-kicker">premium</span></div>
+        <div class="tool-note">Parametric Kamm / ellipse / superellipse development. CFD and laminate acceptance remain solver-gated.</div>
+        <div class="member-selector" aria-label="Frame member selector">
+          <button class="member-tab active" data-member="DOWN_TUBE">Down Tube</button>
+          <button class="member-tab" data-member="TOP_TUBE">Top Tube</button>
+          <button class="member-tab" data-member="SEAT_TUBE">Seat Tube</button>
+          <button class="member-tab" data-member="HEAD_TUBE">Head Tube</button>
+          <button class="member-tab" data-member="CHAINSTAY">Chainstay</button>
+          <button class="member-tab" data-member="SEATSTAY">Seatstay</button>
+          <button class="member-tab" data-member="FORK">Fork</button>
+          <button class="member-tab" data-member="SEATPOST">Seatpost</button>
+        </div>
+        <div id="memberAuthorityNote" class="surface-note">Down tube uses the controlled K75 station family. Exact monocoque closure is supplied by the frame/fork/seatpost STEP.</div>
+        <div id="memberEditScope" class="member-edit-scope">EDIT TARGET · DOWN TUBE ONLY — all other member drafts are locked</div>
+        <label>Preset <select id="profilePreset"></select></label>
+        <label>Profile family <select id="profileFamily"><option value="KAMM_NACA">Kamm-tail / NACA parent</option><option value="ELLIPSE">Ellipse</option><option value="SUPERELLIPSE">Superellipse</option></select></label>
+        <label>Chord / length <input id="kammChord" type="number" min="1" step=".1"></label>
+        <label>Max thickness <input id="kammThickness" type="number" min="1" step=".1"></label>
+        <label class="kamm-only">Retained λ <input id="kammLambda" type="number" min=".05" max="1" step=".01"></label>
+        <label class="super-only">Superellipse n <input id="superExp" type="number" min="1.2" max="8" step=".1" value="2.5"></label>
+        <label>Section rotation <input id="profileRotation" type="number" min="-90" max="90" step=".5" value="0"></label>
+
+        <div class="studio-actions">
+          <button id="kammFromStation">Use member station</button>
+          <button id="kammReset">Reset selected member</button>
+        </div>
+
+        <div class="section-preview-title">Cross-Section Preview</div>
+        <canvas id="kammCanvas" width="360" height="260"></canvas>
+        <div id="kammStats" class="mono dense-readout"></div>
+
+        <details>
+          <summary>Preliminary wall / mass estimate</summary>
+          <label>Uniform wall <input id="wallThickness" type="number" min=".1" step=".1" value="2.5"></label>
+          <label>Density g/cm³ <input id="profileDensity" type="number" min=".1" step=".01" value="1.55"></label>
+        </details>
+
+        <div class="compare-title">A/B Section Comparison</div>
+        <div class="studio-actions">
+          <button id="saveProfileA">Capture A</button>
+          <button id="saveProfileB">Capture B</button>
+          <button id="clearCompare">Clear</button>
+        </div>
+        <div id="compareStats" class="mono compare-box">Capture two sections to compare geometry.</div>
+
+        <div class="studio-actions export-row">
+          <button id="exportKammDxf">DXF</button><button id="exportKammSvg">SVG</button><button id="exportKammCsv">CSV</button><button id="exportKammJson">JSON</button>
+        </div>
+        <button id="exportStationSweep" class="wide-button">Export controlled K75 station sweep</button>
+
+        <div class="loft-panel">
+          <div class="panel-subtitle">Multi-Station 3D Surface Control</div>
+          <label class="check-label"><span>Show VAEA frame surfaces</span><input id="loftEnabled" type="checkbox" checked></label>
+          <label>Continuity <select id="loftContinuity"><option value="LINEAR">Linear / G0</option><option value="C1">Smooth C1 / G1-style</option><option value="C2" selected>Smooth C2 / G2-style</option></select></label>
+          <label>Longitudinal rings <input id="loftRings" type="number" min="3" max="240" step="2" value="41"></label>
+          <label>Section points <input id="loftPoints" type="number" min="24" max="240" step="8" value="72"></label>
+          <label>End twist <input id="loftTwist" type="number" min="-90" max="90" step=".5" value="0"></label>
+          <label class="check-label"><span>Apply edited section to selected member</span><input id="loftUseCurrent" type="checkbox" checked></label>
+          <label class="check-label"><span>Selected-member wireframe</span><input id="loftWireframe" type="checkbox"></label>
+          <div id="loftStats" class="mono compare-box">Loft preview not generated.</div>
+          <div class="studio-actions"><button id="exportLoftObj">OBJ</button><button id="exportLoftStl">STL</button><button id="exportLoftJson">Loft JSON</button></div>
+        </div>
+      </section>
+    </aside>
+
+    <section id="viewportWrap" class="centre-stage">
+      <div id="toolbar" class="viewport-toolbar">
+        <label class="file">Load frame/fork/seatpost STEP<input id="stepFile" type="file" accept=".step,.stp"></label>
+        <label class="file">Load result JSON<input id="resultFile" type="file" accept=".json"></label>
+        <button data-view="SIDE">SIDE</button><button data-view="TOP">TOP</button><button data-view="FRONT">FRONT</button><button data-view="ISO">ISO</button>
+        <button id="resetField">Reset result colours</button>
+        <span id="previewBadge" class="preview-badge">LIVE PREVIEW · NO STEP</span>
+      </div>
+
+      <div class="step-source" id="stepSource">Exact monocoque source: load the E-K75 frame/fork/seatpost STEP.</div>
+      <div class="viewport-frame">
+        <div class="viewport-legend">
+          <div><i class="legend-swatch development"></i>Development · Rev 5.3.9 E-K75</div>
+          <div><i class="legend-swatch reference"></i>Imported STEP reference</div>
+        </div>
+        <div class="viewport-status-banner">
+          <span id="viewportModeLabel">Engineering geometry</span>
+          <b id="dashboardStageName">DESIGN</b>
+        </div>
+        <div id="resultLegend" class="result-legend" hidden>
+          <div id="resultLegendTitle" class="result-legend-title">SCALAR FIELD</div>
+          <div id="resultLegendLoadCase" class="result-legend-case">Load case —</div>
+          <div class="result-legend-body">
+            <div class="result-gradient"></div>
+            <div class="result-ticks">
+              <b id="resultLegendMax">—</b>
+              <span id="resultLegendQ3">—</span>
+              <span id="resultLegendMid">—</span>
+              <span id="resultLegendQ1">—</span>
+              <b id="resultLegendMin">—</b>
+            </div>
+          </div>
+          <div id="resultLegendSource" class="result-legend-source">Validated solver result</div>
+        </div>
+        <div id="viewport"></div>
+      </div>
+
+      <div id="metrics" class="metric-strip reference-metrics"></div>
+
+      <div class="lower-diagnostics reference-diagnostics">
+        <section id="keyDimensionsCard" class="diagnostic-card key-dimensions-card">
+          <div class="diag-head">Key Dimensions (Current)</div>
+          <div id="dashboardKeyDimensions" class="dimension-table"></div>
+        </section>
+        <section id="clearanceCard" class="diagnostic-card clearance-visual-card">
+          <div class="diag-head">Clearance Envelope</div>
+          <div class="clearance-visual">
+            <div class="clearance-wheel"></div>
+            <div class="clearance-fork"></div>
+            <div class="clearance-arcs"></div>
+          </div>
+          <div class="diag-value unsolved">UNSOLVED</div>
+          <div class="diag-caption">Assembly screening is live; exact release clearance requires controlled CAD.</div>
+          <div class="gate-line"><span>Minimum gate</span><b>7 mm</b></div>
+          <div class="gate-line"><span>Preferred</span><b>10–12 mm</b></div>
+        </section>
+        <section id="sectionCard" class="diagnostic-card section-visual-card">
+          <div class="diag-head">Tube Cross-Section</div>
+          <div class="section-card-grid">
+            <canvas id="dashboardSectionCanvas" width="180" height="180"></canvas>
+            <div id="dashboardSectionSummary" class="mono diag-mono">Live section properties are shown in the engineering panel.</div>
+          </div>
+        </section>
+      </div>
+
+      <div class="pipeline-panel">
+        <div class="pipeline-title">Design Change → Consequence Pipeline</div>
+        <div class="pipeline-grid">
+          <div class="pipe-step active"><b>1. Geometry</b><span>Parametric configuration</span></div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step"><b>2. CAD</b><span>Controlled B-rep / STEP</span></div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step"><b>3. Clearance</b><span>Tyre / crown / drivetrain / service</span></div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step"><b>4. Mesh</b><span>Converged model</span></div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step"><b>5. FEA</b><span>Solver + load-case evidence</span></div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step"><b>6. Ply Stress</b><span>σ₁ · σ₂ · τ₁₂</span></div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step"><b>7. Failure</b><span>Tsai-Wu / Hashin</span></div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step"><b>8. Composites</b><span>Ply architecture / CLT / failure</span></div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step"><b>9. Manufacturing</b><span>DFM / tooling / QC-NDT</span></div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step"><b>10. Validation</b><span>Prototype / ISO / release evidence</span></div>
+        </div>
+      </div>
+    </section>
+
+    <aside id="analysis" class="right-rail">
+      <div class="analysis-tabs">
+        <button class="analysis-tab active" data-panel="structure">STRUCTURE</button>
+        <button class="analysis-tab" data-panel="laminate">COMPOSITES</button>
+        <button class="analysis-tab" data-panel="clearance">CLEARANCE</button>
+        <button class="analysis-tab" data-panel="validation">VALIDATION</button>
+      </div>
+
+      <section id="compositesControlDeck" class="panel composites-deck" data-analysis-view="laminate">
+        <div class="panel-head"><h3>Composites Control Deck</h3><span class="panel-kicker">governed workflow</span></div>
+        <div class="composites-tool-strip">
+          <button id="openPlyArchitectureStudio" type="button">Ply Architecture</button>
+          <button id="compositesPlyBookBtn" type="button">Ply Book</button>
+          <button id="compositesMaterialsBtn" type="button">Materials</button>
+          <button id="compositesCltBtn" type="button">CLT / ABD</button>
+          <button id="openAnalysisStudio" type="button">Failure & Hotspots</button>
+          <button id="compositesTraceBtn" type="button">Traceability</button>
+          <button id="compositesLayupBtn" type="button">Layup / Mfg</button>
+        </div>
+        <div class="tool-note">Sequence: architecture → governed ply rows → qualified material card → CLT/ABD → solver ply stresses → failure screening → verified CAD/FEA mapping → manufacturing evidence.</div>
+      </section>
+
+      <section id="authorityContextPanel" class="panel authority-context-panel" data-analysis-view="structure laminate clearance validation">
+        <div class="panel-head"><h3>Configuration Control</h3><span class="panel-kicker">revision authority</span></div>
+        <div id="revisionContext" class="governance-readout"></div>
+      </section>
+
+      <section id="engineeringSuitePanel" class="panel suite-panel" data-analysis-view="structure laminate clearance validation">
+        <div class="panel-head"><h3>Integrated Engineering Suite</h3><span class="panel-kicker">15-module development environment</span></div>
+
+        <details open>
+          <summary>1–3 · Assembly / Interference / Toe overlap</summary>
+          <label class="check-label"><span>Show component assembly</span><input id="suiteAssemblyVisible" type="checkbox" checked></label>
+          <label class="check-label"><span>Show toe screening marker</span><input id="suiteToeVisible" type="checkbox"></label>
+          <label class="check-label"><span>Show service envelopes</span><input id="suiteServiceVisible" type="checkbox"></label>
+          <div class="suite-form-grid">
+            <label>BB shell width <input id="suiteBbWidth" type="number" value="85.5" step=".1"></label>
+            <label>Seatpost Ø <input id="suiteSeatpostDia" type="number" value="27.2" step=".1"></label>
+            <label>Rim internal <input id="suiteRimInternal" type="number" value="25" step=".5"></label>
+            <label>Rim depth <input id="suiteRimDepth" type="number" value="45" step="1"></label>
+            <label>Front rotor <input id="suiteFrontRotor" type="number" value="160" step="10"></label>
+            <label>Rear rotor <input id="suiteRearRotor" type="number" value="140" step="10"></label>
+            <label>Front axle width <input id="suiteFrontAxle" type="number" value="100" step="1"></label>
+            <label>Rear axle width <input id="suiteRearAxle" type="number" value="142" step="1"></label>
+            <label>Stem length <input id="suiteStemLength" type="number" value="90" step="5"></label>
+            <label>Routing port Ø <input id="suitePortDia" type="number" value="6" step=".5"></label>
+          </div>
+          <label>Min envelope gap <input id="suiteMinGap" type="number" value="2" step=".5"></label>
+          <label>Shoe length <input id="suiteShoeLength" type="number" value="275" step="1"></label>
+          <label>Cleat from heel <input id="suiteCleatHeel" type="number" value="165" step="1"></label>
+          <label>Shoe width <input id="suiteShoeWidth" type="number" value="100" step="1"></label>
+          <div id="suiteAssemblySummary" class="suite-box"></div>
+        </details>
+
+        <details id="compositesPlyDetails">
+          <summary>4–5 · Ply Book / CAD–FEA traceability</summary>
+          <div class="suite-form-grid">
+            <label>Ply ID <input id="suitePlyId" value="PLY-001"></label>
+            <label>Patch ID <input id="suitePatchId" value="DTHT-P01"></label>
+            <label>Material ID <input id="suiteMaterialId" list="suiteMaterialOptions" value="TC750_T700S12K_TWILL_120"></label><datalist id="suiteMaterialOptions"></datalist>
+            <label>Orientation <select id="suitePlyOrientation"><option value="0">0°</option><option value="45">+45°</option><option value="-45">-45°</option><option value="90">90°</option></select></label>
+            <label>Ply thickness <input id="suitePlyThickness" type="number" value=".224" step=".001"></label>
+            <label>Quantity <input id="suitePlyQty" type="number" value="1" min="1"></label>
+            <label>Side <select id="suitePlySide"><option>BOTH</option><option>LEFT</option><option>RIGHT</option></select></label>
+            <label>Layup order (OML→IML) <input id="suitePlyOrder" type="number" min="1" step="1" placeholder="required to verify order"></label>
+            <label>Surface <select id="suitePlySurface"><option>OML</option><option>MID</option><option>IML</option></select></label>
+            <label>Clocking <input id="suitePlyClocking" type="number" value="0" step=".5"></label>
+            <label>Overlap <input id="suitePlyOverlap" type="number" value="0" step=".5"></label>
+            <label>Termination <select id="suitePlyTermination"><option>STAGGERED</option><option>FEATHERED</option><option>FULL</option></select></label>
+            <label>Ply cut ID <input id="suitePlyCutId" placeholder="KIT-DTHT-001"></label>
+            <label>Tool side <input id="suiteToolSide" placeholder="A / B / mould half"></label>
+            <label>Layup datum <input id="suiteLayupDatum" placeholder="controlled datum ID"></label>
+            <label>Start station mm <input id="suiteStartStation" type="number" min="0" step=".5"></label>
+            <label>End station mm <input id="suiteEndStation" type="number" min="0" step=".5"></label>
+            <label>Drop distance mm <input id="suiteDropDistance" type="number" min="0" step=".5"></label>
+            <label>Stagger position mm <input id="suiteStaggerPosition" type="number" min="0" step=".5"></label>
+            <label>Feather length mm <input id="suiteFeatherLength" type="number" min="0" step=".5"></label>
+            <label class="check-label"><span>Debulk after this ply</span><input id="suiteDebulkAfter" type="checkbox"></label>
+            <label>Patch area mm² <input id="suitePatchArea" type="number" value="0" step="10"></label>
+            <label>Density g/cm³ <input id="suiteMaterialDensity" type="number" value="0" step=".01"></label>
+          </div>
+          <div class="studio-actions">
+            <button id="suiteAddPly">Add / update controlled ply</button>
+            <button id="suiteExportPly">Export Ply CSV</button>
+            <button id="suiteExportPlyJson">Export Ply JSON</button>
+          </div>
+          <label class="file suite-file">Import Ply Book JSON<input id="suitePlyFile" type="file" accept=".json"></label>
+          <label class="file suite-file">Load supplier material JSON<input id="suiteMaterialFile" type="file" accept=".json"></label>
+          <div id="suiteMaterialQualification" class="suite-box"></div>
+          <div class="panel-subtitle">CLT / ABD governed laminate solve</div>
+          <div class="suite-form-grid">
+            <label>CLT patch <select id="suiteCltPatch"></select></label>
+            <label>CLT side <select id="suiteCltSide"><option value="LEFT">LEFT</option><option value="RIGHT">RIGHT</option></select></label>
+          </div>
+          <div class="tool-note">CLT solves one explicitly governed patch-side laminate only. The solve is blocked until that side has a VERIFIED OML→IML layup order.</div>
+          <div class="panel-subtitle">CLT / ABD load vector</div>
+          <div class="suite-form-grid">
+            <label>Nx (N/mm) <input id="suiteNx" type="number" value="0" step="1"></label>
+            <label>Ny (N/mm) <input id="suiteNy" type="number" value="0" step="1"></label>
+            <label>Nxy (N/mm) <input id="suiteNxy" type="number" value="0" step="1"></label>
+            <label>Mx (N) <input id="suiteMx" type="number" value="0" step="1"></label>
+            <label>My (N) <input id="suiteMy" type="number" value="0" step="1"></label>
+            <label>Mxy (N) <input id="suiteMxy" type="number" value="0" step="1"></label>
+          </div>
+          <div class="tool-note">CLT convention: material moduli MPa, ply thickness mm, membrane resultants N/mm, bending/twisting resultants N per unit width.</div>
+          <button id="suiteAnalyseLaminate" class="wide-button">Run CLT / failure analysis</button>
+          <div id="suiteLaminateAnalysis" class="suite-box">No laminate solve has been run.</div>
+          <div id="suitePlySummary" class="suite-box"></div>
+          <div id="suitePlyRows" class="suite-table"></div>
+          <div class="panel-subtitle">CAD ↔ Ply ↔ FEA verified mapping</div>
+          <div class="studio-actions">
+            <button id="suiteMappingTemplate" type="button">Download mapping template / STEP topology</button>
+            <label class="file suite-file">Import verified patch mapping JSON<input id="suiteTraceMappingFile" type="file" accept=".json"></label>
+          </div>
+          <div class="tool-note">Required schema VYNDI_PATCH_MAPPING_V1. It must match the live geometry fingerprint and exact loaded STEP SHA-256, and include actual STEP face/triangle targets plus FEA element triangle targets. Geometry or CAD changes invalidate verification automatically.</div>
+          <div id="suiteTraceSummary" class="suite-box"></div>
+        </details>
+
+        <details>
+          <summary>6–7 · Simcenter / CFD</summary>
+          <label>Simcenter bridge <input id="suiteSimUrl" value="http://127.0.0.1:8794"></label>
+          <label>Bridge token <input id="suiteSimToken" type="password" autocomplete="off"></label>
+          <div class="studio-actions">
+            <button id="suiteSimHealth">Bridge health</button>
+            <button id="suiteSimPrepare">Prepare FEA case</button>
+            <button id="suiteSimRun">Run prepared case</button>
+            <button id="suiteSimFetch">Fetch FEA result</button>
+            <button id="suiteExportFeaCase">Export FEA case</button>
+            <button id="suiteExportCfdCase">Export CFD case</button>
+          </div>
+          <label class="file suite-file">Load FEA result JSON<input id="suiteFeaFile" type="file" accept=".json"></label>
+          <label class="file suite-file">Load CFD result JSON<input id="suiteCfdFile" type="file" accept=".json"></label>
+          <pre id="suiteSimOut" class="suite-pre"></pre>
+          <div id="suiteCfdOut" class="suite-box">CFD solver result not loaded.</div>
+        </details>
+
+        <details id="compositesManufacturingDetails">
+          <summary>8–10 · Manufacturing / QC-NDT / Physical validation</summary>
+          <div class="panel-subtitle">Generated layup work-instruction readiness</div>
+          <div class="studio-actions">
+            <button id="suiteExportLayupCsv" type="button">Export layup CSV</button>
+            <button id="suiteExportLayupJson" type="button">Export layup JSON</button>
+          </div>
+          <div id="suiteLayupRows" class="suite-table"></div>
+          <div class="suite-form-grid">
+            <label>Mfg stage <select id="suiteMfgStage"></select></label>
+            <label>Status <select id="suiteMfgStatus"><option>OPEN</option><option>PASS</option><option>FAIL</option><option>APPROVED</option></select></label>
+            <label>Evidence ref <input id="suiteMfgEvidence" placeholder="controlled work instruction / record"></label>
+          </div>
+          <button id="suiteSetMfg" class="wide-button">Update manufacturing stage</button>
+          <div class="suite-form-grid">
+            <label>Inspection ID <input id="suiteInspectionId" value="NDT-001"></label>
+            <label>Zone <input id="suiteInspectionZone" value="DTHT-P01"></label>
+            <label>NDT method <select id="suiteNdtMethod"></select></label>
+            <label>Criterion <input id="suiteInspectionCriterion" value="Controlled criterion required"></label>
+            <label>Result <select id="suiteInspectionResult"><option>NOT_RUN</option><option>PASS</option><option>FAIL</option><option>NCR_ACCEPTED</option></select></label>
+            <label>Evidence ref <input id="suiteInspectionEvidence" placeholder="NDT report / image / NCR"></label>
+          </div>
+          <button id="suiteAddInspection" class="wide-button">Add QC/NDT record</button>
+          <div class="suite-form-grid">
+            <label>Validation case <select id="suiteValidationCase"></select></label>
+            <label>Status <select id="suiteValidationStatus"><option>NOT_RUN</option><option>PASS</option><option>FAIL</option><option>WAIVED_WITH_AUTHORITY</option></select></label>
+            <label>Evidence ref <input id="suiteValidationEvidence" placeholder="test report / waiver authority"></label>
+          </div>
+          <button id="suiteSetValidation" class="wide-button">Update validation case</button>
+          <div id="suiteMfgSummary" class="suite-box"></div>
+        </details>
+
+        <details>
+          <summary>11–12 · Frame mass / BOM mass</summary>
+          <div class="suite-form-grid">
+            <label>Waste % <input id="suiteWastePct" type="number" value="0" step=".5"></label>
+            <label>Insert mass g <input id="suiteInsertMass" type="number" value="0" step="1"></label>
+            <label>Paint mass g <input id="suitePaintMass" type="number" value="0" step="1"></label>
+            <label>Adhesive mass g <input id="suiteAdhesiveMass" type="number" value="0" step="1"></label>
+            <label>Hardware mass g <input id="suiteHardwareMass" type="number" value="0" step="1"></label>
+            <label>BOM item <input id="suiteBomId" value="FRAME"></label>
+            <label>Quantity <input id="suiteBomQty" type="number" value="1"></label>
+            <label>Mass g <input id="suiteBomMass" type="number" value="0" step="1"></label>
+          </div>
+          <button id="suiteBomSet" class="wide-button">Set BOM mass</button>
+          <div id="suiteBomSummary" class="suite-box"></div>
+        </details>
+
+        <details>
+          <summary>13 · Revision graphical diff</summary>
+          <div class="studio-actions"><button id="suiteExportSnapshot">Export current geometry snapshot</button><button id="suiteClearRevision">Clear ghost</button></div>
+          <label class="file suite-file">Load comparison snapshot<input id="suiteRevisionFile" type="file" accept=".json"></label>
+          <div id="suiteRevisionSummary" class="suite-box"></div>
+        </details>
+
+        <details>
+          <summary>14–15 · VYNDI OS evidence sync / Release readiness</summary>
+          <div class="panel-subtitle">Governed evidence registry</div>
+          <div class="suite-form-grid">
+            <label>Evidence domain <select id="suiteEvidenceDomain"></select></label>
+            <label>Evidence ID <input id="suiteEvidenceId" value="EVID-001"></label>
+            <label>Reference <input id="suiteEvidenceRef" placeholder="file / report / controlled record"></label>
+            <label>Status <select id="suiteEvidenceStatus"><option>ATTACHED</option><option>VERIFIED</option><option>PASS</option><option>ACCEPTED</option></select></label>
+          </div>
+          <button id="suiteAddEvidence" class="wide-button">Attach evidence reference</button>
+          <div id="suiteEvidenceRegistry" class="suite-box"></div>
+
+          <div class="panel-subtitle">Workspace / closure pack</div>
+          <div class="studio-actions">
+            <button id="suiteExportWorkspace">Export workspace</button>
+            <button id="suiteExportEvidence">Export evidence packet</button>
+          </div>
+          <label class="file suite-file">Import workspace JSON<input id="suiteWorkspaceFile" type="file" accept=".json"></label>
+
+          <label>VYNDI OS endpoint <input id="suiteVyndiUrl" placeholder="Configured VYNDI OS base URL"></label>
+          <label>Evidence token <input id="suiteVyndiToken" type="password" autocomplete="off"></label>
+          <div class="studio-actions"><button id="suitePushEvidence">Push to VYNDI OS</button></div>
+          <pre id="suiteEvidenceOut" class="suite-pre"></pre>
+          <div id="suiteReadiness" class="suite-box"></div>
+          <div class="panel-subtitle">15-workstream closure matrix</div>
+          <div id="suiteClosureMatrix" class="suite-table"></div>
+        </details>
+      </section>
+
+      <section id="structurePanel" class="panel result-overview" data-analysis-view="structure">
+        <div class="panel-head"><h3>Analysis Result Matrix</h3><span class="panel-kicker">solver governed</span></div>
+        <div class="loadcase-row">
+          <label>Load Case
+            <select id="dashboardLoadCase">
+              <option>LC01 · Vertical</option>
+              <option>LC02 · Cornering</option>
+              <option selected>LC03 · Braking (Front)</option>
+              <option>LC04 · Torsion</option>
+              <option>LC05 · Impact</option>
+            </select>
+          </label>
+          <button id="dashboardRunFea" type="button">Prepare FEA</button>
+        </div>
+        <div class="result-matrix reference-result-matrix">
+          <div class="result-tile" data-result="sigma1"><b>σ₁ (MPa)</b><div class="mini-frame-glyph"></div><span>NO DATA</span><small>Solver-gated</small></div>
+          <div class="result-tile" data-result="sigma2"><b>σ₂ (MPa)</b><div class="mini-frame-glyph"></div><span>NO DATA</span><small>Solver-gated</small></div>
+          <div class="result-tile" data-result="tau12"><b>τ₁₂ (MPa)</b><div class="mini-frame-glyph"></div><span>NO DATA</span><small>Solver-gated</small></div>
+          <div class="result-tile" data-result="failure"><b>Tsai-Wu Failure Index</b><div class="mini-frame-glyph"></div><span>NO DATA</span><small>Material + solver gated</small></div>
+          <div class="result-tile" data-result="displacement"><b>Displacement (mm)</b><div class="mini-frame-glyph wire"></div><span>NO DATA</span><small>Solver-gated</small></div>
+          <div class="result-tile" data-result="stiffness"><b>Stiffness (Relative)</b><div class="mini-frame-glyph"></div><span>NO DATA</span><small>Derived after validated solve</small></div>
+        </div>
+      </section>
+
+      <section id="plyRequirementPanel" class="panel ply-requirement-panel" data-analysis-view="structure laminate">
+        <div class="panel-head"><h3>Tube-wise Ply Requirement</h3><span class="panel-kicker">current analysis</span></div>
+        <div class="ply-grid ply-grid-head"><span>Region</span><span>Base Ply</span><span>Analysis</span><span>Status</span></div>
+        <div id="plyRequirementRows" class="ply-table"></div>
+      </section>
+
+      <section id="selectionPanel" class="panel" data-analysis-view="structure clearance">
+        <div class="panel-head"><h3>Selection</h3></div>
+        <div id="selection" class="mono">Click the cyan preview or imported STEP.</div>
+      </section>
+
+      <section id="tubeEngineeringPanel" class="panel" data-analysis-view="structure laminate">
+        <div class="panel-head"><h3>Tube Engineering Panel</h3></div>
+        <div id="tubeEngineering" class="mono"></div>
+      </section>
+
+      <section id="resultEnginePanel" class="panel" data-analysis-view="structure laminate">
+        <div class="panel-head"><h3>Result Engine</h3></div>
+        <label>Failure criterion <select id="criterion"><option value="tsai-wu">Tsai-Wu</option><option value="hashin">Hashin 2D</option><option value="max-stress">Max stress</option><option value="puck">Puck (gated)</option></select></label>
+        <div id="resultStatus" class="warning">UNSOLVED — load solver/ply result data.</div>
+      </section>
+
+      <section id="clearanceAnalysisPanel" class="panel" data-analysis-view="clearance">
+        <div class="panel-head"><h3>Clearance Analysis</h3><span class="panel-kicker">geometry gated</span></div>
+        <div id="clearanceAnalysis" class="mono">Exact surface clearance requires matching CAD/clearance evidence.</div>
+      </section>
+
+      <section id="interfaceRegisterPanel" class="panel" data-analysis-view="clearance validation">
+        <div class="panel-head"><h3>Component Interface Register</h3><span class="panel-kicker">fit / service / evidence</span></div>
+        <div id="interfaceRegister" class="interface-register"></div>
+      </section>
+
+      <section id="materialQualificationPanel" class="panel" data-analysis-view="laminate validation">
+        <div class="panel-head"><h3>Material Qualification</h3><span class="panel-kicker">Toray / prepreg data gate</span></div>
+        <div id="materialQualification" class="material-qualification"></div>
+      </section>
+
+      <section id="tracePanel" class="panel" data-analysis-view="structure laminate clearance validation">
+        <div class="panel-head"><h3>Traceability</h3></div>
+        <div id="trace" class="mono"></div>
+      </section>
+
+      <section id="validationPanel" class="panel authority-panel" data-analysis-view="validation">
+        <div class="panel-head"><h3>Design Baseline & Status</h3></div>
+        <div class="authority-grid">
+          <div class="authority-card"><span>Rev 5.3.8</span><b>CONTROLLED REFERENCE</b><small>VEDM authority retained</small></div>
+          <div class="authority-card development-card"><span>Rev 5.3.9 E-K75</span><b>DEVELOPMENT</b><small>Engineering evaluation</small></div>
+        </div>
+        <div class="governance-warning">FEA, ply and failure results require validated material data and exact geometry provenance. Development results are not release authority.</div>
+      </section>
+
+      <section id="manufacturingEvidencePanel" class="panel" data-analysis-view="structure validation">
+        <div class="panel-head"><h3>Manufacturing / Validation State</h3><span class="panel-kicker">downstream evidence</span></div>
+        <div id="manufacturingValidationState" class="governance-readout"></div>
+      </section>
+
+      <section id="manufacturingPanel" class="panel bridge-panel" data-analysis-view="structure laminate clearance validation">
+        <div class="panel-head"><h3>Local CAD Bridge</h3></div>
+        <p class="governance-warning">Fusion add-in v0.6.1 must be open with the protected source design. The desktop icon reads its local bridge configuration automatically. Custom tube shapes, datum moves and DSS+ overrides still require a matching CAD add-in command.</p>
+        <label>Token for developer server only (optional on desktop) <input id="bridgeToken" type="password" autocomplete="off"></label>
+        <div class="studio-actions"><button id="bridgeHealth">Health</button><button id="bridgeRun">Regenerate current variant</button></div>
+        <pre id="bridgeOut"></pre>
+      </section>
+    </aside>
+  </main>
+  <section id="plyArchitectureStudio" class="ply-architecture-room" hidden aria-label="VYNDI Ply Architecture Studio">
+    <header class="room-header">
+      <div><strong>VĀYÚ · VYNDI Ply Architecture Studio</strong><small>Controlled Ply Book → patch architecture → OML/IML stack → revision comparison</small></div>
+      <button id="closePlyArchitectureStudio" type="button">✕ CLOSE</button>
+    </header>
+    <div class="ply-arch-toolbar">
+      <div><span>CONTROLLED SOURCE</span><b id="plyArchitectureIdentity">—</b></div>
+      <button id="plyArchitectureRefresh" type="button">Refresh from Ply Book</button>
+      <button id="plyArchitectureExport" type="button">Export architecture JSON</button>
+      <label class="file ply-arch-file">Compare prior Ply Book<input id="plyArchitectureCompareFile" type="file" accept=".json"></label>
+      <button id="plyArchitectureClearCompare" type="button">Clear comparison</button>
+    </div>
+    <div class="ply-arch-body">
+      <div id="plyArchitectureSummary" class="ply-arch-summary"></div>
+      <div class="ply-arch-grid">
+        <aside class="ply-arch-patches">
+          <div class="ply-arch-title">Controlled patches</div>
+          <div id="plyArchitecturePatchList"></div>
+        </aside>
+        <main class="ply-arch-detail">
+          <div class="ply-arch-title">Recorded laminate architecture · OML → IML only when verified</div>
+          <div id="plyArchitecturePatchMeta" class="ply-arch-meta">No patch selected.</div>
+          <div id="plyArchitectureStack" class="ply-arch-stack"></div>
+          <div class="ply-arch-title">Physical ply sequence</div>
+          <div id="plyArchitectureRows" class="ply-arch-table"></div>
+        </main>
+      </div>
+      <section class="ply-arch-compare">
+        <div class="ply-arch-title">Revision comparison</div>
+        <div id="plyArchitectureDiff"></div>
+      </section>
+      <div class="ply-arch-governance">DEVELOPMENT / NOT RELEASED · This view derives only from the governed Workbench Ply Book. It does not invent material allowables, laminate acceptance, CAD patch geometry, FEA evidence, manufacturing approval or physical validation.</div>
+    </div>
+  </section>
+  <section id="analysisStudio" class="analysis-room" hidden aria-label="Engineering analysis studio">
+    <header class="room-header"><div><strong>VĀYÚ · Analysis Studio</strong><small>Controlled geometry · solver evidence · physical inspection</small></div><button id="closeAnalysisStudio" type="button">✕ CLOSE</button></header>
+    <nav class="room-nav" aria-label="Analysis disciplines"><button class="room-tab active" data-room="failure">FAILURE & HOTSPOTS</button><button class="room-tab" data-room="fea">FEA</button><button class="room-tab" data-room="cfd">CFD</button><button class="room-tab" data-room="ndt">NDT & VALIDATION</button></nav>
+    <div class="room-body">
+      <section data-room-panel="failure">
+        <div class="room-columns"><article class="room-card"><h2>Ply failure screening</h2><p>Use ply-local σ₁, σ₂, τ₁₂ and material-system strengths. This screen calls the workbench’s existing Tsai–Wu and 2D Hashin engines.</p><label class="file room-file">Import ply result JSON<input id="plyScreenFile" type="file" accept=".json"></label><button id="plyScreenTemplate" type="button">Download empty template</button><button id="recordAnalysisEvidence" type="button">Record screening evidence</button><div id="analysisEvidenceStatus" class="room-evidence-status">No screening evidence recorded.</div><div id="plyScreenStatus" class="room-status" role="status">UNSOLVED · No matching solver ply results loaded.</div><p>Tsai–Wu requires a justified F12 coefficient. Hashin is a plane-stress initiation check. Neither index predicts fatigue life, delamination or physical certification.</p></article>
+          <article class="room-card"><h2>Governing utilization</h2><div id="plyGaugeValue" class="room-gauge-value">—</div><div class="room-gauge-track" role="img" aria-label="Failure index utilization"><span id="plyGaugeFill"></span><i></i></div><div class="room-gauge-labels"><span>0</span><span>Review target 0.80</span><span>Initiation 1.00</span></div><div id="plyGaugeCaption" class="room-status">Awaiting solver evidence.</div></article></div>
+        <div class="room-columns"><article class="room-card"><h2>Critical stress area</h2><div id="plyHotspots" class="room-hotspots">No region, element or ply established.</div><p>IDs are supplied by the solver. A verified solver-mesh to STEP map is needed to highlight the precise spot on the 3D body.</p></article><article class="room-card"><h2>Frame adjustment to evaluate</h2><div id="plyAdjustment" class="room-status">Load traceable ply stresses and approved material allowables before proposing a frame adjustment.</div><p>Changes invalidate the matching CAD, mesh and existing load-case evidence.</p></article></div>
+      </section>
+      <section data-room-panel="fea" hidden><article class="room-card"><h2>FEA calculation improvements</h2><div id="roomFeaState" class="room-status"></div><ol><li>Link the analysed STEP, geometry SHA-256, named laminate patches and cured-ply material cards.</li><li>Document load cases, fixture compliance, contact, bearing and brake constraints.</li><li>Run mesh convergence at BB, HT–DT, crown, dropouts, mounts and ply drops.</li><li>Export ply-local σ₁, σ₂ and τ₁₂ by region, element and ply; cross-check stiffness, buckling, impact and fatigue separately.</li><li>Correlate against prototype strain measurements and physical tests.</li></ol></article></section>
+      <section data-room-panel="cfd" hidden><article class="room-card"><h2>CFD calculation improvements</h2><div id="roomCfdState" class="room-status"></div><ol><li>Fix rider/bike configuration, rotating wheels, moving ground, speed and yaw sweep.</li><li>Refine boundary layers at tyre, fork crown, DT–HT junction and Kamm tail; record grid sensitivity.</li><li>Report CdA, side force and steering moment by yaw, with pressure and separation fields.</li><li>Keep tyres, wheels, bottles and cockpit identical between variants; correlate with test data.</li></ol></article></section>
+      <section data-room-panel="ndt" hidden><article class="room-card"><h2>NDT and validation improvements</h2><div id="roomNdtState" class="room-status"></div><ol><li>Link inspection zones to CAD patches and ply transitions: HT–DT, BB, crown, mounts and dropouts.</li><li>Set method, reference coupon, detection limits and acceptance criteria with the manufacturer.</li><li>Record indication location, size, depth, inspector, instrument and disposition before and after physical tests.</li><li>Correlate NDT indications with risk maps; stress hotspots alone do not prove a defect.</li></ol></article></section>
+    </div>
+  </section>
+</body>
+</html>

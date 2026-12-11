@@ -1,0 +1,31 @@
+name: Canonical engineering thread qualification
+on:
+  pull_request:
+    paths:
+      - 'apps/web/engineering-thread*'
+      - 'apps/web/vaea-workbench/**'
+      - 'apps/web/factory-command-v5*'
+      - '.github/workflows/engineering-thread-qualification.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/engineering-thread*'
+      - 'apps/web/vaea-workbench/**'
+      - 'apps/web/factory-command-v5*'
+      - '.github/workflows/engineering-thread-qualification.yml'
+permissions:
+  contents: read
+jobs:
+  thread:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: node --test apps/web/engineering-thread.test.mjs apps/web/vaea-engineering-integration.test.mjs
+      - run: node --check apps/web/factory-command-v5.mjs
+      - run: node --input-type=module --check < apps/web/vaea-workbench/assets/index-CTMyRdsP.js

@@ -313,14 +313,14 @@ export function injectV8ViewportFix(doc) {
 export function mountInlineNative3D(doc) {
   const host = doc?.getElementById?.('m34-native-host'), fb = doc?.getElementById?.('m34-native-fallback');
   if (!host) return false;
-  const target = doc.getElementById('m34-product-canvas') ? '/vaea-workbench/index.html#cad' : '/factory-command-v5';
+  const isProduct = Boolean(doc.getElementById('m34-product-canvas'));
   if (fb) fb.style.display = 'none';
   host.style.display = 'block';
   if (!doc.getElementById('v8-native-3d-frame')) {
     const f = doc.createElement('iframe');
     const saved = (() => { try { return JSON.parse(localStorage.getItem('vaos_v8_params') || '{}'); } catch { return {}; } })();
-    const qs = `?embed=v8&zone=${encodeURIComponent(saved.zone || 'DT')}&grade=${encodeURIComponent(saved.grade || 'T700S')}`;
-    f.id = 'v8-native-3d-frame'; f.src = target.includes('/factory-command-v5') ? '/factory-command-v5.html' + qs : target; f.title = 'VAOS Native 3D Twin';
+    const query = new URLSearchParams({ embed: 'v8', zone: saved?.zone || 'DT', grade: saved?.grade || 'T700S' });
+    f.id = 'v8-native-3d-frame'; f.src = isProduct ? '/vaea-workbench/index.html#cad' : '/factory-command-v5.html?' + query; f.title = 'VAOS Native 3D Twin';
     f.setAttribute('allow', 'fullscreen');
     host.replaceChildren ? host.replaceChildren(f) : host.appendChild(f);
   }

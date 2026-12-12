@@ -136,3 +136,9 @@ export function compareDefinitions(a,b){
  const changed=encode(a)!==encode(b);
  return {changed,patches:[...new Set([...before.keys(),...after.keys()])].map(k=>{const p=after.get(k)||before.get(k);return {patchId:p.patchId,side:p.side,deltaThicknessMm:(after.get(k)?.thicknessMm||0)-(before.get(k)?.thicknessMm||0)};}),invalidates:changed?['CLT','FEA','CFD','BOM','CURE','DES','QUALITY','COST','PASSPORT']:[],...lock};
 }
+
+export function checkThreadSnapshot(raw,packet,sessionBound){
+ if(!packet?.sha256)return false;
+ if(raw==null)return sessionBound!==true;
+ try{return JSON.parse(raw)?.sha256===packet.sha256;}catch{return false;}
+}

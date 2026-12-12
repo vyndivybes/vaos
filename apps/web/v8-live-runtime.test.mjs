@@ -295,3 +295,32 @@ test('native maintenance runs the existing engine only on explicit request, pres
  set('condition','');run.listeners.click();assert.match(result.textContent,/invalid/i);
  set('condition',80);set('assetId','unknown');run.listeners.click();assert.match(result.textContent,/HOLD/);
 });
+
+
+import {calculateReferenceSchedule as sharedSchedule} from './factory-schedule-engine.mjs';
+import {spineForPhase as sharedSpine} from './factory-utility-register.mjs';
+import {mountV8FactoryPlanning} from './v8-factory-planning.mjs';
+test('V8 schedule and utilities run original scenario engines without page boot or theme imports',()=>{
+ const nodes=new Map();
+ const make=tag=>({tag,id:'',children:[],textContent:'',value:'',checked:false,listeners:{},setAttribute(){},addEventListener(k,v){this.listeners[k]=v;},appendChild(n){this.children.push(n);if(n.id)nodes.set(n.id,n);return n;},replaceChildren(...args){this.children=args;}});
+ const anchor=make('div');anchor.parentElement=make('section');nodes.set('m34-result',anchor);
+ const doc={getElementById:id=>nodes.get(id)||null,createElement:make};
+ assert.equal(mountV8FactoryPlanning(doc),true);assert.equal(mountV8FactoryPlanning(doc),false);
+ const get=id=>nodes.get('v8-'+id),set=(id,value)=>{get(id).value=String(value);};
+ assert.match(get('schedule-result').textContent,/not run/i);
+ const expected=sharedSchedule({queued:12,missedSlots:0,operators:10,paintDown:false});
+ get('schedule-run').listeners.click();
+ assert.match(get('schedule-result').textContent,new RegExp('Queue after one shift '+expected.remaining));
+ get('schedule-paint').checked=true;get('schedule-paint').listeners.change();
+ assert.match(get('schedule-result').textContent,/out of date/i);
+ get('schedule-run').listeners.click();assert.match(get('schedule-result').textContent,/Shifts to clear on hold/);
+ set('schedule-queued','');get('schedule-run').listeners.click();assert.match(get('schedule-result').textContent,/invalid/i);
+ assert.match(get('utility-summary').textContent,new RegExp(sharedSpine(1).required+' proposed'));
+ assert.match(get('utility-result').textContent,/HOLD_NO_INPUTS/);
+ set('utility-equipment','air-comp');set('utility-quantity',2);set('utility-rating',5);set('utility-hours',100);set('utility-duty',.5);set('utility-tariff',8);
+ get('utility-save').listeners.click();
+ assert.match(get('utility-result').textContent,/PARTIAL_SCENARIO/);assert.match(get('utility-result').textContent,/500 kWh/);assert.match(get('utility-result').textContent,/4,000/);
+ get('utility-clear').listeners.click();assert.match(get('utility-result').textContent,/HOLD_NO_INPUTS/);
+ set('utility-phase',3);get('utility-phase').listeners.change();assert.match(get('utility-summary').textContent,new RegExp(sharedSpine(3).required+' proposed'));
+ const source=readFileSync(new URL('./v8-factory-planning.mjs',import.meta.url),'utf8');assert.doesNotMatch(source,/factory-command-v5-operations|factory-command-v5-utility-spine|\.css/);
+});

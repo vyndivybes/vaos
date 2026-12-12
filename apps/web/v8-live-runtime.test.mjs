@@ -350,7 +350,8 @@ test('V8 utility forecast reads the approved plan on request and clears stale va
     approvedOperatingProjection:{
      schemaVersion:'VYNDI_APPROVED_OPERATING_PROJECTION_V1',readOnly:true,status:'MODELED_APPROVED_PLAN',
      planId:'utility-fixture',revision:2,approvedAt:'2025-01-01T00:00:00Z',horizonMonths:36,
-     horizonStart:'2025-01',approvedScenario:'base',
+     horizonStart:'2025-01',approvedScenario:'base',closedDemandStatus:'OBSERVED',
+     closedDemand:[{month:'2025-02',units:0,closeId:'test-close',revision:3}],
      scenarios:['base','delayed','stress'].map(scenario=>({scenario,months}))
     }
    }})};
@@ -359,15 +360,19 @@ test('V8 utility forecast reads the approved plan on request and clears stale va
  const doc={defaultView:win,getElementById:id=>nodes.get(id)||null,createElement:make};
  mountV8FactoryPlanning(doc);
  const read=nodes.get('v8-utility-read-plan'),plan=nodes.get('v8-utility-demand-plan');
+ const sales=nodes.get('v8-sales-evidence-status');
  assert.equal(calls,0);
  assert.match(plan.textContent,/HOLD/);
  await read.listeners.click();
  assert.equal(calls,1);
+ assert.match(sales.textContent,/Planned demand: 1 units.*Observed closed sales: 0 units.*actual minus plan: -1 units/);
  assert.match(plan.textContent,/revision 2.*0–11 planned units\/month.*66 planned units/);
  const phase=nodes.get('v8-utility-phase');phase.value='2';phase.listeners.change();
  assert.equal(calls,1);
  assert.match(plan.textContent,/12–23 planned units\/month.*210 planned units/);
  expire();
+ assert.match(sales.textContent,/stale/);
+ assert.doesNotMatch(sales.textContent,/Observed closed sales/);
  assert.match(plan.textContent,/HOLD/);
  stale=true;
  await read.listeners.click();

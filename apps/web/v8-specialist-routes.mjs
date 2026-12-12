@@ -38,7 +38,7 @@ export const SLOT_ROUTES=Object.freeze({
  ]),
  ...group('factory',[
   native('#factory/5','Equipment reconciliation',{heading:true}),
-  workspace('factory-native','command-utility-spine-panel'),
+  native('#factory/6','v8-utility-planning',{sourcePattern:'m34-result'}),
   workspace('factory-native','ops-tooling'),
   native('#factory/5','Directed material process routes',{heading:true}),
   native('#factory/6','m34-scenario'),
@@ -116,7 +116,7 @@ export const GENERIC_ROUTES=Object.freeze({
  retrieval:native('#jarvis/5','m8-memory-q'),lora:native('#academy/7','Recorded model adaptation and safety failures',{heading:true}),rl:native('#academy/7','m9-episodes'),evaluation:native('#academy/6','m9-pairs'),
  approvals:workspace('founder-console','founder-decision-queue'),risk:hold('No dedicated V8 risk register has been independently identified. The G3 corrective-action workspace is not a substitute.'),identity:native('#governance/4','Identity and session assurance',{heading:true}),
  ncr:hold('Dedicated NCR/CAPA workflow is not qualified in V8. Source discrepancies are not an NCR register.'),inspection:workspace('vaea-analysis'),release:workspace('founder-console','g3-action-heading'),dpp:native('#factory/8','m6-id'),commission:native('#factory/5','Equipment reconciliation',{heading:true}),
- audit:workspace('founder-console','g3-source-heading'),qualification:workspace('founder-console','g3-intelligence-panel'),recovery:workspace('prelaunch','launch-brief'),schedule:workspace('factory-native','ops-schedule'),
+ audit:workspace('founder-console','g3-source-heading'),qualification:workspace('founder-console','g3-intelligence-panel'),recovery:workspace('prelaunch','launch-brief'),schedule:native('#factory/6','v8-schedule-planning',{sourcePattern:'m34-result'}),
  vyndi:provider('vyndi'),windmill:probe('windmill'),automation:provider('activepieces'),spark:provider('spark'),google:probe('google'),slack:workspace('slack-qualification'),ontology:workspace('neural-knowledge','brain-source-summary'),dify:provider('dify'),github:provider('github'),
  workers:provider('cloudflare'),r2:provider('cloudflare'),db:provider('supabase'),secrets:provider('infisical'),obs:provider('grafana'),ci:native('#systems/5','Infrastructure and deployment',{heading:true}),
 });

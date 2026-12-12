@@ -3,6 +3,7 @@ import { mountV8WorkspaceNavigation, VAEA_VIEWS, workspaceHash } from './v8-work
 import { originalTaskBaseline, evaluateCapacityBalance } from './factory-twin-capacity-balance.mjs';
 import { projectV3FactoryScenario } from './v3-spatial-evidence.mjs';
 import {mountV8MaintenancePlanning} from './v8-maintenance-planning.mjs';
+import {mountV8FactoryPlanning} from './v8-factory-planning.mjs';
 // M11 P3: Live parity runtime bridge for V8 homepage.
 // Preserves vaos-v8.html visual design while enforcing fail-closed session verification,
 // durable logout revocation, legacy workspace rollback, and qualified native 3D twin handoff.
@@ -469,9 +470,9 @@ export function bootV8LiveRuntime() {
 
   const view = document.getElementById('view');
   if (view && typeof MutationObserver !== 'undefined') {
-    const observer = new MutationObserver(() => { attachNativeTwinLauncher(document); attachFullscreenButton(document); mountV8ConstrainedScenario(document); mountV8CapacityPlanning(document); mountV8MaintenancePlanning(document); });
+    const observer = new MutationObserver(() => { attachNativeTwinLauncher(document); attachFullscreenButton(document); mountV8ConstrainedScenario(document); mountV8CapacityPlanning(document); mountV8MaintenancePlanning(document); mountV8FactoryPlanning(document); });
     observer.observe(view, { childList: true, subtree: true });
-    attachNativeTwinLauncher(document); attachFullscreenButton(document); mountV8ConstrainedScenario(document); mountV8CapacityPlanning(document); mountV8MaintenancePlanning(document);
+    attachNativeTwinLauncher(document); attachFullscreenButton(document); mountV8ConstrainedScenario(document); mountV8CapacityPlanning(document); mountV8MaintenancePlanning(document); mountV8FactoryPlanning(document);
   }
 }
 

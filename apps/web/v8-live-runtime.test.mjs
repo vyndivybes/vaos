@@ -243,3 +243,32 @@ test('shared scene owns cleanup of its canvas and inspection HUD on normal dispo
  assert.match(end,/overheadHud\?\.remove\(\)/);
  assert.match(end,/canvas\.remove\(\)/);
 });
+
+
+import { mountV8CapacityPlanning } from './v8-live-runtime.mjs';
+test('native capacity workflow runs only on request, rejects invalid inputs and invalidates old output',()=>{
+ const nodes=new Map();
+ const make=tag=>({tag,id:'',children:[],textContent:'',value:'',listeners:{},setAttribute(){},addEventListener(k,v){this.listeners[k]=v;},appendChild(n){this.children.push(n);if(n.id)nodes.set(n.id,n);return n;}});
+ const anchor=make('div');anchor.parentElement=make('section');nodes.set('m34-result',anchor);
+ const doc={getElementById:id=>nodes.get(id)||null,createElement:make};
+ const calls=[];
+ const evaluate=(config,options)=>{calls.push({config,options});return {status:'SCENARIO',physicalFactoryVerified:false,productionWriteAuthorized:false,workingDaysPerMonth:22,validN:100,n:100,target:300,percentiles:{p10:280,p50:300,p90:310},pAtLeastTarget:.52,bottleneckStageName:'Cure',productionConservationVerified:true,featureSupport:{finiteWipBuffersBetweenStages:false}};};
+ assert.equal(mountV8CapacityPlanning(doc,{evaluate,storedKnobs:{shifts:28,shiftHours:9,kitsPerShift:18,utilizationPercent:80}}),true);
+ assert.equal(mountV8CapacityPlanning(doc,{evaluate}),false);
+ assert.equal(calls.length,0);
+ const panel=nodes.get('v8-capacity-planning'),result=nodes.get('v8-capacity-result'),run=nodes.get('v8-capacity-run');
+ const inputs=panel.children.flatMap(x=>x.children).filter(x=>x.tag==='input');
+ assert.deepEqual(inputs.map(x=>x.id),['v8-capacity-shiftHours','v8-capacity-kitsPerShift','v8-capacity-utilizationPercent']);
+ assert.match(panel.children.map(x=>x.textContent).join(' '),/22 working days/);
+ run.listeners.click();
+ assert.equal(calls.length,1);assert.equal(calls[0].config.shiftHours,9);assert.equal(calls[0].config.shifts,22);
+ assert.match(result.textContent,/280 \/ 300 \/ 310/);assert.match(result.textContent,/52%/);assert.match(result.textContent,/scenario/i);
+ inputs[0].value='10';inputs[0].listeners.input();assert.match(result.textContent,/out of date|not run/i);assert.equal(calls.length,1);
+ inputs[0].value='99';run.listeners.click();assert.match(result.textContent,/invalid/i);assert.equal(calls.length,1);
+});
+test('inspector no longer runs capacity simulation or synchronizes a legacy iframe',()=>{
+ const source=readFileSync(new URL('./v8-live-runtime.mjs',import.meta.url),'utf8');
+ const inspector=source.slice(source.indexOf('export function hydrateV8InspectorDrawer'),source.indexOf('export function mountV8LiveControls'));
+ assert.doesNotMatch(inspector,/evaluateCapacityBalance|vaos_v8_params|v8-native-3d-frame/);
+ assert.doesNotMatch(inspector,/v8InlineHref/);
+});

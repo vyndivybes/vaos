@@ -90,6 +90,11 @@ try{
    await page.locator('#command-trial-rows tr').nth(2).waitFor({state:'visible'});
    assert.equal(await page.locator('#command-trial-rows tr').count(),3);
    assert.deepEqual(legacyRequests,[]);
+   await page.evaluate(()=>{location.hash='#tool/factory-native/sales';});
+   await page.waitForURL('**/v8#factory/6/sales');
+   await page.getByRole('heading',{name:'Sales plan vs actual',exact:true}).waitFor({state:'visible'});
+   assert.match(await page.locator('#v8-sales-evidence-status').textContent(),/Unavailable/);
+   assert.deepEqual(legacyRequests,[]);
    page.off('request',watch);
    await page.evaluate(()=>{location.hash='#product/3';});
    await page.locator('[data-module="locked-product-04"][data-v8-route-state="ROUTED"]').click();

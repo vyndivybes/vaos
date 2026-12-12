@@ -34,7 +34,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
   canvas.setAttribute('aria-label','Interactive Babylon.js factory model. Use the department directory for keyboard selection.');
   canvas.tabIndex = 0;
   host.append(canvas);
-  let engine, scene, observer, labelLayer;
+  let engine, scene, observer, labelLayer, overheadHud;
   const loadedContainers=[];
   try {
     engine = new Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
@@ -301,7 +301,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     layer.className='command-cutaway-callouts';
     layer.setAttribute('aria-hidden','true');
     host.append(layer);
-    const overheadHud=document.createElement('div');
+    overheadHud=document.createElement('div');
     overheadHud.id='command-overhead-hud';
     overheadHud.hidden=true;
     overheadHud.style.cssText='position:absolute;z-index:12;min-width:220px;max-width:270px;padding:10px 12px;border-radius:10px;background:rgba(7,14,22,.92);border:1px solid rgba(128,231,245,.45);color:#e6f6fb;font:12px/1.4 system-ui,sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.55);pointer-events:auto;transform:translate(-50%,-100%)';
@@ -724,6 +724,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         product?.scene.dispose();product=null;
         observer.disconnect();
         layer.remove();
+        overheadHud.remove();
         engine.stopRenderLoop();
         for(const container of loadedContainers)container.dispose();
         scene.dispose();
@@ -735,6 +736,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
   } catch(error) {
     observer?.disconnect();
     labelLayer?.remove();
+    overheadHud?.remove();
     for(const container of loadedContainers)container.dispose();
     scene?.dispose();
     engine?.dispose();

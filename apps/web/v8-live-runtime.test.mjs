@@ -205,3 +205,21 @@ test('live V8 unlocks the shared native renderer without the local-only marker o
   assert.doesNotMatch(runtime.slice(runtime.indexOf('export function bootV8LiveRuntime')), /mountInlineNative3D\(document\)/);
   assert.doesNotMatch(runtime.slice(runtime.indexOf('export function bootV8LiveRuntime')), /b\.dataset\?\.m34Native/);
 });
+
+import { mountV8ConstrainedScenario } from './v8-live-runtime.mjs';
+import { projectV3FactoryScenario } from './v3-spatial-evidence.mjs';
+
+test('V8 presents existing V3 constrained scenario evidence natively, once and without actuals',()=>{
+ const nodes=new Map();
+ const element=tag=>({tag,children:[],textContent:'',setAttribute(){},appendChild(child){this.children.push(child);if(child.id)nodes.set(child.id,child);}});
+ const anchor=element('div'),parent=element('section');anchor.parentElement=parent;nodes.set('m34-result',anchor);
+ const doc={getElementById:id=>nodes.get(id)||null,createElement:element};
+ assert.equal(mountV8ConstrainedScenario(doc),true);
+ assert.equal(mountV8ConstrainedScenario(doc),false);
+ const panel=nodes.get('v8-constrained-scenario');
+ const content=panel.children.map(el=>el.textContent).join(' ');
+ for(const row of projectV3FactoryScenario().rows)assert.ok(content.includes(String(row.median)));
+ assert.match(content,/scenario only/i);
+ assert.match(content,/actuals unverified/i);
+ assert.equal(parent.children.length,1);
+});

@@ -95,6 +95,27 @@ try{
    await page.getByRole('heading',{name:'Sales plan vs actual',exact:true}).waitFor({state:'visible'});
    assert.match(await page.locator('#v8-sales-evidence-status').textContent(),/Unavailable/);
    assert.deepEqual(legacyRequests,[]);
+   const practiceKey='vaos-factory-operations-practice-v1';
+   await page.evaluate(key=>{
+    localStorage.setItem(key,JSON.stringify({
+     'tool:M-GRAVEL-R2':{request:'Inspection requested in scenario'},
+     'DEMO-F001':{qa:'In progress'}
+    }));
+    location.hash='#tool/factory-native/locked-factory-03';
+   },practiceKey);
+   await page.waitForURL('**/v8#factory/6/locked-factory-03');
+   const mould=page.locator('#v8-tooling-mould');
+   const toolingStatus=page.locator('#v8-tooling-status');
+   await mould.selectOption('M-GRAVEL-R2');
+   assert.match(await toolingStatus.textContent(),/Inspection requested in scenario/);
+   assert.match(await page.locator('#v8-tooling-use-count').textContent(),/23/);
+   await mould.selectOption('M-ROAD-R3');
+   await page.getByRole('button',{name:'Record practice inspection request'}).click();
+   assert.match(await toolingStatus.textContent(),/Inspection requested in scenario/);
+   const saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),practiceKey);
+   assert.equal(saved['DEMO-F001'].qa,'In progress');
+   assert.equal(saved['tool:M-ROAD-R3'].request,'Inspection requested in scenario');
+   assert.deepEqual(legacyRequests,[]);
    page.off('request',watch);
    await page.evaluate(()=>{location.hash='#product/3';});
    await page.locator('[data-module="locked-product-04"][data-v8-route-state="ROUTED"]').click();

@@ -27,7 +27,11 @@ test('legacy links point to matching V8 domains rather than a generic homepage',
  assert.equal(resolveWorkspace('/v3/#engineering').hash,'#factory/5');
  assert.equal(resolveWorkspace('/visual-command.html').hash,'#tool/visual-intelligence');
  assert.equal(resolveWorkspace('/spatial-command.html').hash,'#factory/6');
- assert.equal(resolveWorkspace('/factory-twin.html').id,'factory-native');
+ for(const path of ['/factory-twin.html','/factory-twin','/factory-command-v5.html','/factory-command-v5']){
+  assert.equal(workspaceHash(resolveWorkspace(path).id),'#factory/0',path);
+ }
+ assert.equal(resolveWorkspace('/factory-command-v5.html#command-dispatch-trial').hash,'#factory/6/dispatch');
+ assert.equal(workspaceForHash('#tool/factory-utilities').slotAnchor,'command-utility-spine-panel');
  assert.equal(resolveWorkspace('/product-twin.html').id,'vaea-cad');
  assert.equal(resolveWorkspace('/workspace.html?legacy=1'),null);
  for(const bad of ['https://evil.example/product-twin.html','//evil.example','/unknown.html','/vaea-workbench/index.html#bad'])assert.equal(resolveWorkspace(bad),null);

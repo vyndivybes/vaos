@@ -1,6 +1,9 @@
 import { mountJarvisHandsFreeConsole } from './v8-jarvis-console.mjs';
 import { mountV8WorkspaceNavigation, VAEA_VIEWS, workspaceHash } from './v8-workspace-navigation.mjs';
 import { originalTaskBaseline, evaluateCapacityBalance } from './factory-twin-capacity-balance.mjs';
+import { projectV3FactoryScenario } from './v3-spatial-evidence.mjs';
+import {mountV8MaintenancePlanning} from './v8-maintenance-planning.mjs';
+import {mountV8FactoryPlanning} from './v8-factory-planning.mjs';
 // M11 P3: Live parity runtime bridge for V8 homepage.
 // Preserves vaos-v8.html visual design while enforcing fail-closed session verification,
 // durable logout revocation, legacy workspace rollback, and qualified native 3D twin handoff.
@@ -223,21 +226,13 @@ export function hydrateV8InspectorDrawer(doc, { navigate = path => window.locati
     const row = doc.createElement('div');
     row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
 
-    const inlineBtn = doc.createElement('button');
-    inlineBtn.type = 'button';
-    inlineBtn.dataset.v8InlineHref = target.href;
-    inlineBtn.textContent = 'Open ' + target.label + ' in V8';
-    inlineBtn.style.cssText = 'flex:1;padding:8px 10px;border-radius:8px;cursor:pointer';
-    inlineBtn.addEventListener('click', () => navigate(target.href));
-
     const openBtn = doc.createElement('button');
     openBtn.type = 'button';
     openBtn.dataset.v8OpenHref = target.href;
-    openBtn.textContent = 'Open workspace';
+    openBtn.textContent = 'Open ' + target.label + ' in V8';
     openBtn.style.cssText = 'padding:8px 10px;border-radius:8px;cursor:pointer';
     openBtn.addEventListener('click', () => navigate(target.href));
 
-    row.appendChild(inlineBtn);
     row.appendChild(openBtn);
     box.appendChild(row);
   }
@@ -250,37 +245,6 @@ export function hydrateV8InspectorDrawer(doc, { navigate = path => window.locati
   allBtn.addEventListener('click', () => navigate('/v8#tool/directory'));
   box.appendChild(allBtn);
 
-  const mcBox = doc.createElement('div');
-  mcBox.id = 'v8-eng-mc-panel';
-  mcBox.style.cssText = 'margin-top:10px;padding:10px;border:1px solid rgba(110,200,255,0.22);border-radius:8px;background:rgba(10,24,38,0.65);font-size:12px;';
-  const saved = (() => { try { return JSON.parse(localStorage.getItem('vaos_v8_params') || '{}'); } catch { return {}; } })();
-  const state = { zone: saved.zone || 'DT', grade: saved.grade || 'T700S', ...originalTaskBaseline(), ...(saved.knobs || {}) };
-  const saveAndSync = () => {
-    try { localStorage.setItem('vaos_v8_params', JSON.stringify({ zone: state.zone, grade: state.grade, knobs: { shifts: state.shifts, shiftHours: state.shiftHours, kitsPerShift: state.kitsPerShift, utilizationPercent: state.utilizationPercent } })); } catch {}
-    const mc = evaluateCapacityBalance(state, { n: 100 });
-    kpiEl.textContent = `MC P10/P50/P90: ${mc.percentiles?.p10}/${mc.percentiles?.p50}/${mc.percentiles?.p90}/mo ? Bottleneck: ${mc.bottleneckStageName || '--'}`;
-    const frame = doc.getElementById('v8-native-3d-frame');
-    const target = factoryEmbedPath(state);
-    if (frame && !doc.getElementById('m34-product-canvas') && frame.getAttribute('src') !== target) {
-      frame.src = target;
-    }
-  };
-  const hdr = doc.createElement('div'); hdr.textContent = 'VAEA material and capacity simulation'; hdr.style.cssText = 'font-weight:600;margin-bottom:6px;color:#8ee3ff;';
-  const row = doc.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;';
-  const mkSel = (opts, val, onChg) => { const s = doc.createElement('select'); s.style.cssText = 'padding:3px 6px;border-radius:4px;background:#0a1929;color:#e6f4ff;border:1px solid #2b5a7d;'; for (const o of opts) { const op = doc.createElement('option'); op.value = o; op.textContent = o; if (o === val) op.selected = true; s.appendChild(op); } s.addEventListener('change', () => onChg(s.value)); return s; };
-  const mkNum = (lbl, key, min, max) => { const w = doc.createElement('label'); w.textContent = lbl + ' '; w.style.cssText = 'display:inline-flex;align-items:center;gap:4px;'; const i = doc.createElement('input'); i.type = 'number'; i.min = String(min); i.max = String(max); i.value = String(state[key]); i.style.cssText = 'width:46px;padding:2px 4px;border-radius:4px;background:#0a1929;color:#e6f4ff;border:1px solid #2b5a7d;'; i.addEventListener('change', () => { state[key] = Math.max(min, Math.min(max, Number(i.value) || state[key])); saveAndSync(); }); w.appendChild(i); return w; };
-  row.appendChild(mkSel(['DT','TT','HT','ST','CS','SS','BB','DO','FB'], state.zone, v => { state.zone = v; saveAndSync(); }));
-  row.appendChild(mkSel(['T700S','T800H','T300','M40J'], state.grade, v => { state.grade = v; saveAndSync(); }));
-  row.appendChild(mkNum('Shifts', 'shifts', 18, 28));
-  row.appendChild(mkNum('Hrs', 'shiftHours', 6, 12));
-  row.appendChild(mkNum('Kits', 'kitsPerShift', 10, 25));
-  row.appendChild(mkNum('Util%', 'utilizationPercent', 60, 95));
-  const kpiEl = doc.createElement('div'); kpiEl.style.cssText = 'margin-top:6px;color:#bfe8ff;';
-  const openBtn = doc.createElement('button'); openBtn.type = 'button'; openBtn.textContent = 'Open Synced 3D Twin'; openBtn.style.cssText = 'margin-top:6px;padding:4px 8px;border-radius:4px;background:#134e6f;color:#fff;border:0;cursor:pointer;';
-  openBtn.addEventListener('click', () => navigate('/factory-command-v5.html'));
-  for (const child of [hdr, row, kpiEl, openBtn]) mcBox.appendChild(child);
-  box.appendChild(mcBox);
-  saveAndSync();
   detail.appendChild(box);
   return true;
 }
@@ -340,28 +304,23 @@ export function injectV8ViewportFix(doc) {
   const s = doc.createElement('style');
   s.id = 'v8-live-layout-fix';
   s.textContent = 'body.nx-cockpit,body.nx-cockpit .shell,body.nx-cockpit .main,body.nx-cockpit #view,body.nx-cockpit .nx,body.nx-cockpit .nx-layout,body.nx-cockpit .nx-canvas{height:auto!important;max-height:none!important;overflow:visible!important}body.nx-cockpit{overflow-y:auto!important}body.nx-cockpit .shell{min-height:100dvh!important}body.nx-cockpit .nx-layout{align-items:start!important;grid-template-columns:180px minmax(0,1fr) 230px!important}body.nx-cockpit .nx-canvas{min-height:740px!important}#nx-map{min-height:620px!important;height:clamp(620px,74vh,880px)!important;flex:1 1 auto!important}#m34-native-fallback,#m34-native-host{min-height:620px!important;height:100%!important}#m34-native-fallback svg{width:100%!important;height:100%!important;min-height:620px!important}#m34-native-host iframe{width:100%;height:100%;border:0;border-radius:10px;background:#070c12;display:block}.nx-canvas.v8-fullscreen{position:fixed!important;inset:0!important;z-index:9999!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;padding:14px!important;background:#070d14!important;display:flex!important;flex-direction:column!important;overflow:auto!important}.nx-canvas.v8-fullscreen #nx-map{height:calc(100dvh - 150px)!important;min-height:560px!important}';
+  // Native renderer positioning and accessible presentation use only V8 design tokens.
+  s.textContent += "#m34-native-host{isolation:isolate;touch-action:pan-y}#m34-native-host canvas{display:block;width:100%;height:100%;touch-action:none}#m34-native-host .command-cutaway-callouts{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}#m34-native-host .command-cutaway-callouts[hidden],#m34-native-host .command-cutaway-callouts [hidden],#m34-native-host #command-overhead-hud[hidden]{display:none!important}#m34-native-host .command-cutaway-label{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:var(--text);background:var(--surface);border:1px solid var(--edge);border-radius:6px;padding:3px 6px;font:inherit;font-size:11px}#m34-native-host .command-cutaway-callouts i{position:absolute;height:1px;background:var(--accent);transform-origin:0 50%}#m34-native-host #command-overhead-hud{background:var(--surface)!important;color:var(--text)!important;border-color:var(--edge)!important;font:inherit!important;font-size:12px!important;border-radius:var(--r)!important}#m34-native-host #command-overhead-hud button{background:var(--raised)!important;color:var(--text)!important;border-color:var(--edge)!important;font:inherit!important}#m34-native-host #command-overhead-hud strong{color:var(--accent)!important}@media(max-width:900px){body.nx-cockpit .nx-layout{grid-template-columns:minmax(0,1fr)!important}body.nx-cockpit .nx-canvas{min-height:0!important}#nx-map{min-height:360px!important;height:clamp(360px,62dvh,640px)!important}#m34-native-fallback,#m34-native-host,#m34-native-fallback svg{min-height:0!important}#m34-native-host #command-overhead-hud{max-width:calc(100% - 16px)!important;min-width:0!important}}";
   doc.head.appendChild(s);
   return true;
-}
-
-const flatTwinHosts = new WeakSet();
-
-function factoryEmbedPath({ zone = 'DT', grade = 'T700S' } = {}) {
-  return '/factory-command-v5.html?' + new URLSearchParams({ embed: 'v8', zone, grade });
 }
 
 export function mountInlineNative3D(doc) {
   const host = doc?.getElementById?.('m34-native-host'), fb = doc?.getElementById?.('m34-native-fallback');
   if (!host) return false;
-  flatTwinHosts.delete(host);
   const isProduct = Boolean(doc.getElementById('m34-product-canvas'));
   if (fb) fb.style.display = 'none';
   host.style.display = 'block';
   if (!doc.getElementById('v8-native-3d-frame')) {
     const f = doc.createElement('iframe');
     const saved = (() => { try { return JSON.parse(localStorage.getItem('vaos_v8_params') || '{}'); } catch { return {}; } })();
-
-    f.id = 'v8-native-3d-frame'; f.src = isProduct ? '/vaea-workbench/index.html#cad' : factoryEmbedPath(saved ?? {}); f.title = 'VAOS Native 3D Twin';
+    const query = new URLSearchParams({ embed: 'v8', zone: saved?.zone || 'DT', grade: saved?.grade || 'T700S' });
+    f.id = 'v8-native-3d-frame'; f.src = isProduct ? '/vaea-workbench/index.html#cad' : '/factory-command-v5.html?' + query; f.title = 'VAOS Native 3D Twin';
     f.setAttribute('allow', 'fullscreen');
     host.replaceChildren ? host.replaceChildren(f) : host.appendChild(f);
   }
@@ -372,7 +331,7 @@ export function mountInlineNative3D(doc) {
 
 export function disposeInlineNative3D(doc) {
   const host = doc?.getElementById?.('m34-native-host'), fb = doc?.getElementById?.('m34-native-fallback');
-  if (host) { flatTwinHosts.add(host); host.style.display = 'none'; host.replaceChildren ? host.replaceChildren() : (host.innerHTML = ''); }
+  if (host) { host.style.display = 'none'; host.replaceChildren ? host.replaceChildren() : (host.innerHTML = ''); }
   if (fb) fb.style.display = '';
   return true;
 }
@@ -404,6 +363,66 @@ export function attachFullscreenButton(doc) {
   return true;
 }
 
+// Reuse the existing V3 scenario projection; no second simulation or fabricated actuals.
+export function mountV8ConstrainedScenario(doc) {
+  const anchor=doc?.getElementById?.('m34-result');
+  if(!anchor?.parentElement||doc.getElementById('v8-constrained-scenario'))return false;
+  const evidence=projectV3FactoryScenario();
+  const panel=doc.createElement('section');panel.id='v8-constrained-scenario';panel.className='panel';
+  panel.setAttribute('aria-label','Constrained factory scenario evidence');
+  const add=(tag,value)=>{const node=doc.createElement(tag);node.textContent=value;panel.appendChild(node);};
+  add('h3','Constrained production scenario comparison');
+  add('p','Scenario only · actuals unverified · monthly saleable target '+evidence.target);
+  for(const row of evidence.rows)add('p',row.label+' · P10 / P50 / P90: '+row.low+' / '+row.median+' / '+row.high+' · '+row.hits+'/'+row.runs+' meeting target');
+  anchor.parentElement.appendChild(panel);
+  return true;
+}
+
+// Mount the existing stochastic capacity engine as a V8-only, explicit scenario workflow.
+export function mountV8CapacityPlanning(doc,{evaluate=evaluateCapacityBalance,storedKnobs}={}) {
+  const anchor=doc?.getElementById?.('m34-result');
+  if(!anchor?.parentElement||doc.getElementById('v8-capacity-planning'))return false;
+  const base=originalTaskBaseline();
+  const saved=storedKnobs??(()=>{try{return JSON.parse(localStorage.getItem('vaos_v8_params')||'{}')?.knobs;}catch{return null;}})();
+  const fields=[
+    ['shiftHours','Shift hours',6,12,false],
+    ['kitsPerShift','Kits per shift',10,25,true],
+    ['utilizationPercent','Effective availability (%)',60,95,false],
+  ];
+  const valid=(v,min,max,integer)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max&&(!integer||Number.isInteger(v));
+  const panel=doc.createElement('section');panel.id='v8-capacity-planning';panel.className='panel';
+  panel.setAttribute('aria-label','Stochastic capacity planning');
+  const text=(tag,value)=>{const node=doc.createElement(tag);node.textContent=value;panel.appendChild(node);return node;};
+  text('h3','Monte Carlo capacity planning');
+  text('p','Scenario only · 22 working days fixed by the existing engine · 100 seeded replications · target 300 saleable bicycles/month. Not calibrated to physical production.');
+  const result=doc.createElement('p');result.id='v8-capacity-result';result.setAttribute('aria-live','polite');
+  const inputs=[];
+  for(const [key,label,min,max,integer] of fields){
+    const wrap=doc.createElement('label');wrap.className='row';wrap.textContent=label+' ';
+    const input=doc.createElement('input');input.id='v8-capacity-'+key;input.type='number';input.min=String(min);input.max=String(max);input.step=integer?'1':'any';
+    input.value=String(valid(saved?.[key],min,max,integer)?saved[key]:base[key]);
+    input.addEventListener('input',()=>{result.textContent='Inputs changed · previous scenario out of date. Run again.';});
+    wrap.appendChild(input);panel.appendChild(wrap);inputs.push(input);
+  }
+  const run=doc.createElement('button');run.id='v8-capacity-run';run.type='button';run.textContent='Run capacity scenario';
+  run.addEventListener('click',()=>{
+    const config={...base};
+    for(const [index,[key,,min,max,integer]] of fields.entries()){
+      const raw=String(inputs[index].value).trim(),value=Number(raw);
+      if(!raw||!valid(value,min,max,integer)){result.textContent='Invalid input: '+key+'. Enter a value in the supported range.';return;}
+      config[key]=value;
+    }
+    try{
+      const r=evaluate(config,{n:100});
+      if(r?.status!=='SCENARIO'||r.physicalFactoryVerified!==false||r.productionWriteAuthorized!==false||r.workingDaysPerMonth!==22||r.validN!==r.n||r.productionConservationVerified!==true||!Number.isFinite(r.pAtLeastTarget)||r.pAtLeastTarget<0||r.pAtLeastTarget>1||!['p10','p50','p90'].every(k=>Number.isFinite(r.percentiles?.[k]))){
+        result.textContent='HOLD · scenario validation or conservation incomplete.';return;
+      }
+      result.textContent='Scenario · P10 / P50 / P90: '+r.percentiles.p10+' / '+r.percentiles.p50+' / '+r.percentiles.p90+' bicycles/month · '+(r.pAtLeastTarget*100).toFixed(0)+'% probability of target '+r.target+' · Bottleneck: '+(r.bottleneckStageName||'Unavailable')+' · Material conservation verified. Physical actuals unverified; finite WIP buffers not modeled.';
+    }catch{result.textContent='HOLD · capacity scenario failed; no output verified.';}
+  });
+  panel.appendChild(run);result.textContent='Scenario not run.';panel.appendChild(result);anchor.parentElement.appendChild(panel);return true;
+}
+
 export function bootV8LiveRuntime() {
   const redirect = path => window.location.replace(path);
   const workspace = mountV8WorkspaceNavigation({doc:document,win:window});
@@ -426,17 +445,7 @@ export function bootV8LiveRuntime() {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && document.querySelector('.nx-canvas.v8-fullscreen')) toggleTwinFullscreen(document);
   });
-  document.addEventListener('click', e => {
-    const b = e.target?.closest?.('button');
-    if (!b) return;
-    if (b.dataset?.m34Native === '1') {
-      if (mountInlineNative3D(document)) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      }
-    }
-    else if (b.dataset?.m34Dispose === '1' || b.hasAttribute('data-nx-flat')) disposeInlineNative3D(document);
-  }, true);
+  // Native V8 mount/dispose controls belong to the document's existing scene lifecycle.
   mountJarvisHandsFreeConsole({ doc: document });
   mountV8ToolsDrawer({ doc: document, navigate, openDirectory: workspace?.openDirectory });
   mountV8LiveControls({
@@ -461,17 +470,9 @@ export function bootV8LiveRuntime() {
 
   const view = document.getElementById('view');
   if (view && typeof MutationObserver !== 'undefined') {
-    const refreshTwinControls = () => {
-      attachNativeTwinLauncher(document);
-      attachFullscreenButton(document);
-      const host = document.getElementById('m34-native-host');
-      if (host && !flatTwinHosts.has(host) && !document.getElementById('v8-native-3d-frame')) {
-        mountInlineNative3D(document);
-      }
-    };
-    const observer = new MutationObserver(refreshTwinControls);
+    const observer = new MutationObserver(() => { attachNativeTwinLauncher(document); attachFullscreenButton(document); mountV8ConstrainedScenario(document); mountV8CapacityPlanning(document); mountV8MaintenancePlanning(document); mountV8FactoryPlanning(document); });
     observer.observe(view, { childList: true, subtree: true });
-    refreshTwinControls();
+    attachNativeTwinLauncher(document); attachFullscreenButton(document); mountV8ConstrainedScenario(document); mountV8CapacityPlanning(document); mountV8MaintenancePlanning(document); mountV8FactoryPlanning(document);
   }
 }
 

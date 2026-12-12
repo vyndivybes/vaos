@@ -1,6 +1,8 @@
 import {calculateReferenceSchedule} from './factory-schedule-engine.mjs';
 import {spineForPhase,SPINE_PHASES,SPINE_GROUPS} from './factory-utility-register.mjs';
-import {utilityTopology,estimateUtilityLoad,UTILITY_LOAD_IDS} from './factory-command-v5-utility-model.mjs';
+import {utilityTopology,estimateUtilityLoad,UTILITY_LOAD_IDS,projectUtilityPhasePlan} from './factory-command-v5-utility-model.mjs';
+
+import {MAX_SOURCE_AGE_MS,readFactoryEnterpriseBi} from './factory-command-v5-business-bi.mjs';
 
 // Scoped native V8 presentation. No page-level legacy boot, styles or writes.
 export function mountV8FactoryPlanning(doc){
@@ -34,7 +36,35 @@ export function mountV8FactoryPlanning(doc){
  for(const p of SPINE_PHASES){const opt=add(phase,'option',null,p.name+' · months '+p.months);opt.value=String(p.id);}
  phase.value='1';
  const summary=status(util,'utility-summary');
- add(util,'p',null,'Approved demand plan: HOLD in this component until independently validated source data is bound. No phase output is inferred.');
+ const planStatus=status(util,'utility-demand-plan');
+ const win=doc.defaultView;
+ let plan=null,planLoading=false,planExpiry;
+ function renderPlan(){
+  const row=plan?.status==='APPROVED_PLAN_ONLY'&&plan.phases.find(item=>item.phase===activePhase);
+  planStatus.textContent=planLoading?'Reading approved VYNDI demand plan…':row
+   ? 'Approved demand plan · revision '+plan.revision+' · '+row.from+' to '+row.to+' · '+row.minUnits+'–'+row.maxUnits+' planned units/month · '+row.totalUnits+' planned units in phase. Production and installed capacity are unverified.'
+   : 'HOLD · current approved VYNDI demand plan unavailable.';
+ }
+ if(win?.location.origin==='https://vaos.vayushastr.workers.dev'){
+  const refresh=button(util,'utility-read-plan','Read approved demand plan',async()=>{
+   if(planLoading)return;
+   win.clearTimeout(planExpiry);
+   plan=null;planLoading=true;refresh.disabled=true;renderPlan();
+   const now=Date.now();
+   const period={from:new Date(now-29*86400000).toISOString().slice(0,10),to:new Date(now).toISOString().slice(0,10)};
+   try{
+    const packet=await readFactoryEnterpriseBi({...period,fetcher:(url,options)=>win.fetch(url,{
+     ...options,redirect:'error',signal:AbortSignal.timeout(10000)
+    })});
+    plan=projectUtilityPhasePlan(packet,period);
+    if(plan.status==='APPROVED_PLAN_ONLY'){
+     const remaining=Date.parse(plan.observedAt)+MAX_SOURCE_AGE_MS-Date.now();
+     planExpiry=win.setTimeout(()=>{plan=null;if(root.isConnected)renderPlan();},Math.max(0,remaining));
+    }
+   }catch{plan=null;}
+   finally{planLoading=false;refresh.disabled=false;if(root.isConnected)renderPlan();}
+  });
+ }
  const register=add(util,'div','utility-register');
  const equipment=add(add(util,'label',null,'Electrical consumer '),'select','utility-equipment');
  const quantity=number(util,'utility-quantity','Quantity',1,1000,1);
@@ -65,6 +95,7 @@ export function mountV8FactoryPlanning(doc){
  function renderPhase(){
   const p=Number(phase.value);if(![1,2,3].includes(p))return;
   activePhase=p;const data=spineForPhase(p);
+  renderPlan();
   summary.textContent=data.name+' · '+data.required+' proposed register items · '+data.modelled+' reference representation flags · '+data.missingInTwin+' not represented · '+utilityTopology(p).length+' conceptual dependency links. 300/month design target, not actual.';
   const selection=equipment.value;equipment.replaceChildren();register.replaceChildren();
   for(const row of data.rows.filter(r=>UTILITY_LOAD_IDS.includes(r.id))){const opt=add(equipment,'option',null,row.name);opt.value=row.id;}

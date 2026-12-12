@@ -56,10 +56,22 @@ try{
    await page.locator('#v8-tools-drawer-btn').click();
    await page.waitForURL('**/v8#tool/directory');
    assert.equal(await page.locator('#v8-workspace-content').getByRole('button',{name:'Ply architecture',exact:true}).count(),1);
-   await page.locator('#v8-workspace-content').getByRole('button',{name:'Factory Command / Native 3D',exact:true}).click();
-   await page.waitForURL('**/v8#tool/factory-native');
-   await page.frameLocator('#v8-workspace-content iframe').locator('#command-product-open').waitFor({state:'attached'});
-   assert.equal(await page.locator('#v8-workspace-content iframe').count(),1);
+   // Factory Twin now opens the native V8 cockpit, not a V5 document.
+   const legacyRequests=[];
+   const watch=req=>{if(/\/factory-command-v5(?:\.html)?(?:\?|$)|\/factory-command-v5\.css(?:\?|$)/.test(req.url()))legacyRequests.push(req.url());};
+   page.on('request',watch);
+   await page.locator('#v8-workspace-content').getByRole('button',{name:'Factory Twin · Native 3D',exact:true}).click();
+   await page.waitForURL('**/v8#factory/0');
+   await page.locator('#nx-map').waitFor({state:'visible'});
+   await page.locator('[data-m34-native]').waitFor({state:'visible'});
+   assert.equal(await page.locator('#view').isVisible(),true);
+   assert.equal(await page.locator('#v8-workspace-content iframe').count(),0);
+   await page.evaluate(()=>{location.hash='#tool/factory-native';});
+   await page.waitForURL('**/v8#factory/0');
+   await page.locator('#nx-map').waitFor({state:'visible'});
+   assert.equal(await page.locator('#v8-workspace-content iframe').count(),0);
+   assert.deepEqual(legacyRequests,[]);
+   page.off('request',watch);
    await page.evaluate(()=>{location.hash='#product/3';});
    await page.locator('[data-module="locked-product-04"][data-v8-route-state="ROUTED"]').click();
    await page.waitForURL('**/v8#tool/vaea-clt/locked-product-04');

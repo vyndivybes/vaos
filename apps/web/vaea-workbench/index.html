@@ -302,7 +302,15 @@
           <button id="compositesLayupBtn" type="button">Layup / Mfg</button>
           <button id="openHistoricalEngineering" type="button">Historical calculators & ply books</button><button id="engineeringThreadPublish" type="button">Publish development snapshot to V8 twins</button><button id="engineeringThreadDownload" type="button" disabled>Download twin snapshot JSON</button>
         </div>
-        <label><input id="engineeringThreadScope" type="checkbox"> I confirm the current ply-book revision and selected size belong to this geometry development configuration.</label><p id="engineeringThreadStatus" role="status" style="white-space:pre-wrap">No snapshot published. Explicit geometry/ply revision binding and physical ply rows required. Session-local; no release authority.</p><div class="tool-note">Sequence: architecture → governed ply rows → qualified material card → CLT/ABD → solver ply stresses → failure screening → verified CAD/FEA mapping → manufacturing evidence.</div>
+        <fieldset class="suite-form-grid"><legend>Toray material development variants</legend>
+<label>Manufacturing tier <select id="engineeringTorayTier"><option value="original">Original imported ply book</option><option value="economical">Economical · T700S / selected T300</option><option value="premium">Premium · T700S / T800H</option><option value="pro">Pro · T700S / T800H / selected M40J</option></select></label>
+<label>Scenario FAW (g/m²)<input id="engineeringTorayFaw" type="number" min="1" max="2000" step="any" value="150"></label>
+<label>Scenario resin mass (%)<input id="engineeringTorayRc" type="number" min="0.1" max="99" step="any" value="35"></label>
+<label>Estimated matrix density (g/cm³)<input id="engineeringTorayDensity" type="number" min="0.1" max="5" step="any" value="1.2"></label>
+<label>Economical: noncritical T300 candidate ply IDs<input id="engineeringToraySecondary" type="text" placeholder="Comma-separated source IDs"></label>
+<label>Pro: existing axial T800 ply IDs for M40J<input id="engineeringTorayHighModulus" type="text" placeholder="Comma-separated source IDs"></label>
+<p class="tool-note">Import the Rev-1 Issue A ply register and load the current STEP. Tier mapping preserves source order, orientation and quantity; recalculates preliminary ply thickness; requires explicit candidate IDs. Supplier coupon properties and engineering estimates are not qualified prepreg allowables. Historical woven plies remain unqualified. New STEP selection invalidates the published snapshot. Original ply book stays unchanged.</p></fieldset>
+<label><input id="engineeringThreadScope" type="checkbox"> I confirm the current ply-book revision and selected size belong to this geometry development configuration.</label><p id="engineeringThreadStatus" role="status" style="white-space:pre-wrap">No snapshot published. Explicit geometry/ply revision binding and physical ply rows required. Session-local; no release authority.</p><div class="tool-note">Sequence: architecture → governed ply rows → qualified material card → CLT/ABD → solver ply stresses → failure screening → verified CAD/FEA mapping → manufacturing evidence.</div>
       </section>
 
       <section id="authorityContextPanel" class="panel authority-context-panel" data-analysis-view="structure laminate clearance validation">

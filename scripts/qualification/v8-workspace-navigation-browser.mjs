@@ -121,7 +121,10 @@ try{
    await design.locator('#engineeringThreadDownload:not([disabled])').waitFor({state:'attached'});
    assert.match(await design.locator('#engineeringThreadStatus').textContent(),/DEVELOPMENT snapshot.*SHA-256/);
    await page.evaluate(()=>{location.hash='#tool/engineering-thread';});
-   const twin=page.frameLocator('#v8-workspace-content iframe');
+   await page.waitForURL('**/v8#tool/engineering-thread');
+   const twin=page.locator('#v8-workspace-content');
+   await twin.locator('#engineeringThreadFactory').waitFor({state:'visible'});
+   assert.equal(await twin.locator('iframe').count(),0);
    await twin.locator('#threadLoad').click();
    await twin.locator('#threadRun:not([disabled])').waitFor({state:'visible'});
    await twin.locator('#engineeringThreadFactory details').nth(0).locator('summary').click();

@@ -86,7 +86,7 @@ test('inline Native 3D mount and viewport fix toggle cleanly', () => {
   assert.equal(injectV8ViewportFix(doc), true);
   assert.equal(mountInlineNative3D(doc), true);
   assert.equal(host.style.display, 'block');
-  assert.equal(m.get('v8-native-3d-frame').src, '/factory-command-v5');
+  assert.equal(m.get('v8-native-3d-frame').src, '/factory-command-v5.html?embed=v8&zone=DT&grade=T700S');
   assert.equal(disposeInlineNative3D(doc), true);
   assert.equal(host.style.display, 'none');
 });
@@ -189,4 +189,19 @@ test('V8 KPI renderers expose data-first cards, distinct metric keys and explici
   for (const key of ['m1_revenue','m1_cash','m1_unitCost','nx-margin']) assert.ok(html.includes("'" + key + "'"), key);
   assert.match(html, /v8InspectorKind/);
   assert.match(html, /querySelectorAll\('\.kpi \.val,\.nx-number'\)/);
+});
+
+
+test('live V8 unlocks the shared native renderer without the local-only marker or an automatic V5 iframe', () => {
+  const html = applyV8KpiFunctionalPatch(readFileSync(new URL('./vaos-v8.html', import.meta.url), 'utf8'));
+  const runtime = readFileSync(new URL('./v8-live-runtime.mjs', import.meta.url), 'utf8');
+  const nav = readFileSync(new URL('./v8-workspace-navigation.mjs', import.meta.url), 'utf8');
+  const mount = html.slice(html.indexOf('async function m34Mount()'), html.indexOf('function m34AfterRender()'));
+  assert.match(mount, /import\('\.\/factory-command-v5-babylon\.mjs'\)/);
+  assert.doesNotMatch(mount, /location\.hostname|vaos-m34-runtime-marker/);
+  assert.match(mount, /scene\.dispose\(\)/);
+  assert.match(html, /vaos:v8-workspace-hidden/);
+  assert.match(nav, /vaos:v8-workspace-hidden/);
+  assert.doesNotMatch(runtime.slice(runtime.indexOf('export function bootV8LiveRuntime')), /mountInlineNative3D\(document\)/);
+  assert.doesNotMatch(runtime.slice(runtime.indexOf('export function bootV8LiveRuntime')), /b\.dataset\?\.m34Native/);
 });

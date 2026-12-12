@@ -1,4 +1,4 @@
-import {REFERENCE_MOULDS,readFactoryPractice,requestMouldInspection} from './factory-command-v5-operations.mjs';
+import {REFERENCE_MOULDS,readFactoryPractice,requestMouldInspection} from './factory-tooling-practice.mjs';
 import {mountDispatchTrial} from './factory-dispatch-trial.mjs';
 import {calculateReferenceSchedule} from './factory-schedule-engine.mjs';
 import {spineForPhase,SPINE_PHASES,SPINE_GROUPS} from './factory-utility-register.mjs';

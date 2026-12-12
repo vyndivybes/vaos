@@ -223,3 +223,23 @@ test('V8 presents existing V3 constrained scenario evidence natively, once and w
  assert.match(content,/actuals unverified/i);
  assert.equal(parent.children.length,1);
 });
+
+
+test('native factory canvas has V8-scoped overlay layout and mobile reflow without importing legacy stylesheets',()=>{
+ const nodes=new Map();const doc={head:{appendChild(el){nodes.set(el.id,el);}},getElementById:id=>nodes.get(id)||null,createElement:()=>({})};
+ assert.equal(injectV8ViewportFix(doc),true);
+ const css=nodes.get('v8-live-layout-fix').textContent;
+ assert.match(css,/#m34-native-host \.command-cutaway-callouts\s*\{[^}]*position:absolute/);
+ assert.match(css,/#m34-native-host \.command-cutaway-label\s*\{[^}]*var\(--text\)/);
+ assert.match(css,/@media\(max-width:900px\)\s*\{[^}]*grid-template-columns:minmax\(0,1fr\)/);
+ assert.doesNotMatch(css,/@import|factory-command-v5\.css|v3\.css/);
+ assert.equal(injectV8ViewportFix(doc),false);
+});
+
+test('shared scene owns cleanup of its canvas and inspection HUD on normal disposal and failed mounting',()=>{
+ const source=readFileSync(new URL('./factory-command-v5-babylon.mjs',import.meta.url),'utf8');
+ const end=source.slice(source.lastIndexOf('dispose() {'));
+ assert.match(end,/overheadHud\.remove\(\)/);
+ assert.match(end,/overheadHud\?\.remove\(\)/);
+ assert.match(end,/canvas\.remove\(\)/);
+});

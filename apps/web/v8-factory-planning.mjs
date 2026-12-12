@@ -3,7 +3,7 @@ import {calculateReferenceSchedule} from './factory-schedule-engine.mjs';
 import {spineForPhase,SPINE_PHASES,SPINE_GROUPS} from './factory-utility-register.mjs';
 import {utilityTopology,estimateUtilityLoad,UTILITY_LOAD_IDS,projectUtilityPhasePlan} from './factory-command-v5-utility-model.mjs';
 
-import {MAX_SOURCE_AGE_MS,readFactoryEnterpriseBi} from './factory-command-v5-business-bi.mjs';
+import {MAX_SOURCE_AGE_MS,describeFactorySalesEvidence,projectFactorySalesEvidence,readFactoryEnterpriseBi} from './factory-command-v5-business-bi.mjs';
 
 // Scoped native V8 presentation. No page-level legacy boot, styles or writes.
 export function mountV8FactoryPlanning(doc){
@@ -32,6 +32,8 @@ export function mountV8FactoryPlanning(doc){
   const r=calculateReferenceSchedule({queued:q,missedSlots:s,operators:o,paintDown:paint.checked===true});
   sr.textContent=r?'SCENARIO · Good bicycles per shift '+r.baseline+' → '+r.perShift+' · Scheduled this shift '+r.scheduledThisShift+' · Queue after one shift '+r.remaining+' · Shifts to clear '+(r.shifts??'on hold')+'.':'HOLD · schedule unavailable.';
  });
+ const sales=panel('sales-evidence','Sales plan vs actual','Latest qualified closed sales month and approved demand plan from VYNDI OS.');
+ const salesStatus=status(sales,'sales-evidence-status');
  const util=panel('utility-planning','Utilities and control spine','Design concept only · no live OT, surveyed MEP routing, certified equipment ratings or procurement authority.');
  const phase=add(add(util,'label',null,'Progressive startup phase '),'select','utility-phase');
  for(const p of SPINE_PHASES){const opt=add(phase,'option',null,p.name+' · months '+p.months);opt.value=String(p.id);}
@@ -39,18 +41,22 @@ export function mountV8FactoryPlanning(doc){
  const summary=status(util,'utility-summary');
  const planStatus=status(util,'utility-demand-plan');
  const win=doc.defaultView;
- let plan=null,planLoading=false,planExpiry;
+ let plan=null,salesEvidence=null,planLoading=false,planExpiry;
+ const refreshButtons=[];
  function renderPlan(){
+  salesStatus.textContent=planLoading?'Reading signed VYNDI OS records…':describeFactorySalesEvidence(salesEvidence).replace('Refresh Business BI.','Read signed sales evidence again.');
   const row=plan?.status==='APPROVED_PLAN_ONLY'&&plan.phases.find(item=>item.phase===activePhase);
   planStatus.textContent=planLoading?'Reading approved VYNDI demand plan…':row
    ? 'Approved demand plan · revision '+plan.revision+' · '+row.from+' to '+row.to+' · '+row.minUnits+'–'+row.maxUnits+' planned units/month · '+row.totalUnits+' planned units in phase. Production and installed capacity are unverified.'
    : 'HOLD · current approved VYNDI demand plan unavailable.';
  }
  if(win?.location.origin==='https://vaos.vayushastr.workers.dev'){
-  const refresh=button(util,'utility-read-plan','Read approved demand plan',async()=>{
+  async function refresh(){
    if(planLoading)return;
    win.clearTimeout(planExpiry);
-   plan=null;planLoading=true;refresh.disabled=true;renderPlan();
+   plan=salesEvidence=null;planLoading=true;
+   for(const control of refreshButtons)control.disabled=true;
+   renderPlan();
    const now=Date.now();
    const period={from:new Date(now-29*86400000).toISOString().slice(0,10),to:new Date(now).toISOString().slice(0,10)};
    try{
@@ -58,13 +64,21 @@ export function mountV8FactoryPlanning(doc){
      ...options,redirect:'error',signal:AbortSignal.timeout(10000)
     })});
     plan=projectUtilityPhasePlan(packet,period);
-    if(plan.status==='APPROVED_PLAN_ONLY'){
-     const remaining=Date.parse(plan.observedAt)+MAX_SOURCE_AGE_MS-Date.now();
-     planExpiry=win.setTimeout(()=>{plan=null;if(root.isConnected)renderPlan();},Math.max(0,remaining));
+    salesEvidence=projectFactorySalesEvidence(packet,period);
+    const observedAt=plan.observedAt??salesEvidence.observedAt;
+    if(observedAt){
+     const remaining=Date.parse(observedAt)+MAX_SOURCE_AGE_MS-Date.now();
+     planExpiry=win.setTimeout(()=>{plan=null;salesEvidence={status:'STALE'};if(root.isConnected)renderPlan();},Math.max(0,remaining));
     }
-   }catch{plan=null;}
-   finally{planLoading=false;refresh.disabled=false;if(root.isConnected)renderPlan();}
-  });
+   }catch{plan=salesEvidence=null;}
+   finally{
+    planLoading=false;
+    for(const control of refreshButtons)control.disabled=false;
+    if(root.isConnected)renderPlan();
+   }
+  }
+  refreshButtons.push(button(util,'utility-read-plan','Read approved demand plan',refresh));
+  refreshButtons.push(button(sales,'sales-read-evidence','Read signed sales evidence',refresh));
  }
  const register=add(util,'div','utility-register');
  const equipment=add(add(util,'label',null,'Electrical consumer '),'select','utility-equipment');

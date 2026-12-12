@@ -93,6 +93,13 @@ export function applyV8KpiFunctionalPatch(html){
    if(index<0||output.indexOf(from,index+from.length)!==-1)throw Error('V8_KPI_SOURCE_MISMATCH');
    output=output.slice(0,index)+to+output.slice(index+from.length);
  }
+
+ // Founder-authorized structural convergence: retain the isolated reference artifact,
+ // but unlock its existing native scene lifecycle in authenticated live V8.
+ for(const [from,to] of [["if(!['127.0.0.1','localhost'].includes(location.hostname)){status.textContent='HOLD: use the supplied local checkout launcher for the repository Babylon.js runtime.';return}","if(!host||!status)return;"],["const marker=await import('./vaos-m34-runtime-marker.mjs');if(marker.sourceRevision!==m34Metric.sourceRevision||marker.spatialCandidate!==true)throw Error('Use the M5 launcher: reconciled layout marker missing');",""],["if($('nx'))$('m34-native-fallback').style.display='none';","$('m34-native-fallback').style.display='none';"],["Staged V8 metric layout · scenario only · auxiliary envelope HOLD.","Shared V8 factory renderer · scenario only · auxiliary envelope HOLD."],["function m34AfterRender(){","document.addEventListener('vaos:v8-workspace-hidden',m34Dispose);window.addEventListener('pagehide',m34Dispose);function m34AfterRender(){"],["LOCAL CHECKOUT / NOT DEPLOYED","SHARED NATIVE RENDERER / SCENARIO"],["Local checkout launcher stages the reconciled metric layout in the original Babylon.js renderer.","The shared Babylon.js renderer presents the reconciled metric layout directly in V8."],["DESIGN LOCK / MIGRATION SLOTS","SPECIALIST WORKSPACES / QUALIFICATION"],["Reserved destinations from the repository inventory. Existing source-backed functionality will be migrated and qualified separately.","Specialist functions are integrated progressively into the V8 workspace; unqualified functions retain explicit holds."]]){
+  if(output.split(from).length!==2)throw Error('V8_NATIVE_SOURCE_MISMATCH');
+  output=output.replace(from,to);
+ }
  const anchor='</style></head>';
  if(output.split(anchor).length!==2)throw Error('V8_KPI_STYLE_ANCHOR_MISMATCH');
  return output.replace(anchor,'</style><style id="v8-kpi-functional-style">'+css+'</style></head>');

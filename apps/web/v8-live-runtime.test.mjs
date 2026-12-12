@@ -86,7 +86,9 @@ test('inline Native 3D mount and viewport fix toggle cleanly', () => {
   assert.equal(injectV8ViewportFix(doc), true);
   assert.equal(mountInlineNative3D(doc), true);
   assert.equal(host.style.display, 'block');
-  assert.equal(m.get('v8-native-3d-frame').src, '/factory-command-v5');
+  const url = new URL(m.get('v8-native-3d-frame').src, 'https://vaos.example');
+  assert.equal(url.pathname, '/factory-command-v5.html');
+  assert.deepEqual(Object.fromEntries(url.searchParams), { embed: 'v8', zone: 'DT', grade: 'T700S' });
   assert.equal(disposeInlineNative3D(doc), true);
   assert.equal(host.style.display, 'none');
 });
@@ -143,9 +145,12 @@ test('inspector module links never convert an unqueried or disconnected source i
   detail.querySelector=sel=>detail.children.find(el=>'#'+el.id===sel)||null;
   detail.querySelectorAll=()=>leaves;
   const navigations=[];
-  const doc={getElementById:id=>id==='detail'?detail:null,createElement:makeEl};
+  const productFrame = { src: '/vaea-workbench/index.html#cad' };
+  const byId = new Map([['detail', detail], ['m34-product-canvas', {}], ['v8-native-3d-frame', productFrame]]);
+  const doc={getElementById:id=>byId.get(id) ?? null,createElement:makeEl};
   assert.equal(hydrateV8InspectorDrawer(doc,{navigate:p=>navigations.push(p)}),true);
   assert.deepEqual(leaves.map(el=>el.textContent),original);
+  assert.equal(productFrame.src, '/vaea-workbench/index.html#cad');
   const launcher=detail.children.find(el=>el.id==='v8-inspector-launcher');
   assert.ok(launcher);
   const button=launcher.children.flatMap(el=>el.children).find(el=>el.dataset.v8OpenHref==='/factory-command-v5.html');

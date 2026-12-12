@@ -260,9 +260,12 @@ export function hydrateV8InspectorDrawer(doc, { navigate = path => window.locati
     const mc = evaluateCapacityBalance(state, { n: 100 });
     kpiEl.textContent = `MC P10/P50/P90: ${mc.percentiles?.p10}/${mc.percentiles?.p50}/${mc.percentiles?.p90}/mo ? Bottleneck: ${mc.bottleneckStageName || '--'}`;
     const frame = doc.getElementById('v8-native-3d-frame');
-    if (frame) frame.src = `/factory-command-v5.html?embed=v8&zone=${encodeURIComponent(state.zone)}&grade=${encodeURIComponent(state.grade)}`;
+    const target = factoryEmbedPath(state);
+    if (frame && !doc.getElementById('m34-product-canvas') && frame.getAttribute('src') !== target) {
+      frame.src = target;
+    }
   };
-  const hdr = doc.createElement('div'); hdr.textContent = 'VAEA Zone & Monte Carlo Parameters (Syncs V8 -> V5)'; hdr.style.cssText = 'font-weight:600;margin-bottom:6px;color:#8ee3ff;';
+  const hdr = doc.createElement('div'); hdr.textContent = 'VAEA material and capacity simulation'; hdr.style.cssText = 'font-weight:600;margin-bottom:6px;color:#8ee3ff;';
   const row = doc.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;';
   const mkSel = (opts, val, onChg) => { const s = doc.createElement('select'); s.style.cssText = 'padding:3px 6px;border-radius:4px;background:#0a1929;color:#e6f4ff;border:1px solid #2b5a7d;'; for (const o of opts) { const op = doc.createElement('option'); op.value = o; op.textContent = o; if (o === val) op.selected = true; s.appendChild(op); } s.addEventListener('change', () => onChg(s.value)); return s; };
   const mkNum = (lbl, key, min, max) => { const w = doc.createElement('label'); w.textContent = lbl + ' '; w.style.cssText = 'display:inline-flex;align-items:center;gap:4px;'; const i = doc.createElement('input'); i.type = 'number'; i.min = String(min); i.max = String(max); i.value = String(state[key]); i.style.cssText = 'width:46px;padding:2px 4px;border-radius:4px;background:#0a1929;color:#e6f4ff;border:1px solid #2b5a7d;'; i.addEventListener('change', () => { state[key] = Math.max(min, Math.min(max, Number(i.value) || state[key])); saveAndSync(); }); w.appendChild(i); return w; };
@@ -274,8 +277,8 @@ export function hydrateV8InspectorDrawer(doc, { navigate = path => window.locati
   row.appendChild(mkNum('Util%', 'utilizationPercent', 60, 95));
   const kpiEl = doc.createElement('div'); kpiEl.style.cssText = 'margin-top:6px;color:#bfe8ff;';
   const openBtn = doc.createElement('button'); openBtn.type = 'button'; openBtn.textContent = 'Open Synced 3D Twin'; openBtn.style.cssText = 'margin-top:6px;padding:4px 8px;border-radius:4px;background:#134e6f;color:#fff;border:0;cursor:pointer;';
-  openBtn.addEventListener('click', () => navigate(`/factory-command-v5.html?zone=${encodeURIComponent(state.zone)}&grade=${encodeURIComponent(state.grade)}`));
-  mcBox.append(hdr, row, kpiEl, openBtn);
+  openBtn.addEventListener('click', () => navigate('/factory-command-v5.html'));
+  for (const child of [hdr, row, kpiEl, openBtn]) mcBox.appendChild(child);
   box.appendChild(mcBox);
   saveAndSync();
   detail.appendChild(box);
@@ -341,17 +344,24 @@ export function injectV8ViewportFix(doc) {
   return true;
 }
 
+const flatTwinHosts = new WeakSet();
+
+function factoryEmbedPath({ zone = 'DT', grade = 'T700S' } = {}) {
+  return '/factory-command-v5.html?' + new URLSearchParams({ embed: 'v8', zone, grade });
+}
+
 export function mountInlineNative3D(doc) {
   const host = doc?.getElementById?.('m34-native-host'), fb = doc?.getElementById?.('m34-native-fallback');
   if (!host) return false;
-  const target = doc.getElementById('m34-product-canvas') ? '/vaea-workbench/index.html#cad' : '/factory-command-v5';
+  flatTwinHosts.delete(host);
+  const isProduct = Boolean(doc.getElementById('m34-product-canvas'));
   if (fb) fb.style.display = 'none';
   host.style.display = 'block';
   if (!doc.getElementById('v8-native-3d-frame')) {
     const f = doc.createElement('iframe');
     const saved = (() => { try { return JSON.parse(localStorage.getItem('vaos_v8_params') || '{}'); } catch { return {}; } })();
-    const qs = `?embed=v8&zone=${encodeURIComponent(saved.zone || 'DT')}&grade=${encodeURIComponent(saved.grade || 'T700S')}`;
-    f.id = 'v8-native-3d-frame'; f.src = target.includes('/factory-command-v5') ? '/factory-command-v5.html' + qs : target; f.title = 'VAOS Native 3D Twin';
+
+    f.id = 'v8-native-3d-frame'; f.src = isProduct ? '/vaea-workbench/index.html#cad' : factoryEmbedPath(saved ?? {}); f.title = 'VAOS Native 3D Twin';
     f.setAttribute('allow', 'fullscreen');
     host.replaceChildren ? host.replaceChildren(f) : host.appendChild(f);
   }
@@ -362,7 +372,7 @@ export function mountInlineNative3D(doc) {
 
 export function disposeInlineNative3D(doc) {
   const host = doc?.getElementById?.('m34-native-host'), fb = doc?.getElementById?.('m34-native-fallback');
-  if (host) { host.style.display = 'none'; host.replaceChildren ? host.replaceChildren() : (host.innerHTML = ''); }
+  if (host) { flatTwinHosts.add(host); host.style.display = 'none'; host.replaceChildren ? host.replaceChildren() : (host.innerHTML = ''); }
   if (fb) fb.style.display = '';
   return true;
 }
@@ -420,10 +430,7 @@ export function bootV8LiveRuntime() {
     const b = e.target?.closest?.('button');
     if (!b) return;
     if (b.dataset?.m34Native === '1') {
-      const path = document.getElementById('m34-product-canvas')
-        ? '/vaea-workbench/index.html#cad'
-        : '/factory-command-v5';
-      if (workspace?.open(path)) {
+      if (mountInlineNative3D(document)) {
         e.preventDefault();
         e.stopImmediatePropagation();
       }
@@ -454,9 +461,17 @@ export function bootV8LiveRuntime() {
 
   const view = document.getElementById('view');
   if (view && typeof MutationObserver !== 'undefined') {
-    const observer = new MutationObserver(() => { attachNativeTwinLauncher(document); attachFullscreenButton(document); if (document.getElementById('m34-native-host') && !document.getElementById('v8-native-3d-frame')) mountInlineNative3D(document); });
+    const refreshTwinControls = () => {
+      attachNativeTwinLauncher(document);
+      attachFullscreenButton(document);
+      const host = document.getElementById('m34-native-host');
+      if (host && !flatTwinHosts.has(host) && !document.getElementById('v8-native-3d-frame')) {
+        mountInlineNative3D(document);
+      }
+    };
+    const observer = new MutationObserver(refreshTwinControls);
     observer.observe(view, { childList: true, subtree: true });
-    attachNativeTwinLauncher(document); attachFullscreenButton(document); if (document.getElementById('m34-native-host') && !document.getElementById('v8-native-3d-frame')) mountInlineNative3D(document);
+    refreshTwinControls();
   }
 }
 

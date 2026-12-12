@@ -34,7 +34,7 @@ export function mountV8FactoryPlanning(doc){
  const util=panel('utility-planning','Utilities and control spine','Design concept only · no live OT, surveyed MEP routing, certified equipment ratings or procurement authority.');
  const phase=add(add(util,'label',null,'Progressive startup phase '),'select','utility-phase');
  for(const p of SPINE_PHASES){const opt=add(phase,'option',null,p.name+' · months '+p.months);opt.value=String(p.id);}
- phase.value='1';
+ phase.value=doc.documentElement?.dataset.v8UtilityPhase||'1';
  const summary=status(util,'utility-summary');
  const planStatus=status(util,'utility-demand-plan');
  const win=doc.defaultView;
@@ -103,6 +103,13 @@ export function mountV8FactoryPlanning(doc){
   for(const [id,label] of SPINE_GROUPS){const rows=data.rows.filter(r=>r.group===id);if(!rows.length)continue;const section=add(register,'section');add(section,'h3',null,label);const list=add(section,'ul');for(const row of rows)add(list,'li',null,row.name+' — '+row.spec+' · '+(row.inTwin?'reference representation':'not represented'));}
   restore();estimate();
  }
- phase.addEventListener('change',renderPhase);renderPhase();
+ phase.addEventListener('change',()=>{
+  renderPhase();
+  if(doc.documentElement&&doc.defaultView){
+   doc.documentElement.dataset.v8UtilityPhase=String(activePhase);
+   doc.dispatchEvent(new doc.defaultView.Event('vaos:v8-utility-phase'));
+  }
+ });
+ renderPhase();
  anchor.parentElement.appendChild(root);return true;
 }

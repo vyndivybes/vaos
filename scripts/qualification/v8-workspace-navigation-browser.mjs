@@ -84,6 +84,12 @@ try{
    assert.equal(await page.locator('#nx-utility-group').inputValue(),'controls');
    assert.equal(await page.locator('#v8-workspace-content iframe').count(),0);
    assert.deepEqual(legacyRequests,[]);
+   await page.evaluate(()=>{location.hash='#tool/factory-native/dispatch';});
+   await page.waitForURL('**/v8#factory/6/dispatch');
+   await page.locator('#command-dispatch-trial summary').click();
+   await page.locator('#command-trial-rows tr').nth(2).waitFor({state:'visible'});
+   assert.equal(await page.locator('#command-trial-rows tr').count(),3);
+   assert.deepEqual(legacyRequests,[]);
    page.off('request',watch);
    await page.evaluate(()=>{location.hash='#product/3';});
    await page.locator('[data-module="locked-product-04"][data-v8-route-state="ROUTED"]').click();

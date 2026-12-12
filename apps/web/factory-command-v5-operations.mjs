@@ -1,3 +1,4 @@
+import {REFERENCE_MOULDS,readFactoryPractice,writeFactoryPractice,requestMouldInspection} from './factory-tooling-practice.mjs';
 import {replayFactoryTimeline} from './factory-command-v5-replay.mjs';
 import {evaluateMaintenanceScenario} from './factory-command-v5-maintenance.mjs';
 import {PROPOSED_EQUIPMENT} from './factory-twin-commissioning.mjs';
@@ -18,27 +19,7 @@ const MATERIAL={
  'PP-102':{location:'Quarantine / Shelf 1',days:-1,outHours:12,maxOutHours:24,review:true},
  'PP-103':{location:'Freezer A / Rack 4',days:38,outHours:2,maxOutHours:24,review:false}
 };
-export const REFERENCE_MOULDS=Object.freeze({
- 'M-ROAD-R3':{uses:38,inspection:'Inspection due in 12 reference shifts'},
- 'M-GRAVEL-R2':{uses:23,inspection:'Inspection due in 7 reference shifts'}
-});
 
-const PRACTICE_STORAGE_KEY='vaos-factory-operations-practice-v1';
-export function readFactoryPractice(storage){
- const records=JSON.parse(storage.getItem(PRACTICE_STORAGE_KEY)??'{}');
- if(!records||typeof records!=='object'||Array.isArray(records))throw Error('Invalid factory practice records');
- return records;
-}
-function writeFactoryPractice(storage,key,value){
- const records=readFactoryPractice(storage);
- records[key]=value;
- storage.setItem(PRACTICE_STORAGE_KEY,JSON.stringify(records));
- return records;
-}
-export function requestMouldInspection(storage,mould){
- if(!Object.hasOwn(REFERENCE_MOULDS,mould))throw Error('Unknown reference mould');
- return writeFactoryPractice(storage,'tool:'+mould,{request:'Inspection requested in scenario'});
-}
 const GUIDES={
  'prepreg-storage':'Review lot identity, expiry, and the recorded time out of storage before issuing material.',
  'prepreg-laser':'Check the work order, material lot and approved ply kit revision before handing off to preparation.',

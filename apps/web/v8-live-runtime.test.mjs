@@ -324,3 +324,53 @@ test('V8 schedule and utilities run original scenario engines without page boot 
  set('utility-phase',3);get('utility-phase').listeners.change();assert.match(get('utility-summary').textContent,new RegExp(sharedSpine(3).required+' proposed'));
  const source=readFileSync(new URL('./v8-factory-planning.mjs',import.meta.url),'utf8');assert.doesNotMatch(source,/factory-command-v5-operations|factory-command-v5-utility-spine|\.css/);
 });
+
+test('V8 utility forecast reads the approved plan on request and clears stale values',async()=>{
+ const nodes=new Map();
+ const make=()=>({isConnected:true,children:[],value:'',listeners:{},setAttribute(){},addEventListener(k,v){this.listeners[k]=v;},appendChild(n){this.children.push(n);if(n.id)nodes.set(n.id,n);return n;},replaceChildren(){this.children=[];}});
+ nodes.set('m34-result',{parentElement:make()});
+ let calls=0,expire,stale=false;
+ const win={
+  location:{origin:'https://vaos.vayushastr.workers.dev'},
+  clearTimeout(){},setTimeout(cb){expire=cb;return 1;},
+  async fetch(url,options){
+   calls++;
+   assert.equal(options.method,'GET');
+   assert.equal(options.credentials,'same-origin');
+   assert.equal(options.redirect,'error');
+   const request=new URL(url,this.location.origin);
+   assert.equal(request.pathname,'/api/enterprise-bi');
+   const observedAt=new Date(Date.now()-(stale?16*60_000:0)).toISOString();
+   const months=Array.from({length:36},(_,i)=>({
+    month:new Date(Date.UTC(2025,i,1)).toISOString().slice(0,7),planMonth:i+1,units:i
+   }));
+   return {ok:true,json:async()=>({data:{
+    schemaVersion:'VYNDI_ENTERPRISE_BI_V1',readOnly:true,scope:'all',
+    period:{from:request.searchParams.get('from'),to:request.searchParams.get('to')},observedAt,departments:[],
+    approvedOperatingProjection:{
+     schemaVersion:'VYNDI_APPROVED_OPERATING_PROJECTION_V1',readOnly:true,status:'MODELED_APPROVED_PLAN',
+     planId:'utility-fixture',revision:2,approvedAt:'2025-01-01T00:00:00Z',horizonMonths:36,
+     horizonStart:'2025-01',approvedScenario:'base',
+     scenarios:['base','delayed','stress'].map(scenario=>({scenario,months}))
+    }
+   }})};
+  }
+ };
+ const doc={defaultView:win,getElementById:id=>nodes.get(id)||null,createElement:make};
+ mountV8FactoryPlanning(doc);
+ const read=nodes.get('v8-utility-read-plan'),plan=nodes.get('v8-utility-demand-plan');
+ assert.equal(calls,0);
+ assert.match(plan.textContent,/HOLD/);
+ await read.listeners.click();
+ assert.equal(calls,1);
+ assert.match(plan.textContent,/revision 2.*0–11 planned units\/month.*66 planned units/);
+ const phase=nodes.get('v8-utility-phase');phase.value='2';phase.listeners.change();
+ assert.equal(calls,1);
+ assert.match(plan.textContent,/12–23 planned units\/month.*210 planned units/);
+ expire();
+ assert.match(plan.textContent,/HOLD/);
+ stale=true;
+ await read.listeners.click();
+ assert.equal(calls,2);
+ assert.match(plan.textContent,/HOLD/);
+});

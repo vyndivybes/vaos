@@ -4,7 +4,8 @@ import {PROPOSED_EQUIPMENT} from './factory-twin-commissioning.mjs';
 import {buildScenarioPassport} from './factory-command-v5-passport.mjs';
 import {COMMAND_EQUIPMENT,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {readReferenceFactorySample} from './factory-command-v5-simulation.mjs';
-import {compareCarbonScenarios} from './factory-twin-carbon-sim-v2.mjs';
+import {calculateReferenceSchedule} from './factory-schedule-engine.mjs';
+export {calculateReferenceSchedule} from './factory-schedule-engine.mjs';
 
 const FRAMES=[
  {serial:'DEMO-F001',order:'WO-101',model:'Road',lot:'PP-101',kit:'KIT-201',mould:'M-ROAD-R3',batch:'CURE-DEMO-01',stage:'curing',state:'In progress'},
@@ -94,20 +95,6 @@ export function resolveOperationsThreadRecord(data,expectedSerial){
  return null;
 }
 
-export function calculateReferenceSchedule(input){
- if(!input||typeof input!=='object'||Array.isArray(input))return null;
- const {queued,missedSlots,paintDown,operators}=input;
- if(typeof paintDown!=='boolean'||![queued,missedSlots,operators].every(Number.isInteger)||queued<0||queued>1000||
-  missedSlots<0||missedSlots>2||operators<0||operators>1000)return null;
- const scenario=compareCarbonScenarios({},{availableOperators:operators});
- if(scenario.status!=='SCENARIO')return null;
- const {base,alternative}=scenario;
- const cureLimit=Math.max(0,alternative.curedFramesPerShift-missedSlots*alternative.cureBatchSize);
- const perShift=paintDown?0:Math.min(cureLimit,alternative.goodBicyclesPerShift);
- const scheduledThisShift=Math.min(queued,perShift);
- return {baseline:base.goodBicyclesPerShift,perShift,scheduledThisShift,remaining:queued-scheduledThisShift,
-  shifts:queued===0?0:perShift?Math.ceil(queued/perShift):null};
-}
 
 export function setupFactoryOperations(root,{focusWorkcell}){
  const $=id=>root.querySelector('#'+id);

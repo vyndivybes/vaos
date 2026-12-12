@@ -1,3 +1,4 @@
+import {mountDispatchTrial} from './factory-dispatch-trial.mjs';
 import {calculateReferenceSchedule} from './factory-schedule-engine.mjs';
 import {spineForPhase,SPINE_PHASES,SPINE_GROUPS} from './factory-utility-register.mjs';
 import {utilityTopology,estimateUtilityLoad,UTILITY_LOAD_IDS,projectUtilityPhasePlan} from './factory-command-v5-utility-model.mjs';
@@ -111,5 +112,20 @@ export function mountV8FactoryPlanning(doc){
   }
  });
  renderPhase();
+ const trial=doc.createElement('details');trial.id='command-dispatch-trial';trial.className='panel';
+ trial.innerHTML=`<summary>Compare autoclave dispatch trials</summary>
+<p>Recorded simulations · five paired seeds per wait · target 300 accepted bicycles in 22 working days.</p>
+<label>Scenario <select id="command-trial-scenario">
+<option value="NOMINAL_300">Nominal · 336 starts</option>
+<option value="QUALITY_STRESS_300">Quality stress · 350 starts</option>
+</select></label>
+<table><caption>Partial-batch wait comparison</caption>
+<thead><tr><th scope="col">Wait</th><th scope="col">Runs at target</th><th scope="col">Good output range</th><th scope="col">Mean lead (h)</th></tr></thead>
+<tbody id="command-trial-rows"></tbody>
+</table>
+<p id="command-trial-status" role="status"></p>
+<a href="/factory-dispatch-trial.json" download>Download 30 simulated runs</a>`;
+ root.appendChild(trial);
+ if(trial.querySelector)mountDispatchTrial(trial);
  anchor.parentElement.appendChild(root);return true;
 }

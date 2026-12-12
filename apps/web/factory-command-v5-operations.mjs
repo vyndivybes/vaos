@@ -18,10 +18,27 @@ const MATERIAL={
  'PP-102':{location:'Quarantine / Shelf 1',days:-1,outHours:12,maxOutHours:24,review:true},
  'PP-103':{location:'Freezer A / Rack 4',days:38,outHours:2,maxOutHours:24,review:false}
 };
-const TOOLS={
+export const REFERENCE_MOULDS=Object.freeze({
  'M-ROAD-R3':{uses:38,inspection:'Inspection due in 12 reference shifts'},
  'M-GRAVEL-R2':{uses:23,inspection:'Inspection due in 7 reference shifts'}
-};
+});
+
+const PRACTICE_STORAGE_KEY='vaos-factory-operations-practice-v1';
+export function readFactoryPractice(storage){
+ const records=JSON.parse(storage.getItem(PRACTICE_STORAGE_KEY)??'{}');
+ if(!records||typeof records!=='object'||Array.isArray(records))throw Error('Invalid factory practice records');
+ return records;
+}
+function writeFactoryPractice(storage,key,value){
+ const records=readFactoryPractice(storage);
+ records[key]=value;
+ storage.setItem(PRACTICE_STORAGE_KEY,JSON.stringify(records));
+ return records;
+}
+export function requestMouldInspection(storage,mould){
+ if(!Object.hasOwn(REFERENCE_MOULDS,mould))throw Error('Unknown reference mould');
+ return writeFactoryPractice(storage,'tool:'+mould,{request:'Inspection requested in scenario'});
+}
 const GUIDES={
  'prepreg-storage':'Review lot identity, expiry, and the recorded time out of storage before issuing material.',
  'prepreg-laser':'Check the work order, material lot and approved ply kit revision before handing off to preparation.',
@@ -98,12 +115,8 @@ export function resolveOperationsThreadRecord(data,expectedSerial){
 
 export function setupFactoryOperations(root,{focusWorkcell}){
  const $=id=>root.querySelector('#'+id);
- const storageKey='vaos-factory-operations-practice-v1';
  let records={};
- try{records=JSON.parse(localStorage.getItem(storageKey))??{}}catch{}
- function save(){
-  try{localStorage.setItem(storageKey,JSON.stringify(records));return true}catch{return false}
- }
+ try{records=readFactoryPractice(localStorage);}catch{}
  const option=(select,value,label)=>select.add(new Option(label,value));
  function setupQR(input,status,selectCode){
   if(!globalThis.BarcodeDetector){
@@ -272,7 +285,7 @@ export function setupFactoryOperations(root,{focusWorkcell}){
  function render(){
   const frame=current(),record=records[frame.serial]??{};
   const qa=qaFor(frame),transition=Object.hasOwn(NEXT_QA,qa)?NEXT_QA[qa]:null;
-  const material=MATERIAL[frame.lot],tool=TOOLS[frame.mould];
+  const material=MATERIAL[frame.lot],tool=REFERENCE_MOULDS[frame.mould];
   rows($('ops-genealogy'),[['Work order',frame.order],['Model',frame.model],['Prepreg lot',frame.lot],
    ['Ply kit',frame.kit],['Mould revision',frame.mould],['Cure batch',frame.batch??'Awaiting batch'],
    ['Inspection',qa],['Evidence',record.reference??'Awaiting evidence'],
@@ -349,7 +362,8 @@ export function setupFactoryOperations(root,{focusWorkcell}){
   }
   const history=event.submitter===advance?[...(previous.history??[]),next]:previous.history;
   records[frame.serial]={...previous,reference,attachment:attached,qa:next,history,rework:previous.rework||next==='Rework'};
-  const persisted=save();
+  let persisted=false;
+  try{records=writeFactoryPractice(localStorage,frame.serial,records[frame.serial]);persisted=true;}catch{}
   const heldStages=FRAMES.filter(f=>qaFor(f)==='QA hold').map(f=>stageFor(f));
   document.dispatchEvent(new CustomEvent('vaos:factory-state-changed',{detail:{heldStages}}));
   if(current()===frame){render();qaStatus.textContent=next+(persisted?' · Practice record saved':' · Saved for this session only')}
@@ -357,8 +371,8 @@ export function setupFactoryOperations(root,{focusWorkcell}){
  };
  $('ops-maintenance').onclick=()=>{
   const frame=current();
-  records['tool:'+frame.mould]={request:'Inspection requested in scenario'};
-  save();render();
+  try{records=requestMouldInspection(localStorage,frame.mould);}catch{}
+  render();
  };
  const maintenanceForm=$('ops-maintenance-scenario-form'),maintenanceResult=$('ops-maintenance-scenario-result');
  const assetSelect=$('ops-maintenance-asset');

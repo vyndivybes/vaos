@@ -56,7 +56,7 @@ const v8Aliases=new Map([
  ['/visual-command','#tool/visual-intelligence'],['/visual-command.html','#tool/visual-intelligence'],
  ['/spatial-command','#factory/6'],['/spatial-command.html','#factory/6'],
 ]);
-export const workspaceHash=id=>id==='factory-native'?'#factory/0':byId.has(id)?'#tool/'+id:null;
+export const workspaceHash=id=>id==='factory-native'?'#factory/0':id==='factory-utilities'?slotHash('locked-factory-02'):byId.has(id)?'#tool/'+id:null;
 export function workspaceForHash(hash){
  if(typeof hash!=='string'||!hash.startsWith('#tool/'))return null;
  const [id,key,...rest]=hash.slice(6).split('/');const base=byId.get(id);
@@ -145,7 +145,7 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
   const hash=win.location.hash;
   const legacyBookmarks={'#engineering':'#factory/5','#factory':'#factory/0','#product':'#product/0','#jarvis':'#jarvis/4','#workforce':'#workforce/4'};
   if(Object.hasOwn(legacyBookmarks,hash)){goHash(legacyBookmarks[hash]);return;}
-  if(hash==='#tool/factory-native'){win.location.replace(workspaceHash('factory-native'));return;}
+  if(hash==='#tool/factory-native'||hash==='#tool/factory-utilities'){win.location.replace(workspaceHash(hash.slice(6)));return;}
   if(hash==='#tool/directory'){showDirectory();return;}
   const migrated=/^#tool\/factory-native\/(cure|hmi|robot|maintenance|locked-factory-08|locked-factory-02|schedule)$/.exec(hash);
   if(migrated){goHash(slotHash(migrated[1]));return;}

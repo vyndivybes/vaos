@@ -272,3 +272,26 @@ test('inspector no longer runs capacity simulation or synchronizes a legacy ifra
  assert.doesNotMatch(inspector,/evaluateCapacityBalance|vaos_v8_params|v8-native-3d-frame/);
  assert.doesNotMatch(inspector,/v8InlineHref/);
 });
+
+
+import {mountV8MaintenancePlanning} from './v8-maintenance-planning.mjs';
+test('native maintenance runs the existing engine only on explicit request, preserves zero and unknown, and invalidates on change',()=>{
+ const nodes=new Map();
+ const make=tag=>({tag,id:'',children:[],textContent:'',value:'',listeners:{},setAttribute(){},addEventListener(k,v){this.listeners[k]=v;},appendChild(n){this.children.push(n);if(n.id)nodes.set(n.id,n);return n;}});
+ const anchor=make('div');anchor.parentElement=make('section');nodes.set('m34-result',anchor);
+ const doc={getElementById:id=>nodes.get(id)||null,createElement:make};
+ assert.equal(mountV8MaintenancePlanning(doc),true);
+ assert.equal(mountV8MaintenancePlanning(doc),false);
+ const result=nodes.get('v8-maintenance-result'),run=nodes.get('v8-maintenance-run');
+ assert.match(result.textContent,/not run/i);
+ const values={operatingHours:100,repairHours:10,failures:2,horizonHours:110,repairCost:500,unitsPerDowntimeHour:3,condition:80,reviewThreshold:60,degradationPer100Hours:5,hoursSinceService:50,serviceInterval:150};
+ const set=(key,value)=>{nodes.get('v8-maintenance-'+key).value=String(value);};
+ for(const [k,v] of Object.entries(values))set(k,v);
+ set('assetId','CURE-01');run.listeners.click();
+ assert.match(result.textContent,/MTBF 50 h/);assert.match(result.textContent,/MTTR 5 h/);assert.match(result.textContent,/90.91%/);assert.match(result.textContent,/1,000/);assert.match(result.textContent,/no maintenance order/i);
+ set('repairHours',0);set('failures',0);nodes.get('v8-maintenance-failures').listeners.input();
+ assert.match(result.textContent,/out of date/i);run.listeners.click();
+ assert.match(result.textContent,/MTBF unavailable/);assert.match(result.textContent,/100%/);
+ set('condition','');run.listeners.click();assert.match(result.textContent,/invalid/i);
+ set('condition',80);set('assetId','unknown');run.listeners.click();assert.match(result.textContent,/HOLD/);
+});

@@ -1,3 +1,4 @@
+import {REFERENCE_MOULDS,readFactoryPractice,requestMouldInspection} from './factory-command-v5-operations.mjs';
 import {mountDispatchTrial} from './factory-dispatch-trial.mjs';
 import {calculateReferenceSchedule} from './factory-schedule-engine.mjs';
 import {spineForPhase,SPINE_PHASES,SPINE_GROUPS} from './factory-utility-register.mjs';
@@ -126,6 +127,29 @@ export function mountV8FactoryPlanning(doc){
   }
  });
  renderPhase();
+ const tooling=panel('tooling-practice','Tooling and maintenance practice','Reference mould use and inspection schedule. Requests are saved in this browser as practice records.');
+ const mould=add(add(tooling,'label',null,'Reference mould '),'select','tooling-mould');
+ for(const id of Object.keys(REFERENCE_MOULDS)){
+  const option=add(mould,'option',null,id);option.value=id;
+ }
+ mould.value=Object.keys(REFERENCE_MOULDS)[0];
+ const useCount=add(tooling,'p','tooling-use-count');
+ const schedule=add(tooling,'p','tooling-schedule');
+ const toolingStatus=status(tooling,'tooling-status');
+ function showTooling(){
+  const entry=REFERENCE_MOULDS[mould.value];
+  useCount.textContent='Reference uses: '+entry.uses;
+  schedule.textContent=entry.inspection;
+  try{
+   const record=readFactoryPractice(win.localStorage)['tool:'+mould.value];
+   toolingStatus.textContent=record?.request==='Inspection requested in scenario'?record.request:'No practice request recorded.';
+  }catch{toolingStatus.textContent='Practice records unavailable in this browser.';}
+ }
+ button(tooling,'tooling-request','Record practice inspection request',()=>{
+  try{requestMouldInspection(win.localStorage,mould.value);showTooling();}
+  catch{toolingStatus.textContent='Practice inspection request could not be saved.';}
+ });
+ mould.addEventListener('change',showTooling);showTooling();
  const trial=doc.createElement('details');trial.id='command-dispatch-trial';trial.className='panel';
  trial.innerHTML=`<summary>Compare autoclave dispatch trials</summary>
 <p>Recorded simulations · five paired seeds per wait · target 300 accepted bicycles in 22 working days.</p>

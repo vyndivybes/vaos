@@ -100,7 +100,7 @@ export const GENERIC_ROUTES=Object.freeze({
  fpa:workspace('prelaunch','fpa-18m-panel'),ledger:native('#enterprise/0','Source reconciliation',{heading:true}),
  purchase:native('#enterprise/1','data-m2-dept="procurement"',{selector:true,sourcePattern:'data-m2-dept='}),
  grn:native('#enterprise/1','data-m2-dept="procurement"',{selector:true,sourcePattern:'data-m2-dept='}),
- inventory:native('#factory/8','m6-kind'),sales:workspace('factory-native','command-sales-evidence'),dispatch:native('#factory/6','command-dispatch-trial',{sourcePattern:'m34-result'}),
+ inventory:native('#factory/8','m6-kind'),sales:native('#factory/6','v8-sales-evidence',{sourcePattern:'m34-result'}),dispatch:native('#factory/6','command-dispatch-trial',{sourcePattern:'m34-result'}),
  invoices:native('#enterprise/1','data-m2-dept="procurement"',{selector:true,sourcePattern:'data-m2-dept='}),
  mes:native('#factory/8','m6-id'),people:workspace('workforce-analytics'),projects:native('#command/1','36-month operating projection',{heading:true}),maintenance:native('#factory/6','v8-maintenance-planning',{sourcePattern:'m34-result'}),wip:native('#factory/8','m6-status'),reports:workspace('agent-exchange'),
  market:workspace('market-intelligence','public-intel-title'),competitors:workspace('market-intelligence','public-intel-title'),pricing:workspace('market-intelligence','model-title'),

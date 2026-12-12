@@ -52,3 +52,10 @@ test('factory workflow tiles prefer verified native V8 controls over legacy docu
   const r=slotRoute(key);assert.equal(r.kind,'native',key);assert.equal(r.hash,hash);assert.equal(r.anchor,anchor);assert.equal(slotHash(key),hash+'/'+key);
  }
 });
+
+
+test('utility and schedule tiles reach native V8 planning rather than legacy iframe',()=>{
+ for(const [key,anchor] of [['locked-factory-02','v8-utility-planning'],['schedule','v8-schedule-planning']]){
+  const r=slotRoute(key);assert.equal(r.kind,'native');assert.equal(r.anchor,anchor);assert.equal(slotHash(key),'#factory/6/'+key);
+ }
+});

@@ -1,6 +1,7 @@
 import { mountJarvisHandsFreeConsole } from './v8-jarvis-console.mjs';
 import { mountV8WorkspaceNavigation, VAEA_VIEWS, workspaceHash } from './v8-workspace-navigation.mjs';
 import { originalTaskBaseline, evaluateCapacityBalance } from './factory-twin-capacity-balance.mjs';
+import { projectV3FactoryScenario } from './v3-spatial-evidence.mjs';
 // M11 P3: Live parity runtime bridge for V8 homepage.
 // Preserves vaos-v8.html visual design while enforcing fail-closed session verification,
 // durable logout revocation, legacy workspace rollback, and qualified native 3D twin handoff.
@@ -394,6 +395,21 @@ export function attachFullscreenButton(doc) {
   return true;
 }
 
+// Reuse the existing V3 scenario projection; no second simulation or fabricated actuals.
+export function mountV8ConstrainedScenario(doc) {
+  const anchor=doc?.getElementById?.('m34-result');
+  if(!anchor?.parentElement||doc.getElementById('v8-constrained-scenario'))return false;
+  const evidence=projectV3FactoryScenario();
+  const panel=doc.createElement('section');panel.id='v8-constrained-scenario';panel.className='panel';
+  panel.setAttribute('aria-label','Constrained factory scenario evidence');
+  const add=(tag,value)=>{const node=doc.createElement(tag);node.textContent=value;panel.appendChild(node);};
+  add('h3','Constrained production scenario comparison');
+  add('p','Scenario only · actuals unverified · monthly saleable target '+evidence.target);
+  for(const row of evidence.rows)add('p',row.label+' · P10 / P50 / P90: '+row.low+' / '+row.median+' / '+row.high+' · '+row.hits+'/'+row.runs+' meeting target');
+  anchor.parentElement.appendChild(panel);
+  return true;
+}
+
 export function bootV8LiveRuntime() {
   const redirect = path => window.location.replace(path);
   const workspace = mountV8WorkspaceNavigation({doc:document,win:window});
@@ -416,12 +432,7 @@ export function bootV8LiveRuntime() {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && document.querySelector('.nx-canvas.v8-fullscreen')) toggleTwinFullscreen(document);
   });
-  document.addEventListener('click', e => {
-    const b = e.target?.closest?.('button');
-    if (!b) return;
-    // The V8 document owns the native scene and its disposal. Do not intercept
-    // its mount control or automatically create a competing V5 document.
-  }, true);
+  // Native V8 mount/dispose controls belong to the document's existing scene lifecycle.
   mountJarvisHandsFreeConsole({ doc: document });
   mountV8ToolsDrawer({ doc: document, navigate, openDirectory: workspace?.openDirectory });
   mountV8LiveControls({
@@ -446,9 +457,9 @@ export function bootV8LiveRuntime() {
 
   const view = document.getElementById('view');
   if (view && typeof MutationObserver !== 'undefined') {
-    const observer = new MutationObserver(() => { attachNativeTwinLauncher(document); attachFullscreenButton(document); });
+    const observer = new MutationObserver(() => { attachNativeTwinLauncher(document); attachFullscreenButton(document); mountV8ConstrainedScenario(document); });
     observer.observe(view, { childList: true, subtree: true });
-    attachNativeTwinLauncher(document); attachFullscreenButton(document);
+    attachNativeTwinLauncher(document); attachFullscreenButton(document); mountV8ConstrainedScenario(document);
   }
 }
 

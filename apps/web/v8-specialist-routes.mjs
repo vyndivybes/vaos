@@ -39,7 +39,7 @@ export const SLOT_ROUTES=Object.freeze({
  ...group('factory',[
   native('#factory/5','Equipment reconciliation',{heading:true}),
   native('#factory/6','v8-utility-planning',{sourcePattern:'m34-result'}),
-  workspace('factory-native','ops-tooling'),
+  native('#factory/6','v8-tooling-practice',{sourcePattern:'m34-result'}),
   native('#factory/5','Directed material process routes',{heading:true}),
   native('#factory/6','m34-scenario'),
   native('#factory/6','command-dispatch-trial',{sourcePattern:'m34-result'}),

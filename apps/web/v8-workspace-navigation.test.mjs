@@ -30,7 +30,7 @@ test('legacy links point to matching V8 domains rather than a generic homepage',
  for(const path of ['/factory-twin.html','/factory-twin','/factory-command-v5.html','/factory-command-v5']){
   assert.equal(workspaceHash(resolveWorkspace(path).id),'#factory/0',path);
  }
- assert.equal(workspaceForHash('#tool/factory-native/dispatch').href,'/factory-command-v5.html#command-dispatch-trial');
+ assert.equal(resolveWorkspace('/factory-command-v5.html#command-dispatch-trial').hash,'#factory/6/dispatch');
  assert.equal(workspaceForHash('#tool/factory-utilities').slotAnchor,'command-utility-spine-panel');
  assert.equal(resolveWorkspace('/product-twin.html').id,'vaea-cad');
  assert.equal(resolveWorkspace('/workspace.html?legacy=1'),null);

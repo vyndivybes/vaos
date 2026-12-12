@@ -145,7 +145,7 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
   const hash=win.location.hash;
   const legacyBookmarks={'#engineering':'#factory/5','#factory':'#factory/0','#product':'#product/0','#jarvis':'#jarvis/4','#workforce':'#workforce/4'};
   if(Object.hasOwn(legacyBookmarks,hash)){goHash(legacyBookmarks[hash]);return;}
-  if(hash==='#tool/factory-native'){goHash(workspaceHash('factory-native'));return;}
+  if(hash==='#tool/factory-native'){win.location.replace(workspaceHash('factory-native'));return;}
   if(hash==='#tool/directory'){showDirectory();return;}
   const migrated=/^#tool\/factory-native\/(cure|hmi|robot|maintenance|locked-factory-08|locked-factory-02|schedule)$/.exec(hash);
   if(migrated){goHash(slotHash(migrated[1]));return;}

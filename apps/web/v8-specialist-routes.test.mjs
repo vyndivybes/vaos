@@ -45,3 +45,10 @@ test('every generic tile is classified, not silently routed to a fallback',()=>{
  assert.ok(keys.length>50);
  for(const key of keys)assert.ok(slotRoute(key),key);
 });
+
+
+test('factory workflow tiles prefer verified native V8 controls over legacy document embeds',()=>{
+ for(const [key,hash,anchor] of [['cure','#factory/7','m5-fault'],['hmi','#factory/7','m5-board'],['robot','#factory/7','Robotics · three offline cells'],['maintenance','#factory/6','v8-maintenance-planning'],['locked-factory-08','#factory/6','v8-maintenance-planning']]){
+  const r=slotRoute(key);assert.equal(r.kind,'native',key);assert.equal(r.hash,hash);assert.equal(r.anchor,anchor);assert.equal(slotHash(key),hash+'/'+key);
+ }
+});

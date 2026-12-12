@@ -81,7 +81,7 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
  let previousHash=nativeHash.test(win.location.hash)?win.location.hash:'#command/0';
  let focusedHash=null;
  let active=null,frame=null,framePath=null,desiredHref=null,desiredWorkspace=null;
- const hideDashboard=()=>{view.hidden=true;view.style.display='none';};
+ const hideDashboard=()=>{if(!view.hidden)doc.dispatchEvent(new win.Event('vaos:v8-workspace-hidden'));view.hidden=true;view.style.display='none';};
  const showDashboard=()=>{view.hidden=false;view.style.removeProperty('display');};
  const host=doc.createElement('section');host.id='v8-workspace-host';host.hidden=true;host.style.cssText='min-width:0;width:100%;padding:12px 0;';
  const header=doc.createElement('div');header.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px';

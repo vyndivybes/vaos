@@ -5,6 +5,15 @@ import {deriveEvidenceView,filterEvidenceRows,resolveEvidencePeriod} from './lib
 import {deriveExecutiveSignals} from './lib/executive-signals-model.mjs';
 import {renderExecutiveSignals} from './executive-signals-view.mjs';
 
+import {projectFactorySalesEvidence,MAX_SOURCE_AGE_MS} from './factory-business-evidence.mjs';
+import {describeDemand} from './v8-demand-summary.mjs';
+
+export function demandSummary(packet,dates,now=Date.now()){
+ const evidence=projectFactorySalesEvidence(packet,dates,{now});
+ if(!evidence.outlook||!['OBSERVED','PLANNED'].includes(evidence.status))return null;
+ return {text:describeDemand(evidence,null),expiry:Date.parse(evidence.observedAt)+MAX_SOURCE_AGE_MS};
+}
+
 const PALETTE={observed:'var(--shell-accent, #205b45)',attention:'#a54732',partial:'#956b20',other:'#63746b'};
 const TITLES={observed:'Readable source',attention:'Needs attention',partial:'Partial or stale source',other:'Other or unknown'};
 const el=(tag,cls,text)=>{
@@ -85,7 +94,19 @@ export function mountExecutiveEvidence(host,{fetchImpl=globalThis.fetch,onState=
 
  const notice=el('p','evi-notice','Choose a reporting period to see which VYNDI OS sources need attention.');notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
  const provenance=el('p','evi-provenance','Signed, read-only data from VYNDI OS.');
- root.append(notice,provenance);
+ const demand=el('section','evi-demand');
+ const summary=el('p','evi-demand-result','Check department sources to read the approved plan.');
+ summary.setAttribute('role','status');
+ const planning=el('a','','Open Factory Twin planning');
+ planning.href='/v8#factory/6/sales';
+ demand.append(el('h3','','Approved demand and factory target'),summary,planning);
+ root.append(notice,provenance,demand);
+ let expiryTimer;
+ function clearDemand(){
+  clearTimeout(expiryTimer);
+  summary.textContent='Current approved demand unavailable. Check department sources again.';
+ }
+ period.addEventListener('change',()=>{controller?.abort();clearDemand();view=null;draw();notice.textContent='Period changed. Check department sources again.';provenance.textContent='';});
  const signalStatus=el('p','evi-signal-status','These are current source counts. The department date filter does not apply.');
  signalStatus.setAttribute('role','status');signalStatus.setAttribute('aria-live','polite');
  const signalsHost=el('div','evi-signal-host');
@@ -174,6 +195,7 @@ export function mountExecutiveEvidence(host,{fetchImpl=globalThis.fetch,onState=
  async function read(){
   if(disposed)return;
   controller?.abort();controller=new AbortController();
+  clearDemand();
   button.disabled=true;view=null;selectedId=null;draw();
   notice.textContent='Checking department sources…';
   provenance.textContent='Signed, read-only data from VYNDI OS.';
@@ -188,7 +210,13 @@ export function mountExecutiveEvidence(host,{fetchImpl=globalThis.fetch,onState=
    const parsed=await response.json();
    const next=deriveEvidenceView(parsed?.data,dates);
    if(disposed)return;
+   if(controller.signal.aborted)return;
    view=next;
+   const plan=demandSummary(parsed,dates);
+   if(plan&&plan.expiry>Date.now()){
+    summary.textContent=plan.text;
+    expiryTimer=setTimeout(clearDemand,Math.max(0,plan.expiry-Date.now()));
+   }
    provenance.textContent='Reporting window: '+dates.from+' to '+dates.to+
     ' (India time) · Signed VYNDI OS source';
    notice.textContent=sourceSummary(next);
@@ -236,6 +264,6 @@ export function mountExecutiveEvidence(host,{fetchImpl=globalThis.fetch,onState=
  sort.addEventListener('change',drawRows);
  showDetails(null);
  return ()=>{
-  disposed=true;controller?.abort();signalsController?.abort();host.replaceChildren();
+  disposed=true;clearTimeout(expiryTimer);controller?.abort();signalsController?.abort();host.replaceChildren();
  };
 }

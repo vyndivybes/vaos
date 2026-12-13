@@ -1,4 +1,4 @@
-import {makeFactoryBiProjection,projectFactorySalesEvidence} from './factory-command-v5-business-bi.mjs';
+import {makeFactoryBiProjection,projectFactorySalesEvidence} from './factory-business-evidence.mjs';
 import {normalizeApprovedProjection} from './vyndi-enterprise-dashboard.mjs';
 // Read-only V3 projections. Validate the server envelope; never infer revenue,
 // autonomous execution or learning from an HTTP success.

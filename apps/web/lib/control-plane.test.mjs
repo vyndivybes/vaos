@@ -80,3 +80,44 @@ test('control plane carries durable domain records through the authenticated wor
   assert.equal(payload.model.domainWorkspaces['qa-capa'].records.length, 1);
   assert.equal(payload.model.domainWorkspaces['qa-capa'].records[0].resourceId, 'CAPA-024');
 });
+
+test('control plane exposes authoritative execution queue counts alongside backward-compatible fields', async () => {
+  const token = createSessionToken('shyamsundhar1982@gmail.com');
+  const queueService = {
+    async snapshot() {
+      return {
+        mode: 'DURABLE_POSTGRES',
+        agents: [],
+        approvals: [],
+        events: [],
+        executions: [{ id: 'job-1', status: 'SUCCEEDED', updatedAt: '2026-12-12T00:00:00Z' }],
+        metrics: {
+          pendingApprovals: 0,
+          eventCount: 0,
+          intentCount: 1,
+          executionPending: 50,
+          executionDeadLetter: 53,
+          executionLeased: 0,
+          executionSucceeded: 937,
+          pendingCount: 0,
+          activeFailedCount: 0,
+          historicalFailedCount: 103,
+          disposedCount: 103,
+          sampleLimit: 50,
+          sampleTruncated: true,
+        },
+      };
+    },
+  };
+
+  const payload = await getControlPlanePayload(`${SESSION_COOKIE}=${encodeURIComponent(token)}`, queueService);
+  assert.equal(payload.model.executionQueue.authoritative, true);
+  assert.equal(payload.model.executionQueue.pendingCount, 0);
+  assert.equal(payload.model.executionQueue.activeFailedCount, 0);
+  assert.equal(payload.model.executionQueue.historicalFailedCount, 103);
+  assert.equal(payload.model.executionQueue.disposedCount, 103);
+  assert.equal(payload.model.executionQueue.sampleLimit, 50);
+  assert.equal(payload.model.executionQueue.sampleTruncated, true);
+  assert.equal(payload.model.executionQueue.executionPending, 50);
+  assert.equal(payload.model.pulse.executionQueue, 0);
+});

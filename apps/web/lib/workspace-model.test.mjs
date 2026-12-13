@@ -915,3 +915,54 @@ test('execution history distinguishes sample dates without promoting historical 
   snapshot.metrics = {executionPending:0,executionDeadLetter:0};
   assert.equal(row().status,'HEALTHY');
 });
+
+test('authoritative execution queue counts separate pending, active failed, historical failed, disposed, and truncation', () => {
+  const snapshot = runtimeSnapshot();
+  snapshot.metrics = {
+    executionPending: 50,
+    executionDeadLetter: 53,
+    executionLeased: 0,
+    executionSucceeded: 937,
+    pendingCount: 0,
+    activeFailedCount: 0,
+    historicalFailedCount: 103,
+    disposedCount: 103,
+    sampleLimit: 50,
+    sampleTruncated: true,
+  };
+  snapshot.executions = [
+    { id: 'job-1', status: 'SUCCEEDED', updatedAt: '2026-12-12T00:00:00Z' },
+  ];
+
+  const model = buildWorkspaceModel(snapshot);
+  const row = model.operationalViews.admin.rows.find((x) => x.id === 'admin:execution');
+  assert.equal(model.executionQueue.authoritative, true);
+  assert.equal(model.executionQueue.pendingCount, 0);
+  assert.equal(model.executionQueue.activeFailedCount, 0);
+  assert.equal(model.executionQueue.historicalFailedCount, 103);
+  assert.equal(model.executionQueue.disposedCount, 103);
+  assert.equal(model.executionQueue.sampleLimit, 50);
+  assert.equal(model.executionQueue.sampleTruncated, true);
+  // Backward-compatible aggregate fields remain available
+  assert.equal(model.executionQueue.executionPending, 50);
+  assert.equal(model.executionQueue.executionDeadLetter, 53);
+  // Pulse reports true pending count (0) instead of legacy PENDING+FAILED (50)
+  assert.equal(model.pulse.executionQueue, 0);
+  assert.equal(model.pulse.executionQueueCounts.historicalFailedCount, 103);
+  assert.equal(model.pulse.executionQueueCounts.sampleTruncated, true);
+  assert.equal(row.status, 'ATTENTION');
+  assert.match(row.detail, /Authoritative execution queue counts.*0 pending.*0 active failed.*103 historical failed \(103 disposed\).*sample 1\/50 \(truncated\)/);
+  assert.equal(row.meta.find((m) => m.label === 'Pending').value, '0');
+  assert.equal(row.meta.find((m) => m.label === 'Active failed').value, '0');
+  assert.equal(row.meta.find((m) => m.label === 'Historical failed').value, '103');
+  assert.equal(row.meta.find((m) => m.label === 'Disposed').value, '103');
+
+  // Active post-cutoff failure is surfaced separately from historical failures
+  snapshot.metrics.activeFailedCount = 2;
+  snapshot.metrics.pendingCount = 1;
+  snapshot.metrics.sampleTruncated = false;
+  const activeModel = buildWorkspaceModel(snapshot);
+  assert.equal(activeModel.pulse.executionQueue, 1);
+  assert.equal(activeModel.executionQueue.activeFailedCount, 2);
+  assert.equal(activeModel.executionQueue.sampleTruncated, false);
+});

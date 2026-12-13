@@ -1,4 +1,5 @@
 import { createAgentDefinition } from '../../packages/contracts/agent.mjs';
+import { summarizeExecutionQueue } from '../execution/execution-queue-summary.mjs';
 import { AGENT_DEFINITIONS } from '../runtime/development-runtime.mjs';
 import { stableHash } from '../runtime/idempotency.mjs';
 import { evaluateActionPolicy, evaluateWriteQualificationPolicy, POLICY_DECISION } from '../runtime/policy-engine.mjs';
@@ -194,6 +195,7 @@ export function createDurableControlService({
     const durable = await store.snapshot();
     return {
       ...durable,
+      executionQueue: summarizeExecutionQueue(durable?.metrics, durable?.executions),
       agents: agents.map((agent) => ({ ...agent, capabilities: { ...agent.capabilities } })),
     };
   }

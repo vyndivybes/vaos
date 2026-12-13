@@ -1,7 +1,6 @@
 export function equipmentMarkers(box,material){
   const apron=material('safety apron','#152534',.35,.55);
   const yellow=material('bollard','#f0b429',.25,.35);
-  const light=material('illustrative beacon','#37d8ff',.2,.2,'#37d8ff');
   return ({id,x,z,assetId},{size:[w,h,d]},{yaw})=>{
     const pad=box('safety apron '+id,w+.44,.03,d+.44,x,.015,z,apron);
     pad.rotation.y=yaw;
@@ -13,8 +12,10 @@ export function equipmentMarkers(box,material){
         post.isPickable=false;
       }
     }
-    if(['AUTOCLAVE','PREPREG','CNC_TRIM','FORK_PRESS','TEST_LAB'].includes(assetId)){
-      box('illustrative beacon-'+id,.11,.14,.11,x,h+.22,z,light).isPickable=false;
+    if(['AUTOCLAVE','COLD_ROOM','CNC_TRIM','FORK_PRESS','TEST_LAB'].includes(assetId)){
+      const beacon=box('scenario beacon-'+id,.11,.14,.11,x,h+.38,z,apron);
+      beacon.isPickable=false;
+      return beacon;
     }
   };
 }

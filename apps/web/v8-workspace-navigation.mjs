@@ -51,6 +51,7 @@ const aliases=new Map([
  ['/product-twin','vaea-cad'],['/product-twin.html','vaea-cad'],
 ]);
 const v8Aliases=new Map([
+ ['/factory-command-v5.html#command-section-dashboard',slotHash('telemetry')],['/factory-command-v5#command-section-dashboard',slotHash('telemetry')],
  ['/factory-command-v5.html#ops-tooling',slotHash('locked-factory-03')],['/factory-command-v5#ops-tooling',slotHash('locked-factory-03')],
  ['/factory-command-v5.html#command-sales-evidence',slotHash('sales')],['/factory-command-v5#command-sales-evidence',slotHash('sales')],
  ['/factory-command-v5.html#command-dispatch-trial',slotHash('dispatch')],['/factory-command-v5#command-dispatch-trial',slotHash('dispatch')],
@@ -160,7 +161,7 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
   if(Object.hasOwn(legacyBookmarks,hash)){goHash(legacyBookmarks[hash]);return;}
   if(hash==='#tool/factory-native'||hash==='#tool/factory-utilities'||hash==='#tool/factory-robotics'||hash==='#tool/factory-controls'){win.location.replace(workspaceHash(hash.slice(6)));return;}
   if(hash==='#tool/directory'){showDirectory();return;}
-  const migrated=/^#tool\/factory-native\/(cure|hmi|robot|maintenance|locked-factory-08|locked-factory-02|locked-factory-03|locked-factory-06|dispatch|sales|schedule)$/.exec(hash);
+  const migrated=/^#tool\/factory-native\/(cure|hmi|robot|maintenance|locked-factory-08|locked-factory-02|locked-factory-03|locked-factory-06|dispatch|sales|telemetry|schedule)$/.exec(hash);
   if(migrated){goHash(slotHash(migrated[1]));return;}
   const w=workspaceForHash(hash);if(w){show(w);return;}
   if(nativeHash.test(hash))previousHash=hash;

@@ -157,3 +157,18 @@ test('reference source sheets remain incomplete source evidence without inventin
  assert.throws(()=>validateReferencePlySheet({...sheet,rows:[sheet.rows[0],sheet.rows[0]]}),/duplicate/i);
  assert.throws(()=>validateReferencePlySheet({...sheet,rows:[{...sheet.rows[0],thicknessMm:'0.229'}]}));
 });
+
+test('development variants require current CAD and Rev-1, preserve source topology and clear stale BOM mass',async()=>{
+ const {buildPrepregVariant}=await import('./engineering-thread-prepreg.mjs');
+ const s=source();s.plyBook.revision='Rev-1 Issue A';s.plyBook.plies[1].materialId='UD-T800S';s.bom.items[0].massG=900;
+ const cards={T700S:{curedPlyThicknessMm:.15,source:'test reference'},M40J:{curedPlyThicknessMm:.12,source:'test reference'}};
+ const opts={tier:'pro',cards,assignments:{P1:'T700S',P2:'M40J'}};
+ assert.throws(()=>buildPrepregVariant({...s,cadSha256:null},opts),/STEP/i);
+ assert.throws(()=>buildPrepregVariant({...s,plyBook:{...s.plyBook,revision:'Rev-0'}},opts),/Rev-1/i);
+ assert.throws(()=>buildPrepregVariant(s,{...opts,assignments:{P1:'M40J',P2:'M40J'}}),/axial/i);
+ assert.throws(()=>buildPrepregVariant(s,{...opts,assignments:{...opts.assignments,UNKNOWN:'T700S'}}),/unknown/i);
+ const v=buildPrepregVariant(s,opts);
+ assert.equal(v.bom.items[0].massG,null);assert.equal(s.bom.items[0].massG,900);
+ assert.equal(v.plyBook.plies[1].layupOrder,s.plyBook.plies[1].layupOrder);
+ assert.equal(v.releaseAuthorized,false);
+});

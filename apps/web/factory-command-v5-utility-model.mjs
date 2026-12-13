@@ -2,7 +2,7 @@
  * No MEP survey, equipment ratings, utility capacity or physical authority inferred.
  */
 import {INDUSTRIAL_LAYOUT} from './factory-twin-industrial-layout.mjs';
-import {makeFactoryBiProjection} from './factory-command-v5-business-bi.mjs';
+import {makeFactoryBiProjection} from './factory-business-evidence.mjs';
 import {normalizeApprovedProjection} from './vyndi-enterprise-dashboard.mjs';
 export const UTILITY_OVERLAY_GROUPS=Object.freeze(['electrical','pneumatic','vacuum','thermal','extraction','controls']);
 export const UTILITY_COLORS=Object.freeze({electrical:'#f2c66d',pneumatic:'#82d8ff',vacuum:'#c2a5ff',thermal:'#ef9372',extraction:'#80d7b4',controls:'#d0dce7'});

@@ -6,7 +6,7 @@ import {calculateReferenceSchedule} from './factory-schedule-engine.mjs';
 import {spineForPhase,SPINE_PHASES,SPINE_GROUPS} from './factory-utility-register.mjs';
 import {utilityTopology,estimateUtilityLoad,UTILITY_LOAD_IDS,projectUtilityPhasePlan} from './factory-command-v5-utility-model.mjs';
 
-import {MAX_SOURCE_AGE_MS,describeFactorySalesEvidence,projectFactorySalesEvidence,readFactoryEnterpriseBi} from './factory-command-v5-business-bi.mjs';
+import {MAX_SOURCE_AGE_MS,describeFactorySalesEvidence,projectFactorySalesEvidence,readFactoryEnterpriseBi} from './factory-business-evidence.mjs';
 
 const operatingFields={
  tempC:['Temperature','°C'],outTimeRemainingHrs:['Out-time remaining','h'],

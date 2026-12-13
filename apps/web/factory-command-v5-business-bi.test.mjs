@@ -120,6 +120,12 @@ test('P04 pairs approved demand only with the latest completed month with a gove
  const {describeDemand}=await import('./v8-plan-review.mjs');
  months[3].units=0;
  const dec=project();
+ const {demandSummary}=await import("./executive-evidence.mjs");
+ const live=demandSummary(packet,period,now);
+ assert.match(live.text,/2026-12 · approved base plan 0 units/);
+ assert.match(live.text,/Latest closed sales 2026-11/);
+ assert.equal(demandSummary(packet,period,now+16*60000),null);
+ assert.equal(demandSummary(packet,{...period,to:"2026-12-05"},now),null);
  assert.equal(dec.plannedUnits,4);
  assert.equal(dec.outlook.units,0);
  assert.deepEqual(dec.outlook.next,{month:'2027-01',units:4});

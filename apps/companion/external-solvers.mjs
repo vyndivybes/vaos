@@ -27,8 +27,8 @@ export function findGmshCmd(env = process.env, exists = existsSync) {
   return candidates.find(p => exists(p)) || null;
 }
 
-async function probeWslDistros(run = execFileAsync) {
-  if (process.platform !== 'win32') return { wslAvailable: false, distros: [] };
+async function probeWslDistros(run = execFileAsync, platform = process.platform) {
+  if (platform !== 'win32') return { wslAvailable: false, distros: [] };
   try {
     const { stdout } = await run('wsl.exe', ['-l', '-q'], { timeout: 5000, windowsHide: true });
     const distros = stdout
@@ -58,13 +58,14 @@ export async function inspectExternalSolvers({
   run = execFileAsync,
   findFreecad = null,
   findCalculix = null,
+  platform = process.platform,
 } = {}) {
   const freecad = findFreecad ? findFreecad() : null;
   const calculix = findCalculix ? findCalculix() : null;
   const gmsh = findGmshCmd(env, exists);
   const openmodelica = findOpenModelicaCmd(env, exists);
 
-  const wsl = await probeWslDistros(run);
+  const wsl = await probeWslDistros(run, platform);
   const primaryDistro = wsl.distros.find(d => /ubuntu/i.test(d)) || wsl.distros[0] || null;
 
   const wslSolvers = {

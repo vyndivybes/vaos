@@ -9,11 +9,11 @@ import {
 const read=path=>readFile(new URL(path,import.meta.url),'utf8');
 
 test('Graphify VAOS snapshot is pinned to the actual indexed code graph, not live business data',()=>{
- assert.equal(GRAPHIFY_VAOS_SNAPSHOT.commitSha,'22bf6538293105a0d7b8383adf3e237e3137254f');
+ assert.equal(GRAPHIFY_VAOS_SNAPSHOT.commitSha,'bf0cbdd4d2ad8f0d6de3b375e1aeba5e588ba5a1');
  assert.equal(GRAPHIFY_VAOS_SNAPSHOT.repository,'vyndivybes/vaos');
- assert.equal(GRAPHIFY_VAOS_SNAPSHOT.indexedNodeCount,8174);
- assert.equal(GRAPHIFY_VAOS_SNAPSHOT.indexedEdgeCount,17441);
- assert.equal(GRAPHIFY_VAOS_SNAPSHOT.communityCount,476);
+ assert.equal(GRAPHIFY_VAOS_SNAPSHOT.indexedNodeCount,19989);
+ assert.equal(GRAPHIFY_VAOS_SNAPSHOT.indexedEdgeCount,46752);
+ assert.equal(GRAPHIFY_VAOS_SNAPSHOT.communityCount,982);
  assert.equal(GRAPHIFY_VAOS_SNAPSHOT.businessTruthCertified,false);
  assert.equal(GRAPHIFY_VAOS_SNAPSHOT.liveRuntimeConnectionsVerified,false);
  assert.equal(GRAPHIFY_VAOS_SNAPSHOT.actionAuthorized,false);
@@ -27,7 +27,7 @@ test('All rendered Graphify nodes and directed import edges belong to the curate
  for(const node of GRAPHIFY_VAOS_NODES){
   assert.match(node.path,/^(apps\/web|platform\/)[a-zA-Z0-9/_-]+\.mjs$/);
   assert.ok(['knowledge','analytics','business','runtime'].includes(node.group));
-  assert.ok(graphifyNodeHref(node).includes('/blob/22bf6538293105a0d7b8383adf3e237e3137254f/'));
+  assert.ok(graphifyNodeHref(node).includes('/blob/bf0cbdd4d2ad8f0d6de3b375e1aeba5e588ba5a1/'));
  }
  for(const edge of GRAPHIFY_VAOS_EDGES){
   assert.ok(ids.has(edge.from)&&ids.has(edge.to),'edge endpoints must be indexed code files');

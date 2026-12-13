@@ -1,17 +1,18 @@
 /**
  * Curated source-backed import edges from the user's Graphify VAOS CODE INDEX.
- * Build 3ed2d4c4-522a-4723-82df-55975cd78520, indexed 2026-11-21.
+ * Build a2a4d95f-ebdb-44f3-a20c-cc16e9f249ea, indexed 2026-12-13.
  * These are code dependencies, NOT enterprise object lineage or neural runtime links.
  * Refresh only against a new promoted Graphify index with exact commit evidence.
  */
 export const GRAPHIFY_VAOS_SNAPSHOT=Object.freeze({
  repository:'vyndivybes/vaos',
- commitSha:'22bf6538293105a0d7b8383adf3e237e3137254f',
- buildId:'3ed2d4c4-522a-4723-82df-55975cd78520',
- indexedAt:'2026-11-21T03:17:49.801625Z',
- indexedNodeCount:8174,
- indexedEdgeCount:17441,
- communityCount:476,
+ commitSha:'bf0cbdd4d2ad8f0d6de3b375e1aeba5e588ba5a1',
+ buildId:'a2a4d95f-ebdb-44f3-a20c-cc16e9f249ea',
+ manifestSha256:'c19b1ccc4554aedb12d40e23180f49342170de2c070fb0432b00c4cc65a5b3da',
+ indexedAt:'2026-12-13T09:47:27.163442Z',
+ indexedNodeCount:19989,
+ indexedEdgeCount:46752,
+ communityCount:982,
  subset:'CURATED_STATIC_IMPORT_EDGES',
  graphScope:'CODE_DEPENDENCIES_ONLY',
  businessTruthCertified:false,

@@ -62,7 +62,7 @@ export async function performLiveLogout({ fetcher = globalThis.fetch, redirect =
 
 export const V8_DRAWER_MODULES = Object.freeze([
   { group: '3D & Engineering', items: [
-    { label: 'Factory Command V5', href: '/factory-command-v5.html', desc: 'Carbon bike 3D factory twin & DES' },
+    { label: 'Factory Twin', href: '/factory-command-v5.html', desc: 'Carbon bike 3D factory twin & DES' },
     ...VAEA_VIEWS.map(w=>({label:w.label,href:w.href,desc:'VAEA development engineering workspace'})),
     { label: 'Engineering Viewer', href: '/engineering-viewer.html', desc: 'CAD STEP & GLB file inspector' },
   ]},
@@ -170,7 +170,7 @@ export function mountV8ToolsDrawer({ doc, navigate, openDirectory } = {}) {
 
 const INSPECTOR_MODULE_ROUTES = [
   { match: /vyndi|r56|component|cad|step|product/i, targets: [
-    { label: 'Factory Command V5', href: '/factory-command-v5.html' },
+    { label: 'Factory Twin', href: '/factory-command-v5.html' },
     { label: 'VAEA DesignStudio', href: '/vaea-workbench/index.html' },
     { label: 'Engineering Viewer', href: '/engineering-viewer.html' },
     ...VAEA_VIEWS.slice(1).map(w=>({label:w.label,href:w.href})),
@@ -181,7 +181,7 @@ const INSPECTOR_MODULE_ROUTES = [
     { label: 'Neural Knowledge', href: '/neural-knowledge.html' },
   ]},
   { match: /factory|manufacturing|production|des/i, targets: [
-    { label: 'Factory Command V5', href: '/factory-command-v5.html' },
+    { label: 'Factory Twin', href: '/factory-command-v5.html' },
   ]},
   { match: /workforce|team|role|agent/i, targets: [
     { label: 'Workforce Analytics', href: '/workforce-analytics.html' },
@@ -328,15 +328,13 @@ export function injectV8ViewportFix(doc) {
 export function mountInlineNative3D(doc) {
   const host = doc?.getElementById?.('m34-native-host'), fb = doc?.getElementById?.('m34-native-fallback');
   if (!host) return false;
-  const isProduct = Boolean(doc.getElementById('m34-product-canvas'));
+  if (!doc.getElementById('m34-product-canvas')) return false;
   if (fb) fb.style.display = 'none';
   host.style.display = 'block';
   if (!doc.getElementById('v8-native-3d-frame')) {
     const f = doc.createElement('iframe');
-    const saved = (() => { try { return JSON.parse(localStorage.getItem('vaos_v8_params') || '{}'); } catch { return {}; } })();
-    const query = new URLSearchParams({ embed: 'v8', zone: saved?.zone || 'DT', grade: saved?.grade || 'T700S' });
     f.addEventListener('load',()=>applyWorkspaceTheme(f.contentDocument));
-    f.id = 'v8-native-3d-frame'; f.src = isProduct ? '/vaea-workbench/index.html#cad' : '/factory-command-v5.html?' + query; f.title = 'VAOS Native 3D Twin';
+    f.id = 'v8-native-3d-frame'; f.src = '/vaea-workbench/index.html#cad'; f.title = 'VAOS Native 3D Twin';
     f.setAttribute('allow', 'fullscreen');
     host.replaceChildren ? host.replaceChildren(f) : host.appendChild(f);
   }

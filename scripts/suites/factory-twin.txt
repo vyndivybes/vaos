@@ -52,3 +52,6 @@ apps/web/order11-des-state-binding.test.mjs
 apps/web/order11-bi-reconciliation.test.mjs
 apps/web/order11-department-mapping.test.mjs
 apps/web/factory-command-v5-markers.test.mjs
+apps/web/lib/finite-capacity-energy.test.mjs
+apps/web/lib/des-motion-binding.test.mjs
+apps/web/lib/v28-fea-contour.test.mjs

@@ -369,6 +369,30 @@ export function setupFactoryOperations(root,{focusWorkcell}){
   const money=value=>value===null?'insufficient evidence':new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(value);
   maintenanceResult.textContent='SCENARIO · '+r.assetId+' · MTBF '+n(r.mtbfHours)+' h · MTTR '+n(r.mttrHours)+' h · Historical modeled availability '+n(r.availabilityPercent)+'% · Projected corrective downtime '+n(r.expectedDowntimeHours)+' h · Estimated lost output '+n(r.estimatedLostOutput)+' bicycles · Expected corrective expenditure '+money(r.estimatedRepairCost)+' · Condition review horizon '+(r.hoursToConditionReview===null?'not projected':n(r.hoursToConditionReview)+' operating h')+' · Scheduled service due in '+n(r.hoursToScheduledService)+' operating h · Next modeled review '+n(r.nextReviewOperatingHours)+' operating h. '+(r.indicator==='REVIEW_DUE_IN_SCENARIO'?'Review due in scenario.':'Advisory only.');
  };
+ const monthly = $('monthly-capacity');
+ if (monthly) monthly.onsubmit = async event => {
+  event.preventDefault();
+  const fields = new FormData(monthly);
+  const output = $('monthly-demand');
+  output.textContent = 'Computing monthly scenario…';
+  try {
+   const {runFiniteCapacityEnergyScenario} = await import('./lib/finite-capacity-energy.mjs');
+   const plan = runFiniteCapacityEnergyScenario({
+    requestedGrossStarts: Number(fields.get('starts')),
+    shiftLaborHeadcount: Number(fields.get('staff'))
+   });
+   const {production, energy} = plan;
+   output.textContent = 'Simulation only · 22 days × 9 h · Uncalibrated, unsuitable for sizing. ' +
+    (production && energy ?
+     (plan.feasible ? 'Feasible' : 'Constrained') + ' · ' + production.completedGrossStarts +
+     ' gross completed · ' + production.projectedSaleableFrames + ' projected saleable / ' +
+     production.monthlySaleableTarget + ' target · ' + production.autoclaveBatchesScheduled +
+     ' cure batches · ' + energy.totalElectricalKwh.toFixed(1) + ' kWh · ' +
+     energy.peak15MinElectricalKw.toFixed(1) + ' kW peak (15 min)' : plan.reason || 'No schedule available.');
+  } catch {
+   output.textContent = 'Monthly simulation unavailable. No demand estimate generated.';
+  }
+ };
  $('ops-schedule').onsubmit=event=>{
   event.preventDefault();
   const fields=new FormData(event.currentTarget);

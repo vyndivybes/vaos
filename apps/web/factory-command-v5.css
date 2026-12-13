@@ -494,7 +494,9 @@ dialog.command-palette::backdrop { background:rgba(4,12,20,.72);backdrop-filter:
 
 /* Operations inspector alongside the interactive factory cutaway. */
 .command-content { grid-template-columns:minmax(0,1fr) clamp(310px,23vw,410px); }
-.command-right { grid-template-rows:none;grid-auto-rows:auto; }
+.command-right { grid-template-rows:none;grid-auto-rows:auto;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-width:thin; }
+.command-workspace-tabs button:active,.command-palette-btn:active,.command-stage-controls button:active{transform:scale(0.97)}
+@media (prefers-reduced-motion:reduce){.command-workspace-tabs button:active,.command-palette-btn:active,.command-stage-controls button:active{transform:none}}
 .command-equipment-inspector {
  grid-row:1;padding:14px;display:grid;gap:9px;min-width:0;
  background:linear-gradient(145deg,rgba(19,39,51,.96),rgba(9,20,32,.95));

@@ -46,7 +46,11 @@ export function replaceDatasheet(card,name,hash){
 }
 export function buildPrepregVariant(source,{tier,cards,assignments}={}){
  if(!Object.hasOwn(TIERS,tier)||!obj(source)||!obj(assignments)||!obj(cards))throw Error('Invalid tier or source');
+ if(!sha(source.cadSha256))throw Error('Loaded STEP SHA-256 required');
  if(!Array.isArray(source.plyBook?.plies)||!source.plyBook.plies.length)throw Error('Import the controlled source ply book first');
+ if(!/^(?:R1|Rev[\s_-]*1(?:[\s_-]*Issue[\s_-]*A)?)$/i.test(source.plyBook.revision||''))throw Error('Admit the Rev-1 ply schedule first');
+ const ids=new Set(source.plyBook.plies.map(p=>p.id));
+ if(Object.keys(assignments).some(id=>!ids.has(id)))throw Error('Unknown source ply assignment');
  const normalized=validatePrepregCards({schema:'VAOS_PREPREG_CARDS_V1',cards});
  const id=source.configurationId+'-'+tier.toUpperCase();
  if(id.length>120)throw Error('Variant configuration identity too long');
@@ -57,6 +61,7 @@ export function buildPrepregVariant(source,{tier,cards,assignments}={}){
   if(grade==='SOURCE')return {...p};
   if(/WOV|TWILL|(?:^|[-_])TW(?:[-_0-9]|$)|FABRIC/i.test(p.materialId))throw Error('Woven ply requires its separate source card: '+p.id);
   if(!TIERS[tier].includes(grade))throw Error('Material outside selected tier: '+grade);
+  if(grade==='M40J'&&(!/^(?:UD-)?T800[SH](?:-UD)?(?:-\d+)?$/i.test(p.materialId)||typeof p.orientationDeg!=='number'||!Number.isFinite(p.orientationDeg)||Math.abs(p.orientationDeg%180)>1e-9))throw Error('M40J candidates must be explicitly selected existing axial T800 plies: '+p.id);
   const m=normalized[grade];if(!m?.source)throw Error('Explicit material source required: '+grade);
   const d=derivePrepreg(m);if(!d.curedPlyThicknessMm)throw Error('Explicit or derived cured ply thickness required: '+grade);
   if(d.fiberVolumeFraction!==null&&d.fiberVolumeFraction>=1)throw Error('Nonphysical fiber fraction: '+grade);
@@ -64,7 +69,7 @@ export function buildPrepregVariant(source,{tier,cards,assignments}={}){
   if(d.densityGcm3!==null)materialDensity[grade]=d.densityGcm3;else delete materialDensity[grade];
   return {...p,materialId:grade,thicknessMm:d.curedPlyThicknessMm};
  });
- return {...source,configurationId:id,plyBook:{...source.plyBook,configurationId:id,revision:source.plyBook.revision,plies},materialCards,materialDensity,patchAreas:{},productionAuthorized:false,releaseAuthorized:false,actuationAuthorized:false};
+ return {...source,configurationId:id,plyBook:{...source.plyBook,configurationId:id,revision:source.plyBook.revision,plies},materialCards,materialDensity,patchAreas:{},bom:{items:(source.bom?.items||[]).map(item=>({...item,massG:null}))},productionAuthorized:false,releaseAuthorized:false,actuationAuthorized:false};
 }
 
 export async function admitReferenceBundle(packet){

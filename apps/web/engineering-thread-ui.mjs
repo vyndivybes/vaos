@@ -1,3 +1,4 @@
+import {mountReview,productionReview} from './engineering-thread-review.mjs';
 import {THREAD_KEY,createDefinition,sealDefinition,verifyDefinition,patchInventory,patchSchedule,manufacturingProjection,compareDefinitions,checkThreadSnapshot} from './engineering-thread.mjs';
 import {initPrepregControls} from './engineering-thread-prepreg-ui.mjs';
 import {runDesignChangeScenario,projectWorkInstructions} from './engineering-thread-impact.mjs';
@@ -48,10 +49,12 @@ export function initFactoryThread(doc=document){
  const status=get('threadFactoryStatus'),select=get('threadPatch'),areaHost=get('threadAreas'),output=get('threadProjection'),clt=get('threadClt'),cure=get('threadCure'),run=get('threadRun'),input=get('threadImport'),load=get('threadLoad');
  let packet=null,d=null,areas=new Map(),revision=0,baseline=null,lastReceipt=null,sessionBound=false;
  const desOut=get('threadDesOutput'),desRun=get('threadDesRun'),receipt=get('threadReceiptDownload');
- const resetDes=()=>{if(desOut)desOut.textContent='No revision comparison calculated';lastReceipt=null;if(receipt)receipt.disabled=true;};
- function resetResults(){resetDes();output.replaceChildren();clt.textContent='CLT not calculated';cure.textContent='Reference cure not calculated';const instructions=get('threadInstructions');if(instructions)instructions.textContent='Work instructions not calculated';}
+ let analysis=null,changes=0;
+ const resetDes=()=>{changes++;if(desOut)desOut.textContent='No revision comparison calculated';lastReceipt=null;if(receipt)receipt.disabled=true;};
+ const review=mountReview(root,()=>packet,resetDes);
+ function resetResults(){analysis=null;resetDes();output.replaceChildren();clt.textContent='CLT not calculated';cure.textContent='Reference cure not calculated';const instructions=get('threadInstructions');if(instructions)instructions.textContent='Work instructions not calculated';}
  function disable(){run.disabled=!d;select.disabled=!d;}
- function clear(message){sessionBound=false;packet=d=null;areas.clear();select.replaceChildren();areaHost.replaceChildren();resetResults();status.textContent=message;disable();}
+ function clear(message){review.clear();sessionBound=false;packet=d=null;areas.clear();select.replaceChildren();areaHost.replaceChildren();resetResults();status.textContent=message;disable();}
  function displayDefinition(){
   const inventory=patchInventory(d);areas.clear();select.replaceChildren();areaHost.replaceChildren();resetResults();
   for(const p of inventory){
@@ -63,7 +66,7 @@ export function initFactoryThread(doc=document){
   status.textContent=d.configurationId+' / '+d.revision+' · Ply '+d.plyRevision+' / '+d.size+' · SHA '+packet.sha256.slice(0,16)+' · '+(d.cadSha256?'declared CAD hash present':'CAD hash missing')+' · development snapshot, not live or released.';
   disable();
  }
- async function accept(candidate,epoch,bound=false){const verified=await verifyDefinition(candidate);if(epoch!==revision)return;packet=candidate;d=verified;sessionBound=bound;displayDefinition();}
+ async function accept(candidate,epoch,bound=false){const verified=await verifyDefinition(candidate);if(epoch!==revision)return;packet=candidate;d=verified;sessionBound=bound;review.clear();displayDefinition();}
  load.addEventListener('click',async()=>{const epoch=++revision;clear('Loading session-local DesignStudio snapshot…');try{const p=await loadStored();if(!p)throw Error('Publish from DesignStudio or import a snapshot first');await accept(p,epoch,true);}catch(e){if(epoch===revision)clear('HOLD — '+e.message);}});
  input.addEventListener('change',async()=>{const epoch=++revision;clear('Inspecting snapshot…');const file=input.files?.[0];try{if(!file||file.size>2_000_000)throw Error('Select a snapshot JSON up to 2 MB');await accept(JSON.parse(await file.text()),epoch);}catch(e){if(epoch===revision)clear('HOLD — '+e.message);}});
  // Storage events can invalidate an admitted snapshot, never silently replace it.
@@ -90,16 +93,59 @@ export function initFactoryThread(doc=document){
   if(schedule.status==='HOLD'){clt.textContent='HOLD — '+schedule.reason;return;}
   const loads=Object.fromEntries(['Nx','Ny','Nxy','Mx','My','Mxy'].map(k=>[k,number(get('thread'+k))]));
   if(Object.values(loads).every(x=>typeof x==='number'&&Number.isFinite(x))){
-   try{const r=analyzeLaminate({units:{length:'mm',stress:'Pa'},plies:schedule.plies.map(p=>({...p.material,angleDeg:p.angleDeg,thickness:p.thicknessMm})),loads});const a=r.abd||r;clt.textContent='ANALYTICAL DEVELOPMENT CLT · '+inv.patchId+' / '+inv.side+' · '+format(schedule.thicknessMm)+' mm\nA (N/m):\n'+a.A.map(row=>row.map(v=>v.toExponential(4)).join(' ')).join('\n')+'\nD (N·m):\n'+a.D.map(row=>row.map(v=>v.toExponential(4)).join(' ')).join('\n')+'\nNo strength or physical validation claim.';}catch(e){clt.textContent='HOLD — '+e.message;}
+   try{const r=analyzeLaminate({units:{length:'mm',stress:'Pa'},plies:schedule.plies.map(p=>({...p.material,angleDeg:p.angleDeg,thickness:p.thicknessMm})),loads});const a=r.abd||r;analysis={patch:inv.key,loads,result:r,status:"ANALYTICAL_DEVELOPMENT"};clt.textContent='ANALYTICAL DEVELOPMENT CLT · '+inv.patchId+' / '+inv.side+' · '+format(schedule.thicknessMm)+' mm\nA (N/m):\n'+a.A.map(row=>row.map(v=>v.toExponential(4)).join(' ')).join('\n')+'\nD (N·m):\n'+a.D.map(row=>row.map(v=>v.toExponential(4)).join(' ')).join('\n')+'\nNo strength or physical validation claim.';}catch(e){clt.textContent='HOLD — '+e.message;}
   }else clt.textContent='HOLD — enter all six explicit SI load resultants.';
-  if(get('threadReferenceCure').checked){const r=simulateCfrpCureCycle({layupThicknessMm:schedule.thicknessMm});cure.textContent=r.status==='SCENARIO'?'Reference epoxy only · '+format(schedule.thicknessMm)+' mm · '+r.totalCycleMinutes+' min · predicted degree of cure '+r.finalDegreeOfCurePercent+'% · not the selected resin recipe, not machine control.':'HOLD — '+r.reason;}
+  if(get('threadReferenceCure').checked){const r=simulateCfrpCureCycle({layupThicknessMm:schedule.thicknessMm});if(analysis)analysis.referenceCure=r;cure.textContent=r.status==='SCENARIO'?'Reference epoxy only · '+format(schedule.thicknessMm)+' mm · '+r.totalCycleMinutes+' min · predicted degree of cure '+r.finalDegreeOfCurePercent+'% · not the selected resin recipe, not machine control.':'HOLD — '+r.reason;}
  });
  get('threadBaselineImport')?.addEventListener('change',async e=>{baseline=null;resetDes();const f=e.target.files?.[0];try{if(!f||f.size>2_000_000)throw Error('Baseline JSON up to 2 MB required');const p=JSON.parse(await f.text());await verifyDefinition(p);if(e.target.files?.[0]!==f)return;baseline=p;desOut.textContent='Baseline admitted: '+p.definition.revision+' / '+p.definition.plyRevision+' · SHA '+p.sha256.slice(0,16);}catch(err){desOut.textContent='HOLD — '+err.message;}});
  for(const id of ['threadDesComponent','threadDesScope','threadDesSeed'])get(id)?.addEventListener('input',resetDes);
- desRun?.addEventListener('click',async()=>{resetDes();if(packet&&!checkThreadSnapshot(store().getItem(THREAD_KEY),packet,sessionBound)){clear('HOLD — session snapshot changed or withdrawn.');return;}if(!baseline||!packet){desOut.textContent='HOLD — admit both baseline and candidate snapshots.';return;}const current=packet,prior=baseline;desRun.disabled=true;try{const [a,b]=await Promise.all([verifyDefinition(prior),verifyDefinition(current)]);if(packet!==current||baseline!==prior)throw Error('Snapshot selection changed');const result=runDesignChangeScenario(a,b,{component:get('threadDesComponent').value,scopeConfirmed:get('threadDesScope').checked,grossStarts:number(get('threadStarts')),minutesPerPly:number(get('threadMinutes')),seed:number(get('threadDesSeed'))});if(result.status!=='SCENARIO'){desOut.textContent='HOLD — '+result.reason;return;}desOut.textContent='SCENARIO · '+result.stage+' '+format(result.baselineLayupMinutes)+' → '+format(result.candidateLayupMinutes)+' min · saleable bicycles '+result.baseline.completedSaleableBicycles+' → '+result.candidate.completedSaleableBicycles+' · target '+result.targetSaleable+' · '+result.shiftHours+'h × '+result.workingDays+' days · no physical prediction';lastReceipt={schema:'VAOS_ENGINEERING_IMPACT_REVIEW_V1',source:'DEVELOPMENT_SCENARIO',baselineSha256:prior.sha256,candidateSha256:current.sha256,des:result,instructions:projectWorkInstructions(b),manufacturing:manufacturingProjection(b,{areasMm2:Object.fromEntries([...areas].map(([k,v])=>[k,number(v)])),starts:number(get('threadStarts')),trimWastePct:number(get('threadWaste')),minutesPerPly:number(get('threadMinutes')),pricePerKg:number(get('threadPrice'))}),productionAuthorized:false,releaseAuthorized:false,actuationAuthorized:false};receipt.disabled=false;}catch(err){desOut.textContent='HOLD — '+err.message;}finally{desRun.disabled=false;}});
- receipt?.addEventListener('click',()=>{if(!lastReceipt)return;const url=URL.createObjectURL(new Blob([JSON.stringify(lastReceipt,null,2)],{type:'application/json'}));const a=doc.createElement('a');a.href=url;a.download='VYNDI_engineering_impact_review.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+ function fresh(){
+  try{return packet&&checkThreadSnapshot(store().getItem(THREAD_KEY),packet,sessionBound);}
+  catch{return false;}
+ }
+ desRun?.addEventListener('click',async()=>{
+  resetDes();
+  if(!baseline||!packet){desOut.textContent='HOLD — admit both baseline and candidate snapshots.';return;}
+  const current=packet,prior=baseline,epoch=changes;
+  desRun.disabled=true;
+  try{
+   const [a,b]=await Promise.all([verifyDefinition(prior),verifyDefinition(current)]);
+   if(epoch!==changes||packet!==current||baseline!==prior)return;
+   if(!fresh()){clear('HOLD — session snapshot changed or withdrawn.');return;}
+   const cad=review.read();
+   const inputs={component:get('threadDesComponent').value,scopeConfirmed:get('threadDesScope').checked,
+    grossStarts:number(get('threadStarts')),minutesPerPly:number(get('threadMinutes')),seed:number(get('threadDesSeed'))};
+   const result=runDesignChangeScenario(a,b,inputs);
+   if(result.status!=='SCENARIO')throw Error(result.reason);
+   const assumptions={areasMm2:Object.fromEntries([...areas].map(([k,v])=>[k,number(v)])),
+    starts:inputs.grossStarts,trimWastePct:number(get('threadWaste')),minutesPerPly:inputs.minutesPerPly,pricePerKg:number(get('threadPrice'))};
+   const manufacturing=manufacturingProjection(b,assumptions);
+   const plan=productionReview(result,manufacturing);
+   const [resource,minutes]=result.candidate.busiest;
+   desOut.textContent=[
+    'SCENARIO · '+result.stage+' '+format(result.baselineLayupMinutes)+' → '+format(result.candidateLayupMinutes)+' min',
+    plan.basis.replaceAll('_',' ')+' · '+plan.grossStarts+' gross starts · saleable bicycles '+result.baseline.completedSaleableBicycles+' → '+plan.completed+' · target '+plan.acceptedTargetMonthly+' · shortfall '+plan.shortfall,
+    'Most busy equipment '+resource+' ('+format(minutes)+' min) · pending transfers '+result.candidate.transportPendingEnd,
+    'Component material per saleable bicycle (INR) '+format(plan.componentMaterialInrPerSaleable),
+    'CAD '+cad.status+' · CLT '+(analysis?'calculated':'not calculated')+' · simulated genealogy only · release HOLD'
+   ].join(' · ');
+   lastReceipt={schema:'VAOS_ENGINEERING_IMPACT_REVIEW_V1',source:'DEVELOPMENT_SCENARIO',
+    generatedAt:new Date().toISOString(),baselineSha256:prior.sha256,candidateSha256:current.sha256,
+    declaredCadSha256:b.cadSha256,cad,analysis,inputs,assumptions,planning:plan,des:result,
+    instructions:projectWorkInstructions(b),manufacturing,productionAuthorized:false,releaseAuthorized:false,actuationAuthorized:false};
+   receipt.disabled=false;
+  }catch(err){desOut.textContent='HOLD — '+err.message;}
+  finally{desRun.disabled=false;}
+ });
+ receipt?.addEventListener('click',()=>{
+  if(!lastReceipt)return;
+  if(!fresh()){clear('HOLD — session snapshot changed or withdrawn.');return;}
+  const url=URL.createObjectURL(new Blob([JSON.stringify(lastReceipt,null,2)],{type:'application/json'}));
+  const a=doc.createElement('a');a.href=url;a.download='VYNDI_engineering_impact_review.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ });
  clear('No snapshot admitted. Publish in DesignStudio, then load here or import the exported JSON.');
- return ()=>{++revision;packet=d=baseline=lastReceipt=null;globalThis.removeEventListener?.('storage',invalidate);};
+ return ()=>{review.clear();resetDes();++revision;packet=d=baseline=lastReceipt=null;globalThis.removeEventListener?.('storage',invalidate);};
 }
 
 export function mountV8EngineeringThread(host){

@@ -189,3 +189,45 @@ test('variant cannot silently overwrite a retained source material card sharing 
  assert.throws(()=>buildPrepregVariant(s,{tier:'economical',cards,assignments:{P1:'SOURCE',P2:'T700S'}}),/source material/i);
  assert.equal(s.materialCards.T700S.source,'original material');
 });
+
+import {identifyCad,diagnosticStep,productionReview,lookupSerial} from './engineering-thread-review.mjs';
+test('candidate CAD requires exact bytes, bounded size and a declared digest',async()=>{
+ const blob=new Blob(['abc']);
+ const sha='ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+ assert.deepEqual(await identifyCad(blob,sha),{status:'MATCHED_BYTES',sha256:sha,bytes:3,geometryApproved:false});
+ await assert.rejects(identifyCad(blob,'0'.repeat(64)),/differs/);
+ await assert.rejects(identifyCad(blob,null),/no CAD/);
+ await assert.rejects(identifyCad({size:201*1024*1024},sha),/200 MiB/);
+ const manifest=JSON.parse(readFileSync(new URL('../../digital-thread/reviews/r56-v29/V29_configuration_manifest.json',import.meta.url)));
+ assert.equal(manifest.files.find(f=>f.name.endsWith('.step')).sha256,diagnosticStep);
+});
+test('paired DES runs preserve serial genealogy, planning limits and component material cost',async()=>{
+ const {runDesignChangeScenario}=await import('./engineering-thread-impact.mjs');
+ const s=source();s.materialCards.UD.prepregArealMassGm2=200;
+ const baseline=createDefinition(s);
+ s.revision=s.plyBook.revision='R2';s.plyBook.plies[0].quantity=3;
+ const candidate=createDefinition(s);
+ const des=runDesignChangeScenario(baseline,candidate,{grossStarts:316,minutesPerPly:2,component:'FRAME',scopeConfirmed:true,seed:912345});
+ const m=manufacturingProjection(candidate,{areasMm2:{'DT:LEFT':40000,'DT:RIGHT':40000},starts:316,trimWastePct:10,pricePerKg:6000});
+ const plan=productionReview(des,m);
+ assert.equal(plan.basis,'BASELINE');assert.equal(plan.grossStartCeiling,330);
+ assert.equal(plan.acceptedTargetMonthly,300);assert.equal(plan.actualsVerified,false);
+ assert.ok(plan.completed>0&&m.monthlyMaterialCostInr>0);
+ assert.equal(plan.componentMaterialInrPerSaleable,m.monthlyMaterialCostInr/plan.completed);
+ assert.equal(des.candidate.finishedGenealogy.length,plan.completed);
+ assert.equal(new Set(des.candidate.finishedGenealogy.map(g=>g.serial)).size,plan.completed);
+ assert.ok(des.candidate.finishedGenealogy.every(g=>g.components.length===2));
+ assert.ok(des.candidate.busiest[1]>0);
+ assert.throws(()=>productionReview({...des,targetSaleable:316},m),/planning/);
+ des.candidate.grossStarts=des.baseline.grossStarts=350;
+ assert.equal(productionReview(des,{}).basis,'EXPERIMENT_ABOVE_CEILING');
+ assert.equal(productionReview(des,{}).componentMaterialInrPerSaleable,null);
+});
+test('serial comparison never admits scenario, partial, missing or unrelated receipts',async()=>{
+ const frame={serial:'FRAME-1',lotId:'LOT-1',sourceReceipt:'test-only',sourceMode:'VERIFIED_LIVE',stage:'Inspection'};
+ const packet={status:'SOURCE_RECORD',authority:'VYNDI_OS',truncated:false,frames:[frame]};
+ assert.match(await lookupSerial(frame.serial,async q=>{assert.equal(q.mode,'VERIFIED_LIVE');return packet;}),/LOT-1/);
+ for(const patch of [{frames:[]},{frames:[{...frame,serial:'FRAME-2'}]},{truncated:true},{status:'SCENARIO'},{frames:[{...frame,sourceReceipt:null}]}]){
+  await assert.rejects(lookupSerial(frame.serial,async()=>({...packet,...patch})));
+ }
+});

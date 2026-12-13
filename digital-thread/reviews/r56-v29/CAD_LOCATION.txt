@@ -1,0 +1,4 @@
+Development review only. Production release remains on hold.
+The FCStd and STEP masters remain in the controlled offline R56-v29 review package.
+Match their filenames, byte counts and SHA-256 values to V29_configuration_manifest.json.
+The addendum and diagrams are included here with their original review bytes.

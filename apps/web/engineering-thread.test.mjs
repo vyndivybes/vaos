@@ -172,3 +172,20 @@ test('development variants require current CAD and Rev-1, preserve source topolo
  assert.equal(v.plyBook.plies[1].layupOrder,s.plyBook.plies[1].layupOrder);
  assert.equal(v.releaseAuthorized,false);
 });
+
+test('pro development classification requires an explicitly selected M40J axial T800 ply',async()=>{
+ const {buildPrepregVariant}=await import('./engineering-thread-prepreg.mjs');
+ const s=source();s.plyBook.revision='Rev-1 Issue A';s.plyBook.plies[1].materialId='UD-T800S';
+ const cards={T700S:{curedPlyThicknessMm:.15,source:'test reference'},M40J:{curedPlyThicknessMm:.12,source:'test reference'}};
+ assert.throws(()=>buildPrepregVariant(s,{tier:'pro',cards,assignments:{P1:'T700S',P2:'T700S'}}),/M40J/i);
+ const pro=buildPrepregVariant(s,{tier:'pro',cards,assignments:{P1:'T700S',P2:'M40J'}});
+ assert.equal(pro.plyBook.plies[1].materialId,'M40J');
+ assert.equal(pro.productionAuthorized,false);
+});
+test('variant cannot silently overwrite a retained source material card sharing its grade identity',async()=>{
+ const {buildPrepregVariant}=await import('./engineering-thread-prepreg.mjs');
+ const s=source();s.plyBook.plies[0].materialId='T700S';s.materialCards.T700S={...mat,source:'original material'};
+ const cards={T700S:{curedPlyThicknessMm:.15,source:'replacement material'}};
+ assert.throws(()=>buildPrepregVariant(s,{tier:'economical',cards,assignments:{P1:'SOURCE',P2:'T700S'}}),/source material/i);
+ assert.equal(s.materialCards.T700S.source,'original material');
+});

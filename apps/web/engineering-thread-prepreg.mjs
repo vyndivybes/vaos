@@ -54,6 +54,7 @@ export function buildPrepregVariant(source,{tier,cards,assignments}={}){
  const normalized=validatePrepregCards({schema:'VAOS_PREPREG_CARDS_V1',cards});
  const id=source.configurationId+'-'+tier.toUpperCase();
  if(id.length>120)throw Error('Variant configuration identity too long');
+ const retainedIds=new Set(source.plyBook.plies.filter(p=>assignments[p.id]==='SOURCE').map(p=>p.materialId));
  const materialCards={...source.materialCards},materialDensity={...source.materialDensity};
  const plies=source.plyBook.plies.map(p=>{
   if(!Object.hasOwn(assignments,p.id))throw Error('Explicit ply assignment required: '+p.id);
@@ -61,6 +62,7 @@ export function buildPrepregVariant(source,{tier,cards,assignments}={}){
   if(grade==='SOURCE')return {...p};
   if(/WOV|TWILL|(?:^|[-_])TW(?:[-_0-9]|$)|FABRIC/i.test(p.materialId))throw Error('Woven ply requires its separate source card: '+p.id);
   if(!TIERS[tier].includes(grade))throw Error('Material outside selected tier: '+grade);
+  if(retainedIds.has(grade))throw Error('Replacement would overwrite a retained source material card: '+grade+'; use a distinct controlled material identity or assign all affected plies explicitly');
   if(grade==='M40J'&&(!/^(?:UD-)?T800[SH](?:-UD)?(?:-\d+)?$/i.test(p.materialId)||typeof p.orientationDeg!=='number'||!Number.isFinite(p.orientationDeg)||Math.abs(p.orientationDeg%180)>1e-9))throw Error('M40J candidates must be explicitly selected existing axial T800 plies: '+p.id);
   const m=normalized[grade];if(!m?.source)throw Error('Explicit material source required: '+grade);
   const d=derivePrepreg(m);if(!d.curedPlyThicknessMm)throw Error('Explicit or derived cured ply thickness required: '+grade);
@@ -69,6 +71,7 @@ export function buildPrepregVariant(source,{tier,cards,assignments}={}){
   if(d.densityGcm3!==null)materialDensity[grade]=d.densityGcm3;else delete materialDensity[grade];
   return {...p,materialId:grade,thicknessMm:d.curedPlyThicknessMm};
  });
+ if(tier==='pro'&&!source.plyBook.plies.some(p=>assignments[p.id]==='M40J'))throw Error('Pro tier requires explicit axial M40J candidate ply assignment');
  return {...source,configurationId:id,plyBook:{...source.plyBook,configurationId:id,revision:source.plyBook.revision,plies},materialCards,materialDensity,patchAreas:{},bom:{items:(source.bom?.items||[]).map(item=>({...item,massG:null}))},productionAuthorized:false,releaseAuthorized:false,actuationAuthorized:false};
 }
 

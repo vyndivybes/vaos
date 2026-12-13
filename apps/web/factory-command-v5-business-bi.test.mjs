@@ -105,7 +105,8 @@ test('factory dashboard renders connected eight-department source states and all
  assert.match(ui,/renderBusinessBi\(/);
  assert.match(ui,/selectedBusinessDomain/);
  assert.match(css,/\.command-business-bi/);
- assert.ok(JSON.parse(pkg).scripts['test:web'].includes('factory-command-v5-business-bi.test.mjs'));
+ assert.ok(JSON.parse(pkg).scripts['test:web'].startsWith('node scripts/run-suite.mjs web && '));
+ assert.ok((await read('../../scripts/suites/web.txt')).split(/\r?\n/).includes('apps/web/factory-command-v5-business-bi.test.mjs'));
 });
 test('P04 pairs approved demand only with the latest completed month with a governed sales close',async()=>{
  const {projectFactorySalesEvidence}=await import('./factory-command-v5-business-bi.mjs');

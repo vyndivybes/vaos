@@ -99,3 +99,61 @@ test('both CLT engines distinguish equal-angle mixed-stiffness plies from symmet
   const s=analyze({...input,plies:[p,{...p}]});assert.equal(s.symmetric,true);assert.ok(s.maxAbsB<1e-9);
  }
 });
+
+test('prepreg geometry derives CPT and density from explicit FAW, resin fraction and constituent densities',async()=>{
+ const {derivePrepreg}=await import('./engineering-thread-prepreg.mjs');
+ const x=derivePrepreg({fawGm2:150,resinMassPct:35,fiberDensityGcm3:1.8,resinDensityGcm3:1.2});
+ assert.ok(Math.abs(x.curedPlyThicknessMm-0.15064102564102566)<1e-12);
+ assert.ok(Math.abs(x.prepregArealMassGm2-230.76923076923077)<1e-9);
+ assert.ok(Math.abs(x.densityGcm3-1.531914893617021)<1e-12);
+ assert.equal(derivePrepreg({fawGm2:150}).curedPlyThicknessMm,null);
+ assert.equal(derivePrepreg({fawGm2:150,resinMassPct:100,fiberDensityGcm3:1.8,resinDensityGcm3:1.2}).curedPlyThicknessMm,null);
+});
+test('three editable tier snapshots preserve source rows, explicit assignments and CAD hash; no silent woven substitution',async()=>{
+ const {buildPrepregVariant}=await import('./engineering-thread-prepreg.mjs');
+ const s=source(),cards={T700S:{E1GPa:134,E2GPa:16,G12GPa:4.5,nu12:.26,fawGm2:150,resinMassPct:35,fiberDensityGcm3:1.8,resinDensityGcm3:1.2,source:'test reference'},T800H:{E1GPa:168,E2GPa:10,G12GPa:5,nu12:.3,curedPlyThicknessMm:.12,source:'test reference'}};
+ const a=buildPrepregVariant(s,{tier:'economical',cards,assignments:{P1:'T700S',P2:'T700S'}});
+ const b=buildPrepregVariant(s,{tier:'premium',cards,assignments:{P1:'T700S',P2:'T800H'}});
+ assert.notEqual(a.configurationId,b.configurationId);
+ assert.equal(a.cadSha256,s.cadSha256);assert.equal(b.plyBook.plies[1].orientationDeg,s.plyBook.plies[1].orientationDeg);
+ assert.equal(a.plyBook.plies[0].quantity,s.plyBook.plies[0].quantity);
+ assert.equal(b.plyBook.plies[1].materialId,'T800H');assert.equal(s.plyBook.plies[1].materialId,'UD');
+ assert.throws(()=>buildPrepregVariant(s,{tier:'pro',cards,assignments:{P1:'T700S'}}),/explicit/i);
+ const w=source();w.plyBook.plies[0].materialId='WOV-T800S';assert.throws(()=>buildPrepregVariant(w,{tier:'premium',cards,assignments:{P1:'T800H',P2:'T700S'}}),/woven/i);
+ assert.throws(()=>buildPrepregVariant(s,{tier:'economical',cards,assignments:{P1:'T800H',P2:'T700S'}}),/tier/i);
+ const replaced={...s,cadSha256:'b'.repeat(64)};assert.notEqual(buildPrepregVariant(replaced,{tier:'economical',cards,assignments:{P1:'T700S',P2:'T700S'}}).cadSha256,a.cadSha256);
+});
+test('new material attachment invalidates numerical card until independently transcribed; bad JSON is rejected',async()=>{
+ const {validatePrepregCards,replaceDatasheet}=await import('./engineering-thread-prepreg.mjs');
+ const x=replaceDatasheet({E1GPa:134,source:'old'},'new.pdf','f'.repeat(64));
+ assert.equal(x.E1GPa,null);assert.equal(x.datasheetSha256,'f'.repeat(64));
+ assert.throws(()=>validatePrepregCards({schema:'VAOS_PREPREG_CARDS_V1',cards:{T700S:{E1GPa:'134'}}}));
+ assert.throws(()=>validatePrepregCards({schema:'VAOS_PREPREG_CARDS_V1',cards:{T700S:{E1GPa:-1}}}));
+});
+
+test('reference bundle verifies actual STEP bytes and material cards before browser admission',async()=>{
+ const {admitReferenceBundle}=await import('./engineering-thread-prepreg.mjs');
+ const bytes=new TextEncoder().encode('ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;\n');
+ const sha=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
+ const b={schema:'VAOS_ENGINEERING_INPUT_BUNDLE_V1',cad:{filename:'model.step',sha256:sha,contentBase64:btoa(String.fromCharCode(...bytes))},materialCards:{schema:'VAOS_PREPREG_CARDS_V1',cards:{T700S:{E1GPa:134,source:'reference'}}}};
+ const x=await admitReferenceBundle(b);assert.equal(x.sha256,sha);assert.deepEqual(x.bytes,bytes);assert.equal(x.cards.T700S.E1GPa,134);
+ await assert.rejects(admitReferenceBundle({...b,cad:{...b.cad,sha256:'0'.repeat(64)}}),/hash/i);
+ await assert.rejects(admitReferenceBundle({...b,cad:{...b.cad,filename:'test.exe'}}),/STEP/i);
+});
+test('live input invalidation rejects withdrawn session snapshots, while standalone imports remain explicit',async()=>{
+ const {checkThreadSnapshot}=await import('./engineering-thread.mjs');
+ const p=await sealDefinition(createDefinition(source()));
+ assert.equal(checkThreadSnapshot(null,p,true),false);
+ assert.equal(checkThreadSnapshot(null,p,false),true);
+ assert.equal(checkThreadSnapshot('{',p,false),false);
+ assert.equal(checkThreadSnapshot(JSON.stringify({...p,sha256:'b'.repeat(64)}),p,false),false);
+ assert.equal(checkThreadSnapshot(JSON.stringify(p),p,true),true);
+});
+
+test('reference source sheets remain incomplete source evidence without inventing side, order or stack',async()=>{
+ const {validateReferencePlySheet}=await import('./engineering-thread-prepreg.mjs');
+ const sheet={source:'Rev-1 source extract',revision:'Rev-1 Issue A',sha256:'a'.repeat(64),rows:[{id:'M-DT-P2',size:'M',patchId:'DT',materialId:'UD-T800S',orientationDeg:0,thicknessMm:.229,quantity:1,sourceSide:'Center',sourceSurface:'IML',sourceStatus:'Defined'}]};
+ const x=validateReferencePlySheet(sheet);assert.equal(x.rows[0].sourceSide,'Center');assert.equal(x.rows[0].layupOrder,undefined);assert.equal(x.productionAuthorized,false);
+ assert.throws(()=>validateReferencePlySheet({...sheet,rows:[sheet.rows[0],sheet.rows[0]]}),/duplicate/i);
+ assert.throws(()=>validateReferencePlySheet({...sheet,rows:[{...sheet.rows[0],thicknessMm:'0.229'}]}));
+});

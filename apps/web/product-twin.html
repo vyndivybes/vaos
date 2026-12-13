@@ -91,6 +91,14 @@
     </div>
   </section>
   <aside id="pt-inspector" aria-label="Product Twin engineering inspector">
+    <section class="pt-card" id="v28-review">
+      <h2>V28 · private CAD review</h2>
+      <label>Choose V28-review.bin, optionally with V28_FRAME_FORK_NODAL_STRESS_FIELD.json
+        <input type="file" multiple id="v28-input" accept=".bin,.json" style="max-width:100%">
+      </label>
+      <p id="v28-status" role="status">Synthetic view active. Files stay local.</p>
+      <button type="button" id="v28-reset" hidden>Return to synthetic study</button>
+    </section>
     <section class="pt-card">
       <h2>Geometry &amp; Cutaway</h2>
       <div id="modes" class="pt-row" role="group" aria-label="View mode">
@@ -388,6 +396,8 @@ try {
     ? `${r.status} reference cure (${r.resinSystem}): cycle ${r.totalCycleMinutes} min, final cure ${r.finalDegreeOfCurePercent}%, Tg ${r.finalTgC}°C, peak part ${r.peakPartTempC}°C — scenario reference, not certified`
     : 'CURE_UNAVAILABLE';
 } catch (e) { document.getElementById('cure-status').textContent = 'CURE_UNAVAILABLE: ' + e.message; }
+import {mountReview} from './v28-review.mjs';
+mountReview(THREE, scene, root);
 window.__productTwinReady = { engine: engineStatus, meshes: (() => { let n = 0; root.traverse(o => { if (o.isMesh) n++; }); return n; })() };
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;

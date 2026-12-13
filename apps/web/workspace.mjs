@@ -69,7 +69,7 @@ function renderPulse() {
   const pulse = model.pulse;
   const cards = [
     ['Agents active', `${pulse.agentFleet.active}/${pulse.agentFleet.total}`, `${pulse.agentFleet.needsApproval} awaiting approval`, 'AI'],
-    ['Governance', pulse.governance, `${pulse.executionQueue ?? 0} effect(s) queued for execution`, 'GV'],
+    ['Governance', pulse.governance, `${pulse.executionQueue ?? 'Unknown'} pending or failed across all dates`, 'GV'],
     ['Evidence coverage', pulse.evidenceCoverage == null ? 'Unverified' : `${pulse.evidenceCoverage}%`, pulse.evidenceCoverage == null ? 'Coverage audit has not been qualified' : 'Verification objects linked', 'EV'],
     ['Decision latency', pulse.decisionLatency, `${pulse.openApprovals} open approvals`, 'AP'],
   ];

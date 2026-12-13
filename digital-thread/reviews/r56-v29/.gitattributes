@@ -1,0 +1,3 @@
+# Preserve the byte counts and digests recorded in V29_configuration_manifest.json.
+V29_VEDM_review_addendum.md -text
+V29_engineering_diagrams.svg -text

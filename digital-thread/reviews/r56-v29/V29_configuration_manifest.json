@@ -1,0 +1,33 @@
+{
+  "configuration": "VYNDI Altitude R56 VAEA, Size M, v29",
+  "status": "DEVELOPMENT_REVIEW",
+  "predecessor": "v28",
+  "supersession_effective": false,
+  "governance": [
+    "VEDM-110 Rev 5.4",
+    "VEDM-301 Rev 5.3.9 E-K75",
+    "ECR-R56-SEATPOST-01"
+  ],
+  "files": [
+    {
+      "name": "VYNDI_R56_VAEA_M_V29_SURFACE_REFINEMENT_REVIEW.FCStd",
+      "bytes": 45272247,
+      "sha256": "bd67f7e96f0eb030fa66812ab25628ea08523e4743a3a12335bd7e43ca8cc1e8"
+    },
+    {
+      "name": "VYNDI_R56_VAEA_M_V29_SURFACE_REFINEMENT_REVIEW.step",
+      "bytes": 141850716,
+      "sha256": "790e1d33e14aca0197295569f49b1a5ba51ef2843c3504f41ea6341f0257b2c1"
+    },
+    {
+      "name": "V29_VEDM_review_addendum.md",
+      "bytes": 5769,
+      "sha256": "2fddae441c2ab079442ecc07285f97a79a05f532361ab22d54041593b124808c"
+    },
+    {
+      "name": "V29_engineering_diagrams.svg",
+      "bytes": 169679,
+      "sha256": "13c58cc51140a6ce05f89edd8e71443141b7012681902b8dff28a2f34697ef02"
+    }
+  ]
+}

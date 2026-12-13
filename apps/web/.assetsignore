@@ -78,3 +78,7 @@ cloudflare-worker.mjs
 !lib/fpa-scenarios.mjs
 !lib/factory-twin-spatial-overlays.mjs
 !lib/spatial-motion.mjs
+
+factory-command-v5.html
+factory-command-v5.css
+factory-command-v5.mjs

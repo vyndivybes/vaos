@@ -20,6 +20,7 @@ import authCutoverReadiness from './api/auth-cutover-readiness.mjs';
 import logout from './api/logout.mjs';
 import controlPlane from './api/control-plane.mjs';
 import intents from './api/intents.mjs';
+import qualityRegister from './api/quality-register.mjs';
 import approvals from './api/approvals.mjs';
 import executions from './api/executions.mjs';
 import commissioning from './api/commissioning.mjs';
@@ -132,6 +133,7 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/logout': logout,
   '/api/control-plane': controlPlane,
   '/api/intents': intents,
+  '/api/quality-register': qualityRegister,
   '/api/approvals': approvals,
   '/api/executions': executions,
   '/api/commissioning': commissioning,
@@ -335,6 +337,9 @@ export function createCloudflareApp({
       const url = new URL(request.url);
       const path = url.pathname;
 
+      if (['/factory-command-v5','/factory-command-v5/','/factory-command-v5.html','/factory-command-v5.html/'].includes(path)) {
+        return new Response('<!doctype html><title>Factory Twin</title><script type=module src="/v8-factory-redirect.mjs"></script><a href="/v8#factory/0">Open Factory Twin</a>', {headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; script-src 'self'"}});
+      }
       const legacyTarget = LEGACY_V8_REDIRECTS.get(path);
       if (legacyTarget) {
         return Response.redirect(new URL(legacyTarget, request.url), 307);

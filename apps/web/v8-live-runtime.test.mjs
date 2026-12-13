@@ -84,11 +84,11 @@ test('inline Native 3D mount and viewport fix toggle cleanly', () => {
   m.set('m34-native-host', host); m.set('m34-native-fallback', fb); m.set('m34-native-status', st);
   const doc = { head, getElementById: id => m.get(id) || null, createElement: tag => ({ tag, style: {}, setAttribute() {}, addEventListener() {} }) };
   assert.equal(injectV8ViewportFix(doc), true);
+  assert.equal(mountInlineNative3D(doc), false); m.set('m34-product-canvas',{});
   assert.equal(mountInlineNative3D(doc), true);
   assert.equal(host.style.display, 'block');
   const url = new URL(m.get('v8-native-3d-frame').src, 'https://vaos.example');
-  assert.equal(url.pathname, '/factory-command-v5.html');
-  assert.deepEqual(Object.fromEntries(url.searchParams), { embed: 'v8', zone: 'DT', grade: 'T700S' });
+  assert.equal(url.pathname+url.hash, '/vaea-workbench/index.html#cad');
   assert.equal(disposeInlineNative3D(doc), true);
   assert.equal(host.style.display, 'none');
 });
@@ -165,6 +165,7 @@ test('requesting an iframe does not prove a live WebGL frame or operational tele
   const fallback={style:{display:''}},status={textContent:'',appendChild(el){m.set(el.id,el);}};
   m.set('m34-native-host',host);m.set('m34-native-fallback',fallback);m.set('m34-native-status',status);
   const doc={getElementById:id=>m.get(id)||null,createElement:()=>({style:{},setAttribute(){},addEventListener(){}})};
+  m.set('m34-product-canvas',{});
   assert.equal(mountInlineNative3D(doc),true);
   assert.match(status.textContent,/requested/i);
   assert.match(status.textContent,/unverified|not verified/i);
@@ -428,4 +429,45 @@ test('material demand is scoped, integral and preserves the source BOM',()=>{
  for(const n of [0,1.1,Infinity])assert.throws(()=>materialPlan(d,n));
  assert.throws(()=>materialPlan({...d,scopeConfirmed:false},1));
  assert.throws(()=>materialPlan({...d,cadSha256:null},1));
+});
+
+import {factoryDestination} from './v8-factory-redirect.mjs';
+import {createRegister} from './api/quality-register.mjs';
+import {invokeCloudflareHandler} from './lib/cloudflare-adapter.mjs';
+test('retired factory links resolve to allowlisted native destinations',()=>{
+ for(const [hash,target] of Object.entries({'':'#factory/0','#command-machine-controls':'#factory/7/plc','#command-product-panel':'#tool/vaea-cad','#command-product-clt':'#tool/vaea-clt','#engineeringThreadFactory':'#tool/engineering-thread','#//evil':'#factory/0'}))assert.equal(factoryDestination(hash),'/v8'+target);
+});
+test('quality register persists both workflows and rejects unauthorized, stale and invalid changes',async()=>{
+ let stored,version=0,conflict=false;
+ const env={VAOS_ARTIFACTS:{
+  get:async()=>stored?{etag:String(version),json:async()=>JSON.parse(stored)}:null,
+  put:async(k,data,{onlyIf})=>{
+   assert.deepEqual(onlyIf,version?{etagMatches:String(version)}:{etagDoesNotMatch:'*'});
+   if(conflict)return null;
+   stored=data;return {etag:String(++version)};
+  }
+ }};
+ const origin='https://vaos.example';
+ const send=(body,email='shyamsundhar1982@gmail.com',source=origin)=>invokeCloudflareHandler(createRegister(()=>email&&{email}),new Request(origin+'/api/quality-register',body?{method:'POST',headers:{origin:source,'content-type':'application/json'},body:JSON.stringify(body)}:{}),env);
+ assert.equal((await send(null,null)).status,401);
+ assert.equal((await send(null,'other')).status,403);
+ assert.equal((await send({},undefined,'https://other.example')).status,403);
+ for(const type of ['risk','ncr']){
+  const id=crypto.randomUUID(),values=[...Array(type==='risk'?3:6).fill('fixture'),'2027-01-01'];
+  const body={action:'submit',values,id,type};
+  assert.equal((await send({...body,values:[...values.slice(0,-1),'2027-02-30']})).status,422);
+  assert.equal((await send(body)).status,200);
+  assert.equal((await send(body)).status,409);
+  const action=type==='risk'?'APPROVED_FOR_FOLLOW_UP':'RETURNED';
+  assert.equal((await send({id,action})).status,422);
+  const decision={id,action,reason:'evidence reviewed'};
+  conflict=true;assert.equal((await send(decision)).status,409);conflict=false;
+  assert.equal((await send(decision)).status,200);
+  assert.equal((await send(decision)).status,409);
+  assert.equal((await send({...decision,action:'CLOSED'})).status,422);
+  const data=await (await send()).json();
+  assert.deepEqual(data.records[0].history.map(e=>e.status),['SUBMITTED',action]);
+  assert.equal(data.productionAuthorized,false);
+ }
+ assert.equal((await (await send()).json()).records.length,2);
 });

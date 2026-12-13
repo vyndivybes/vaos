@@ -724,6 +724,10 @@ async function init(){
  }
  const initialTarget=restoreWorkcell(location.hash)?null:revealWorkspaceTarget(location.hash);
  if(initialTarget)requestAnimationFrame(()=>initialTarget.scrollIntoView({block:'start'}));
+ addEventListener('hashchange',()=>{
+  const target=restoreWorkcell(location.hash)?null:revealWorkspaceTarget(location.hash);
+  if(target)requestAnimationFrame(()=>target.scrollIntoView({block:'start'}));
+ });
  document.addEventListener('click',e=>{
   const link=e.target.closest?.('a[href^="#"]');
   if(link)revealWorkspaceTarget(link.getAttribute('href'));

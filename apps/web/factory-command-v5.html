@@ -673,6 +673,14 @@
      </article>
      <article>
       <h3>Production scheduling</h3>
+      <h4>Monthly capacity and electricity scenario</h4>
+      <form id="monthly-capacity">
+       <label>Gross starts <input type="number" name="starts" min="1" max="330" value="316" required></label>
+       <label>Operators per shift <input type="number" name="staff" min="1" max="100" value="16" required></label>
+       <button>Estimate monthly demand</button>
+      </form>
+      <p id="monthly-demand" role="status">Simulation only · 22 working days, one 9-hour shift per day. Uncalibrated, unsuitable for equipment sizing.</p>
+      <h4>Single-shift comparison</h4>
       <form id="ops-schedule">
        <label>Frames queued <input type="number" name="queued" min="0" max="1000" value="12" required></label>
        <label>Missed cure slots <input type="number" name="slots" min="0" max="2" value="0" required></label>

@@ -1,3 +1,4 @@
+import {zoneResult} from './factory-command-v5-markers.mjs';
 import {parseMaterial,parseLayup} from './engineering-thread.mjs';
 import {initFactoryThread} from './engineering-thread-ui.mjs';
 import {evaluateFreecadInspection,MAX_STEP_BYTES} from './vaea-workbench/engineering-integration.mjs';
@@ -648,7 +649,7 @@ async function init(){
   }catch(err){if(epoch===uploadEpoch)$('command-product-upload-status').textContent='HOLD — '+err.message;}
  });
  if($('command-product-freecad-btn')&&!$('command-product-fea-btn')){
-  const feaBtn=document.createElement('button');feaBtn.type='button';feaBtn.id='command-product-fea-btn';feaBtn.textContent='Run Zone FEA (3D)';
+  const feaBtn=document.createElement('button');feaBtn.type='button';feaBtn.id='command-product-fea-btn';feaBtn.textContent='Run Zone FEA';
   $('command-product-freecad-btn').after(feaBtn);
   feaBtn.addEventListener('click',async()=>{
    const st=$('command-product-stress')||$('command-product-upload-status');
@@ -657,15 +658,11 @@ async function init(){
    if(st)st.textContent='Running CalculiX zone FEA for '+zoneId+' ('+grade+')...';
    try{
     const tok=localStorage.getItem('vaos_companion_token')||'';
-    const r=await fetch('http://127.0.0.1:47831/api/fea/solve-zone',{method:'POST',headers:{'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{})},body:JSON.stringify({zoneId,grade,loadN:1200}),signal:AbortSignal.timeout(45000)});
+    const r=await fetch('http://127.0.0.1:47831/api/fea/solve-zone',{method:'POST',headers:{'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{})},body:JSON.stringify({zone:zoneId,grade}),signal:AbortSignal.timeout(45000)});
     const data=await r.json();
     if(!r.ok||data.ok!==true)throw new Error(data.error||'CalculiX solve failed');
-    const maxMpa=Number(data.maxStressMpa||data.vonMisesMaxMpa||0);
-    const allowMpa=Number(data.allowableMpa||1450);
-    const res=scene?.applyStressColormap?.({status:'VERIFIED',maxStressMpa:maxMpa,allowableMpa:allowMpa});
-    if(st)st.textContent='CalculiX VERIFIED ('+zoneId+'): peak '+maxMpa.toFixed(1)+' MPa'+(res?.applied?' \u00b7 3D vertex contour applied':'');
+    if(st)st.textContent=zoneResult(data,zoneId,grade);
    }catch(err){
-    scene?.applyStressColormap?.({status:'HOLD'});
     if(st)st.textContent='HOLD \u2014 no verified solver evidence ('+String(err?.message||err)+')';
    }
   });

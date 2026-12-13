@@ -51,3 +51,4 @@ apps/web/order11-degradation.test.mjs
 apps/web/order11-des-state-binding.test.mjs
 apps/web/order11-bi-reconciliation.test.mjs
 apps/web/order11-department-mapping.test.mjs
+apps/web/factory-command-v5-markers.test.mjs

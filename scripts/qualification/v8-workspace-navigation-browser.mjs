@@ -116,6 +116,13 @@ try{
    assert.equal(saved['DEMO-F001'].qa,'In progress');
    assert.equal(saved['tool:M-ROAD-R3'].request,'Inspection requested in scenario');
    assert.deepEqual(legacyRequests,[]);
+   await page.evaluate(()=>{location.hash='#tool/factory-robotics';});
+   await page.waitForURL('**/v8#factory/7/robot');
+   await page.locator('#v8-robot-autoplay').check();
+   await page.locator('[data-m5-robot="ply:store"]').click();
+   await page.waitForFunction(()=>/inventory: PLY-DEMO-01 @/.test(document.querySelector('#m5-robot-ply')?.textContent||''));
+   assert.equal(await page.locator('#v8-workspace-content iframe').count(),0);
+   assert.deepEqual(legacyRequests,[]);
    page.off('request',watch);
    await page.evaluate(()=>{location.hash='#product/3';});
    await page.locator('[data-module="locked-product-04"][data-v8-route-state="ROUTED"]').click();

@@ -1,3 +1,4 @@
+import {applyWorkspaceTheme} from './v8-workspace-theme.mjs';
 import {mountV8EngineeringThread} from './engineering-thread-ui.mjs';
 import {SLOT_ROUTES,GENERIC_ROUTES,slotRoute,slotHash,focusNativeSlot} from './v8-specialist-routes.mjs';
 // One allowlisted V8 navigation contract. Native specialist assets are mounted
@@ -138,6 +139,7 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
      if(loc.pathname==='/login'){status.textContent='Session verification required inside workspace.';return;}
      if(canonicalPath(loc.pathname)!==canonicalPath(framePath)){const next=resolveWorkspace(loc.pathname+loc.search+loc.hash);if(next){const hash=next.hash||workspaceHash(next.id);if(hash!==win.location.hash){goHash(hash);return;}}status.textContent='Unexpected workspace route · qualification HOLD';return;}
      if(desiredHref?.includes('#')&&loc.hash!=='#'+desiredHref.split('#')[1])loc.hash=desiredHref.split('#')[1];
+     applyWorkspaceTheme(frame.contentDocument);
      focusChild();
      const child=frame.contentDocument;
      child?.addEventListener('click',event=>{

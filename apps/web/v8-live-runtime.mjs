@@ -1,3 +1,4 @@
+import {applyWorkspaceTheme} from './v8-workspace-theme.mjs';
 import { mountJarvisHandsFreeConsole } from './v8-jarvis-console.mjs';
 import { mountV8WorkspaceNavigation, VAEA_VIEWS, workspaceHash } from './v8-workspace-navigation.mjs';
 import { originalTaskBaseline, evaluateCapacityBalance } from './factory-twin-capacity-balance.mjs';
@@ -105,6 +106,7 @@ export function openV8ToolsDrawer(doc, { navigate = path => window.location.assi
 
   const loadModule = (href, label) => {
     const iframe = doc.createElement('iframe');
+    iframe.addEventListener('load',()=>applyWorkspaceTheme(iframe.contentDocument));
     iframe.src = href;
     iframe.title = label;
     iframe.style.cssText = 'width:100%;height:62vh;border:1px solid rgba(128,231,245,.2);border-radius:10px;background:#070c12';
@@ -306,6 +308,18 @@ export function injectV8ViewportFix(doc) {
   s.textContent = 'body.nx-cockpit,body.nx-cockpit .shell,body.nx-cockpit .main,body.nx-cockpit #view,body.nx-cockpit .nx,body.nx-cockpit .nx-layout,body.nx-cockpit .nx-canvas{height:auto!important;max-height:none!important;overflow:visible!important}body.nx-cockpit{overflow-y:auto!important}body.nx-cockpit .shell{min-height:100dvh!important}body.nx-cockpit .nx-layout{align-items:start!important;grid-template-columns:180px minmax(0,1fr) 230px!important}body.nx-cockpit .nx-canvas{min-height:740px!important}#nx-map{min-height:620px!important;height:clamp(620px,74vh,880px)!important;flex:1 1 auto!important}#m34-native-fallback,#m34-native-host{min-height:620px!important;height:100%!important}#m34-native-fallback svg{width:100%!important;height:100%!important;min-height:620px!important}#m34-native-host iframe{width:100%;height:100%;border:0;border-radius:10px;background:#070c12;display:block}.nx-canvas.v8-fullscreen{position:fixed!important;inset:0!important;z-index:9999!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;padding:14px!important;background:#070d14!important;display:flex!important;flex-direction:column!important;overflow:auto!important}.nx-canvas.v8-fullscreen #nx-map{height:calc(100dvh - 150px)!important;min-height:560px!important}';
   // Native renderer positioning and accessible presentation use only V8 design tokens.
   s.textContent += "#m34-native-host{isolation:isolate;touch-action:pan-y}#m34-native-host canvas{display:block;width:100%;height:100%;touch-action:none}#m34-native-host .command-cutaway-callouts{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}#m34-native-host .command-cutaway-callouts[hidden],#m34-native-host .command-cutaway-callouts [hidden],#m34-native-host #command-overhead-hud[hidden]{display:none!important}#m34-native-host .command-cutaway-label{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:var(--text);background:var(--surface);border:1px solid var(--edge);border-radius:6px;padding:3px 6px;font:inherit;font-size:11px}#m34-native-host .command-cutaway-callouts i{position:absolute;height:1px;background:var(--accent);transform-origin:0 50%}#m34-native-host #command-overhead-hud{background:var(--surface)!important;color:var(--text)!important;border-color:var(--edge)!important;font:inherit!important;font-size:12px!important;border-radius:var(--r)!important}#m34-native-host #command-overhead-hud button{background:var(--raised)!important;color:var(--text)!important;border-color:var(--edge)!important;font:inherit!important}#m34-native-host #command-overhead-hud strong{color:var(--accent)!important}@media(max-width:900px){body.nx-cockpit .nx-layout{grid-template-columns:minmax(0,1fr)!important}body.nx-cockpit .nx-canvas{min-height:0!important}#nx-map{min-height:360px!important;height:clamp(360px,62dvh,640px)!important}#m34-native-fallback,#m34-native-host,#m34-native-fallback svg{min-height:0!important}#m34-native-host #command-overhead-hud{max-width:calc(100% - 16px)!important;min-width:0!important}}";
+  // The specialist owns the heading and sections until the dashboard returns.
+  s.textContent += `
+    .main:has(>#v8-workspace-host:not([hidden])) > :is(.head,#tabs,.dock),
+    .main:has(>#v8-workspace-host:not([hidden])) > .top .crumb {display:none!important}
+    @media(max-width:680px){
+      .main:has(>#v8-workspace-host:not([hidden])) .topcontrols {
+        display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;max-width:100%;padding:4px;
+      }
+      .main:has(>#v8-workspace-host:not([hidden])) .topcontrols > * {flex:none}
+      #v8-workspace-choices {flex-wrap:nowrap!important;overflow-x:auto;padding:3px}
+      #v8-workspace-choices button {flex:none}
+    }`;
   doc.head.appendChild(s);
   return true;
 }
@@ -320,6 +334,7 @@ export function mountInlineNative3D(doc) {
     const f = doc.createElement('iframe');
     const saved = (() => { try { return JSON.parse(localStorage.getItem('vaos_v8_params') || '{}'); } catch { return {}; } })();
     const query = new URLSearchParams({ embed: 'v8', zone: saved?.zone || 'DT', grade: saved?.grade || 'T700S' });
+    f.addEventListener('load',()=>applyWorkspaceTheme(f.contentDocument));
     f.id = 'v8-native-3d-frame'; f.src = isProduct ? '/vaea-workbench/index.html#cad' : '/factory-command-v5.html?' + query; f.title = 'VAOS Native 3D Twin';
     f.setAttribute('allow', 'fullscreen');
     host.replaceChildren ? host.replaceChildren(f) : host.appendChild(f);

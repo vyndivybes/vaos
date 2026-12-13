@@ -1,3 +1,4 @@
+import {FACTORY_TWO_LINE_SECTIONS,getIsolatedSectionDashboard,exportFactoryAnalyticsPayload} from './lib/factory-equipment-twin.mjs';
 import {REFERENCE_MOULDS,readFactoryPractice,requestMouldInspection} from './factory-tooling-practice.mjs';
 import {mountDispatchTrial} from './factory-dispatch-trial.mjs';
 import {calculateReferenceSchedule} from './factory-schedule-engine.mjs';
@@ -5,6 +6,21 @@ import {spineForPhase,SPINE_PHASES,SPINE_GROUPS} from './factory-utility-registe
 import {utilityTopology,estimateUtilityLoad,UTILITY_LOAD_IDS,projectUtilityPhasePlan} from './factory-command-v5-utility-model.mjs';
 
 import {MAX_SOURCE_AGE_MS,describeFactorySalesEvidence,projectFactorySalesEvidence,readFactoryEnterpriseBi} from './factory-command-v5-business-bi.mjs';
+
+const operatingFields={
+ tempC:['Temperature','°C'],outTimeRemainingHrs:['Out-time remaining','h'],
+ utilizationPct:['Utilization','%'],nestEfficiencyPct:['Nest efficiency','%'],
+ rhPct:['Relative humidity','%'],speedMpm:['Transfer speed','m/min'],
+ loadKg:['Load','kg'],maxLoadKg:['Rated load','kg'],platenTempC:['Platen temperature','°C'],
+ pressureBar:['Pressure','bar'],vacuumMbar:['Vacuum reading','mbar'],
+ spindleRpm:['Spindle speed','rpm'],coatThicknessUm:['Coating thickness','µm'],
+ vocFilterPct:['VOC filter','%'],lastResult:['Last result',''],
+ cyclesCompleted:['Cycles completed',''],targetCycles:['Target cycles',''],
+ fpyPct:['First-pass yield','%'],cartonsPerHr:['Packing rate','cartons/h'],
+ occupancyPct:['Occupancy','%'],cureTempC:['Cure temperature','°C'],
+ hepaPct:['HEPA reading','%'],stagedPallets:['Staged pallets',''],
+ fuelPct:['Fuel','%'],airflowPct:['Airflow','%'],
+};
 
 // Scoped native V8 presentation. No page-level legacy boot, styles or writes.
 export function mountV8FactoryPlanning(doc){
@@ -150,6 +166,45 @@ export function mountV8FactoryPlanning(doc){
   catch{toolingStatus.textContent='Practice inspection request could not be saved.';}
  });
  mould.addEventListener('change',showTooling);showTooling();
+ const equipmentPanel=panel('equipment-status','Department and equipment status','Live equipment telemetry unavailable. The reference scenario contains simulated readings for the frame and fork lines.');
+ const showScenario=add(add(equipmentPanel,'label',null,'Show simulated equipment readings '),'input','equipment-scenario');
+ showScenario.type='checkbox';
+ const scenarioPanel=add(equipmentPanel,'div','equipment-scenario-panel');
+ scenarioPanel.hidden=true;
+ const section=add(add(scenarioPanel,'label',null,'Department '),'select','equipment-department');
+ for(const item of FACTORY_TWO_LINE_SECTIONS){const option=add(section,'option',null,item.name);option.value=item.id;}
+ section.value='molding-curing';
+ const equipmentSummary=status(scenarioPanel,'equipment-summary');
+ const equipmentCards=add(scenarioPanel,'div','equipment-cards');equipmentCards.className='grid2';
+ function renderEquipment(){
+  const {section:record}=getIsolatedSectionDashboard(section.value);
+  const {oeePct,cycleTimeMin,wipUnits,energyKw}=record.metrics;
+  equipmentSummary.textContent='SCENARIO · '+record.status.replace('_SCENARIO','')+' · OEE '+oeePct+'% · Cycle '+cycleTimeMin+' min · WIP '+wipUnits+' · '+energyKw+' kW';
+  equipmentCards.replaceChildren();
+  for(const {id,name,state,...readings} of record.equipment){
+   const card=add(equipmentCards,'article');card.className='panel';
+   add(card,'h4',null,name);add(card,'p',null,id+' · '+state);
+   const list=add(card,'dl');
+   for(const [key,value] of Object.entries(readings)){
+    const [label,unit]=operatingFields[key]??[key,''];
+    add(list,'dt',null,label);
+    add(list,'dd',null,[String(value).replaceAll('_',' '),unit].filter(Boolean).join(' '));
+   }
+  }
+ }
+ showScenario.addEventListener('change',()=>{
+  scenarioPanel.hidden=!showScenario.checked;
+  equipmentSummary.textContent='';equipmentCards.replaceChildren();
+  if(showScenario.checked)renderEquipment();
+ });
+ section.addEventListener('change',()=>{if(showScenario.checked)renderEquipment();});
+ button(scenarioPanel,'equipment-export','Download simulated equipment analytics',()=>{
+  if(!showScenario.checked)return;
+  const blob=new Blob([JSON.stringify(exportFactoryAnalyticsPayload(),null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),link=doc.createElement('a');
+  link.href=url;link.download='vaos-factory-operational-analytics.json';link.click();
+  win.setTimeout(()=>URL.revokeObjectURL(url),1000);
+ });
  const trial=doc.createElement('details');trial.id='command-dispatch-trial';trial.className='panel';
  trial.innerHTML=`<summary>Compare autoclave dispatch trials</summary>
 <p>Recorded simulations · five paired seeds per wait · target 300 accepted bicycles in 22 working days.</p>

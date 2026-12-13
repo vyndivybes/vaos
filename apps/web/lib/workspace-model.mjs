@@ -497,9 +497,35 @@ function domainEvidenceRows(domainWorkspaces) {
   );
 }
 
+// The snapshot RPC returns aggregate PENDING + FAILED, plus at most 50 job rows.
+// A historical date is not evidence of disposition, review, or successful execution.
+function executionReview(metrics, executions) {
+  const count = key => Number.isSafeInteger(metrics[key]) && metrics[key] >= 0 ? metrics[key] : null;
+  const pendingOrFailed = count('executionPending');
+  const dead = count('executionDeadLetter');
+  const cutoff = Date.parse('2026-11-29T00:00:00Z');
+  let historical = 0, later = 0, undated = 0;
+  for (const job of executions) {
+    if (!['FAILED', 'DEAD_LETTER'].includes(job?.status)) continue;
+    const time = typeof job.updatedAt === 'string' ? Date.parse(job.updatedAt) : NaN;
+    if (!Number.isFinite(time)) undated++;
+    else if (time < cutoff) historical++;
+    else later++;
+  }
+  const needsReview = pendingOrFailed > 0 || dead > 0 || historical + later + undated > 0;
+  return {
+    status: needsReview ? 'ATTENTION' : pendingOrFailed === null || dead === null ? 'UNKNOWN' : 'HEALTHY',
+    pendingOrFailed: pendingOrFailed ?? 'Unknown',
+    dead: dead ?? 'Unknown',
+    detail: 'Failed or dead-letter records among '+executions.length+' snapshot rows only · before 29 Nov 2026 UTC: '+
+      historical+' · since cutoff: '+later+' · unknown date: '+undated+'. Dispositions not verified.',
+  };
+}
+
 function buildOperationalViews({ agents, approvals, events, domainWorkspaces, runtimeSnapshot, workforce }) {
   const metrics = runtimeSnapshot.metrics || {};
   const executions = Array.isArray(runtimeSnapshot.executions) ? runtimeSnapshot.executions : [];
+  const queue = executionReview(metrics, executions);
   const engineering = domainWorkspaces.engineering?.records || [];
   const projectRisk = domainWorkspaces.risk?.records || [];
   const allDomainRecords = Object.values(domainWorkspaces).flatMap((workspace) => workspace.records || []);
@@ -643,12 +669,14 @@ function buildOperationalViews({ agents, approvals, events, domainWorkspaces, ru
     operationalRow({
       id: 'admin:execution',
       title: 'Execution queue',
-      status: Number(metrics.executionDeadLetter || 0) > 0 ? 'ATTENTION' : 'HEALTHY',
-      subtitle: 'Durable execution worker state',
-      detail: `${metrics.executionPending ?? 0} pending · ${metrics.executionSucceeded ?? executions.filter((item) => item.status === 'SUCCEEDED').length} succeeded`,
+      status: queue.status,
+      subtitle: 'Execution totals across all dates',
+      detail: queue.detail,
       meta: [
-        { label: 'Leased', value: String(metrics.executionLeased ?? executions.filter((item) => item.status === 'LEASED').length) },
-        { label: 'Dead letter', value: String(metrics.executionDeadLetter ?? executions.filter((item) => item.status === 'DEAD_LETTER').length) },
+        { label: 'Pending or failed', value: String(queue.pendingOrFailed) },
+        { label: 'Dead letter', value: String(queue.dead) },
+        { label: 'Leased', value: String(metrics.executionLeased ?? 'Unknown') },
+        { label: 'Succeeded', value: String(metrics.executionSucceeded ?? 'Unknown') },
       ],
     }),
     operationalRow({
@@ -700,7 +728,7 @@ function buildOperationalViews({ agents, approvals, events, domainWorkspaces, ru
       summary: [
         summaryItem('Risk records', projectRisk.length, 'durable project exposure'),
         summaryItem('Verified', projectRisk.filter((record) => record.evidence.count > 0).length, 'evidence-backed'),
-        summaryItem('Execution pending', metrics.executionPending ?? 0, 'durable queue'),
+        summaryItem('Pending or failed', queue.pendingOrFailed, 'all dates combined'),
         summaryItem('Project agents', projectAgents.length, 'orchestrator / controls / risk'),
       ],
       rows: projectRows,
@@ -711,8 +739,8 @@ function buildOperationalViews({ agents, approvals, events, domainWorkspaces, ru
       summary: [
         summaryItem('Pending approvals', approvals.length, 'human gate'),
         summaryItem('Governance events', governanceEvents.length, 'current snapshot'),
-        summaryItem('Execution pending', metrics.executionPending ?? 0, 'post-policy queue'),
-        summaryItem('Dead letter', metrics.executionDeadLetter ?? 0, 'terminal exceptions'),
+        summaryItem('Pending or failed', queue.pendingOrFailed, 'all dates combined'),
+        summaryItem('Dead letter', queue.dead, 'all dates combined'),
       ],
       rows: governanceRows,
     },
@@ -794,7 +822,7 @@ export function buildWorkspaceModel(runtimeSnapshot) {
       evidenceCoverage: null,
       openApprovals: approvals.length,
       agentFleet: fleet,
-      executionQueue: runtimeSnapshot.metrics?.executionPending ?? 0,
+      executionQueue: Number.isSafeInteger(runtimeSnapshot.metrics?.executionPending) && runtimeSnapshot.metrics.executionPending >= 0 ? runtimeSnapshot.metrics.executionPending : null,
       decisionLatency: runtimeSnapshot.mode === 'DURABLE_POSTGRES' ? 'durable / policy-gated' : 'policy-gated',
     },
   };

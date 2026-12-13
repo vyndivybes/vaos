@@ -894,3 +894,24 @@ test('Knowledge Q2 training exposes traceability-governance assessment before Qu
   assert.equal(row.actions[0].recommendedQualificationLevel, 2);
 });
 
+
+test('execution history distinguishes sample dates without promoting historical failures or inventing pending counts', () => {
+  const snapshot = runtimeSnapshot();
+  snapshot.metrics = { executionPending: 50, executionDeadLetter: 53 };
+  snapshot.executions = [
+    {status:'FAILED', updatedAt:'2026-11-28T23:59:59Z'},
+    {status:'DEAD_LETTER', updatedAt:'2026-11-29T00:00:00Z'},
+    {status:'FAILED', updatedAt:'invalid'},
+    {status:'SUCCEEDED', updatedAt:'2026-11-20T00:00:00Z'},
+  ];
+  const row = () => buildWorkspaceModel(snapshot).operationalViews.admin.rows.find(x => x.id === 'admin:execution');
+  assert.equal(row().status, 'ATTENTION');
+  assert.match(row().detail, /4 snapshot rows only.*UTC: 1.*since cutoff: 1.*unknown date: 1/);
+  assert.equal(row().meta.find(m => m.label === 'Pending or failed').value,'50');
+  snapshot.executions = [];
+  snapshot.metrics = {};
+  assert.equal(row().status,'UNKNOWN');
+  assert.equal(buildWorkspaceModel(snapshot).pulse.executionQueue,null);
+  snapshot.metrics = {executionPending:0,executionDeadLetter:0};
+  assert.equal(row().status,'HEALTHY');
+});

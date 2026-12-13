@@ -25,6 +25,7 @@ import {lockDataDirectory} from './lock.mjs';
 import {createConversationMemory} from './conversation-memory.mjs';
 import {createNeuralVoice,cleanupNeuralAudio} from './neural-voice.mjs';
 import {assembleVariant,validateAssemblyRequest} from './freecad-assembly.mjs';
+import {inspectExternalSolvers} from './external-solvers.mjs';
 
 const web=fileURLToPath(new URL('../web/',import.meta.url));
 const tokenEqual=(left,right)=>{const a=Buffer.from(left),b=Buffer.from(right);return a.length===b.length&&timingSafeEqual(a,b);};
@@ -156,6 +157,9 @@ export async function createCompanion({dataDir,token=randomBytes(32).toString('b
     if(artifactMatch&&req.method==='GET'){
      const data=await readFile(resolve(dataDir,'artifacts',artifactMatch[1]));
      res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="'+artifactMatch[1]+'"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(data);return;
+    }
+    if(req.method==='GET'&&path==='/api/solvers/health'){
+     return json(res,200,await inspectExternalSolvers({findFreecad:findFreecadCmd,findCalculix:findCalculixCmd}));
     }
     if(req.method==='GET'&&path==='/api/fea/health'){
      const ccx=findCalculixCmd();

@@ -1,0 +1,177 @@
+{
+  "scope_note": "Hollow-shell S3 orthotropic composite FEA (CLT-homogenized Toray T800H *ELASTIC, TYPE=ENGINEERING CONSTANTS + per-ply Tsai-Wu failure index post-processing) in Gmsh + CalculiX. Screening engineering qualification only; NOT physical ISO 4210 certification.",
+  "frame": {
+    "component": "v28_ek75_frame_hollow_ortho",
+    "step_file": "VYNDI_R56_V28_EK75_FRAME.step",
+    "step_sha256": "21720164eb1cdbe32e090f290310febe2dfa0535b8251e4840d4fe97fb20a8fd",
+    "solver": "CalculiX",
+    "mesher": "Gmsh",
+    "element_type": "S3_HOLLOW_ORTHOTROPIC_SHELL",
+    "shell_model": "HOLLOW_MONOCOQUE_CLT_HOMOGENIZED_ORTHOTROPIC_WITH_PLY_TSAI_WU",
+    "material": "Toray_T800H_UD_CLT_EngineeringConstants",
+    "homogenized_engineering_constants": {
+      "Ex": 63402.2,
+      "Ey": 63402.2,
+      "Ez": 10000.0,
+      "nuxy": 0.3145,
+      "Gxy": 24115.8,
+      "H": 1.0
+    },
+    "ply_stack_deg_mm": [
+      {
+        "angle_deg": 0,
+        "thickness_mm": 0.125
+      },
+      {
+        "angle_deg": 45,
+        "thickness_mm": 0.125
+      },
+      {
+        "angle_deg": -45,
+        "thickness_mm": 0.125
+      },
+      {
+        "angle_deg": 90,
+        "thickness_mm": 0.125
+      },
+      {
+        "angle_deg": 90,
+        "thickness_mm": 0.125
+      },
+      {
+        "angle_deg": -45,
+        "thickness_mm": 0.125
+      },
+      {
+        "angle_deg": 45,
+        "thickness_mm": 0.125
+      },
+      {
+        "angle_deg": 0,
+        "thickness_mm": 0.125
+      }
+    ],
+    "total_wall_thickness_mm": 1.0,
+    "nodes": 11257,
+    "elements": 22530,
+    "load_case": "ISO4210_6_Inspired_1200N_Vertical_BB",
+    "load_vector_N": [
+      0.0,
+      0.0,
+      -1200.0
+    ],
+    "max_displacement_mm": 0.2039,
+    "peak_von_mises_mpa": 26.941,
+    "p99_von_mises_mpa": 12.621,
+    "p95_von_mises_mpa": 8.626,
+    "per_ply_tsai_wu_screening": {
+      "-45deg": {
+        "p99_tsai_wu_fi": 0.08973,
+        "p99_reserve_factor": 3.338
+      },
+      "0deg": {
+        "p99_tsai_wu_fi": 0.07092,
+        "p99_reserve_factor": 3.755
+      },
+      "45deg": {
+        "p99_tsai_wu_fi": 0.08486,
+        "p99_reserve_factor": 3.433
+      },
+      "90deg": {
+        "p99_tsai_wu_fi": 0.12628,
+        "p99_reserve_factor": 2.814
+      }
+    },
+    "worst_ply_angle": "90deg",
+    "worst_p99_tsai_wu_fi": 0.12628,
+    "worst_p99_reserve_factor": 2.814,
+    "inp_sha256": "0b4e0624c1b7c7b4e745e9ef8183865c562e7ed4b1371bd42f62feb45cdb6348",
+    "frd_sha256": "4648e5149c4ed2a633643755e3010b7c0e5ad7a40488fff17d486e37782a864c",
+    "status": "HOLLOW_ORTHOTROPIC_SHELL_SOLVED_NOT_ISO4210_CERTIFIED"
+  },
+  "fork": {
+    "component": "v28_fk75_fork_hollow_ortho",
+    "step_file": "v28_fork_blades.step",
+    "step_sha256": "d4793a9df6ea7e7c8b2ae87c1aaa9f336af52f9618b4fa9e6326a742cb988b77",
+    "solver": "CalculiX",
+    "mesher": "Gmsh",
+    "element_type": "S3_HOLLOW_ORTHOTROPIC_SHELL",
+    "shell_model": "HOLLOW_MONOCOQUE_CLT_HOMOGENIZED_ORTHOTROPIC_WITH_PLY_TSAI_WU",
+    "material": "Toray_T800H_UD_CLT_EngineeringConstants",
+    "homogenized_engineering_constants": {
+      "Ex": 94095.5,
+      "Ey": 26201.0,
+      "Ez": 10000.0,
+      "nuxy": 0.7221,
+      "Gxy": 24115.8,
+      "H": 1.2
+    },
+    "ply_stack_deg_mm": [
+      {
+        "angle_deg": 0,
+        "thickness_mm": 0.15
+      },
+      {
+        "angle_deg": 45,
+        "thickness_mm": 0.15
+      },
+      {
+        "angle_deg": -45,
+        "thickness_mm": 0.15
+      },
+      {
+        "angle_deg": 0,
+        "thickness_mm": 0.15
+      },
+      {
+        "angle_deg": 0,
+        "thickness_mm": 0.15
+      },
+      {
+        "angle_deg": -45,
+        "thickness_mm": 0.15
+      },
+      {
+        "angle_deg": 45,
+        "thickness_mm": 0.15
+      },
+      {
+        "angle_deg": 0,
+        "thickness_mm": 0.15
+      }
+    ],
+    "total_wall_thickness_mm": 1.2,
+    "nodes": 9578,
+    "elements": 19164,
+    "load_case": "ISO4210_6_Inspired_600N_Vert_600N_Brake",
+    "load_vector_N": [
+      -600.0,
+      0.0,
+      600.0
+    ],
+    "max_displacement_mm": 4.5377,
+    "peak_von_mises_mpa": 117.478,
+    "p99_von_mises_mpa": 75.679,
+    "p95_von_mises_mpa": 55.34,
+    "per_ply_tsai_wu_screening": {
+      "-45deg": {
+        "p99_tsai_wu_fi": 0.11914,
+        "p99_reserve_factor": 2.897
+      },
+      "0deg": {
+        "p99_tsai_wu_fi": 0.07655,
+        "p99_reserve_factor": 3.614
+      },
+      "45deg": {
+        "p99_tsai_wu_fi": 0.12163,
+        "p99_reserve_factor": 2.867
+      }
+    },
+    "worst_ply_angle": "45deg",
+    "worst_p99_tsai_wu_fi": 0.12163,
+    "worst_p99_reserve_factor": 2.867,
+    "inp_sha256": "a4b44b62b3e2bc3ab41d7753dcaad8db3a7d18efe8506d8bd65da33c309ac9af",
+    "frd_sha256": "0334fdf16c826b8e0d11f9d13e9a916ad5b60b32f7c33223724253e21aaf6b82",
+    "status": "HOLLOW_ORTHOTROPIC_SHELL_SOLVED_NOT_ISO4210_CERTIFIED"
+  }
+}

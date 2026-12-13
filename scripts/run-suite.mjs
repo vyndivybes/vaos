@@ -3,7 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const [suite,...extra]=process.argv.slice(2);
-if(!['web','platform'].includes(suite))throw Error('Unknown suite');
+if(!['web','platform','factory-twin'].includes(suite))throw Error('Unknown suite');
 const root=fileURLToPath(new URL('../',import.meta.url));
 const files=readFileSync(new URL('./suites/'+suite+'.txt',import.meta.url),'utf8')
  .split(/\r?\n/).filter(Boolean);

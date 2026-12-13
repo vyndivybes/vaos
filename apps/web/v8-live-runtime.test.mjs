@@ -407,7 +407,25 @@ test('review withdraws old financial results and rejects malformed revision pack
  fields.forEach((n,i)=>n.value=['100','80','120','9'][i]);
  const shows=re=>nodes.some(n=>re.test(n.textContent));
  update({percentiles:{p50:7},target:300});calc.click();
+ showSalesReference(doc,{status:'PLANNED',plannedUnits:10,month:'2026-12',planRevision:1});assert.ok(shows(/minus plan -3/));
+ showSalesReference(doc,{status:'STALE'});assert.ok(!shows(/minus plan/));
  assert.ok(shows(/7 sales/));fields[0].input();assert.ok(!shows(/7 sales/));
  calc.click();update(null);calc.click();assert.ok(!shows(/7 sales/));
  await check.click();assert.ok(shows(/HOLD/));
+});
+
+import {compareRun} from './v8-comparison.mjs';
+import {materialPlan} from './v8-review-records.mjs';
+import {showSalesReference} from './v8-plan-review.mjs';
+test('matched factory models use repeatable counts and reject unregistered cases',()=>{
+ assert.deepEqual(compareRun('NOMINAL_300_CONSTRAINED',0),[302,305]);
+ assert.throws(()=>compareRun('unknown',0));
+});
+test('material demand is scoped, integral and preserves the source BOM',()=>{
+ const d={scopeConfirmed:true,cadSha256:'a'.repeat(64),bom:[{id:'A',qty:2}]};
+ assert.deepEqual(materialPlan(d,336),[{id:'A',qty:672}]);
+ assert.equal(d.bom[0].qty,2);
+ for(const n of [0,1.1,Infinity])assert.throws(()=>materialPlan(d,n));
+ assert.throws(()=>materialPlan({...d,scopeConfirmed:false},1));
+ assert.throws(()=>materialPlan({...d,cadSha256:null},1));
 });

@@ -6,7 +6,7 @@ import {resolve,sep,extname} from 'node:path';
 import {chromium} from 'playwright';
 import {serveV8Home,V8_LIVE_PARITY_CONTROL} from '../../apps/web/lib/v8-home.mjs';
 import {VAEA_VIEWS} from '../../apps/web/v8-workspace-navigation.mjs';
-const root=resolve('apps/web'),base='https://vaos.vayushastr.workers.dev',output=resolve('qualification-evidence/v8-navigation');
+const root=resolve('apps/web'),base='https://vaos.vayushastr.workers.dev',output=resolve(process.env.VAOS_NAV_OUTPUT||'qualification-evidence/v8-navigation');
 await mkdir(output,{recursive:true});
 const raw=await readFile(resolve(root,'vaos-v8.html'));
 const response=await serveV8Home({request:new Request(base+'/v8'),kind:'preview',env:{VAOS_V8_HOME_CONTROL:V8_LIVE_PARITY_CONTROL},readSession:async()=>({authenticated:true,email:'shyamsundhar1982@gmail.com'}),assetFetcher:async()=>new Response(raw,{headers:{'content-type':'text/html'}})});
@@ -188,6 +188,8 @@ try{
    await page.evaluate(()=>{location.hash='#tool/vaea-clt';});
    const design=page.frameLocator('#v8-workspace-content iframe');
    await design.locator('#authorityRevision').waitFor({state:'attached'});
+   // Wait for the module's first render before dispatching a file change.
+   await design.locator('#suitePlySummary').filter({hasText:/Rows /}).waitFor({state:'attached'});
    const revision=await design.locator('#authorityRevision').inputValue();
    const configurationId='R539-EK75';
    const plyBook={schema:'VYNDI_PLY_BOOK_V1',configurationId,revision,plies:[
@@ -220,7 +222,18 @@ try{
    assert.match(await twin.locator('#threadProjection').textContent(),/Net cured laminate estimate \(g\) · 72/);
    assert.match(await twin.locator('#threadClt').textContent(),/ANALYTICAL DEVELOPMENT CLT/);
    assert.match(await twin.locator('#threadInstructions').textContent(),/INCOMPLETE/);
+   await twin.getByText('Revision change → DES / engineering review',{exact:true}).click();
+   const baseline=await page.evaluate(()=>sessionStorage.getItem('vaos.engineering.thread.v1'));
+   await twin.locator('#threadBaselineImport').setInputFiles({name:'baseline.json',mimeType:'application/json',buffer:Buffer.from(baseline)});
+   await twin.locator('#threadDesOutput').filter({hasText:'Baseline admitted'}).waitFor();
+   await twin.locator('#threadDesComponent').selectOption('FRAME');
+   await twin.locator('#threadDesScope').check();
+   await twin.locator('#threadDesRun').click();
+   await twin.locator('#threadDesOutput').filter({hasText:'316 gross starts'}).waitFor();
+   assert.match(await twin.locator('#threadDesOutput').textContent(),/target 300.*release HOLD/);
+   assert.equal(await twin.locator('#threadReceiptDownload').isEnabled(),true);
    await twin.locator('#threadMinutes').fill('3');
+   assert.equal(await twin.locator('#threadReceiptDownload').isDisabled(),true);
    assert.match(await twin.locator('#threadInstructions').textContent(),/not calculated/i);
    await twin.locator('#threadRun').click();
    assert.match(await twin.locator('#threadInstructions').textContent(),/INCOMPLETE/);

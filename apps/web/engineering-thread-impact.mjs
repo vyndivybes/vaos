@@ -18,7 +18,11 @@ export function runDesignChangeScenario(baseline,candidate,{grossStarts,minutesP
  if(!(changed.baseDurationMin>0&&changed.baseDurationMin<=1440))return hold('Candidate layup duration outside scenario bounds');
  const before=runEventDrivenSimulation(p),after=runEventDrivenSimulation(next);
  if(!before.conserved||!after.conserved)return hold('DES conservation failed');
- const project=r=>({completedSaleableBicycles:r.completedSaleableBicycles,grossStarts:r.grossStarts,conserved:r.conserved,wipCounts:r.wipCounts,resourceBusyMinutes:r.resourceBusyMinutes});
+ const project=r=>({
+  finishedGenealogy:r.finishedGenealogy,transportCompletedLegs:r.transportCompletedLegs,
+  transportPendingEnd:r.transportPendingEnd,resourceBlockedMinutes:r.resourceBlockedMinutes,
+  busiest:Object.entries(r.resourceBusyMinutes).sort((a,b)=>b[1]-a[1])[0],
+  completedSaleableBicycles:r.completedSaleableBicycles,grossStarts:r.grossStarts,conserved:r.conserved,wipCounts:r.wipCounts,resourceBusyMinutes:r.resourceBusyMinutes});
  return {status:'SCENARIO',configurationId:baseline.configurationId,size:baseline.size,baselineRevision:baseline.revision,baselinePlyRevision:baseline.plyRevision,candidateRevision:candidate.revision,candidatePlyRevision:candidate.plyRevision,stage,seed,workingDays:p.workingDays,shiftHours:p.shiftHours,availability:p.effectiveAvailability,baselineLayupMinutes:base.baseDurationMin,candidateLayupMinutes:changed.baseDurationMin,deltaPlies,deltaMinutes,targetSaleable:p.targetSaleable,baseline:project(before),candidate:project(after),saleableDelta:after.completedSaleableBicycles-before.completedSaleableBicycles,assumptions:'Same corrected DES baseline, same seed; only layup duration adjusted by declared incremental minutes per changed physical ply. No measured cycle, yield, quality, tooling or material-stock calibration.',...authority};
 }
 export function projectWorkInstructions(d){

@@ -1,0 +1,69 @@
+import {THREAD_KEY,verifyDefinition} from './engineering-thread.mjs';
+
+export function reviewEconomics({price,cost,fixed,demand,capacity}){
+ if(![price,cost,fixed,demand,capacity].every(x=>Number.isFinite(x)&&x>=0&&x<=1e12)||
+    !price||![demand,capacity].every(Number.isSafeInteger))throw Error('Invalid assumptions');
+ const units=Math.min(capacity,demand);
+ const margin=Math.round(price*100)-Math.round(cost*100);
+ const overhead=Math.round(fixed*100);
+ if(![price,cost,fixed].every(x=>Math.abs(x*100-Math.round(x*100))<.00001)||
+    !Number.isSafeInteger(units*margin)||!Number.isSafeInteger(units*margin-overhead))throw Error('Invalid monetary precision');
+ return {units,contribution:margin/100,breakEven:margin>0?Math.ceil(overhead/margin):null,
+   balance:(units*margin-overhead)/100,productionAuthorized:false};
+}
+
+export function mountPlanReview(doc,panel){
+ const add=(tag,value,parent=panel)=>{
+  const el=doc.createElement(tag);el.textContent=value;parent.appendChild(el);return el;
+ };
+ add('h3','Monthly decision review');
+ add('p','Planning only · assumes one product and sales up to median output. No inventory carryover, financing or tax. Inputs stay on this page.');
+ const fields={};
+ const form=add('div','');
+ let capacity=null,epoch=0;
+ for(const [key,label] of Object.entries({price:'Selling price per bicycle (₹)',cost:'Variable cost per bicycle (₹)',fixed:'Monthly fixed cost (₹)',demand:'Monthly demand (bicycles)'})){
+  const wrap=add('label',label,form);wrap.className='row';
+  const input=add('input','',wrap);input.type='number';input.min='0';input.step=key==='demand'?'1':'0.01';
+  input.id='v8-review-'+key;fields[key]=input;
+  input.addEventListener('input',()=>{summary.textContent='Assumptions changed. Recalculate.';});
+ }
+ const calc=add('button','Calculate break-even');calc.type='button';
+ const summary=add('p','Run capacity and enter all four assumptions.');summary.setAttribute('role','status');
+ calc.addEventListener('click',()=>{
+  if(capacity===null){summary.textContent='Run a valid capacity scenario first.';return;}
+  try{
+   const inputs=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value.trim()?Number(v.value):NaN]));
+   const r=reviewEconomics({...inputs,capacity});
+   const money=x=>x.toLocaleString('en-IN',{style:'currency',currency:'INR'});
+   summary.textContent='Scenario · '+r.units+' sales · contribution per bicycle '+money(r.contribution)+' · '+
+    (r.breakEven===null?'No positive unit contribution':'Break-even '+r.breakEven+' bicycles · '+(r.units>=r.breakEven?'covered':'short by '+(r.breakEven-r.units)))+
+    ' · contribution after fixed cost '+money(r.balance);
+  }catch{summary.textContent='Enter a positive price, nonnegative costs in rupees and paise, and whole demand.';}
+ });
+ const check=add('button','Check DesignStudio revision');check.type='button';
+ const revision=add('p','No revision checked. Capacity and costs are independent assumptions.');
+ revision.setAttribute('role','status');
+ check.addEventListener('click',async()=>{
+  const request=++epoch;
+  revision.textContent='Checking session snapshot…';
+  try{
+   const store=doc.defaultView.sessionStorage,raw=store.getItem(THREAD_KEY);
+   if(!raw||raw.length>2000000)throw Error();
+   const packet=JSON.parse(raw),d=await verifyDefinition(packet);
+   if(request!==epoch)return;
+   if(raw!==store.getItem(THREAD_KEY))throw Error();
+   revision.textContent='Development snapshot at check · '+d.configurationId+' / '+d.revision+' · ply '+d.plyRevision+
+    ' · '+d.plies.length+' ply records · '+d.bom.length+' BOM rows · SHA-256 '+packet.sha256.slice(0,16)+
+    '… · '+(d.cadSha256?'CAD digest declared':'CAD digest absent')+'. No geometry or release approval inferred.';
+  }catch{if(request===epoch)revision.textContent='HOLD · publish a valid DesignStudio snapshot in this tab.';}
+ });
+ for(const [name,hash] of [['Engineering thread','tool/engineering-thread'],['Sales evidence','factory/6/sales'],['Market pricing','tool/market-intelligence/pricing'],['BI','tool/visual-intelligence'],['Source graph','tool/neural-knowledge/graph']]){
+  const a=add('a',name);a.href='#'+hash;a.className='row';
+ }
+ const gap=add('p','');
+ return r=>{
+  capacity=r?.percentiles.p50??null;
+  summary.textContent=capacity===null?'Run a valid capacity scenario first.':'Capacity updated. Recalculate with your assumptions.';
+  gap.textContent=r?'Interactive model · median '+Math.abs(capacity-r.target)+' bicycles '+(capacity<r.target?'below':capacity>r.target?'above':'from')+' target. Compare model inputs before using stored results.':'';
+ };
+}

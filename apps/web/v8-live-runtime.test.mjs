@@ -384,3 +384,30 @@ test('V8 utility forecast reads the approved plan on request and clears stale va
  assert.equal(calls,2);
  assert.match(plan.textContent,/HOLD/);
 });
+
+import {reviewEconomics,mountPlanReview} from './v8-plan-review.mjs';
+test('monthly economics caps sales at both demand and median capacity, with no release authority',()=>{
+ const plan={price:100.45,cost:80.35,fixed:201.01,demand:15,capacity:10};
+ assert.deepEqual(reviewEconomics(plan),{units:10,contribution:20.1,breakEven:11,balance:-.01,productionAuthorized:false});
+ assert.equal(reviewEconomics({...plan,demand:3}).units,3);
+ assert.equal(reviewEconomics({...plan,cost:101}).breakEven,null);
+ for(const change of [{price:0},{price:1.001},{demand:2.1},{fixed:-1},{capacity:NaN},{cost:Infinity}]){
+  assert.throws(()=>reviewEconomics({...plan,...change}));
+ }
+});
+test('review withdraws old financial results and rejects malformed revision packets',async()=>{
+ const nodes=[];
+ const doc={defaultView:{sessionStorage:{getItem:()=>'{}'}},createElement(tag){
+  const n={tag,setAttribute(){},appendChild(){},addEventListener(k,f){this[k]=f;}};
+  nodes.push(n);return n;
+ }};
+ const update=mountPlanReview(doc,doc.createElement('section'));
+ const [calc,check]=nodes.filter(n=>n.tag==='button');
+ const fields=nodes.filter(n=>n.tag==='input');
+ fields.forEach((n,i)=>n.value=['100','80','120','9'][i]);
+ const shows=re=>nodes.some(n=>re.test(n.textContent));
+ update({percentiles:{p50:7},target:300});calc.click();
+ assert.ok(shows(/7 sales/));fields[0].input();assert.ok(!shows(/7 sales/));
+ calc.click();update(null);calc.click();assert.ok(!shows(/7 sales/));
+ await check.click();assert.ok(shows(/HOLD/));
+});

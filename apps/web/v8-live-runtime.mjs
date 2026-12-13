@@ -1,3 +1,4 @@
+import {mountPlanReview} from './v8-plan-review.mjs';
 import {applyWorkspaceTheme} from './v8-workspace-theme.mjs';
 import { mountJarvisHandsFreeConsole } from './v8-jarvis-console.mjs';
 import { mountV8WorkspaceNavigation, VAEA_VIEWS, workspaceHash } from './v8-workspace-navigation.mjs';
@@ -387,7 +388,7 @@ export function mountV8ConstrainedScenario(doc) {
   panel.setAttribute('aria-label','Constrained factory scenario evidence');
   const add=(tag,value)=>{const node=doc.createElement(tag);node.textContent=value;panel.appendChild(node);};
   add('h3','Constrained production scenario comparison');
-  add('p','Scenario only · actuals unverified · monthly saleable target '+evidence.target);
+  add('p','Scenario only · stored constrained runs · fixed inputs, independent of the calculator below · actuals unverified · monthly saleable target '+evidence.target);
   for(const row of evidence.rows)add('p',row.label+' · P10 / P50 / P90: '+row.low+' / '+row.median+' / '+row.high+' · '+row.hits+'/'+row.runs+' meeting target');
   anchor.parentElement.appendChild(panel);
   return true;
@@ -416,11 +417,12 @@ export function mountV8CapacityPlanning(doc,{evaluate=evaluateCapacityBalance,st
     const wrap=doc.createElement('label');wrap.className='row';wrap.textContent=label+' ';
     const input=doc.createElement('input');input.id='v8-capacity-'+key;input.type='number';input.min=String(min);input.max=String(max);input.step=integer?'1':'any';
     input.value=String(valid(saved?.[key],min,max,integer)?saved[key]:base[key]);
-    input.addEventListener('input',()=>{result.textContent='Inputs changed · previous scenario out of date. Run again.';});
+    input.addEventListener('input',()=>{updateReview(null);result.textContent='Inputs changed · previous scenario out of date. Run again.';});
     wrap.appendChild(input);panel.appendChild(wrap);inputs.push(input);
   }
   const run=doc.createElement('button');run.id='v8-capacity-run';run.type='button';run.textContent='Run capacity scenario';
   run.addEventListener('click',()=>{
+    updateReview(null);
     const config={...base};
     for(const [index,[key,,min,max,integer]] of fields.entries()){
       const raw=String(inputs[index].value).trim(),value=Number(raw);
@@ -432,10 +434,15 @@ export function mountV8CapacityPlanning(doc,{evaluate=evaluateCapacityBalance,st
       if(r?.status!=='SCENARIO'||r.physicalFactoryVerified!==false||r.productionWriteAuthorized!==false||r.workingDaysPerMonth!==22||r.validN!==r.n||r.productionConservationVerified!==true||!Number.isFinite(r.pAtLeastTarget)||r.pAtLeastTarget<0||r.pAtLeastTarget>1||!['p10','p50','p90'].every(k=>Number.isFinite(r.percentiles?.[k]))){
         result.textContent='HOLD · scenario validation or conservation incomplete.';return;
       }
+      const {p10,p50,p90}=r.percentiles;
+      if(![p10,p50,p90].every(x=>Number.isSafeInteger(x)&&x>=0)||p10>p50||p50>p90||r.target!==300||r.n!==100){
+        result.textContent='HOLD · invalid scenario distribution.';return;
+      }
+      updateReview(r);
       result.textContent='Scenario · P10 / P50 / P90: '+r.percentiles.p10+' / '+r.percentiles.p50+' / '+r.percentiles.p90+' bicycles/month · '+(r.pAtLeastTarget*100).toFixed(0)+'% probability of target '+r.target+' · Bottleneck: '+(r.bottleneckStageName||'Unavailable')+' · Material conservation verified. Physical actuals unverified; finite WIP buffers not modeled.';
     }catch{result.textContent='HOLD · capacity scenario failed; no output verified.';}
   });
-  panel.appendChild(run);result.textContent='Scenario not run.';panel.appendChild(result);anchor.parentElement.appendChild(panel);return true;
+  panel.appendChild(run);result.textContent='Scenario not run.';panel.appendChild(result);const updateReview=mountPlanReview(doc,panel);anchor.parentElement.appendChild(panel);return true;
 }
 
 export function bootV8LiveRuntime() {

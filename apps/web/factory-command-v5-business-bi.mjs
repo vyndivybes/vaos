@@ -229,13 +229,22 @@ export function projectFactorySalesEvidence(packet,requestedPeriod,{now=Date.now
  let plan;
  try{plan=normalizeApprovedProjection(packet.data.approvedOperatingProjection)}catch{return hold}
  if(!plan||Date.parse(plan.approvedAt)>Date.parse(source.observedAt))return hold;
- const asOf=source.observedAt.slice(0,7);
+ const asOf=new Date(source.observedAt).toISOString().slice(0,7);
  const months=plan.scenarios.find(s=>s.scenario===plan.approvedScenario).months;
+ const current=months.find(m=>m.month===asOf);
+ const future=months.filter(m=>m.month>asOf);
+ const next=future.find(m=>nonnegative(m.units)&&m.units>0);
+ const outlook=nonnegative(current?.units)?{
+  month:asOf,units:current.units,scenario:plan.approvedScenario,
+  complete:future.every(m=>nonnegative(m.units)),
+  next:next?{month:next.month,units:next.units}:null,
+  end:months.at(-1).month
+ }:null;
  const close=plan.closedDemand.filter(r=>r.month<asOf&&nonnegative(r.units)&&r.closeId.trim())
   .sort((a,b)=>b.month.localeCompare(a.month))[0];
  const row=months.find(m=>m.month===(close?.month??asOf));
  if(!nonnegative(row?.units))return hold;
- return {...hold,status:close?'OBSERVED':'PLANNED',month:row.month,plannedUnits:row.units,
+ return {...hold,outlook,status:close?'OBSERVED':'PLANNED',month:row.month,plannedUnits:row.units,
   closedSalesUnits:close?.units??null,varianceUnits:planActualVariance(close?.units,row.units),
   planRevision:plan.revision,closeRevision:close?.revision??null,observedAt:source.observedAt};
 }

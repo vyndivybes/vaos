@@ -407,7 +407,7 @@ test('review withdraws old financial results and rejects malformed revision pack
  fields.forEach((n,i)=>n.value=['100','80','120','9'][i]);
  const shows=re=>nodes.some(n=>re.test(n.textContent));
  update({percentiles:{p50:7},target:300});calc.click();
- showSalesReference(doc,{status:'PLANNED',plannedUnits:10,month:'2026-12',planRevision:1});assert.ok(shows(/minus plan -3/));
+ showSalesReference(doc,{status:'PLANNED',outlook:{month:'2026-12',units:10,scenario:'base',complete:false},planRevision:1});assert.ok(shows(/minus plan -3/));
  showSalesReference(doc,{status:'STALE'});assert.ok(!shows(/minus plan/));
  assert.ok(shows(/7 sales/));fields[0].input();assert.ok(!shows(/7 sales/));
  calc.click();update(null);calc.click();assert.ok(!shows(/7 sales/));

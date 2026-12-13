@@ -33,6 +33,7 @@ test('external-solvers fails closed when binaries and WSL distros are absent', a
     env: {},
     exists: () => false,
     run: async () => ({ stdout: '' }),
+    platform: 'win32',
     findFreecad: () => null,
     findCalculix: () => null,
   });

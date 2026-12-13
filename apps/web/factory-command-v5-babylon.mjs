@@ -161,8 +161,10 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         const {min,max}=root.getHierarchyBoundingVectors();
         root.position.addInPlaceFromFloats(asset.x-(min.x+max.x)/2,-min.y,asset.z-(min.z+max.z)/2);
       }
-      addMarkers(asset,bounds,pose);
       const screens=[];screenMeshes.set(asset.id,screens);
+      // Use the existing modeled indicator state for both screens and overhead beacons.
+      const beacon=addMarkers(asset,bounds,pose);
+      if(beacon)screens.push(beacon);
       for(const mesh of root.getChildMeshes()){
         mesh.metadata={equipmentId:asset.id,zoneId:asset.zoneId,assetId:asset.assetId};
         mesh.isPickable=mesh.getTotalVertices()>0;

@@ -218,6 +218,15 @@ try{
    await page.screenshot({path:resolve(output,'engineering-thread-'+width+'.png'),fullPage:true});
    console.log('DESIGNSTUDIO ENGINEERING THREAD BROWSER PASS',width,height);
    assert.deepEqual(errors,[]);
+   // A V8 hash alone does not establish visual parity inside a tool.
+   await page.evaluate(()=>location.hash='#tool/neural-knowledge/graph');
+   const knowledge=page.frameLocator('#v8-workspace-content iframe');
+   await knowledge.locator('#v8-workspace-theme').waitFor({state:'attached'});
+   await knowledge.locator('#graph-stage').waitFor({state:'visible'});
+   assert.equal(await knowledge.locator('.vaos-primary-nav:visible,#vaos-theme-select:visible').count(),0);
+   assert.equal(await knowledge.locator('body').evaluate(b=>getComputedStyle(b).backgroundColor),'rgb(8, 12, 17)');
+   assert.ok(await knowledge.locator('#node-query').isVisible());
+   await page.screenshot({path:resolve(output,'knowledge-graph-'+width+'.png')});
    results.push({width,height,engineeringViews:8,scope:'ISOLATED_AUTHENTICATED_FIXTURE',status:'PASS'});
    console.log('V8 NAVIGATION BROWSER PASS',width,height);
   }finally{await page.close();}

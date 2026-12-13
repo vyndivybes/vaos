@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {equipmentMarkers,zoneResult} from './factory-command-v5-markers.mjs';
+import fs from 'node:fs';
+import {equipmentMarkers,zoneResult,contourFieldStatus} from './factory-command-v5-markers.mjs';
 
 test('equipment markers rotate with the local footprint and never intercept picking',()=>{
   const meshes=[];
@@ -60,5 +61,33 @@ test('overhead beacons follow modeled equipment events and never claim plant aut
   layer.setPlaying(false);
   assert.equal(lamp.material,CONTROL_STATE_COLORS.paused);
   layer.setFrame(null);
+  assert.equal(layer.read(id).physicalControl,false);
   assert.equal(lamp.material,CONTROL_STATE_COLORS.reference);
+});
+
+test('verified CalculiX nodal stress fields unlock contour status while coupon-only and synthetic fields stay on hold',()=>{
+  const artifact=JSON.parse(fs.readFileSync(new URL('../../digital-thread/reviews/r56-v28/V28_FRAME_FORK_NODAL_STRESS_FIELD.json',import.meta.url),'utf8'));
+  const frameField=artifact.frame;
+
+  // Coupon-only verified response still returns honest "No product contour available."
+  const couponOnly={ok:true,solver:'CalculiX',zone:'DT',grade:'T700S',status:'VERIFIED',maxStressMpa:7.423};
+  assert.match(zoneResult(couponOnly,'DT','T700S'),/7\.4 MPa\. No product contour available\./);
+
+  // Real verified CalculiX nodal stress field unlocks contour status with honest screening scope banner
+  const withField={...couponOnly,status:'SCREENING_SOLVED_NOT_ISO4210_CERTIFIED',nodalStressField:frameField};
+  const msg=zoneResult(withField,'DT','T700S');
+  assert.match(msg,/verified nodal contour ready/);
+  assert.match(msg,/SCREENING_SOLVED_NOT_ISO4210_CERTIFIED/);
+  assert.ok(msg.includes(frameField.frd_sha256.slice(0,12)));
+
+  // Synthetic or coupon-only nodalStressField fails closed
+  const syntheticResp={...couponOnly,nodalStressField:{...frameField,synthetic:true}};
+  assert.match(zoneResult(syntheticResp,'DT','T700S'),/No product contour available\./);
+
+  const badStatusField={...withField,nodalStressField:{...frameField,frd_sha256:'bad'}};
+  assert.match(zoneResult(badStatusField,'DT','T700S'),/^HOLD — .*No product contour available\./);
+
+  // contourFieldStatus helper
+  assert.equal(contourFieldStatus(frameField).ready,true);
+  assert.equal(contourFieldStatus({...frameField,couponOnly:true}).ready,false);
 });

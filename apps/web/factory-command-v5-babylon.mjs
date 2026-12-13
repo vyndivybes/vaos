@@ -1,4 +1,5 @@
 import {equipmentMarkers} from './factory-command-v5-markers.mjs';
+import {applyContourToBabylonMesh,validateNodalStressField} from './lib/v28-fea-contour.mjs';
 import {buildRobotVisuals} from './factory-robot-visual.mjs';
 import {labReferenceSample} from './factory-command-v5-scientific-lab.mjs';
 import {buildFactoryControlLayer,shouldShowDesActivity} from './factory-command-v5-control-layer.mjs';
@@ -504,6 +505,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       product.scene.dispose();product=null;
       scene.attachControl();camera.attachControl(canvas,true);
       host.dataset.productView='false';
+      delete host.dataset.feaContour;
       canvas.setAttribute('aria-label','Interactive Babylon.js factory model. Use the department directory for keyboard selection.');
       renderLabel();onProductView(false);
     }
@@ -634,6 +636,26 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       diagnostic.textContent='Shared Babylon.js canvas · no approved OEM CAD or solver evidence';
       onProductView(true);return true;
     }
+    function applyProductStressContour(field,options={}){
+      if(xrActive||disposed||!product)return {ok:false,reason:'NO_PRODUCT_SCENE',holdMessage:'HOLD — no active product mesh scene. No product contour available.'};
+      const check=validateNodalStressField(field,options.expected);
+      if(!check.valid){
+        delete host.dataset.feaContour;
+        return {ok:false,reason:check.reason,holdMessage:check.holdMessage};
+      }
+      const meshTargets=product.meshes.filter(m=>typeof m?.getVerticesData==='function'&&m.getVerticesData('position')?.length);
+      if(!meshTargets.length)return {ok:false,reason:'NO_PRODUCT_MESH',holdMessage:'HOLD — no product mesh vertices available. No product contour available.'};
+      let lastMapped=null,mappedMeshes=0;
+      for(const mesh of meshTargets){
+        const res=applyContourToBabylonMesh(mesh,field,options);
+        if(!res.ok)return res;
+        lastMapped=res;mappedMeshes++;
+      }
+      host.dataset.feaContour=lastMapped.scopeBanner;
+      focus.textContent='Product Twin · CalculiX Von Mises contour · '+lastMapped.provenance.component+' · peak '+lastMapped.provenance.peakVonMisesMpa.toFixed(3)+' MPa';
+      diagnostic.textContent=lastMapped.scopeBanner+' · FRD '+lastMapped.provenance.frd_sha256.slice(0,12)+' · '+lastMapped.provenance.sourceNodeCount+' verified nodes';
+      return {ok:true,mappedMeshes,scopeBanner:lastMapped.scopeBanner,scopeNote:lastMapped.scopeNote,legend:lastMapped.legend,provenance:lastMapped.provenance};
+    }
     engine.runRenderLoop(()=>{
       if(document.hidden){graphics.reset();nextSample=performance.now()+2000;return;}
       if(product){product.scene.render();publishFrameEvidence(product.scene,'product');return;}
@@ -646,6 +668,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       select,
       showProduct,
       showStepBuffer,
+      applyProductStressContour,
       setWipLevels,
       async startXR(mode) {
         if(product){onXRStatus('Return to factory view before starting XR.');return;}
@@ -734,7 +757,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         for(const container of loadedContainers)container.dispose();
         scene.dispose();
         engine.dispose();
-        delete host.dataset.activeView;delete host.dataset.renderedMeshes;delete host.dataset.productView;delete host.dataset.factoryCamera;
+        delete host.dataset.activeView;delete host.dataset.renderedMeshes;delete host.dataset.productView;delete host.dataset.factoryCamera;delete host.dataset.feaContour;
         canvas.remove();
       }
     };

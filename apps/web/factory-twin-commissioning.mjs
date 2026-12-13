@@ -46,6 +46,22 @@ export function makeSyntheticTelemetry(id,now=Date.now()){
   safetyStatus:'NOT_COMMISSIONED',productionWriteAuthorized:false});
 }
 const hold=(reason)=>({status:'HOLD',reason,physicalVerified:false,productionWriteAuthorized:false});
+// Both incoming frames and persisted observations must match the equipment sensor plan.
+export function checkDeviceReadings(device,values){
+ if(!values||typeof values!=='object'
+  ||Array.isArray(values))return {reason:'READINGS_INVALID'};
+ const entries=Object.entries(values);
+ if(entries.length===0||entries.length>20)return {reason:'READINGS_INVALID'};
+ const permitted=new Set(device.sensorPlan);
+ const readings={};
+ for(const [name,value] of entries){
+  const bounds=SENSOR_LIMITS[name];
+  if(!permitted.has(name)||!bounds||typeof value!=='number'||!Number.isFinite(value)||
+   value<bounds[0]||value>bounds[1])return {reason:'READING_NOT_ALLOWED'};
+  readings[name]=value;
+ }
+ return {readings};
+}
 export function validateDeviceEnvelope(packet,{now=Date.now(),trust=null,previousSequence=-1}={}){
  if(!packet||packet.schemaVersion!=='VAOS_FACTORY_DEVICE_V1')return hold('SCHEMA_INVALID');
  const device=proposedDeviceById(packet.deviceId);
@@ -60,18 +76,9 @@ export function validateDeviceEnvelope(packet,{now=Date.now(),trust=null,previou
  const t=Date.parse(packet.observedAt);
  if(typeof packet.observedAt!=='string'||!Number.isFinite(t)||t>now+30000||now-t>120000)return hold('STALE_FRAME');
  if(!Number.isSafeInteger(packet.sequence)||packet.sequence<0||packet.sequence<=previousSequence)return hold('REPLAY_OR_SEQUENCE');
- if(packet.unitSystem!=='SI'||!packet.readings||typeof packet.readings!=='object'
-  ||Array.isArray(packet.readings))return hold('READINGS_INVALID');
- const entries=Object.entries(packet.readings);
- if(entries.length===0||entries.length>20)return hold('READINGS_INVALID');
- const permitted=new Set(device.sensorPlan);
- const readings={};
- for(const [name,value] of entries){
-  const bounds=SENSOR_LIMITS[name];
-  if(!permitted.has(name)||!bounds||typeof value!=='number'||!Number.isFinite(value)||
-   value<bounds[0]||value>bounds[1])return hold('READING_NOT_ALLOWED');
-  readings[name]=value;
- }
+ if(packet.unitSystem!=='SI')return hold('READINGS_INVALID');
+ const {readings,reason}=checkDeviceReadings(device,packet.readings);
+ if(reason)return hold(reason);
  return {status:'OBSERVED',deviceId:device.id,observedAt:packet.observedAt,
   sequence:packet.sequence,readings,physicalVerified:true,productionWriteAuthorized:false};
 }

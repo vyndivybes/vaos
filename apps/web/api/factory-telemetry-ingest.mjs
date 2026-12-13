@@ -1,6 +1,6 @@
 import { parseCookies, SESSION_COOKIE, verifySessionToken } from '../lib/auth.mjs';
 import { apiError } from '../lib/api-contracts.mjs';
-import { validateDeviceEnvelope, PROPOSED_EQUIPMENT } from '../factory-twin-commissioning.mjs';
+import { checkDeviceReadings, validateDeviceEnvelope, PROPOSED_EQUIPMENT } from '../factory-twin-commissioning.mjs';
 
 const FOUNDER = 'shyamsundhar1982@gmail.com';
 
@@ -41,15 +41,21 @@ async function callVaosControl(env, signal, operation, payload = {}) {
 
 function projectCurrentObservation(device, latest, sequence, checkedAt) {
   const timestamp = typeof latest?.observedAt === 'string' ? Date.parse(latest.observedAt) : NaN;
-  const fresh = Boolean(latest && Number.isFinite(timestamp) && timestamp <= checkedAt + 30000 && checkedAt - timestamp <= 120000);
+  const validSequence = Number.isSafeInteger(sequence) && sequence >= 0;
+  const sample = checkDeviceReadings(device, latest?.readings);
+  let reason = null;
+  if (!latest) reason = 'NO_OBSERVATION';
+  else if (!Number.isFinite(timestamp) || timestamp > checkedAt + 30000 || checkedAt - timestamp > 120000) reason = 'STALE_FRAME';
+  else if (!validSequence) reason = 'INVALID_SEQUENCE';
+  else if (sample.reason) reason = sample.reason;
   return {
     deviceId: device.id,
     name: device.name,
-    status: fresh ? 'OBSERVED' : 'HOLD',
-    reason: fresh ? null : latest ? 'STALE_FRAME' : 'NO_OBSERVATION',
-    lastSequence: sequence ?? null,
-    observedAt: latest?.observedAt ?? null,
-    readings: fresh ? latest.readings : null,
+    status: reason ? 'HOLD' : 'OBSERVED',
+    reason,
+    lastSequence: validSequence ? sequence : null,
+    observedAt: Number.isFinite(timestamp) ? latest.observedAt : null,
+    readings: reason ? null : sample.readings,
   };
 }
 
@@ -89,9 +95,12 @@ export function createFactoryTelemetryIngestHandler({
       if (durable) {
         try {
           const snap = await controlRpc(req.env, req.signal, 'factoryOtHistorianSnapshot', {});
-          const byDevice = new Map(
-            (Array.isArray(snap?.states) ? snap.states : []).map((s) => [s.deviceId, s]),
-          );
+          if (!Array.isArray(snap?.states)) throw Error('Missing historian states');
+          const byDevice = new Map();
+          for (const state of snap.states) {
+            if (!state?.deviceId || byDevice.has(state.deviceId)) throw Error('Ambiguous historian snapshot');
+            byDevice.set(state.deviceId, state);
+          }
           const checkedAt = now();
           const devices = PROPOSED_EQUIPMENT.map((d) => {
             const latest = byDevice.get(d.id) ?? null;

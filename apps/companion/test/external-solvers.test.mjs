@@ -52,6 +52,7 @@ test('external-solvers detects OpenModelica and WSL2 solvers when present', asyn
   assert.equal(findOpenModelicaCmd({}, p => p === omcPath), omcPath);
   const health = await inspectExternalSolvers({
     env: {},
+    platform: 'win32',
     exists: p => p === omcPath,
     run: async (_cmd, args) => {
       if (args.includes('-l')) return { stdout: 'Ubuntu-24.04\r\n' };

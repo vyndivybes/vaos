@@ -1,0 +1,1013 @@
+{
+  "schema": "vaos.composite-laminate.toray-rev1-reconciliation.v1",
+  "generatedBy": "packages/composite-laminate/evidence/run-toray-rev1-reconciliation.mjs",
+  "evidenceClassification": {
+    "cltScreeningStatus": "CALCULATED_CLT_SCREENING",
+    "couponAllowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+    "note": "Analytical ABD/CLT invariants and prepreg geometry reconciliations are CALCULATED_CLT_SCREENING only. All transverse moduli, prepreg CPT/FAW/RC values, and laminate allowables remain under UNVERIFIED_COUPON_ALLOWABLES_HOLD until physical coupon testing closes MATERIAL-01."
+  },
+  "engine": {
+    "name": "vaos-composite-laminate",
+    "theory": "classical-lamination-theory-plane-stress",
+    "laminateSha256Lf": "99d5ff51f6da929a26f7d34047369e1dad6232dcb9a8ca3680303eb93287c1e4",
+    "reconciliationModuleSha256Lf": "7a234a47ac9b6e1d0c2c771ef3e1f531d3fefca0e4d80c6ba089e85b41bb5c42"
+  },
+  "sourceGovernance": {
+    "materialGate": "MATERIAL-01_OPEN",
+    "releaseState": "NOT_PRODUCTION_RELEASE",
+    "gatesOpen": "G1-G10"
+  },
+  "summary": {
+    "canonicalTorayGradesAudited": 4,
+    "tiersAudited": 3,
+    "rev1PlySpecsAudited": 3,
+    "rev1ZonesAudited": 10,
+    "symmetricZones": [
+      "DT",
+      "TT",
+      "ST",
+      "SS"
+    ],
+    "unsymmetricZones": [
+      "CSR",
+      "CSL",
+      "BB",
+      "FS",
+      "FC",
+      "FB"
+    ],
+    "balancedZones": [
+      "DT",
+      "TT",
+      "ST",
+      "CSL",
+      "SS",
+      "BB",
+      "FS",
+      "FC",
+      "FB"
+    ],
+    "unbalancedZones": [
+      "CSR"
+    ],
+    "allCltInvariantsPassed": true,
+    "openDiscrepancyCount": 8
+  },
+  "torayDatasheets": {
+    "evidenceClass": "CALCULATED_CLT_SCREENING",
+    "allowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+    "canonicalGrades": [
+      "T300",
+      "T700S",
+      "T800H",
+      "M40J"
+    ],
+    "aliasesRecognized": {
+      "MJ40": "M40J"
+    },
+    "perGrade": {
+      "T300": {
+        "document": "T300-Technical-Data-Sheet-1.pdf",
+        "revision": "Rev. 2025-04-22",
+        "date": "2025-04-22",
+        "resinSystem": "#2500 epoxy",
+        "cureTempC": 130,
+        "fiberVolumeFraction": 0.6,
+        "lotAverageOnly": true,
+        "fiberModulusGPa": 230,
+        "fiberTensileStrengthMPa": 3530,
+        "fiberDensityGcm3": 1.76,
+        "compositeE1GPa": 140,
+        "compositeXtMPa": 1820,
+        "compositeXcMPa": 1470,
+        "compositeYtMPa": 76,
+        "compositeInPlaneShearMPa": 95,
+        "romEstimateGPa": 138,
+        "romRatio": 1.0144927536231885,
+        "romConsistentWithin5Pct": true,
+        "unverifiedCltInputsFlagged": true,
+        "missingUnverifiedFlags": [],
+        "allowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD"
+      },
+      "T700S": {
+        "document": "T700S-Technical-Data-Sheet-1.pdf",
+        "revision": "Rev. 4",
+        "date": "2018-04-13",
+        "resinSystem": "#2592 epoxy",
+        "cureTempC": 130,
+        "fiberVolumeFraction": 0.6,
+        "lotAverageOnly": true,
+        "fiberModulusGPa": 230,
+        "fiberTensileStrengthMPa": 4900,
+        "fiberDensityGcm3": 1.8,
+        "compositeE1GPa": 134,
+        "compositeXtMPa": 2860,
+        "compositeXcMPa": 1450,
+        "compositeYtMPa": 81,
+        "compositeInPlaneShearMPa": 136,
+        "romEstimateGPa": 138,
+        "romRatio": 0.9710144927536232,
+        "romConsistentWithin5Pct": true,
+        "unverifiedCltInputsFlagged": true,
+        "missingUnverifiedFlags": [],
+        "allowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD"
+      },
+      "T800H": {
+        "document": "T800H-Technical-Data-Sheet-1.pdf",
+        "revision": "Rev. 1",
+        "date": "2018-04-13",
+        "resinSystem": "#2592 epoxy",
+        "cureTempC": 130,
+        "fiberVolumeFraction": 0.6,
+        "lotAverageOnly": true,
+        "fiberModulusGPa": 294,
+        "fiberTensileStrengthMPa": 5490,
+        "fiberDensityGcm3": 1.81,
+        "compositeE1GPa": 168,
+        "compositeXtMPa": 2920,
+        "compositeXcMPa": 1550,
+        "compositeYtMPa": 97,
+        "compositeInPlaneShearMPa": 164,
+        "romEstimateGPa": 176.4,
+        "romRatio": 0.9523809523809523,
+        "romConsistentWithin5Pct": true,
+        "unverifiedCltInputsFlagged": true,
+        "missingUnverifiedFlags": [],
+        "allowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD"
+      },
+      "M40J": {
+        "document": "M40J-Technical-Data-Sheet-1.pdf",
+        "revision": "Rev. 1",
+        "date": "2018-04-13",
+        "resinSystem": "#2592 epoxy",
+        "cureTempC": 130,
+        "fiberVolumeFraction": 0.6,
+        "lotAverageOnly": true,
+        "fiberModulusGPa": 377,
+        "fiberTensileStrengthMPa": 4400,
+        "fiberDensityGcm3": 1.77,
+        "compositeE1GPa": 226,
+        "compositeXtMPa": 2500,
+        "compositeXcMPa": 1270,
+        "compositeYtMPa": 63,
+        "compositeInPlaneShearMPa": 123,
+        "romEstimateGPa": 226.2,
+        "romRatio": 0.9991158267020336,
+        "romConsistentWithin5Pct": true,
+        "unverifiedCltInputsFlagged": true,
+        "missingUnverifiedFlags": [],
+        "allowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD"
+      }
+    },
+    "monotonicity": {
+      "fiberModulusOrder": [
+        "T300",
+        "T700S",
+        "T800H",
+        "M40J"
+      ],
+      "fiberModulusMonotonic": true,
+      "resin2592CompositeE1Order": [
+        "T700S",
+        "T800H",
+        "M40J"
+      ],
+      "resin2592CompositeE1Monotonic": true,
+      "t300VsT700SResinDifference": true,
+      "standardIntermediateFiberStrengthMonotonic": true,
+      "standardIntermediateCompositeXtMonotonic": true,
+      "m40jHighModulusStrengthTradeoff": true,
+      "allRomConsistentWithin5Pct": true,
+      "allLotAverageOnly": true,
+      "allUnverifiedCltInputsFlagged": true
+    },
+    "findings": [
+      {
+        "code": "TORAY_RESIN_SYSTEM_DIFFERENCE_T300_VS_T700S",
+        "severity": "INFO",
+        "evidenceClass": "CALCULATED_CLT_SCREENING",
+        "summary": "T300 composite E1 (140 GPa, #2500 epoxy) exceeds T700S (134 GPa, #2592 epoxy) despite equal 230 GPa fiber modulus due to different Toray datasheet resin systems."
+      }
+    ]
+  },
+  "tierConfigs": {
+    "evidenceClass": "CALCULATED_CLT_SCREENING",
+    "tierOrder": [
+      "economical",
+      "premium",
+      "pro"
+    ],
+    "tiers": {
+      "economical": {
+        "grades": [
+          "T300",
+          "T700S"
+        ],
+        "maxFiberModulusGPa": 230,
+        "maxCompositeE1GPa": 140,
+        "maxResin2592CompositeE1GPa": 134
+      },
+      "premium": {
+        "grades": [
+          "T700S",
+          "T800H"
+        ],
+        "maxFiberModulusGPa": 294,
+        "maxCompositeE1GPa": 168,
+        "maxResin2592CompositeE1GPa": 168
+      },
+      "pro": {
+        "grades": [
+          "T700S",
+          "T800H",
+          "M40J"
+        ],
+        "maxFiberModulusGPa": 377,
+        "maxCompositeE1GPa": 226,
+        "maxResin2592CompositeE1GPa": 226
+      }
+    },
+    "monotonicity": {
+      "fiberModulusCeilingStrictlyIncreases": true,
+      "compositeE1CeilingStrictlyIncreases": true,
+      "resin2592E1CeilingStrictlyIncreases": true
+    }
+  },
+  "rev1Reconciliation": {
+    "evidenceClass": "CALCULATED_CLT_SCREENING",
+    "allowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+    "screeningTransverseOverrides": {
+      "E2Pa": 10000000000,
+      "G12Pa": 5000000000,
+      "nu12": 0.3,
+      "status": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+      "note": "Synthetic plane-stress screening transverse overrides; not physical coupon allowables."
+    },
+    "plySpecs": {
+      "UD-T700S": {
+        "specId": "UD-T700S",
+        "mappedTorayGrade": "T700S",
+        "nominal": false,
+        "supplied": {
+          "thicknessMm": 0.224,
+          "fawGsm": 150,
+          "curedGsm": 230
+        },
+        "derived": {
+          "fiberDensityGcm3": 1.8,
+          "referenceResinDensityGcm3": 1.2,
+          "fiberThicknessMm": 0.08333333333333333,
+          "impliedVf": 0.3720238095238095,
+          "resinMassPct": 34.78260869565217,
+          "impliedCuredDensityGcm3": 1.0267857142857142,
+          "derivedVoidFreeCptMm": 0.15,
+          "derivedVoidFreeVf": 0.5555555555555556,
+          "thicknessRatioSuppliedToDerived": 1.4933333333333334
+        },
+        "checks": {
+          "vfInPhysicalBounds": true,
+          "vfInStructuralTargetRange": false,
+          "curedDensityAboveResin": false
+        },
+        "evidenceClass": "CALCULATED_CLT_SCREENING",
+        "allowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+        "discrepancies": [
+          {
+            "code": "REV1_IMPLIED_VF_OUTSIDE_STRUCTURAL_BAND",
+            "status": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+            "detail": "UD-T700S supplied thickness 0.224 mm at 150 g/m^2 FAW implies Vf=37.20% (vs 60% Toray TDS basis)."
+          },
+          {
+            "code": "REV1_SUPPLIED_CPT_VS_DERIVED_DENSITY_DISCREPANCY",
+            "status": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+            "detail": "UD-T700S supplied CPT 0.224 mm vs curedGsm 230 g/m^2 implies density 1.027 g/cm^3 < reference resin density 1.20 g/cm^3 (void-free derived CPT is 0.1500 mm; ratio 1.493x)."
+          }
+        ]
+      },
+      "UD-T800S": {
+        "specId": "UD-T800S",
+        "mappedTorayGrade": "T800H",
+        "nominal": false,
+        "supplied": {
+          "thicknessMm": 0.229,
+          "fawGsm": 150,
+          "curedGsm": 235
+        },
+        "derived": {
+          "fiberDensityGcm3": 1.81,
+          "referenceResinDensityGcm3": 1.2,
+          "fiberThicknessMm": 0.08287292817679558,
+          "impliedVf": 0.36189051605587585,
+          "resinMassPct": 36.17021276595745,
+          "impliedCuredDensityGcm3": 1.0262008733624455,
+          "derivedVoidFreeCptMm": 0.1537062615101289,
+          "derivedVoidFreeVf": 0.5391642953422197,
+          "thicknessRatioSuppliedToDerived": 1.4898547251759775
+        },
+        "checks": {
+          "vfInPhysicalBounds": true,
+          "vfInStructuralTargetRange": false,
+          "curedDensityAboveResin": false
+        },
+        "evidenceClass": "CALCULATED_CLT_SCREENING",
+        "allowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+        "discrepancies": [
+          {
+            "code": "REV1_IMPLIED_VF_OUTSIDE_STRUCTURAL_BAND",
+            "status": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+            "detail": "UD-T800S supplied thickness 0.229 mm at 150 g/m^2 FAW implies Vf=36.19% (vs 60% Toray TDS basis)."
+          },
+          {
+            "code": "REV1_SUPPLIED_CPT_VS_DERIVED_DENSITY_DISCREPANCY",
+            "status": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+            "detail": "UD-T800S supplied CPT 0.229 mm vs curedGsm 235 g/m^2 implies density 1.026 g/cm^3 < reference resin density 1.20 g/cm^3 (void-free derived CPT is 0.1537 mm; ratio 1.490x)."
+          },
+          {
+            "code": "GRADE_DESIGNATION_GAP_T800S_VS_T800H",
+            "status": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+            "detail": "Rev-1 ply spec \"UD-T800S\" names T800S whereas supplied Toray technical datasheet is T800H; requires supplier prepreg COA / datasheet reconciliation before coupon qualification."
+          }
+        ]
+      },
+      "WOV-T800S-TW200": {
+        "specId": "WOV-T800S-TW200",
+        "mappedTorayGrade": "T800H",
+        "nominal": true,
+        "supplied": {
+          "thicknessMm": 0.3,
+          "fawGsm": 200,
+          "curedGsm": null
+        },
+        "derived": {
+          "fiberDensityGcm3": 1.81,
+          "referenceResinDensityGcm3": 1.2,
+          "fiberThicknessMm": 0.11049723756906077,
+          "impliedVf": 0.3683241252302026,
+          "resinMassPct": null,
+          "impliedCuredDensityGcm3": null,
+          "derivedVoidFreeCptMm": null,
+          "derivedVoidFreeVf": null,
+          "thicknessRatioSuppliedToDerived": null
+        },
+        "checks": {
+          "vfInPhysicalBounds": true,
+          "vfInStructuralTargetRange": false,
+          "curedDensityAboveResin": null
+        },
+        "evidenceClass": "CALCULATED_CLT_SCREENING",
+        "allowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+        "discrepancies": [
+          {
+            "code": "NOMINAL_PLY_MISSING_CURED_AREAL_MASS",
+            "status": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+            "detail": "WOV-T800S-TW200 is marked nominal=true without curedGsm; cured density and resin content cannot be verified."
+          },
+          {
+            "code": "REV1_IMPLIED_VF_OUTSIDE_STRUCTURAL_BAND",
+            "status": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+            "detail": "WOV-T800S-TW200 supplied thickness 0.3 mm at 200 g/m^2 FAW implies Vf=36.83% (vs 60% Toray TDS basis)."
+          },
+          {
+            "code": "GRADE_DESIGNATION_GAP_T800S_VS_T800H",
+            "status": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+            "detail": "Rev-1 ply spec \"WOV-T800S-TW200\" names T800S whereas supplied Toray technical datasheet is T800H; requires supplier prepreg COA / datasheet reconciliation before coupon qualification."
+          }
+        ]
+      }
+    },
+    "zones": {
+      "DT": {
+        "zoneId": "DT",
+        "label": "Down Tube (DT-1..9)",
+        "component": "frame",
+        "defaultSpec": "UD-T800S",
+        "mappedTorayGrade": "T800H",
+        "mappedTdsDocument": "T800H-Technical-Data-Sheet-1.pdf",
+        "plyCount": 9,
+        "wovenPlyIndices": [],
+        "totalThicknessMm": 2.061,
+        "stiffnessSummary": {
+          "A11_NPerM": 203962118.491921,
+          "A22_NPerM": 94831490.12567322,
+          "A66_NPerM": 45325143.62657092,
+          "D11_Nm": 108.46449153732796,
+          "D22_Nm": 12.60559356124177,
+          "D66_Nm": 8.391999734545932,
+          "reciprocalConditionEstimate": 3.7882867615333434e-8
+        },
+        "invariants": {
+          "evidenceClass": "CALCULATED_CLT_SCREENING",
+          "matrixSymmetry": {
+            "A": true,
+            "B": true,
+            "D": true,
+            "maxRelativeAsymmetry": 0
+          },
+          "positiveDefinite": {
+            "A": true,
+            "D": true,
+            "abd6x6": true
+          },
+          "layupSymmetric": true,
+          "layupBalanced": true,
+          "maxAbsB": 1.000444171950221e-11,
+          "relativeMaxAbsB": 2.379936406753466e-17,
+          "bZeroWithinTolerance": true,
+          "maxAbsA16A26": 1.862645149230957e-9,
+          "relativeShearExtensionCoupling": 9.132309288622813e-18,
+          "a16A26ZeroWithinTolerance": true,
+          "symmetricInvariantHolds": true,
+          "balancedInvariantHolds": true,
+          "allInvariantsPassed": true
+        },
+        "evidenceClass": "CALCULATED_CLT_SCREENING",
+        "allowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+        "gates": {
+          "physicalReleaseAuthorized": false,
+          "productionWriteAuthorized": false,
+          "complianceCertified": false,
+          "couponAllowablesVerified": false
+        }
+      },
+      "TT": {
+        "zoneId": "TT",
+        "label": "Top Tube (TT-1..9)",
+        "component": "frame",
+        "defaultSpec": "UD-T800S",
+        "mappedTorayGrade": "T800H",
+        "mappedTdsDocument": "T800H-Technical-Data-Sheet-1.pdf",
+        "plyCount": 9,
+        "wovenPlyIndices": [],
+        "totalThicknessMm": 2.061,
+        "stiffnessSummary": {
+          "A11_NPerM": 203962118.491921,
+          "A22_NPerM": 94831490.12567322,
+          "A66_NPerM": 45325143.62657092,
+          "D11_Nm": 108.46449153732796,
+          "D22_Nm": 12.60559356124177,
+          "D66_Nm": 8.391999734545932,
+          "reciprocalConditionEstimate": 3.7882867615333434e-8
+        },
+        "invariants": {
+          "evidenceClass": "CALCULATED_CLT_SCREENING",
+          "matrixSymmetry": {
+            "A": true,
+            "B": true,
+            "D": true,
+            "maxRelativeAsymmetry": 0
+          },
+          "positiveDefinite": {
+            "A": true,
+            "D": true,
+            "abd6x6": true
+          },
+          "layupSymmetric": true,
+          "layupBalanced": true,
+          "maxAbsB": 1.000444171950221e-11,
+          "relativeMaxAbsB": 2.379936406753466e-17,
+          "bZeroWithinTolerance": true,
+          "maxAbsA16A26": 1.862645149230957e-9,
+          "relativeShearExtensionCoupling": 9.132309288622813e-18,
+          "a16A26ZeroWithinTolerance": true,
+          "symmetricInvariantHolds": true,
+          "balancedInvariantHolds": true,
+          "allInvariantsPassed": true
+        },
+        "evidenceClass": "CALCULATED_CLT_SCREENING",
+        "allowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+        "gates": {
+          "physicalReleaseAuthorized": false,
+          "productionWriteAuthorized": false,
+          "complianceCertified": false,
+          "couponAllowablesVerified": false
+        }
+      },
+      "ST": {
+        "zoneId": "ST",
+        "label": "Seat Tube (ST-1..9)",
+        "component": "frame",
+        "defaultSpec": "UD-T700S",
+        "mappedTorayGrade": "T700S",
+        "mappedTdsDocument": "T700S-Technical-Data-Sheet-1.pdf",
+        "plyCount": 9,
+        "wovenPlyIndices": [],
+        "totalThicknessMm": 2.016,
+        "stiffnessSummary": {
+          "A11_NPerM": 161438196.84447783,
+          "A22_NPerM": 77546746.80691208,
+          "A66_NPerM": 36721021.788129225,
+          "D11_Nm": 64.72175725760081,
+          "D22_Nm": 16.665155307548208,
+          "D66_Nm": 12.214179442504381,
+          "reciprocalConditionEstimate": 7.092472828158688e-8
+        },
+        "invariants": {
+          "evidenceClass": "CALCULATED_CLT_SCREENING",
+          "matrixSymmetry": {
+            "A": true,
+            "B": true,
+            "D": true,
+            "maxRelativeAsymmetry": 0
+          },
+          "positiveDefinite": {
+            "A": true,
+            "D": true,
+            "abd6x6": true
+          },
+          "layupSymmetric": true,
+          "layupBalanced": true,
+          "maxAbsB": 3.637978807091713e-12,
+          "relativeMaxAbsB": 1.1177980273445539e-17,
+          "bZeroWithinTolerance": true,
+          "maxAbsA16A26": 1.862645149230957e-9,
+          "relativeShearExtensionCoupling": 1.1537821814408297e-17,
+          "a16A26ZeroWithinTolerance": true,
+          "symmetricInvariantHolds": true,
+          "balancedInvariantHolds": true,
+          "allInvariantsPassed": true
+        },
+        "evidenceClass": "CALCULATED_CLT_SCREENING",
+        "allowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+        "gates": {
+          "physicalReleaseAuthorized": false,
+          "productionWriteAuthorized": false,
+          "complianceCertified": false,
+          "couponAllowablesVerified": false
+        }
+      },
+      "CSR": {
+        "zoneId": "CSR",
+        "label": "Chainstay Right (CSR-1..8)",
+        "component": "frame",
+        "defaultSpec": "UD-T800S",
+        "mappedTorayGrade": "T800H",
+        "mappedTdsDocument": "T800H-Technical-Data-Sheet-1.pdf",
+        "plyCount": 8,
+        "wovenPlyIndices": [],
+        "totalThicknessMm": 1.832,
+        "stiffnessSummary": {
+          "A11_NPerM": 228603258.52782762,
+          "A22_NPerM": 46718877.91741472,
+          "A66_NPerM": 35425107.71992819,
+          "D11_Nm": 73.8275775908169,
+          "D22_Nm": 9.603705646639735,
+          "D66_Nm": 6.694023195155596,
+          "reciprocalConditionEstimate": 2.1960351290287858e-8
+        },
+        "invariants": {
+          "evidenceClass": "CALCULATED_CLT_SCREENING",
+          "matrixSymmetry": {
+            "A": true,
+            "B": true,
+            "D": true,
+            "maxRelativeAsymmetry": 0
+          },
+          "positiveDefinite": {
+            "A": true,
+            "D": true,
+            "abd6x6": true
+          },
+          "layupSymmetric": false,
+          "layupBalanced": false,
+          "maxAbsB": 7289.016552962299,
+          "relativeMaxAbsB": 0.017404479933817118,
+          "bZeroWithinTolerance": false,
+          "maxAbsA16A26": 9094219.030520648,
+          "relativeShearExtensionCoupling": 0.03978166842015342,
+          "a16A26ZeroWithinTolerance": false,
+          "symmetricInvariantHolds": true,
+          "balancedInvariantHolds": true,
+          "allInvariantsPassed": true
+        },
+        "evidenceClass": "CALCULATED_CLT_SCREENING",
+        "allowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+        "gates": {
+          "physicalReleaseAuthorized": false,
+          "productionWriteAuthorized": false,
+          "complianceCertified": false,
+          "couponAllowablesVerified": false
+        }
+      },
+      "CSL": {
+        "zoneId": "CSL",
+        "label": "Chainstay Left (CSL-1..6)",
+        "component": "frame",
+        "defaultSpec": "UD-T800S",
+        "mappedTorayGrade": "T800H",
+        "mappedTdsDocument": "T800H-Technical-Data-Sheet-1.pdf",
+        "plyCount": 6,
+        "wovenPlyIndices": [],
+        "totalThicknessMm": 1.374,
+        "stiffnessSummary": {
+          "A11_NPerM": 178188312.38779175,
+          "A22_NPerM": 32680807.899461396,
+          "A66_NPerM": 24380071.81328546,
+          "D11_Nm": 35.56881436759426,
+          "D22_Nm": 2.503058515146619,
+          "D66_Nm": 1.3868909019868343,
+          "reciprocalConditionEstimate": 7.0215926721241324e-9
+        },
+        "invariants": {
+          "evidenceClass": "CALCULATED_CLT_SCREENING",
+          "matrixSymmetry": {
+            "A": true,
+            "B": true,
+            "D": true,
+            "maxRelativeAsymmetry": 0
+          },
+          "positiveDefinite": {
+            "A": true,
+            "D": true,
+            "abd6x6": true
+          },
+          "layupSymmetric": false,
+          "layupBalanced": true,
+          "maxAbsB": 2082.576157989228,
+          "relativeMaxAbsB": 0.008506187366850479,
+          "bZeroWithinTolerance": false,
+          "maxAbsA16A26": 0,
+          "relativeShearExtensionCoupling": 0,
+          "a16A26ZeroWithinTolerance": true,
+          "symmetricInvariantHolds": true,
+          "balancedInvariantHolds": true,
+          "allInvariantsPassed": true
+        },
+        "evidenceClass": "CALCULATED_CLT_SCREENING",
+        "allowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+        "gates": {
+          "physicalReleaseAuthorized": false,
+          "productionWriteAuthorized": false,
+          "complianceCertified": false,
+          "couponAllowablesVerified": false
+        }
+      },
+      "SS": {
+        "zoneId": "SS",
+        "label": "Seatstay (SS-1..5)",
+        "component": "frame",
+        "defaultSpec": "UD-T700S",
+        "mappedTorayGrade": "T700S",
+        "mappedTdsDocument": "T700S-Technical-Data-Sheet-1.pdf",
+        "plyCount": 5,
+        "wovenPlyIndices": [],
+        "totalThicknessMm": 1.1199999999999999,
+        "stiffnessSummary": {
+          "A11_NPerM": 68526160.7813674,
+          "A22_NPerM": 40562344.1021788,
+          "A66_NPerM": 32241021.788129225,
+          "D11_Nm": 5.091785586696721,
+          "D22_Nm": 4.974859547888803,
+          "D66_Nm": 4.038631432206361,
+          "reciprocalConditionEstimate": 3.1063802317087594e-8
+        },
+        "invariants": {
+          "evidenceClass": "CALCULATED_CLT_SCREENING",
+          "matrixSymmetry": {
+            "A": true,
+            "B": true,
+            "D": true,
+            "maxRelativeAsymmetry": 0
+          },
+          "positiveDefinite": {
+            "A": true,
+            "D": true,
+            "abd6x6": true
+          },
+          "layupSymmetric": true,
+          "layupBalanced": true,
+          "maxAbsB": 4.547473508864641e-12,
+          "relativeMaxAbsB": 5.925100951296005e-17,
+          "bZeroWithinTolerance": true,
+          "maxAbsA16A26": 0,
+          "relativeShearExtensionCoupling": 0,
+          "a16A26ZeroWithinTolerance": true,
+          "symmetricInvariantHolds": true,
+          "balancedInvariantHolds": true,
+          "allInvariantsPassed": true
+        },
+        "evidenceClass": "CALCULATED_CLT_SCREENING",
+        "allowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+        "gates": {
+          "physicalReleaseAuthorized": false,
+          "productionWriteAuthorized": false,
+          "complianceCertified": false,
+          "couponAllowablesVerified": false
+        }
+      },
+      "BB": {
+        "zoneId": "BB",
+        "label": "Bottom Bracket (BB-1..10)",
+        "component": "frame",
+        "defaultSpec": "UD-T800S",
+        "mappedTorayGrade": "T800H",
+        "mappedTdsDocument": "T800H-Technical-Data-Sheet-1.pdf",
+        "plyCount": 10,
+        "wovenPlyIndices": [
+          0
+        ],
+        "totalThicknessMm": 2.361,
+        "stiffnessSummary": {
+          "A11_NPerM": 218256696.58886898,
+          "A22_NPerM": 134224524.2369838,
+          "A66_NPerM": 46825143.62657092,
+          "D11_Nm": 131.92825977098445,
+          "D22_Nm": 53.27983806726214,
+          "D66_Nm": 11.015960841143778,
+          "reciprocalConditionEstimate": 4.6830775851478575e-8
+        },
+        "invariants": {
+          "evidenceClass": "CALCULATED_CLT_SCREENING",
+          "matrixSymmetry": {
+            "A": true,
+            "B": true,
+            "D": true,
+            "maxRelativeAsymmetry": 0
+          },
+          "positiveDefinite": {
+            "A": true,
+            "D": true,
+            "abd6x6": true
+          },
+          "layupSymmetric": false,
+          "layupBalanced": true,
+          "maxAbsB": 27079.14721723517,
+          "relativeMaxAbsB": 0.05254984248187599,
+          "bZeroWithinTolerance": false,
+          "maxAbsA16A26": 4.048548441827179e-9,
+          "relativeShearExtensionCoupling": 1.854948097859946e-17,
+          "a16A26ZeroWithinTolerance": true,
+          "symmetricInvariantHolds": true,
+          "balancedInvariantHolds": true,
+          "allInvariantsPassed": true
+        },
+        "evidenceClass": "CALCULATED_CLT_SCREENING",
+        "allowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+        "gates": {
+          "physicalReleaseAuthorized": false,
+          "productionWriteAuthorized": false,
+          "complianceCertified": false,
+          "couponAllowablesVerified": false
+        }
+      },
+      "FS": {
+        "zoneId": "FS",
+        "label": "Fork Steerer (FS-1..7)",
+        "component": "fork",
+        "defaultSpec": "UD-T800S",
+        "mappedTorayGrade": "T800H",
+        "mappedTdsDocument": "T800H-Technical-Data-Sheet-1.pdf",
+        "plyCount": 7,
+        "wovenPlyIndices": [
+          6
+        ],
+        "totalThicknessMm": 1.674,
+        "stiffnessSummary": {
+          "A11_NPerM": 192482890.48473966,
+          "A22_NPerM": 72073842.01077199,
+          "A66_NPerM": 25880071.81328546,
+          "D11_Nm": 55.82452204938362,
+          "D22_Nm": 8.491076558635548,
+          "D66_Nm": 4.77583362731897,
+          "reciprocalConditionEstimate": 1.495151531347892e-8
+        },
+        "invariants": {
+          "evidenceClass": "CALCULATED_CLT_SCREENING",
+          "matrixSymmetry": {
+            "A": true,
+            "B": true,
+            "D": true,
+            "maxRelativeAsymmetry": 0
+          },
+          "positiveDefinite": {
+            "A": true,
+            "D": true,
+            "abd6x6": true
+          },
+          "layupSymmetric": false,
+          "layupBalanced": true,
+          "maxAbsB": 13384.227737881512,
+          "relativeMaxAbsB": 0.04153801437353047,
+          "bZeroWithinTolerance": false,
+          "maxAbsA16A26": 2.1859032925962218e-9,
+          "relativeShearExtensionCoupling": 1.135635113900954e-17,
+          "a16A26ZeroWithinTolerance": true,
+          "symmetricInvariantHolds": true,
+          "balancedInvariantHolds": true,
+          "allInvariantsPassed": true
+        },
+        "evidenceClass": "CALCULATED_CLT_SCREENING",
+        "allowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+        "gates": {
+          "physicalReleaseAuthorized": false,
+          "productionWriteAuthorized": false,
+          "complianceCertified": false,
+          "couponAllowablesVerified": false
+        }
+      },
+      "FC": {
+        "zoneId": "FC",
+        "label": "Fork Crown (FC-1..5)",
+        "component": "fork",
+        "defaultSpec": "UD-T800S",
+        "mappedTorayGrade": "T800H",
+        "mappedTdsDocument": "T800H-Technical-Data-Sheet-1.pdf",
+        "plyCount": 5,
+        "wovenPlyIndices": [
+          0,
+          4
+        ],
+        "totalThicknessMm": 1.287,
+        "stiffnessSummary": {
+          "A11_NPerM": 163493590.6642729,
+          "A22_NPerM": 31806122.08258527,
+          "A66_NPerM": 23945071.81328546,
+          "D11_Nm": 28.35676560691651,
+          "D22_Nm": 2.36317028624626,
+          "D66_Nm": 1.42387118722696,
+          "reciprocalConditionEstimate": 6.74883896507256e-9
+        },
+        "invariants": {
+          "evidenceClass": "CALCULATED_CLT_SCREENING",
+          "matrixSymmetry": {
+            "A": true,
+            "B": true,
+            "D": true,
+            "maxRelativeAsymmetry": 0
+          },
+          "positiveDefinite": {
+            "A": true,
+            "D": true,
+            "abd6x6": true
+          },
+          "layupSymmetric": false,
+          "layupBalanced": true,
+          "maxAbsB": 6170.055538599649,
+          "relativeMaxAbsB": 0.029323094123453637,
+          "bZeroWithinTolerance": false,
+          "maxAbsA16A26": 0,
+          "relativeShearExtensionCoupling": 0,
+          "a16A26ZeroWithinTolerance": true,
+          "symmetricInvariantHolds": true,
+          "balancedInvariantHolds": true,
+          "allInvariantsPassed": true
+        },
+        "evidenceClass": "CALCULATED_CLT_SCREENING",
+        "allowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+        "gates": {
+          "physicalReleaseAuthorized": false,
+          "productionWriteAuthorized": false,
+          "complianceCertified": false,
+          "couponAllowablesVerified": false
+        }
+      },
+      "FB": {
+        "zoneId": "FB",
+        "label": "Fork Blades (FB-1..7)",
+        "component": "fork",
+        "defaultSpec": "UD-T800S",
+        "mappedTorayGrade": "T800H",
+        "mappedTdsDocument": "T800H-Technical-Data-Sheet-1.pdf",
+        "plyCount": 7,
+        "wovenPlyIndices": [
+          6
+        ],
+        "totalThicknessMm": 1.674,
+        "stiffnessSummary": {
+          "A11_NPerM": 192482890.48473966,
+          "A22_NPerM": 72073842.01077199,
+          "A66_NPerM": 25880071.81328546,
+          "D11_Nm": 62.35244080922203,
+          "D22_Nm": 6.205533017863557,
+          "D66_Nm": 2.654646017785757,
+          "reciprocalConditionEstimate": 1.1802177064749742e-8
+        },
+        "invariants": {
+          "evidenceClass": "CALCULATED_CLT_SCREENING",
+          "matrixSymmetry": {
+            "A": true,
+            "B": true,
+            "D": true,
+            "maxRelativeAsymmetry": 0
+          },
+          "positiveDefinite": {
+            "A": true,
+            "D": true,
+            "abd6x6": true
+          },
+          "layupSymmetric": false,
+          "layupBalanced": true,
+          "maxAbsB": 4208.904883303419,
+          "relativeMaxAbsB": 0.013062356302011972,
+          "bZeroWithinTolerance": false,
+          "maxAbsA16A26": 2.1859032925962218e-9,
+          "relativeShearExtensionCoupling": 1.135635113900954e-17,
+          "a16A26ZeroWithinTolerance": true,
+          "symmetricInvariantHolds": true,
+          "balancedInvariantHolds": true,
+          "allInvariantsPassed": true
+        },
+        "evidenceClass": "CALCULATED_CLT_SCREENING",
+        "allowablesStatus": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+        "gates": {
+          "physicalReleaseAuthorized": false,
+          "productionWriteAuthorized": false,
+          "complianceCertified": false,
+          "couponAllowablesVerified": false
+        }
+      }
+    },
+    "gradeSweepDT": {
+      "orderByCompositeE1": [
+        "T700S",
+        "T300",
+        "T800H",
+        "M40J"
+      ],
+      "monotonicByCompositeE1": true,
+      "grades": {
+        "T300": {
+          "compositeE1GPa": 140,
+          "A11_NPerM": 171909690.86987782,
+          "D11_Nm": 90.67234190276662,
+          "invariantsPassed": true
+        },
+        "T700S": {
+          "compositeE1GPa": 134,
+          "A11_NPerM": 165041728.02404207,
+          "D11_Nm": 86.85980240280117,
+          "invariantsPassed": true
+        },
+        "T800H": {
+          "compositeE1GPa": 168,
+          "A11_NPerM": 203962118.491921,
+          "D11_Nm": 108.46449153732796,
+          "invariantsPassed": true
+        },
+        "M40J": {
+          "compositeE1GPa": 226,
+          "A11_NPerM": 270362425.58862734,
+          "D11_Nm": 145.32058383053533,
+          "invariantsPassed": true
+        }
+      }
+    }
+  },
+  "openDiscrepancies": [
+    {
+      "specId": "UD-T700S",
+      "code": "REV1_IMPLIED_VF_OUTSIDE_STRUCTURAL_BAND",
+      "status": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+      "detail": "UD-T700S supplied thickness 0.224 mm at 150 g/m^2 FAW implies Vf=37.20% (vs 60% Toray TDS basis)."
+    },
+    {
+      "specId": "UD-T700S",
+      "code": "REV1_SUPPLIED_CPT_VS_DERIVED_DENSITY_DISCREPANCY",
+      "status": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+      "detail": "UD-T700S supplied CPT 0.224 mm vs curedGsm 230 g/m^2 implies density 1.027 g/cm^3 < reference resin density 1.20 g/cm^3 (void-free derived CPT is 0.1500 mm; ratio 1.493x)."
+    },
+    {
+      "specId": "UD-T800S",
+      "code": "REV1_IMPLIED_VF_OUTSIDE_STRUCTURAL_BAND",
+      "status": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+      "detail": "UD-T800S supplied thickness 0.229 mm at 150 g/m^2 FAW implies Vf=36.19% (vs 60% Toray TDS basis)."
+    },
+    {
+      "specId": "UD-T800S",
+      "code": "REV1_SUPPLIED_CPT_VS_DERIVED_DENSITY_DISCREPANCY",
+      "status": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+      "detail": "UD-T800S supplied CPT 0.229 mm vs curedGsm 235 g/m^2 implies density 1.026 g/cm^3 < reference resin density 1.20 g/cm^3 (void-free derived CPT is 0.1537 mm; ratio 1.490x)."
+    },
+    {
+      "specId": "UD-T800S",
+      "code": "GRADE_DESIGNATION_GAP_T800S_VS_T800H",
+      "status": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+      "detail": "Rev-1 ply spec \"UD-T800S\" names T800S whereas supplied Toray technical datasheet is T800H; requires supplier prepreg COA / datasheet reconciliation before coupon qualification."
+    },
+    {
+      "specId": "WOV-T800S-TW200",
+      "code": "NOMINAL_PLY_MISSING_CURED_AREAL_MASS",
+      "status": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+      "detail": "WOV-T800S-TW200 is marked nominal=true without curedGsm; cured density and resin content cannot be verified."
+    },
+    {
+      "specId": "WOV-T800S-TW200",
+      "code": "REV1_IMPLIED_VF_OUTSIDE_STRUCTURAL_BAND",
+      "status": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+      "detail": "WOV-T800S-TW200 supplied thickness 0.3 mm at 200 g/m^2 FAW implies Vf=36.83% (vs 60% Toray TDS basis)."
+    },
+    {
+      "specId": "WOV-T800S-TW200",
+      "code": "GRADE_DESIGNATION_GAP_T800S_VS_T800H",
+      "status": "UNVERIFIED_COUPON_ALLOWABLES_HOLD",
+      "detail": "Rev-1 ply spec \"WOV-T800S-TW200\" names T800S whereas supplied Toray technical datasheet is T800H; requires supplier prepreg COA / datasheet reconciliation before coupon qualification."
+    }
+  ],
+  "bounds": {
+    "physicalReleaseAuthorized": false,
+    "productionWriteAuthorized": false,
+    "complianceCertified": false,
+    "productCertification": false,
+    "couponAllowablesVerified": false
+  },
+  "caveat": "Independent analytical CLT screening and dataset reconciliation only (CALCULATED_CLT_SCREENING). Physical coupon allowables are NOT verified (UNVERIFIED_COUPON_ALLOWABLES_HOLD). Not a product certification and not a production release."
+}

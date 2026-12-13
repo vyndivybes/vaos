@@ -183,11 +183,12 @@ try{
     {id:'THREAD-FIXTURE-P2',patchId:'DT',materialId:'THREAD-UD',orientationDeg:0,thicknessMm:.2,quantity:1,side:'BOTH',surface:'IML',layupOrder:2}
    ]};
    await design.locator('#suitePlyFile').setInputFiles({name:'fixture-ply.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({plyBook,materialDensity:{'THREAD-UD':1.5}}))});
+   await design.locator('#suitePlySummary').filter({hasText:/Rows 2 · ply count 3/}).waitFor({state:'visible'});
    await design.locator('#suiteMaterialFile').setInputFiles({name:'fixture-material.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({cards:{'THREAD-UD':{label:'Synthetic browser qualification',E1:135000,E2:9000,G12:5000,v12:.3,prepregArealMassGm2:235}}}))});
-   await design.locator('#suitePlySummary').waitFor({state:'attached'});
+   await design.locator('#suiteMaterialOptions option[value="THREAD-UD"]').waitFor({state:'attached'});
    await design.locator('#engineeringThreadScope').check();
    await design.locator('#engineeringThreadPublish').click();
-   await design.locator('#engineeringThreadDownload:not([disabled])').waitFor({state:'attached'});
+   await design.locator('#engineeringThreadStatus').filter({hasText:/DEVELOPMENT snapshot|HOLD/}).waitFor({state:'visible'});
    assert.match(await design.locator('#engineeringThreadStatus').textContent(),/DEVELOPMENT snapshot.*SHA-256/);
    await page.evaluate(()=>{location.hash='#tool/engineering-thread';});
    await page.waitForURL('**/v8#tool/engineering-thread');

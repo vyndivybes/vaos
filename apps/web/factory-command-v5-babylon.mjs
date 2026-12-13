@@ -1,3 +1,4 @@
+import {equipmentMarkers} from './factory-command-v5-markers.mjs';
 import {buildRobotVisuals} from './factory-robot-visual.mjs';
 import {labReferenceSample} from './factory-command-v5-scientific-lab.mjs';
 import {buildFactoryControlLayer,shouldShowDesActivity} from './factory-command-v5-control-layer.mjs';
@@ -145,6 +146,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     } catch { /* Preserve the existing CNC representation when the GLB is unavailable. */ }
     host.dataset.trimAsset=trimContainer?'representative':'procedural';
 
+    const addMarkers=equipmentMarkers(box,material);
     for(const asset of INDUSTRIAL_LAYOUT){
       const isTrim=asset.assetId==='CNC_TRIM'&&trimContainer;
       const entry=(isTrim?trimContainer:containers.get(asset.assetId)).instantiateModelsToScene(name=>asset.id+'/'+name,false,{doNotInstantiate:true});
@@ -159,6 +161,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         const {min,max}=root.getHierarchyBoundingVectors();
         root.position.addInPlaceFromFloats(asset.x-(min.x+max.x)/2,-min.y,asset.z-(min.z+max.z)/2);
       }
+      addMarkers(asset,bounds,pose);
       const screens=[];screenMeshes.set(asset.id,screens);
       for(const mesh of root.getChildMeshes()){
         mesh.metadata={equipmentId:asset.id,zoneId:asset.zoneId,assetId:asset.assetId};

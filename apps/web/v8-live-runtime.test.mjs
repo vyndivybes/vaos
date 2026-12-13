@@ -238,6 +238,8 @@ test('native factory canvas has V8-scoped overlay layout and mobile reflow witho
  assert.match(css,/#m34-native-host \.command-cutaway-callouts\s*\{[^}]*position:absolute/);
  assert.match(css,/#m34-native-host \.command-cutaway-label\s*\{[^}]*var\(--text\)/);
  assert.match(css,/@media\(max-width:900px\)\s*\{[^}]*grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(css,/\.top\s*\{[^}]*flex-wrap:wrap[^}]*max-width:100%/);
+ assert.match(css,/\.topcontrols\s*\{[^}]*flex-wrap:wrap[^}]*max-width:100%/);
  assert.doesNotMatch(css,/@import|factory-command-v5\.css|v3\.css/);
  assert.equal(injectV8ViewportFix(doc),false);
 });

@@ -311,6 +311,11 @@ export function injectV8ViewportFix(doc) {
   s.textContent += "#m34-native-host{isolation:isolate;touch-action:pan-y}#m34-native-host canvas{display:block;width:100%;height:100%;touch-action:none}#m34-native-host .command-cutaway-callouts{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}#m34-native-host .command-cutaway-callouts[hidden],#m34-native-host .command-cutaway-callouts [hidden],#m34-native-host #command-overhead-hud[hidden]{display:none!important}#m34-native-host .command-cutaway-label{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:var(--text);background:var(--surface);border:1px solid var(--edge);border-radius:6px;padding:3px 6px;font:inherit;font-size:11px}#m34-native-host .command-cutaway-callouts i{position:absolute;height:1px;background:var(--accent);transform-origin:0 50%}#m34-native-host #command-overhead-hud{background:var(--surface)!important;color:var(--text)!important;border-color:var(--edge)!important;font:inherit!important;font-size:12px!important;border-radius:var(--r)!important}#m34-native-host #command-overhead-hud button{background:var(--raised)!important;color:var(--text)!important;border-color:var(--edge)!important;font:inherit!important}#m34-native-host #command-overhead-hud strong{color:var(--accent)!important}@media(max-width:900px){body.nx-cockpit .nx-layout{grid-template-columns:minmax(0,1fr)!important}body.nx-cockpit .nx-canvas{min-height:0!important}#nx-map{min-height:360px!important;height:clamp(360px,62dvh,640px)!important}#m34-native-fallback,#m34-native-host,#m34-native-fallback svg{min-height:0!important}#m34-native-host #command-overhead-hud{max-width:calc(100% - 16px)!important;min-width:0!important}}";
   // The specialist owns the heading and sections until the dashboard returns.
   s.textContent += `
+    .top{flex-wrap:wrap;min-width:0;max-width:100%;row-gap:8px}
+    .top .crumb{min-width:0;max-width:100%;overflow-wrap:anywhere}
+    .topcontrols{flex-wrap:wrap;justify-content:flex-end;min-width:0;max-width:100%}
+    .topcontrols > *,.topcontrols .wallpaper-control{min-width:0;max-width:100%}
+    .topcontrols .wallpaper-control{flex-wrap:wrap}
     .main:has(>#v8-workspace-host:not([hidden])) > :is(.head,#tabs,.dock),
     .main:has(>#v8-workspace-host:not([hidden])) > .top .crumb {display:none!important}
     @media(max-width:680px){

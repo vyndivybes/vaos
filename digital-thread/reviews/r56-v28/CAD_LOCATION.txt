@@ -1,0 +1,3 @@
+Founder-approved baseline frameset for engineering development and screening FEA (Rev 5.3.8 EK75 frame + Rev 5.4 FK75 fork).
+Tooling release and ISO 4210 physical certification remain on HOLD until orthotropic ply-level analysis and physical testing are closed.
+The binary STEP master VYNDI_R56_V28_COMPLETE_FRAMESET_EK75_FK75.step remains in controlled offline storage; match its byte count and SHA-256 to V28_configuration_manifest.json.

@@ -2,18 +2,18 @@ import http from 'node:http';
 import {randomBytes,randomUUID,timingSafeEqual,createHash} from 'node:crypto';
 import {existsSync} from 'node:fs';
 import {readFile,writeFile,mkdir,unlink} from 'node:fs/promises';
-import {resolve,extname} from 'node:path';
+import {resolve,extname,dirname,delimiter} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 const execFileAsync=promisify(execFile);
 const freecadWorker=fileURLToPath(new URL('../../factory-twin/cad-altitude/harness/freecad_worker.py',import.meta.url));
 function findCalculixCmd(){
- const candidates=[process.env.CALCULIX_CCX,'C:\\Program Files\\CalculiX\\ccx.exe','C:\\Program Files\\FreeCAD 1.0\\bin\\ccx.exe','C:\\Program Files\\FreeCAD 0.21\\bin\\ccx.exe'].filter(Boolean);
+ const candidates=[process.env.CALCULIX_CCX,'C:\\Program Files\\CalculiX\\ccx.exe','C:\\Program Files\\FreeCAD 26.3\\bin\\ccx.exe','C:\\Program Files\\FreeCAD 1.0\\bin\\ccx.exe','C:\\Program Files\\FreeCAD 0.21\\bin\\ccx.exe'].filter(Boolean);
  return candidates.find(p=>existsSync(p))||null;
 }
 function findFreecadCmd(){
- const candidates=[process.env.FREECAD_CMD,'C:\\Program Files\\FreeCAD 1.0\\bin\\freecadcmd.exe','C:\\Program Files\\FreeCAD 0.21\\bin\\freecadcmd.exe','C:\\Program Files\\FreeCAD 0.20\\bin\\freecadcmd.exe'].filter(Boolean);
+ const candidates=[process.env.FREECAD_CMD,'C:\\Program Files\\FreeCAD 26.3\\bin\\freecadcmd.exe','C:\\Program Files\\FreeCAD 1.0\\bin\\freecadcmd.exe','C:\\Program Files\\FreeCAD 0.21\\bin\\freecadcmd.exe','C:\\Program Files\\FreeCAD 0.20\\bin\\freecadcmd.exe'].filter(Boolean);
  return candidates.find(p=>existsSync(p))||null;
 }
 import {openStore} from './store.mjs';
@@ -171,7 +171,7 @@ export async function createCompanion({dataDir,token=randomBytes(32).toString('b
      const inp=['*HEADING','VAOS '+zone+' '+grade,'*NODE','1,0,0,0','2,0.5,0,0','3,0.5,0.05,0','4,0,0.05,0','*ELEMENT,TYPE=S4,ELSET=EALL','1,1,2,3,4','*SHELL SECTION,ELSET=EALL,MATERIAL=CFRP',String(tMm/1000),'*MATERIAL,NAME=CFRP','*ELASTIC,TYPE=ENGINEERING CONSTANTS',`${E1},${E2},${E2},${nu12},${nu12},${nu12},${E2*0.5},${E2*0.5}`,`${E2*0.4},293`,'*BOUNDARY','1,1,6','4,1,6','*STEP','*STATIC','*CLOAD','2,3,-500','3,3,-500','*NODE PRINT,NSET=NALL','U','*EL PRINT,ELSET=EALL','S','*END STEP'].join('\n');
      try{
       await writeFile(inpPath,inp,'utf8');
-      await execFileAsync(ccx,[jobBase],{cwd:resolve(dataDir,'uploads'),timeout:30000,windowsHide:true});
+      await execFileAsync(ccx,[jobBase],{cwd:resolve(dataDir,'uploads'),env:{...process.env,PATH:dirname(ccx)+delimiter+(process.env.PATH||'')},timeout:30000,windowsHide:true});
       const dat=await readFile(datPath,'utf8').catch(()=>'');
       return json(res,200,{ok:true,solver:'CalculiX',zone,grade,datPreview:dat.slice(0,1200)});
      }finally{

@@ -1,0 +1,53 @@
+{
+  "worker_ok": true,
+  "productionAuthorized": false,
+  "component_count": 3,
+  "components": [
+    {
+      "role": "frame",
+      "sha256": "21720164eb1cdbe32e090f290310febe2dfa0535b8251e4840d4fe97fb20a8fd",
+      "solids": 1,
+      "volume_mm3": 2400015.303833968,
+      "bbox_mm": [-423.0200989525, -79.20262236682, -30.84817770833323, 452.28275306102, 79.202600191878, 562.89201084952]
+    },
+    {
+      "role": "fork",
+      "sha256": "8e4c90eb3b8c495de4f27f4d1694f4e5d15cbf999b6638784792815cc9706a9c",
+      "solids": 2,
+      "volume_mm3": 487241.43805228133,
+      "bbox_mm": [360.64863556727636, -63.02947579855, 60.13336185967174, 611.9266381403282, 63.029475798559, 601.740957994693]
+    },
+    {
+      "role": "seatpost",
+      "sha256": "1c449e3b6ff63221d7f63a3b1d9aead6bfb85d42f0df8cf93e85572c73de0267",
+      "solids": 1,
+      "volume_mm3": 142643.50913938758,
+      "bbox_mm": [-214.6013664966, -11.8860245624, 349.4419064819444, -87.63775388677134, 11.886056002876, 690.39537038169]
+    }
+  ],
+  "shape_valid": true,
+  "finite": true,
+  "solids": 4,
+  "volume_mm3": 2950646.10357833,
+  "roundtrip_valid": true,
+  "roundtrip_solids": 4,
+  "roundtrip_volume_mm3": 2950646.103881604,
+  "interference_screening": [
+    {
+      "roles": ["frame", "fork"],
+      "status": "OVERLAP_REVIEW",
+      "overlap_volume_mm3": 4226.753734011237
+    },
+    {
+      "roles": ["frame", "seatpost"],
+      "status": "OVERLAP_REVIEW",
+      "overlap_volume_mm3": 257.1930258776244
+    },
+    {
+      "roles": ["fork", "seatpost"],
+      "status": "BOUNDING_BOX_SEPARATED_OR_TOUCHING",
+      "overlap_volume_mm3": 0
+    }
+  ],
+  "engineering_note": "Pre-aligned input shapes only. Overlap screening is not a mounting, fit, clearance or structural acceptance."
+}

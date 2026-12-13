@@ -1,0 +1,70 @@
+{
+  "configuration": "VYNDI Altitude R56 VAEA, Size M, v28 (Complete Frameset EK75 + FK75)",
+  "status": "FOUNDER_APPROVED_FRAMESET_BASELINE",
+  "productionAuthorized": false,
+  "iso4210Certified": false,
+  "governance": [
+    "VEDM Rev 5.3.8 E-K75 (Frame)",
+    "VEDM Rev 5.4 F-K75 (Fork)",
+    "Founder directive 2026-12-14"
+  ],
+  "master_step": {
+    "name": "VYNDI_R56_V28_COMPLETE_FRAMESET_EK75_FK75.step",
+    "bytes": 26048805,
+    "sha256": "56a5e12b2ce8736dd6c38bf877d1f7ea37a0395718433cd46a31cc4a26eab151",
+    "solids": 52,
+    "shells": 52,
+    "faces": 760,
+    "all_solids_valid": true,
+    "all_solids_closed": true,
+    "top_check_false_passed": true,
+    "total_volume_mm3": 3507811.0857,
+    "roundtrip_solids": 52,
+    "roundtrip_valid": true,
+    "roundtrip_volume_mm3": 3506960.6632,
+    "roundtrip_volume_deviation_pct": 0.024244,
+    "key_solids": {
+      "frame_ek75": {
+        "solid_index": 0,
+        "faces": 90,
+        "volume_mm3": 2399999.9228,
+        "dims_mm": [875.3, 158.4, 593.7],
+        "max_edge_tol_mm": 0.000034,
+        "valid": true,
+        "closed": true
+      },
+      "steerer": {
+        "solid_index": 1,
+        "faces": 6,
+        "volume_mm3": 81212.8758,
+        "dims_mm": [86.3, 38.1, 178.2],
+        "max_edge_tol_mm": 0.0,
+        "valid": true,
+        "closed": true
+      },
+      "fork_fk75": {
+        "solid_index": 2,
+        "faces": 119,
+        "volume_mm3": 406060.3471,
+        "dims_mm": [214.0, 126.1, 392.7],
+        "max_edge_tol_mm": 0.000493,
+        "valid": true,
+        "closed": true
+      },
+      "seatpost": {
+        "solid_index": 8,
+        "faces": 7,
+        "volume_mm3": 142643.5091,
+        "dims_mm": [127.0, 23.8, 341.0],
+        "max_edge_tol_mm": 0.000001,
+        "valid": true,
+        "closed": true
+      }
+    }
+  },
+  "evidence_files": [
+    "V28_ASSEMBLY_QUALIFICATION_RECEIPT.json",
+    "V28_CALCULIX_SCREENING_FEA_RECEIPT.json",
+    "CAD_LOCATION.txt"
+  ]
+}

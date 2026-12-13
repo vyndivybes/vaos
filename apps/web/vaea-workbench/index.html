@@ -305,6 +305,32 @@
         <label><input id="engineeringThreadScope" type="checkbox"> I confirm the current ply-book revision and selected size belong to this geometry development configuration.</label><p id="engineeringThreadStatus" role="status" style="white-space:pre-wrap">No snapshot published. Explicit geometry/ply revision binding and physical ply rows required. Session-local; no release authority.</p><div class="tool-note">Sequence: architecture → governed ply rows → qualified material card → CLT/ABD → solver ply stresses → failure screening → verified CAD/FEA mapping → manufacturing evidence.</div>
       </section>
 
+      <section id="engineeringPrepregControls" class="panel" data-analysis-view="laminate structure validation">
+        <div class="panel-head"><h3>Live STEP &amp; prepreg configuration</h3><span class="panel-kicker">Development · local inputs</span></div>
+        <div class="studio-actions"><button id="prepregReplaceStep" type="button">Replace reference STEP</button><button id="prepregRefresh" type="button">Refresh controlled Ply Book</button></div>
+        <p id="prepregStepStatus" role="status" style="overflow-wrap:anywhere">Load your reference STEP using the existing viewport import. A replacement withdraws previous geometry-dependent results.</p>
+        <div class="suite-form-grid">
+          <label>Manufacturing tier <select id="prepregTier"></select></label>
+          <label>Toray grade <select id="prepregGrade"></select></label>
+          <label>Material source / revision <input id="prepregSource" type="text" maxlength="220"></label>
+          <label>Replace supplier datasheet PDF <input id="prepregPdf" type="file" accept=".pdf,application/pdf"></label>
+          <label>Import reviewed material cards JSON <input id="prepregCardImport" type="file" accept=".json,application/json"></label>
+          <label>Load private STEP + material reference bundle <input id="prepregBundleImport" type="file" accept=".json,application/json"></label>
+        </div>
+        <p class="tool-note">PDF replacement records the source digest and clears old numeric values. Transcribe reviewed values or import structured cards; edits recalculate immediately. Lot averages are not design allowables.</p>
+        <div id="prepregFields" class="suite-form-grid"></div>
+        <div class="studio-actions"><button id="prepregCardExport" type="button">Export material cards</button><button id="prepregPropose" type="button">Propose tier assignments</button></div>
+        <div class="suite-form-grid">
+          <label>Source patch <select id="prepregZone"></select></label>
+          <label>Patch side <select id="prepregSide"><option value="LEFT">Left</option><option value="RIGHT">Right</option></select></label>
+          <label>Explicit uniform patch area (mm²) <input id="prepregArea" type="number" min="0" step="any"></label>
+          <label>Price (INR/kg) <input id="prepregPrice" type="number" min="0" step="any"></label>
+        </div>
+        <div id="prepregAssignments" class="suite-form-grid" style="max-height:280px;overflow:auto"></div>
+        <pre id="prepregResults" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere">Waiting for material and controlled ply input.</pre>
+        <p class="tool-note">Keep woven material cards separate. Explicit per-ply grade choices are required. Publish the reviewed development snapshot through the Composites Control Deck to use it in V8 Product/Factory Twin. No physical release or automatic business writes.</p>
+      </section>
+
       <section id="authorityContextPanel" class="panel authority-context-panel" data-analysis-view="structure laminate clearance validation">
         <div class="panel-head"><h3>Configuration Control</h3><span class="panel-kicker">revision authority</span></div>
         <div id="revisionContext" class="governance-readout"></div>

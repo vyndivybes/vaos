@@ -1,3 +1,4 @@
+import {showSalesReference} from './v8-plan-review.mjs';
 import {FACTORY_TWO_LINE_SECTIONS,getIsolatedSectionDashboard,exportFactoryAnalyticsPayload} from './lib/factory-equipment-twin.mjs';
 import {REFERENCE_MOULDS,readFactoryPractice,requestMouldInspection} from './factory-tooling-practice.mjs';
 import {mountDispatchTrial} from './factory-dispatch-trial.mjs';
@@ -61,6 +62,7 @@ export function mountV8FactoryPlanning(doc){
  let plan=null,salesEvidence=null,planLoading=false,planExpiry;
  const refreshButtons=[];
  function renderPlan(){
+  showSalesReference(doc,planLoading?null:salesEvidence);
   salesStatus.textContent=planLoading?'Reading signed VYNDI OS records…':describeFactorySalesEvidence(salesEvidence).replace('Refresh Business BI.','Read signed sales evidence again.');
   const row=plan?.status==='APPROVED_PLAN_ONLY'&&plan.phases.find(item=>item.phase===activePhase);
   planStatus.textContent=planLoading?'Reading approved VYNDI demand plan…':row

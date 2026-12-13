@@ -1,3 +1,4 @@
+import {mountReviewRecords,materialPlan} from './v8-review-records.mjs';
 import {THREAD_KEY,verifyDefinition} from './engineering-thread.mjs';
 
 export function reviewEconomics({price,cost,fixed,demand,capacity}){
@@ -10,6 +11,11 @@ export function reviewEconomics({price,cost,fixed,demand,capacity}){
     !Number.isSafeInteger(units*margin)||!Number.isSafeInteger(units*margin-overhead))throw Error('Invalid monetary precision');
  return {units,contribution:margin/100,breakEven:margin>0?Math.ceil(overhead/margin):null,
    balance:(units*margin-overhead)/100,productionAuthorized:false};
+}
+
+const salesViews=new WeakMap();
+export function showSalesReference(doc,evidence){
+ salesViews.get(doc)?.(evidence);
 }
 
 export function mountPlanReview(doc,panel){
@@ -40,11 +46,15 @@ export function mountPlanReview(doc,panel){
     ' · contribution after fixed cost '+money(r.balance);
   }catch{summary.textContent='Enter a positive price, nonnegative costs in rupees and paise, and whole demand.';}
  });
+ const label=add('label','Planned gross starts for BOM quantities',add('div',''));label.className='row';
+ const starts=add('input','',label);starts.type='number';starts.min='1';starts.max='100000';
+ const quantities=add('ul','');
+ starts.addEventListener('input',()=>{epoch++;quantities.textContent='';revision.textContent='Recheck revision for the new quantity.';});
  const check=add('button','Check DesignStudio revision');check.type='button';
  const revision=add('p','No revision checked. Capacity and costs are independent assumptions.');
  revision.setAttribute('role','status');
  check.addEventListener('click',async()=>{
-  const request=++epoch;
+  const request=++epoch;quantities.textContent='';
   revision.textContent='Checking session snapshot…';
   try{
    const store=doc.defaultView.sessionStorage,raw=store.getItem(THREAD_KEY);
@@ -55,14 +65,29 @@ export function mountPlanReview(doc,panel){
    revision.textContent='Development snapshot at check · '+d.configurationId+' / '+d.revision+' · ply '+d.plyRevision+
     ' · '+d.plies.length+' ply records · '+d.bom.length+' BOM rows · SHA-256 '+packet.sha256.slice(0,16)+
     '… · '+(d.cadSha256?'CAD digest declared':'CAD digest absent')+'. No geometry or release approval inferred.';
+   try{
+    const plan=materialPlan(d,Number(starts.value));
+    add('li','Development quantities · assumes one complete BOM per gross start. No scrap allowance or inventory deduction.',quantities);
+    for(const row of plan)add('li',row.id+' × '+row.qty,quantities);
+   }catch{add('li','Quantities on hold · require confirmed scope, a CAD digest, BOM rows and whole gross starts.',quantities);}
   }catch{if(request===epoch)revision.textContent='HOLD · publish a valid DesignStudio snapshot in this tab.';}
  });
  for(const [name,hash] of [['Engineering thread','tool/engineering-thread'],['Sales evidence','factory/6/sales'],['Market pricing','tool/market-intelligence/pricing'],['BI','tool/visual-intelligence'],['Source graph','tool/neural-knowledge/graph']]){
   const a=add('a',name);a.href='#'+hash;a.className='row';
  }
  const gap=add('p','');
+ const sales=add('p','Read signed sales evidence to compare approved demand with simulated capacity.');
+ let reference=null;
+ function renderSales(){
+  sales.textContent=reference?reference.month+' · approved plan '+reference.plannedUnits+' units · revision '+reference.planRevision+
+   (reference.status==='OBSERVED'?' · closed sales '+reference.closedSalesUnits+' units':' · no closed sales')+
+   (capacity===null?'':' · simulated median minus plan '+(capacity-reference.plannedUnits)+' units'):
+   'Approved demand unavailable. Read signed sales evidence again.';
+ }
+ salesViews.set(doc,e=>{reference=['OBSERVED','PLANNED'].includes(e?.status)?e:null;renderSales();});
+ mountReviewRecords(doc,panel,add);
  return r=>{
-  capacity=r?.percentiles.p50??null;
+  capacity=r?.percentiles.p50??null;renderSales();
   summary.textContent=capacity===null?'Run a valid capacity scenario first.':'Capacity updated. Recalculate with your assumptions.';
   gap.textContent=r?'Interactive model · median '+Math.abs(capacity-r.target)+' bicycles '+(capacity<r.target?'below':capacity>r.target?'above':'from')+' target. Compare model inputs before using stored results.':'';
  };

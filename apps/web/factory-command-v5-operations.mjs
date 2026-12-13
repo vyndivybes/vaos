@@ -1,10 +1,12 @@
+import {REFERENCE_MOULDS,readFactoryPractice,writeFactoryPractice,requestMouldInspection} from './factory-tooling-practice.mjs';
 import {replayFactoryTimeline} from './factory-command-v5-replay.mjs';
 import {evaluateMaintenanceScenario} from './factory-command-v5-maintenance.mjs';
 import {PROPOSED_EQUIPMENT} from './factory-twin-commissioning.mjs';
 import {buildScenarioPassport} from './factory-command-v5-passport.mjs';
 import {COMMAND_EQUIPMENT,getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {readReferenceFactorySample} from './factory-command-v5-simulation.mjs';
-import {compareCarbonScenarios} from './factory-twin-carbon-sim-v2.mjs';
+import {calculateReferenceSchedule} from './factory-schedule-engine.mjs';
+export {calculateReferenceSchedule} from './factory-schedule-engine.mjs';
 
 const FRAMES=[
  {serial:'DEMO-F001',order:'WO-101',model:'Road',lot:'PP-101',kit:'KIT-201',mould:'M-ROAD-R3',batch:'CURE-DEMO-01',stage:'curing',state:'In progress'},
@@ -17,10 +19,7 @@ const MATERIAL={
  'PP-102':{location:'Quarantine / Shelf 1',days:-1,outHours:12,maxOutHours:24,review:true},
  'PP-103':{location:'Freezer A / Rack 4',days:38,outHours:2,maxOutHours:24,review:false}
 };
-const TOOLS={
- 'M-ROAD-R3':{uses:38,inspection:'Inspection due in 12 reference shifts'},
- 'M-GRAVEL-R2':{uses:23,inspection:'Inspection due in 7 reference shifts'}
-};
+
 const GUIDES={
  'prepreg-storage':'Review lot identity, expiry, and the recorded time out of storage before issuing material.',
  'prepreg-laser':'Check the work order, material lot and approved ply kit revision before handing off to preparation.',
@@ -94,29 +93,11 @@ export function resolveOperationsThreadRecord(data,expectedSerial){
  return null;
 }
 
-export function calculateReferenceSchedule(input){
- if(!input||typeof input!=='object'||Array.isArray(input))return null;
- const {queued,missedSlots,paintDown,operators}=input;
- if(typeof paintDown!=='boolean'||![queued,missedSlots,operators].every(Number.isInteger)||queued<0||queued>1000||
-  missedSlots<0||missedSlots>2||operators<0||operators>1000)return null;
- const scenario=compareCarbonScenarios({},{availableOperators:operators});
- if(scenario.status!=='SCENARIO')return null;
- const {base,alternative}=scenario;
- const cureLimit=Math.max(0,alternative.curedFramesPerShift-missedSlots*alternative.cureBatchSize);
- const perShift=paintDown?0:Math.min(cureLimit,alternative.goodBicyclesPerShift);
- const scheduledThisShift=Math.min(queued,perShift);
- return {baseline:base.goodBicyclesPerShift,perShift,scheduledThisShift,remaining:queued-scheduledThisShift,
-  shifts:queued===0?0:perShift?Math.ceil(queued/perShift):null};
-}
 
 export function setupFactoryOperations(root,{focusWorkcell}){
  const $=id=>root.querySelector('#'+id);
- const storageKey='vaos-factory-operations-practice-v1';
  let records={};
- try{records=JSON.parse(localStorage.getItem(storageKey))??{}}catch{}
- function save(){
-  try{localStorage.setItem(storageKey,JSON.stringify(records));return true}catch{return false}
- }
+ try{records=readFactoryPractice(localStorage);}catch{}
  const option=(select,value,label)=>select.add(new Option(label,value));
  function setupQR(input,status,selectCode){
   if(!globalThis.BarcodeDetector){
@@ -285,7 +266,7 @@ export function setupFactoryOperations(root,{focusWorkcell}){
  function render(){
   const frame=current(),record=records[frame.serial]??{};
   const qa=qaFor(frame),transition=Object.hasOwn(NEXT_QA,qa)?NEXT_QA[qa]:null;
-  const material=MATERIAL[frame.lot],tool=TOOLS[frame.mould];
+  const material=MATERIAL[frame.lot],tool=REFERENCE_MOULDS[frame.mould];
   rows($('ops-genealogy'),[['Work order',frame.order],['Model',frame.model],['Prepreg lot',frame.lot],
    ['Ply kit',frame.kit],['Mould revision',frame.mould],['Cure batch',frame.batch??'Awaiting batch'],
    ['Inspection',qa],['Evidence',record.reference??'Awaiting evidence'],
@@ -362,7 +343,8 @@ export function setupFactoryOperations(root,{focusWorkcell}){
   }
   const history=event.submitter===advance?[...(previous.history??[]),next]:previous.history;
   records[frame.serial]={...previous,reference,attachment:attached,qa:next,history,rework:previous.rework||next==='Rework'};
-  const persisted=save();
+  let persisted=false;
+  try{records=writeFactoryPractice(localStorage,frame.serial,records[frame.serial]);persisted=true;}catch{}
   const heldStages=FRAMES.filter(f=>qaFor(f)==='QA hold').map(f=>stageFor(f));
   document.dispatchEvent(new CustomEvent('vaos:factory-state-changed',{detail:{heldStages}}));
   if(current()===frame){render();qaStatus.textContent=next+(persisted?' · Practice record saved':' · Saved for this session only')}
@@ -370,8 +352,8 @@ export function setupFactoryOperations(root,{focusWorkcell}){
  };
  $('ops-maintenance').onclick=()=>{
   const frame=current();
-  records['tool:'+frame.mould]={request:'Inspection requested in scenario'};
-  save();render();
+  try{records=requestMouldInspection(localStorage,frame.mould);}catch{}
+  render();
  };
  const maintenanceForm=$('ops-maintenance-scenario-form'),maintenanceResult=$('ops-maintenance-scenario-result');
  const assetSelect=$('ops-maintenance-asset');

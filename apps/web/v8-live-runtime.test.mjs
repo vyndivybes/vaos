@@ -195,3 +195,192 @@ test('V8 KPI renderers expose data-first cards, distinct metric keys and explici
   assert.match(html, /v8InspectorKind/);
   assert.match(html, /querySelectorAll\('\.kpi \.val,\.nx-number'\)/);
 });
+
+
+test('live V8 unlocks the shared native renderer without the local-only marker or an automatic V5 iframe', () => {
+  const html = applyV8KpiFunctionalPatch(readFileSync(new URL('./vaos-v8.html', import.meta.url), 'utf8'));
+  const runtime = readFileSync(new URL('./v8-live-runtime.mjs', import.meta.url), 'utf8');
+  const nav = readFileSync(new URL('./v8-workspace-navigation.mjs', import.meta.url), 'utf8');
+  const mount = html.slice(html.indexOf('async function m34Mount()'), html.indexOf('function m34AfterRender()'));
+  assert.match(mount, /import\('\.\/factory-command-v5-babylon\.mjs'\)/);
+  assert.doesNotMatch(mount, /location\.hostname|vaos-m34-runtime-marker/);
+  assert.match(mount, /scene\.dispose\(\)/);
+  assert.match(html, /vaos:v8-workspace-hidden/);
+  assert.match(nav, /vaos:v8-workspace-hidden/);
+  assert.doesNotMatch(runtime.slice(runtime.indexOf('export function bootV8LiveRuntime')), /mountInlineNative3D\(document\)/);
+  assert.doesNotMatch(runtime.slice(runtime.indexOf('export function bootV8LiveRuntime')), /b\.dataset\?\.m34Native/);
+});
+
+import { mountV8ConstrainedScenario } from './v8-live-runtime.mjs';
+import { projectV3FactoryScenario } from './v3-spatial-evidence.mjs';
+
+test('V8 presents existing V3 constrained scenario evidence natively, once and without actuals',()=>{
+ const nodes=new Map();
+ const element=tag=>({tag,children:[],textContent:'',setAttribute(){},appendChild(child){this.children.push(child);if(child.id)nodes.set(child.id,child);}});
+ const anchor=element('div'),parent=element('section');anchor.parentElement=parent;nodes.set('m34-result',anchor);
+ const doc={getElementById:id=>nodes.get(id)||null,createElement:element};
+ assert.equal(mountV8ConstrainedScenario(doc),true);
+ assert.equal(mountV8ConstrainedScenario(doc),false);
+ const panel=nodes.get('v8-constrained-scenario');
+ const content=panel.children.map(el=>el.textContent).join(' ');
+ for(const row of projectV3FactoryScenario().rows)assert.ok(content.includes(String(row.median)));
+ assert.match(content,/scenario only/i);
+ assert.match(content,/actuals unverified/i);
+ assert.equal(parent.children.length,1);
+});
+
+
+test('native factory canvas has V8-scoped overlay layout and mobile reflow without importing legacy stylesheets',()=>{
+ const nodes=new Map();const doc={head:{appendChild(el){nodes.set(el.id,el);}},getElementById:id=>nodes.get(id)||null,createElement:()=>({})};
+ assert.equal(injectV8ViewportFix(doc),true);
+ const css=nodes.get('v8-live-layout-fix').textContent;
+ assert.match(css,/#m34-native-host \.command-cutaway-callouts\s*\{[^}]*position:absolute/);
+ assert.match(css,/#m34-native-host \.command-cutaway-label\s*\{[^}]*var\(--text\)/);
+ assert.match(css,/@media\(max-width:900px\)\s*\{[^}]*grid-template-columns:minmax\(0,1fr\)/);
+ assert.doesNotMatch(css,/@import|factory-command-v5\.css|v3\.css/);
+ assert.equal(injectV8ViewportFix(doc),false);
+});
+
+test('shared scene owns cleanup of its canvas and inspection HUD on normal disposal and failed mounting',()=>{
+ const source=readFileSync(new URL('./factory-command-v5-babylon.mjs',import.meta.url),'utf8');
+ const end=source.slice(source.lastIndexOf('dispose() {'));
+ assert.match(end,/overheadHud\.remove\(\)/);
+ assert.match(end,/overheadHud\?\.remove\(\)/);
+ assert.match(end,/canvas\.remove\(\)/);
+});
+
+
+import { mountV8CapacityPlanning } from './v8-live-runtime.mjs';
+test('native capacity workflow runs only on request, rejects invalid inputs and invalidates old output',()=>{
+ const nodes=new Map();
+ const make=tag=>({tag,id:'',children:[],textContent:'',value:'',listeners:{},setAttribute(){},addEventListener(k,v){this.listeners[k]=v;},appendChild(n){this.children.push(n);if(n.id)nodes.set(n.id,n);return n;}});
+ const anchor=make('div');anchor.parentElement=make('section');nodes.set('m34-result',anchor);
+ const doc={getElementById:id=>nodes.get(id)||null,createElement:make};
+ const calls=[];
+ const evaluate=(config,options)=>{calls.push({config,options});return {status:'SCENARIO',physicalFactoryVerified:false,productionWriteAuthorized:false,workingDaysPerMonth:22,validN:100,n:100,target:300,percentiles:{p10:280,p50:300,p90:310},pAtLeastTarget:.52,bottleneckStageName:'Cure',productionConservationVerified:true,featureSupport:{finiteWipBuffersBetweenStages:false}};};
+ assert.equal(mountV8CapacityPlanning(doc,{evaluate,storedKnobs:{shifts:28,shiftHours:9,kitsPerShift:18,utilizationPercent:80}}),true);
+ assert.equal(mountV8CapacityPlanning(doc,{evaluate}),false);
+ assert.equal(calls.length,0);
+ const panel=nodes.get('v8-capacity-planning'),result=nodes.get('v8-capacity-result'),run=nodes.get('v8-capacity-run');
+ const inputs=panel.children.flatMap(x=>x.children).filter(x=>x.tag==='input');
+ assert.deepEqual(inputs.map(x=>x.id),['v8-capacity-shiftHours','v8-capacity-kitsPerShift','v8-capacity-utilizationPercent']);
+ assert.match(panel.children.map(x=>x.textContent).join(' '),/22 working days/);
+ run.listeners.click();
+ assert.equal(calls.length,1);assert.equal(calls[0].config.shiftHours,9);assert.equal(calls[0].config.shifts,22);
+ assert.match(result.textContent,/280 \/ 300 \/ 310/);assert.match(result.textContent,/52%/);assert.match(result.textContent,/scenario/i);
+ inputs[0].value='10';inputs[0].listeners.input();assert.match(result.textContent,/out of date|not run/i);assert.equal(calls.length,1);
+ inputs[0].value='99';run.listeners.click();assert.match(result.textContent,/invalid/i);assert.equal(calls.length,1);
+});
+test('inspector no longer runs capacity simulation or synchronizes a legacy iframe',()=>{
+ const source=readFileSync(new URL('./v8-live-runtime.mjs',import.meta.url),'utf8');
+ const inspector=source.slice(source.indexOf('export function hydrateV8InspectorDrawer'),source.indexOf('export function mountV8LiveControls'));
+ assert.doesNotMatch(inspector,/evaluateCapacityBalance|vaos_v8_params|v8-native-3d-frame/);
+ assert.doesNotMatch(inspector,/v8InlineHref/);
+});
+
+
+import {mountV8MaintenancePlanning} from './v8-maintenance-planning.mjs';
+test('native maintenance runs the existing engine only on explicit request, preserves zero and unknown, and invalidates on change',()=>{
+ const nodes=new Map();
+ const make=tag=>({tag,id:'',children:[],textContent:'',value:'',listeners:{},setAttribute(){},addEventListener(k,v){this.listeners[k]=v;},appendChild(n){this.children.push(n);if(n.id)nodes.set(n.id,n);return n;}});
+ const anchor=make('div');anchor.parentElement=make('section');nodes.set('m34-result',anchor);
+ const doc={getElementById:id=>nodes.get(id)||null,createElement:make};
+ assert.equal(mountV8MaintenancePlanning(doc),true);
+ assert.equal(mountV8MaintenancePlanning(doc),false);
+ const result=nodes.get('v8-maintenance-result'),run=nodes.get('v8-maintenance-run');
+ assert.match(result.textContent,/not run/i);
+ const values={operatingHours:100,repairHours:10,failures:2,horizonHours:110,repairCost:500,unitsPerDowntimeHour:3,condition:80,reviewThreshold:60,degradationPer100Hours:5,hoursSinceService:50,serviceInterval:150};
+ const set=(key,value)=>{nodes.get('v8-maintenance-'+key).value=String(value);};
+ for(const [k,v] of Object.entries(values))set(k,v);
+ set('assetId','CURE-01');run.listeners.click();
+ assert.match(result.textContent,/MTBF 50 h/);assert.match(result.textContent,/MTTR 5 h/);assert.match(result.textContent,/90.91%/);assert.match(result.textContent,/1,000/);assert.match(result.textContent,/no maintenance order/i);
+ set('repairHours',0);set('failures',0);nodes.get('v8-maintenance-failures').listeners.input();
+ assert.match(result.textContent,/out of date/i);run.listeners.click();
+ assert.match(result.textContent,/MTBF unavailable/);assert.match(result.textContent,/100%/);
+ set('condition','');run.listeners.click();assert.match(result.textContent,/invalid/i);
+ set('condition',80);set('assetId','unknown');run.listeners.click();assert.match(result.textContent,/HOLD/);
+});
+
+
+import {calculateReferenceSchedule as sharedSchedule} from './factory-schedule-engine.mjs';
+import {spineForPhase as sharedSpine} from './factory-utility-register.mjs';
+import {mountV8FactoryPlanning} from './v8-factory-planning.mjs';
+test('V8 schedule and utilities run original scenario engines without page boot or theme imports',()=>{
+ const nodes=new Map();
+ const make=tag=>({tag,id:'',children:[],textContent:'',value:'',checked:false,listeners:{},setAttribute(){},addEventListener(k,v){this.listeners[k]=v;},appendChild(n){this.children.push(n);if(n.id)nodes.set(n.id,n);return n;},replaceChildren(...args){this.children=args;}});
+ const anchor=make('div');anchor.parentElement=make('section');nodes.set('m34-result',anchor);
+ const doc={getElementById:id=>nodes.get(id)||null,createElement:make};
+ assert.equal(mountV8FactoryPlanning(doc),true);assert.equal(mountV8FactoryPlanning(doc),false);
+ const get=id=>nodes.get('v8-'+id),set=(id,value)=>{get(id).value=String(value);};
+ assert.match(get('schedule-result').textContent,/not run/i);
+ const expected=sharedSchedule({queued:12,missedSlots:0,operators:10,paintDown:false});
+ get('schedule-run').listeners.click();
+ assert.match(get('schedule-result').textContent,new RegExp('Queue after one shift '+expected.remaining));
+ get('schedule-paint').checked=true;get('schedule-paint').listeners.change();
+ assert.match(get('schedule-result').textContent,/out of date/i);
+ get('schedule-run').listeners.click();assert.match(get('schedule-result').textContent,/Shifts to clear on hold/);
+ set('schedule-queued','');get('schedule-run').listeners.click();assert.match(get('schedule-result').textContent,/invalid/i);
+ assert.match(get('utility-summary').textContent,new RegExp(sharedSpine(1).required+' proposed'));
+ assert.match(get('utility-result').textContent,/HOLD_NO_INPUTS/);
+ set('utility-equipment','air-comp');set('utility-quantity',2);set('utility-rating',5);set('utility-hours',100);set('utility-duty',.5);set('utility-tariff',8);
+ get('utility-save').listeners.click();
+ assert.match(get('utility-result').textContent,/PARTIAL_SCENARIO/);assert.match(get('utility-result').textContent,/500 kWh/);assert.match(get('utility-result').textContent,/4,000/);
+ get('utility-clear').listeners.click();assert.match(get('utility-result').textContent,/HOLD_NO_INPUTS/);
+ set('utility-phase',3);get('utility-phase').listeners.change();assert.match(get('utility-summary').textContent,new RegExp(sharedSpine(3).required+' proposed'));
+ const source=readFileSync(new URL('./v8-factory-planning.mjs',import.meta.url),'utf8');assert.doesNotMatch(source,/factory-command-v5-operations|factory-command-v5-utility-spine|\.css/);
+});
+
+test('V8 utility forecast reads the approved plan on request and clears stale values',async()=>{
+ const nodes=new Map();
+ const make=()=>({isConnected:true,children:[],value:'',listeners:{},setAttribute(){},addEventListener(k,v){this.listeners[k]=v;},appendChild(n){this.children.push(n);if(n.id)nodes.set(n.id,n);return n;},replaceChildren(){this.children=[];}});
+ nodes.set('m34-result',{parentElement:make()});
+ let calls=0,expire,stale=false;
+ const win={
+  location:{origin:'https://vaos.vayushastr.workers.dev'},
+  clearTimeout(){},setTimeout(cb){expire=cb;return 1;},
+  async fetch(url,options){
+   calls++;
+   assert.equal(options.method,'GET');
+   assert.equal(options.credentials,'same-origin');
+   assert.equal(options.redirect,'error');
+   const request=new URL(url,this.location.origin);
+   assert.equal(request.pathname,'/api/enterprise-bi');
+   const observedAt=new Date(Date.now()-(stale?16*60_000:0)).toISOString();
+   const months=Array.from({length:36},(_,i)=>({
+    month:new Date(Date.UTC(2025,i,1)).toISOString().slice(0,7),planMonth:i+1,units:i
+   }));
+   return {ok:true,json:async()=>({data:{
+    schemaVersion:'VYNDI_ENTERPRISE_BI_V1',readOnly:true,scope:'all',
+    period:{from:request.searchParams.get('from'),to:request.searchParams.get('to')},observedAt,departments:[],
+    approvedOperatingProjection:{
+     schemaVersion:'VYNDI_APPROVED_OPERATING_PROJECTION_V1',readOnly:true,status:'MODELED_APPROVED_PLAN',
+     planId:'utility-fixture',revision:2,approvedAt:'2025-01-01T00:00:00Z',horizonMonths:36,
+     horizonStart:'2025-01',approvedScenario:'base',closedDemandStatus:'OBSERVED',
+     closedDemand:[{month:'2025-02',units:0,closeId:'test-close',revision:3}],
+     scenarios:['base','delayed','stress'].map(scenario=>({scenario,months}))
+    }
+   }})};
+  }
+ };
+ const doc={defaultView:win,getElementById:id=>nodes.get(id)||null,createElement:make};
+ mountV8FactoryPlanning(doc);
+ const read=nodes.get('v8-utility-read-plan'),plan=nodes.get('v8-utility-demand-plan');
+ const sales=nodes.get('v8-sales-evidence-status');
+ assert.equal(calls,0);
+ assert.match(plan.textContent,/HOLD/);
+ await read.listeners.click();
+ assert.equal(calls,1);
+ assert.match(sales.textContent,/Planned demand: 1 units.*Observed closed sales: 0 units.*actual minus plan: -1 units/);
+ assert.match(plan.textContent,/revision 2.*0–11 planned units\/month.*66 planned units/);
+ const phase=nodes.get('v8-utility-phase');phase.value='2';phase.listeners.change();
+ assert.equal(calls,1);
+ assert.match(plan.textContent,/12–23 planned units\/month.*210 planned units/);
+ expire();
+ assert.match(sales.textContent,/stale/);
+ assert.doesNotMatch(sales.textContent,/Observed closed sales/);
+ assert.match(plan.textContent,/HOLD/);
+ stale=true;
+ await read.listeners.click();
+ assert.equal(calls,2);
+ assert.match(plan.textContent,/HOLD/);
+});

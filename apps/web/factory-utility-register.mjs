@@ -1,0 +1,80 @@
+// Utility & controls spine audit for the 300 frames + forks / month design target.
+// Every row is a DESIGN CONCEPT: capacities need vendor sizing and site survey.
+// Nothing here is observed plant data, a purchase order or a certified rating.
+export const DESIGN_TARGET_PER_MONTH = 300;
+export const SPINE_TRUTH = 'DESIGN CONCEPT · not commissioned · no live OT/PLC';
+
+// phase: first progressive-startup phase that needs the item.
+// inTwin: already represented as equipment or a room in the existing 3D twin.
+const item = (id, group, name, spec, phase, inTwin = false) => Object.freeze({ id, group, name, spec, phase, inTwin });
+
+export const SPINE_GROUPS = Object.freeze([
+  ['electrical', 'Electrical power'],
+  ['pneumatic', 'Compressed air'],
+  ['vacuum', 'Vacuum'],
+  ['thermal', 'Cleanroom, cooling & cold chain'],
+  ['extraction', 'Dust extraction & cure'],
+  ['process', 'Process machinery'],
+  ['controls', 'Controls, PCB & instrumentation']
+]);
+
+export const SPINE_ITEMS = Object.freeze([
+  item('el-ht', 'electrical', 'HT incomer + distribution transformer', 'Sized after connected-load list; 415 V 3-phase LT side', 1),
+  item('el-pcc', 'electrical', 'Power Control Centre (PCC)', 'Main LT incomer, bus-section, metering', 1),
+  item('el-mcc', 'electrical', 'Motor Control Centre (MCC)', 'Compressor, vacuum, AHU, chiller, extraction feeders', 1),
+  item('el-apfc', 'electrical', 'APFC panel', 'Power-factor correction for inductive load', 2),
+  item('el-dg', 'electrical', 'DG set + changeover', 'Backup for autoclave cure completion and cold storage', 1),
+  item('el-ups', 'electrical', 'Online UPS', 'Keeps PLC, DAQ and network alive through transfers', 1),
+  item('el-earth', 'electrical', 'Earthing, lightning & surge protection', 'Needed for sensitive instrumentation', 1),
+  item('el-ems', 'electrical', 'Energy metering (sub-meters)', 'Per-utility kWh for later cost evidence', 2),
+
+  item('air-comp', 'pneumatic', 'Rotary screw air compressor', '8–10 bar design range', 1),
+  item('air-dryer', 'pneumatic', 'Refrigerated air dryer + filters', 'Dry, oil-free air for presses, tools and paint', 1),
+  item('air-tank', 'pneumatic', 'Air receiver tank', 'Buffers press and tool demand', 1),
+  item('air-loop', 'pneumatic', 'Distribution loop + drains', 'Ring main with condensate separator', 1),
+
+  item('vac-skid', 'vacuum', 'Central vacuum pump skid', 'Down to about −0.95 bar for bagging', 1),
+  item('vac-trap', 'vacuum', 'Resin cold trap + manifold', 'Protects pumps; per-station vacuum ports', 2),
+
+  item('th-ahu', 'thermal', 'Cleanroom AHU with HEPA', 'Prepreg storage, cutting and layup rooms', 1, true),
+  item('th-chiller', 'thermal', 'Process chiller', 'Cooling for presses, autoclave and AHU coils', 2),
+  item('th-dehum', 'thermal', 'Dehumidification', 'Humidity control for prepreg handling', 2),
+  item('th-cold', 'thermal', 'Prepreg cold storage', 'Freezer capacity for sealed rolls', 1, true),
+
+  item('ex-dust', 'extraction', 'Class-H carbon-dust extraction', 'Conductive-dust rated collector for dressing and trimming', 1, true),
+  item('ex-paint', 'extraction', 'Paint booth filtration', 'Enclosed booth with filtered exhaust', 2, true),
+  item('ex-ir', 'extraction', 'IR cure oven', 'Cures paint and coatings after the booth', 2),
+
+  item('pr-auto', 'process', 'Autoclave', 'Cures loaded moulds', 1, true),
+  item('pr-cut', 'process', 'Prepreg laser cutter', 'Enclosed cutter with local extraction', 1, true),
+  item('pr-press', 'process', 'Heated bladder-moulding presses', 'Multi-daylight; added as volume ramps', 2),
+  item('pr-cnc', 'process', 'CNC trimmer', 'Trims and finishes cured frames', 2),
+  item('pr-fork', 'process', 'Fork press', 'Forms fork components', 2),
+  item('pr-ndt', 'process', 'Ultrasonic NDT station', 'Non-destructive inspection of cured parts', 2),
+  item('pr-jig', 'process', 'Alignment jig', 'Frame geometry check before paint', 1, true),
+
+  item('ct-plc', 'controls', 'PLC cabinets (per cell)', 'Cell logic, interlocks and recipe execution', 1),
+  item('ct-daq', 'controls', 'DAQ / thermocouple boards (PCB)', 'Cure-profile, pressure and vacuum logging', 1),
+  item('ct-safety', 'controls', 'Safety relays + E-stop network', 'Guarding and press interlocks', 1),
+  item('ct-hmi', 'controls', 'HMI panels + industrial switch', 'Operator interface and plant network', 2),
+  item('ct-scada', 'controls', 'SCADA / historian gateway', 'Only link to VAOS once commissioned', 3)
+]);
+
+export const SPINE_PHASES = Object.freeze([
+  Object.freeze({ id: 1, name: 'Phase 1 · Pilot cell', months: '1–12' }),
+  Object.freeze({ id: 2, name: 'Phase 2 · Ramp', months: '13–24' }),
+  Object.freeze({ id: 3, name: 'Phase 3 · Full rate', months: '25–36' })
+]);
+
+export function spineForPhase(phase) {
+  const p = Math.min(3, Math.max(1, Math.trunc(Number(phase)) || 1));
+  const rows = SPINE_ITEMS.filter(row => row.phase <= p);
+  const modelled = rows.filter(row => row.inTwin).length;
+  const meta = SPINE_PHASES.find(row => row.id === p);
+  return {
+    phase: p, name: meta.name, months: meta.months,
+    designShareOfTarget: null,
+    designUnitsPerMonth: null,
+    required: rows.length, modelled, missingInTwin: rows.length - modelled, rows
+  };
+}

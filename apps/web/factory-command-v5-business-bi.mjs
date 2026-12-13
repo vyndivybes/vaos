@@ -70,7 +70,7 @@ export const FACTORY_BI_BINDINGS=Object.freeze([
  binding('utilities','Utilities & Energy',[],
   'No approved dedicated utility-meter, electricity/energy or compressor telemetry source is commissioned.')
 ]);
-const MAX_SOURCE_AGE_MS=15*60_000;
+export const MAX_SOURCE_AGE_MS=15*60_000;
 const MAX_FUTURE_MS=120_000;
 const FIELDS=['status','date'];
 const nonnegative=n=>Number.isSafeInteger(n)&&n>=0;

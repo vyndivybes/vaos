@@ -35,7 +35,7 @@ export function initDesignThread(getSource,doc=document){
 }
 export function initFactoryThread(doc=document){
  const root=by(doc,'engineeringThreadFactory');if(!root)return;
- const get=id=>by(doc,id);
+ const get=id=>root.querySelector('#'+id);
  const status=get('threadFactoryStatus'),select=get('threadPatch'),areaHost=get('threadAreas'),output=get('threadProjection'),clt=get('threadClt'),cure=get('threadCure'),run=get('threadRun'),input=get('threadImport'),load=get('threadLoad');
  let packet=null,d=null,areas=new Map(),revision=0,baseline=null,lastReceipt=null;
  const desOut=get('threadDesOutput'),desRun=get('threadDesRun'),receipt=get('threadReceiptDownload');
@@ -58,7 +58,8 @@ export function initFactoryThread(doc=document){
  load.addEventListener('click',async()=>{const epoch=++revision;clear('Loading session-local DesignStudio snapshot…');try{const p=await loadStored();if(!p)throw Error('Publish from DesignStudio or import a snapshot first');await accept(p,epoch);}catch(e){if(epoch===revision)clear('HOLD — '+e.message);}});
  input.addEventListener('change',async()=>{const epoch=++revision;clear('Inspecting snapshot…');const file=input.files?.[0];try{if(!file||file.size>2_000_000)throw Error('Select a snapshot JSON up to 2 MB');await accept(JSON.parse(await file.text()),epoch);}catch(e){if(epoch===revision)clear('HOLD — '+e.message);}});
  // Storage events can invalidate an admitted snapshot, never silently replace it.
- globalThis.addEventListener?.('storage',e=>{if(e.key===THREAD_KEY&&d){++revision;clear('Snapshot changed in DesignStudio — explicitly reload.');}});
+ const invalidate=e=>{if(e.key===THREAD_KEY&&d){++revision;clear('Snapshot changed in DesignStudio — explicitly reload.');}};
+ globalThis.addEventListener?.('storage',invalidate);
  for(const id of ['threadStarts','threadWaste','threadMinutes','threadPrice','threadPatch','threadNx','threadNy','threadNxy','threadMx','threadMy','threadMxy','threadReferenceCure'])get(id)?.addEventListener('input',resetResults);
  areaHost.addEventListener('input',resetResults);
  run.addEventListener('click',async()=>{
@@ -89,4 +90,24 @@ export function initFactoryThread(doc=document){
  desRun?.addEventListener('click',async()=>{resetDes();if(!baseline||!packet){desOut.textContent='HOLD — admit both baseline and candidate snapshots.';return;}const current=packet,prior=baseline;desRun.disabled=true;try{const [a,b]=await Promise.all([verifyDefinition(prior),verifyDefinition(current)]);if(packet!==current||baseline!==prior)throw Error('Snapshot selection changed');const result=runDesignChangeScenario(a,b,{component:get('threadDesComponent').value,scopeConfirmed:get('threadDesScope').checked,grossStarts:number(get('threadStarts')),minutesPerPly:number(get('threadMinutes')),seed:number(get('threadDesSeed'))});if(result.status!=='SCENARIO'){desOut.textContent='HOLD — '+result.reason;return;}desOut.textContent='SCENARIO · '+result.stage+' '+format(result.baselineLayupMinutes)+' → '+format(result.candidateLayupMinutes)+' min · saleable bicycles '+result.baseline.completedSaleableBicycles+' → '+result.candidate.completedSaleableBicycles+' · target '+result.targetSaleable+' · '+result.shiftHours+'h × '+result.workingDays+' days · no physical prediction';lastReceipt={schema:'VAOS_ENGINEERING_IMPACT_REVIEW_V1',source:'DEVELOPMENT_SCENARIO',baselineSha256:prior.sha256,candidateSha256:current.sha256,des:result,instructions:projectWorkInstructions(b),manufacturing:manufacturingProjection(b,{areasMm2:Object.fromEntries([...areas].map(([k,v])=>[k,number(v)])),starts:number(get('threadStarts')),trimWastePct:number(get('threadWaste')),minutesPerPly:number(get('threadMinutes')),pricePerKg:number(get('threadPrice'))}),productionAuthorized:false,releaseAuthorized:false,actuationAuthorized:false};receipt.disabled=false;}catch(err){desOut.textContent='HOLD — '+err.message;}finally{desRun.disabled=false;}});
  receipt?.addEventListener('click',()=>{if(!lastReceipt)return;const url=URL.createObjectURL(new Blob([JSON.stringify(lastReceipt,null,2)],{type:'application/json'}));const a=doc.createElement('a');a.href=url;a.download='VYNDI_engineering_impact_review.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  clear('No snapshot admitted. Publish in DesignStudio, then load here or import the exported JSON.');
+ return ()=>{++revision;packet=d=baseline=lastReceipt=null;globalThis.removeEventListener?.('storage',invalidate);};
+}
+
+export function mountV8EngineeringThread(host){
+ host.innerHTML=`<section id="engineeringThreadFactory" class="panel" aria-labelledby="thread-heading">
+ <h3 id="thread-heading">DesignStudio → Product &amp; Factory digital thread</h3>
+ <p>Explicit immutable development snapshot. No physical release, automatic source write, approved resin, or machine-control authority.</p>
+ <div class="row"><button id="threadLoad" type="button">Load DesignStudio snapshot from this V8 tab</button> <label>Import snapshot JSON <input id="threadImport" type="file" accept=".json"></label></div>
+ <p id="threadFactoryStatus" role="status"></p>
+ <label>Patch / side <select id="threadPatch"></select></label>
+ <details><summary>Explicit geometry areas and manufacturing assumptions</summary>
+ <p>Enter area of each physical ply on each side; reference patch areas are deliberately not assumed to be per-side or individual cut areas. Estimates require uniform area within each patch side.</p>
+ <div id="threadAreas" class="grid2"></div>
+ <div class="row"><label>Gross starts <input id="threadStarts" type="number" min="1" placeholder="Required"></label><label>Trim allowance % <input id="threadWaste" type="number" min="0" max="100" placeholder="Required"></label><label>Labour min / physical ply <input id="threadMinutes" type="number" min="0" step="any" placeholder="Required"></label><label>Prepreg INR/kg (blended scenario) <input id="threadPrice" type="number" min="0" step="any" placeholder="Required"></label></div></details>
+ <details><summary>CLT load resultants (SI)</summary><p>Enter every component explicitly. N resultants N/m; M resultants N·m/m.</p><div class="row"><label>Nx <input id="threadNx" type="number" step="any" placeholder="Required"></label><label>Ny <input id="threadNy" type="number" step="any" placeholder="Required"></label><label>Nxy <input id="threadNxy" type="number" step="any" placeholder="Required"></label><label>Mx <input id="threadMx" type="number" step="any" placeholder="Required"></label><label>My <input id="threadMy" type="number" step="any" placeholder="Required"></label><label>Mxy <input id="threadMxy" type="number" step="any" placeholder="Required"></label></div></details>
+ <label><input id="threadReferenceCure" type="checkbox"> Run reference epoxy cure scenario using selected laminate thickness (not actual resin)</label>
+ <button id="threadRun" type="button" disabled>Calculate development engineering impact</button>
+ <div id="threadProjection" aria-live="polite"></div><pre id="threadClt" style="white-space:pre-wrap"></pre><p id="threadCure" role="status"></p><p id="threadInstructions" role="status">Work instruction completeness not checked.</p><details><summary>Revision change → DES / engineering review</summary><p>Compare two snapshots of the same component and size. The original 8-hour, 22-day, 75% reference scenario is retained; only the selected layup stage duration is changed using explicit minutes per changed physical ply.</p><label>Baseline snapshot JSON <input id="threadBaselineImport" type="file" accept=".json"></label><label>Component <select id="threadDesComponent"><option value="">Select component</option><option value="FRAME">Frame</option><option value="FORK">Fork</option></select></label><label><input id="threadDesScope" type="checkbox"> Both snapshots cover exactly this one component (not a mixed frameset).</label><label>Deterministic seed <input id="threadDesSeed" type="number" min="0" max="4294967295" value="912345"></label><button id="threadDesRun" type="button">Compare with existing DES engine</button><p id="threadDesOutput" role="status"></p><button id="threadReceiptDownload" type="button" disabled>Download review packet for JARVIS / engineering / finance</button></details>
+ </section>`;
+ return initFactoryThread(host.ownerDocument);
 }

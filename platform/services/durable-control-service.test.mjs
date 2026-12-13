@@ -115,6 +115,46 @@ test('control snapshot combines durable state with the capability-scoped agent f
   assert.equal(snapshot.mode, 'DURABLE_POSTGRES');
   assert.equal(snapshot.agents.length, 16);
   assert.equal(snapshot.approvals[0].id, 'apr-1');
+  assert.equal(snapshot.executionQueue.sampleLimit, 50);
+});
+
+test('control snapshot propagates authoritative execution queue counts without losing legacy metrics', async () => {
+  const baseStore = makeStore();
+  const store = {
+    ...baseStore,
+    async snapshot() {
+      const base = await baseStore.snapshot();
+      return {
+        ...base,
+        executions: [{ id: 'exec-1', status: 'SUCCEEDED', updatedAt: '2026-12-12T00:00:00Z' }],
+        metrics: {
+          ...base.metrics,
+          executionPending: 50,
+          executionDeadLetter: 53,
+          executionLeased: 0,
+          executionSucceeded: 937,
+          pendingCount: 0,
+          activeFailedCount: 0,
+          historicalFailedCount: 103,
+          disposedCount: 103,
+          sampleLimit: 50,
+          sampleTruncated: true,
+        },
+      };
+    },
+  };
+  const service = createDurableControlService({ store });
+  const snapshot = await service.snapshot();
+
+  assert.equal(snapshot.executionQueue.authoritative, true);
+  assert.equal(snapshot.executionQueue.pendingCount, 0);
+  assert.equal(snapshot.executionQueue.activeFailedCount, 0);
+  assert.equal(snapshot.executionQueue.historicalFailedCount, 103);
+  assert.equal(snapshot.executionQueue.disposedCount, 103);
+  assert.equal(snapshot.executionQueue.sampleLimit, 50);
+  assert.equal(snapshot.executionQueue.sampleTruncated, true);
+  assert.equal(snapshot.metrics.executionPending, 50);
+  assert.equal(snapshot.metrics.executionDeadLetter, 53);
 });
 
 test('approval decisions are delegated with authenticated actor identity', async () => {

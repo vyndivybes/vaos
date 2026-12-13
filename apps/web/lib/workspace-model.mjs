@@ -1,3 +1,5 @@
+import { summarizeExecutionQueue } from '../../../platform/execution/execution-queue-summary.mjs';
+
 const MODULES = Object.freeze([
   { id: 'command', label: 'Overview', group: 'Operate', glyph: 'CC', description: 'Company status and daily work.' },
   { id: 'portfolio', label: 'Group Overview', group: 'Business', glyph: 'GO', description: 'Check your six divisions, their sources and planning records.' },
@@ -497,28 +499,38 @@ function domainEvidenceRows(domainWorkspaces) {
   );
 }
 
-// The snapshot RPC returns aggregate PENDING + FAILED, plus at most 50 job rows.
-// A historical date is not evidence of disposition, review, or successful execution.
+// Prefer authoritative full-table counts from the backend RPC whenever present;
+// otherwise report the legacy snapshot aggregates and sample-only breakdown honestly.
 function executionReview(metrics, executions) {
-  const count = key => Number.isSafeInteger(metrics[key]) && metrics[key] >= 0 ? metrics[key] : null;
-  const pendingOrFailed = count('executionPending');
-  const dead = count('executionDeadLetter');
-  const cutoff = Date.parse('2026-11-29T00:00:00Z');
-  let historical = 0, later = 0, undated = 0;
-  for (const job of executions) {
-    if (!['FAILED', 'DEAD_LETTER'].includes(job?.status)) continue;
-    const time = typeof job.updatedAt === 'string' ? Date.parse(job.updatedAt) : NaN;
-    if (!Number.isFinite(time)) undated++;
-    else if (time < cutoff) historical++;
-    else later++;
-  }
-  const needsReview = pendingOrFailed > 0 || dead > 0 || historical + later + undated > 0;
+  const summary = summarizeExecutionQueue(metrics, executions);
+  const pendingOrFailed = summary.executionPending ?? 'Unknown';
+  const dead = summary.executionDeadLetter ?? 'Unknown';
+  const detail = summary.authoritative
+    ? `Authoritative execution queue counts · ${summary.pendingCount} pending · ${summary.activeFailedCount} active failed · ${summary.historicalFailedCount} historical failed (${summary.disposedCount} disposed) · sample ${summary.sampleCount}/${summary.sampleLimit}${summary.sampleTruncated ? ' (truncated)' : ''}.`
+    : 'Failed or dead-letter records among ' + summary.sampleCount + ' snapshot rows only · before 29 Nov 2026 UTC: ' +
+      summary.sampleBreakdown.historical + ' · since cutoff: ' + summary.sampleBreakdown.sinceCutoff + ' · unknown date: ' + summary.sampleBreakdown.undated + '. Dispositions not verified.';
+  const meta = summary.authoritative
+    ? [
+        { label: 'Pending', value: String(summary.pendingCount) },
+        { label: 'Active failed', value: String(summary.activeFailedCount) },
+        { label: 'Historical failed', value: String(summary.historicalFailedCount) },
+        { label: 'Disposed', value: String(summary.disposedCount) },
+        { label: 'Leased', value: String(summary.executionLeased ?? 'Unknown') },
+        { label: 'Succeeded', value: String(summary.executionSucceeded ?? 'Unknown') },
+      ]
+    : [
+        { label: 'Pending or failed', value: String(pendingOrFailed) },
+        { label: 'Dead letter', value: String(dead) },
+        { label: 'Leased', value: String(summary.executionLeased ?? 'Unknown') },
+        { label: 'Succeeded', value: String(summary.executionSucceeded ?? 'Unknown') },
+      ];
   return {
-    status: needsReview ? 'ATTENTION' : pendingOrFailed === null || dead === null ? 'UNKNOWN' : 'HEALTHY',
-    pendingOrFailed: pendingOrFailed ?? 'Unknown',
-    dead: dead ?? 'Unknown',
-    detail: 'Failed or dead-letter records among '+executions.length+' snapshot rows only · before 29 Nov 2026 UTC: '+
-      historical+' · since cutoff: '+later+' · unknown date: '+undated+'. Dispositions not verified.',
+    ...summary,
+    pendingOrFailed,
+    dead,
+    subtitle: summary.authoritative ? 'Authoritative execution queue counts' : 'Execution totals across all dates',
+    detail,
+    meta,
   };
 }
 
@@ -670,14 +682,9 @@ function buildOperationalViews({ agents, approvals, events, domainWorkspaces, ru
       id: 'admin:execution',
       title: 'Execution queue',
       status: queue.status,
-      subtitle: 'Execution totals across all dates',
+      subtitle: queue.subtitle,
       detail: queue.detail,
-      meta: [
-        { label: 'Pending or failed', value: String(queue.pendingOrFailed) },
-        { label: 'Dead letter', value: String(queue.dead) },
-        { label: 'Leased', value: String(metrics.executionLeased ?? 'Unknown') },
-        { label: 'Succeeded', value: String(metrics.executionSucceeded ?? 'Unknown') },
-      ],
+      meta: queue.meta,
     }),
     operationalRow({
       id: 'admin:governance',
@@ -728,7 +735,9 @@ function buildOperationalViews({ agents, approvals, events, domainWorkspaces, ru
       summary: [
         summaryItem('Risk records', projectRisk.length, 'durable project exposure'),
         summaryItem('Verified', projectRisk.filter((record) => record.evidence.count > 0).length, 'evidence-backed'),
-        summaryItem('Pending or failed', queue.pendingOrFailed, 'all dates combined'),
+        queue.authoritative
+          ? summaryItem('Execution pending', queue.pendingCount, 'authoritative queue')
+          : summaryItem('Pending or failed', queue.pendingOrFailed, 'all dates combined'),
         summaryItem('Project agents', projectAgents.length, 'orchestrator / controls / risk'),
       ],
       rows: projectRows,
@@ -739,8 +748,12 @@ function buildOperationalViews({ agents, approvals, events, domainWorkspaces, ru
       summary: [
         summaryItem('Pending approvals', approvals.length, 'human gate'),
         summaryItem('Governance events', governanceEvents.length, 'current snapshot'),
-        summaryItem('Pending or failed', queue.pendingOrFailed, 'all dates combined'),
-        summaryItem('Dead letter', queue.dead, 'all dates combined'),
+        queue.authoritative
+          ? summaryItem('Execution pending', queue.pendingCount, 'authoritative queue')
+          : summaryItem('Pending or failed', queue.pendingOrFailed, 'all dates combined'),
+        queue.authoritative
+          ? summaryItem('Active failed', queue.activeFailedCount, `${queue.historicalFailedCount} historical (${queue.disposedCount} disposed)`)
+          : summaryItem('Dead letter', queue.dead, 'all dates combined'),
       ],
       rows: governanceRows,
     },
@@ -795,6 +808,10 @@ export function buildWorkspaceModel(runtimeSnapshot) {
   const domainWorkspaces = buildDomainWorkspaces(runtimeSnapshot.domains);
   const traceGraph = buildTraceGraph(domainWorkspaces, runtimeSnapshot.digitalThreadLinks);
   const workforce = normalizeWorkforce(runtimeSnapshot, agents);
+  const executionQueue = summarizeExecutionQueue(
+    runtimeSnapshot.metrics || {},
+    Array.isArray(runtimeSnapshot.executions) ? runtimeSnapshot.executions : [],
+  );
   const operationalViews = buildOperationalViews({
     agents,
     approvals,
@@ -816,13 +833,23 @@ export function buildWorkspaceModel(runtimeSnapshot) {
     domainWorkspaces,
     traceGraph,
     workforce,
+    executionQueue,
     operationalViews,
     pulse: {
       governance: 'Policy-gated',
       evidenceCoverage: null,
       openApprovals: approvals.length,
       agentFleet: fleet,
-      executionQueue: Number.isSafeInteger(runtimeSnapshot.metrics?.executionPending) && runtimeSnapshot.metrics.executionPending >= 0 ? runtimeSnapshot.metrics.executionPending : null,
+      executionQueue: executionQueue.authoritative ? executionQueue.pendingCount : executionQueue.executionPending,
+      executionQueueCounts: {
+        authoritative: executionQueue.authoritative,
+        pendingCount: executionQueue.pendingCount,
+        activeFailedCount: executionQueue.activeFailedCount,
+        historicalFailedCount: executionQueue.historicalFailedCount,
+        disposedCount: executionQueue.disposedCount,
+        sampleLimit: executionQueue.sampleLimit,
+        sampleTruncated: executionQueue.sampleTruncated,
+      },
       decisionLatency: runtimeSnapshot.mode === 'DURABLE_POSTGRES' ? 'durable / policy-gated' : 'policy-gated',
     },
   };

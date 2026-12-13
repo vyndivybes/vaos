@@ -71,3 +71,28 @@ test('FT7: JARVIS answers material balance from the actual scenario and refuses 
   assert.equal(formatDesMaterialBalance({status:'HOLD'}),null);
   assert.equal(answerFactoryQuery('change material balance',{}).status,'HOLD');
 });
+
+test('FT6: historian rechecks equipment bounds and rejects ambiguous snapshots',async()=>{
+ const now=Date.parse('2026-12-13T12:00:00Z');
+ const sample={deviceId:'ENV-01',lastSequence:1,observedAt:new Date(now).toISOString(),readings:{humidityPercent:50}};
+ async function read(states){
+  const handler=createFactoryTelemetryIngestHandler({
+   sessionVerifier:founder,now:()=>now,controlRpc:async()=>({registeredGateways:1,states})
+  });
+  const res=response();
+  await handler({method:'GET',headers:{},env:{SUPABASE_URL:'https://example.test',VAOS_DB_RPC_SECRET:'fixture'}},res);
+  return res;
+ }
+ for(const patch of [{lastSequence:-1},{lastSequence:1.2},{readings:{}},{readings:{spindleRpm:5}},
+  {readings:{humidityPercent:101}},{readings:{humidityPercent:'50'}}]){
+  const res=await read([{...sample,...patch}]);
+  assert.equal(res.code,200);
+  assert.equal(res.body.data.observedDevices,0);
+  const device=res.body.data.devices.find(d=>d.deviceId===sample.deviceId);
+  assert.equal(device.status,'HOLD');
+  assert.equal(device.readings,null);
+ }
+ assert.equal((await read([sample,sample])).code,503);
+ assert.equal((await read(null)).code,503);
+ assert.equal((await read([sample])).body.data.observedDevices,1);
+});

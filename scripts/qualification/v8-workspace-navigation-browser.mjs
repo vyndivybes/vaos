@@ -239,6 +239,15 @@ try{
    assert.equal(await knowledge.locator('body').evaluate(b=>getComputedStyle(b).backgroundColor),'rgb(8, 12, 17)');
    assert.ok(await knowledge.locator('#node-query').isVisible());
    await page.screenshot({path:resolve(output,'knowledge-graph-'+width+'.png')});
+   await page.evaluate(()=>location.hash="#tool/visual-intelligence");
+   const biFrame=page.frameLocator("#v8-workspace-content iframe");
+   await biFrame.locator(".evi-demand").waitFor({state:"visible"});
+   await biFrame.getByRole("button",{name:"Check department sources",exact:true}).click();
+   await biFrame.locator(".evi-notice").filter({hasText:"HOLD"}).waitFor({state:"visible"});
+   assert.match(await biFrame.locator(".evi-demand-result").innerText(),/unavailable/);
+   await biFrame.getByRole("link",{name:"Open Factory Twin planning"}).click();
+   await page.waitForURL("**/v8#factory/6/sales");
+   await page.locator("#v8-sales-evidence").waitFor({state:"visible"});
    results.push({width,height,engineeringViews:8,scope:'ISOLATED_AUTHENTICATED_FIXTURE',status:'PASS'});
    console.log('V8 NAVIGATION BROWSER PASS',width,height);
   }finally{await page.close();}

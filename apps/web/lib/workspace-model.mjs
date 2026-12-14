@@ -517,7 +517,6 @@ function executionReview(metrics, executions) {
         { label: 'Pending', value: String(summary.pendingCount) },
         { label: 'Active failed', value: String(summary.activeFailedCount) },
         { label: 'Historical failed', value: String(summary.historicalFailedCount) },
-        { label: 'Reviewed dispositions', value: String(summary.disposedCount) },
         ...(summary.reviewEvidenceAvailable ? [
           { label: 'Disposition records', value: String(summary.dispositionRecordCount) },
           { label: 'Reviewed dispositions', value: String(summary.reviewedDispositionCount) },

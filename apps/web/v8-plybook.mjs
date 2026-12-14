@@ -77,8 +77,11 @@ export async function verifyV8PlyBookEvidenceBundle(bundle){
  const actual=bundle.materialProvenance.map(m=>m?.materialId).sort();
  if(new Set(actual).size!==actual.length||actual.some((id,i)=>id!==expected[i]))throw Error('Material provenance does not match the Ply Book material IDs');
  for(const m of bundle.materialProvenance){
+  if(!record(m))throw Error('Invalid material provenance row');
   const valid=text(m.supplier,160)&&text(m.datasheetRevision,100)&&text(m.sourceDocument,200)&&SHA256.test(m.datasheetSha256||'');
-  if(m.provenanceStatus===(valid?'MISSING_SOURCE_EVIDENCE':'VERIFIED_REFERENCE'))throw Error('Material provenance status mismatch');
+  const any=!!(m.supplier||m.datasheetRevision||m.sourceDocument||m.datasheetSha256||m.sourceCitation);
+  const expected=valid?'VERIFIED_REFERENCE':any?'INVALID_SOURCE_EVIDENCE':'MISSING_SOURCE_EVIDENCE';
+  if(m.provenanceStatus!==expected)throw Error('Material provenance status mismatch');
  }
  const expectedStatus=bundle.materialProvenance.every(m=>m.provenanceStatus==='VERIFIED_REFERENCE')?'READY_FOR_ENGINEERING_REVIEW':'HOLD';
  if(bundle.validationStatus!==expectedStatus)throw Error('Material provenance summary status mismatch');

@@ -219,3 +219,15 @@ test('applyContourToBabylonMesh writes vertex colors for verified fields and nev
   assert.equal(written.get('color').length, 12);
   assert.deepEqual(albedo, [1, 1, 1]);
 });
+
+test('V28 local viewer verifies both component fields across checkout line endings and refuses edits', async () => {
+  const {readScreeningField} = await import('../v28-review.mjs');
+  const file = new URL('../../../digital-thread/reviews/r56-v28/V28_FRAME_FORK_NODAL_STRESS_FIELD.json', import.meta.url);
+  const text = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  for (const input of [text, text.replace(/\n/g, '\r\n')]) {
+    const field = await readScreeningField(input);
+    assert.equal(field.frame.component, 'v28_ek75_frame');
+    assert.match(field.fork.component, /fk75/);
+  }
+  await assert.rejects(readScreeningField(text.replace('CalculiX', 'unknown')), /hash mismatch/);
+});

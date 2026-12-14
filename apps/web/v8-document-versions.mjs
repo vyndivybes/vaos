@@ -30,6 +30,7 @@ export async function validateV8EngineeringDocument(file){
  if(!record(file)||typeof file.name!=='string'||!SAFE_NAME.test(file.name.trim()))throw Error('FILE_NAME_INVALID');
  const name=file.name.trim();
  const type=fileKind(name);
+ if(typeof file.base64!=='string'||file.base64.length>Math.ceil(type.maxBytes/3)*4+4)throw Error('FILE_TOO_LARGE');
  const bytes=decodeBase64(file.base64);
  if(bytes.byteLength<8||bytes.byteLength>type.maxBytes)throw Error('FILE_TOO_LARGE');
  if(type.kind==='CAD_STEP'){

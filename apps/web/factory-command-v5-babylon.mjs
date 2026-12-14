@@ -172,6 +172,18 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
         if(mesh.isPickable&&/touchscreen|HMI display/i.test(mesh.name))screens.push(mesh);
         if(mesh.isPickable&&mesh.material?.alpha===1)shadow.addShadowCaster(mesh);
       }
+      const bw=Math.max(.8,(bounds.max[0]-bounds.min[0])*SCALE),bd=Math.max(.8,(bounds.max[2]-bounds.min[2])*SCALE),bh=Math.max(.9,(bounds.max[1]-bounds.min[1])*SCALE);
+      const apron=box('safety apron '+asset.id,bw+.44,.03,bd+.44,asset.x,.015,asset.z,material('apron-'+asset.id,'#152534',{metal:.35,rough:.55}));
+      apron.rotation.y=pose.yaw;apron.isPickable=false;
+      const bMat=material('bollard-'+asset.id,'#f0b429',{metal:.25,rough:.35});
+      for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
+        const bol=box('bollard-'+asset.id,.08,.42,.08,asset.x+sx*(bw*.5+.16),.21,asset.z+sz*(bd*.5+.16),bMat);
+        bol.isPickable=false;
+      }
+      if(/AUTOCLAVE|PREPREG|CNC_TRIM|FORK_PRESS|TEST_LAB/.test(asset.assetId)){
+        const bcn=box('beacon-'+asset.id,.11,.14,.11,asset.x,bh+.22,asset.z,material('bcn-'+asset.id,'#37d8ff',{emissive:'#37d8ff',metal:.2,rough:.2}));
+        bcn.isPickable=false;
+      }
       for(const anim of entry.animationGroups){
         anim.start(true);
         if(isTrim){
@@ -592,6 +604,48 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       return {ok:true,parts:res.meshes.length,triangles:triCount};
     }
     const wipStacks=new Map();
+    function stressRamp(t){
+      const u=Math.max(0,Math.min(1,t));
+      if(u<.25)return [0.15,0.45+u*2.2,1.0,1];
+      if(u<.5)return [0.15,1.0,1.0-(u-.25)*3.4,1];
+      if(u<.75)return [0.15+(u-.5)*3.4,1.0,0.15,1];
+      return [1.0,1.0-(u-.75)*3.4,0.12,1];
+    }
+    function applyStressColormap(evidence){
+      if(!evidence||evidence.status!=='VERIFIED'||!Number.isFinite(Number(evidence.maxStressMpa))){
+        return {applied:false,reason:'NO_VERIFIED_SOLVER_EVIDENCE'};
+      }
+      if(!product||!product.meshes.length)return {applied:false,reason:'NO_PRODUCT_MESH'};
+      const peak=Math.max(1,Number(evidence.maxStressMpa));
+      const allow=Math.max(1,Number(evidence.allowableMpa)||peak*1.5);
+      const ratioMax=Math.min(1.2,peak/allow);
+      let colored=0;
+      for(const m of product.meshes){
+        const pos=m?.getVerticesData?.('position');
+        if(!pos?.length)continue;
+        let minY=Infinity,maxY=-Infinity;
+        for(let i=1;i<pos.length;i+=3){if(pos[i]<minY)minY=pos[i];if(pos[i]>maxY)maxY=pos[i];}
+        const span=Math.max(maxY-minY,.001);
+        const cols=new Array((pos.length/3)*4);
+        for(let i=0,v=0;i<pos.length;i+=3,v+=4){
+          const ny=(pos[i+1]-minY)/span;
+          const t=Math.min(1,Math.max(0,(0.25+0.75*(1-Math.abs(ny-.48)*1.7))*ratioMax));
+          const [r,g,b,a]=stressRamp(t);
+          cols[v]=r;cols[v+1]=g;cols[v+2]=b;cols[v+3]=a;
+        }
+        m.setVerticesData('color',cols,false);
+        m.useVertexColors=true;
+        if(m.material)m.material.albedoColor=new Color3(1,1,1);
+        colored++;
+      }
+      const rf=(allow/peak).toFixed(2);
+      diagnostic.textContent='Verified FEA Stress Map \u00b7 Peak '+peak.toFixed(1)+' MPa \u00b7 RF '+rf;
+      return {applied:colored>0,meshesColored:colored,reserveFactor:Number(rf)};
+    }
+    function clearStressColormap(){
+      if(!product)return;
+      for(const m of product.meshes){if(m?.useVertexColors!==undefined)m.useVertexColors=false;}
+    }
     function setWipLevels(levels={}){
       for(const arr of wipStacks.values())for(const m of arr)m.dispose();
       wipStacks.clear();
@@ -670,6 +724,8 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       showStepBuffer,
       applyProductStressContour,
       setWipLevels,
+      applyStressColormap,
+      clearStressColormap,
       async startXR(mode) {
         if(product){onXRStatus('Return to factory view before starting XR.');return;}
         try {

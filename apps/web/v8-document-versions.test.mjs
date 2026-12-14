@@ -19,7 +19,7 @@ test('accepts STEP/STP source files but marks geometry parsing as separate quali
 
 test('accepts XLSX OOXML workbooks and refuses renamed non-workbooks', async () => {
   const valid = {name:'plybook.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    base64:Buffer.from('PK\u0003\u0004workbook.xml').toString('base64')};
+    base64:Buffer.from('PK\u0003\u0004[Content_Types].xml xl/workbook.xml').toString('base64')};
   assert.equal((await validateV8EngineeringDocument(valid)).kind,'ENGINEERING_WORKBOOK');
   await assert.rejects(()=>validateV8EngineeringDocument({name:'fake.xlsx',base64:Buffer.from('not zip').toString('base64')}),
     /XLSX_PACKAGE_INVALID/);
@@ -33,8 +33,8 @@ test('rejects unsupported extensions, malformed base64, oversized files and inva
 });
 
 test('each upload receives a separate immutable version and never mutates earlier version records', () => {
-  const first = nextV8DocumentVersion([], {versionId:'v1',sha256:'a'.repeat(64),objectKey:'a'});
-  const second = nextV8DocumentVersion([first], {versionId:'v2',sha256:'b'.repeat(64),objectKey:'b'});
+  const first = nextV8DocumentVersion([], {versionId:'v12345678',sha256:'a'.repeat(64),objectKey:'a'});
+  const second = nextV8DocumentVersion([first], {versionId:'v87654321',sha256:'b'.repeat(64),objectKey:'b'});
   assert.equal(first.version,'V1');
   assert.equal(second.version,'V2');
   assert.equal(first.objectKey,'a');

@@ -190,3 +190,4 @@ platform/execution/jarvis-a01-mission-tick.test.mjs
 apps/web/v8-plybook.test.mjs
 apps/web/v8-product-engineering.test.mjs
 apps/web/v8-workspace-navigation.test.mjs
+apps/web/v8-clt.test.mjs

@@ -75,13 +75,12 @@ export function createV8DocumentVersionsHandler({
     const next={schema:'VAOS_V8_DOCUMENT_MANIFEST_V1',documentId:docId,name:validated.name,kind:validated.kind,
      activeVersionId:manifest?.activeVersionId||null,versions:[...versions,version],
      createdAt:manifest?.createdAt||now().toISOString(),updatedAt:now().toISOString(),
-     deletedAt:null,actionAuthorized:false};
+     deletedAt:null,actionAuthorized:false,
+     auditEvents:[...(manifest?.auditEvents||[]),{event:'VERSION_UPLOADED',documentId:docId,versionId,
+      sha256:validated.sha256,actor:session.email,at:now().toISOString()}]};
     const saved=await bucket.put(key,JSON.stringify(next),{onlyIf:prior?{etagMatches:prior.etag}:{etagDoesNotMatch:'*'},
      httpMetadata:{contentType:'application/json'}});
     if(!saved?.etag){await bucket.delete(objectKey);return fail(res,409,'DOCUMENT_VERSION_CONFLICT_RETRY');}
-    await bucket.put(ROOT+'audit/'+uuid()+'.json',JSON.stringify({event:'VERSION_UPLOADED',documentId:docId,
-     versionId,sha256:validated.sha256,actor:session.email,at:now().toISOString()}),
-     {onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'application/json'}});
     return res.status(201).json({data:{documentId:docId,version,activeVersionId:next.activeVersionId,
      persisted:true,actionAuthorized:false}});
    }
@@ -99,11 +98,10 @@ export function createV8DocumentVersionsHandler({
     manifest.versions=manifest.versions.map(v=>({...v,status:v.versionId===target.versionId?'ACTIVE':
      (v.status==='ACTIVE'?'RETAINED':v.status)}));
     manifest.activeVersionId=target.versionId;manifest.updatedAt=now().toISOString();
+    manifest.auditEvents=[...(manifest.auditEvents||[]),{event:'VERSION_ACTIVATED',documentId:docId,
+     previousVersionId:previous,versionId:target.versionId,actor:session.email,at:now().toISOString()}];
     const saved=await bucket.put(key,JSON.stringify(manifest),{onlyIf:{etagMatches:object.etag},httpMetadata:{contentType:'application/json'}});
     if(!saved?.etag)return fail(res,409,'DOCUMENT_VERSION_CONFLICT_RETRY');
-    await bucket.put(ROOT+'audit/'+uuid()+'.json',JSON.stringify({event:'VERSION_ACTIVATED',documentId:docId,
-     previousVersionId:previous,versionId:target.versionId,actor:session.email,at:now().toISOString()}),
-     {onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'application/json'}});
     return res.status(200).json({data:{documentId:docId,activeVersionId:target.versionId,actionAuthorized:false}});
    }
    if(req.method==='POST'&&body.action==='reference'){
@@ -113,6 +111,8 @@ export function createV8DocumentVersionsHandler({
     if(!target)return fail(res,404,'DOCUMENT_VERSION_NOT_FOUND');
     if(!target.references.includes(body.referenceId))target.references.push(body.referenceId);
     manifest.updatedAt=now().toISOString();
+    manifest.auditEvents=[...(manifest.auditEvents||[]),{event:'VERSION_REFERENCED',documentId:docId,
+     versionId:target.versionId,referenceId:body.referenceId,actor:session.email,at:now().toISOString()}];
     const saved=await bucket.put(key,JSON.stringify(manifest),{onlyIf:{etagMatches:object.etag},httpMetadata:{contentType:'application/json'}});
     if(!saved?.etag)return fail(res,409,'DOCUMENT_VERSION_CONFLICT_RETRY');
     return res.status(200).json({data:{referenced:true,actionAuthorized:false}});
@@ -137,12 +137,11 @@ export function createV8DocumentVersionsHandler({
      return res.status(409).json({error:{code:'VERSION_REFERENCED_BY_ENGINEERING_EVIDENCE',message:'This version is referenced by engineering evidence. Confirm deletion to remove file bytes while retaining the evidence record and audit metadata.',affectedReferences:target.references}});
     target.status='DELETED';target.deletedAt=now().toISOString();target.deletedBy=session.email;
     manifest.updatedAt=now().toISOString();
+    manifest.auditEvents=[...(manifest.auditEvents||[]),{event:'VERSION_DELETED',documentId:docId,
+     versionId:target.versionId,actor:session.email,at:now().toISOString(),retainedReferences:target.references||[]}];
     const saved=await bucket.put(key,JSON.stringify(manifest),{onlyIf:{etagMatches:object.etag},httpMetadata:{contentType:'application/json'}});
     if(!saved?.etag)return fail(res,409,'DOCUMENT_VERSION_CONFLICT_RETRY');
     await bucket.delete(target.objectKey);
-    await bucket.put(ROOT+'audit/'+uuid()+'.json',JSON.stringify({event:'VERSION_DELETED',documentId:docId,
-     versionId:target.versionId,actor:session.email,at:now().toISOString()}),
-     {onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'application/json'}});
     return res.status(200).json({data:{deleted:true,versionId:target.versionId,auditRetained:true}});
    }
    if(req.method==='DELETE'&&body.action==='delete-document'){
@@ -153,12 +152,11 @@ export function createV8DocumentVersionsHandler({
     manifest.activeVersionId=null;
     manifest.versions=manifest.versions.map(v=>({...v,status:'DELETED',deletedAt:now().toISOString(),deletedBy:session.email}));
     manifest.deletedAt=now().toISOString();manifest.updatedAt=now().toISOString();
+    manifest.auditEvents=[...(manifest.auditEvents||[]),{event:'DOCUMENT_HISTORY_DELETED',documentId:docId,
+     actor:session.email,versionCount:manifest.versions.length,at:now().toISOString(),affectedReferences}];
     const saved=await bucket.put(key,JSON.stringify(manifest),{onlyIf:{etagMatches:object.etag},httpMetadata:{contentType:'application/json'}});
     if(!saved?.etag)return fail(res,409,'DOCUMENT_VERSION_CONFLICT_RETRY');
     for(const version of manifest.versions)await bucket.delete(version.objectKey);
-    await bucket.put(ROOT+'audit/'+uuid()+'.json',JSON.stringify({event:'DOCUMENT_HISTORY_DELETED',documentId:docId,
-     actor:session.email,versionCount:manifest.versions.length,at:now().toISOString()}),
-     {onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'application/json'}});
     return res.status(200).json({data:{deleted:true,versionsDeleted:manifest.versions.length,auditRetained:true}});
    }
    return fail(res,422,'DOCUMENT_ACTION_INVALID');

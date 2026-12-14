@@ -15,7 +15,7 @@ const verifiedReceipt=Object.freeze({
  actionType:'PRODUCTION.OBSERVE_WIP',jobId:'job-1',intentId:'intent-1',
  adapterId:'vyndi.read-bridge.v1',sourceAuthority:'getProductionJobCards',
  sourceContentSha256:'a'.repeat(64),independentlyReRead:true,observedRows:2,
- signedReadEvidence:{schemaVersion:'VAOS_L5_SIGNED_READ_PAIR_V1',firstRead:{timestamp:'1797260349000',nonceSha256:'1'.repeat(64),bodySha256:'b'.repeat(64)},secondRead:{timestamp:'1797260349001',nonceSha256:'2'.repeat(64),bodySha256:'c'.repeat(64)},sourceContentSha256:'a'.repeat(64)},
+ signedReadEvidence:{schemaVersion:'VAOS_L5_SIGNED_READ_PAIR_V1',firstRead:{timestamp:'1797260349000',nonceSha256:'1'.repeat(64),bodySha256:'b'.repeat(64)},secondRead:{timestamp:'1797260349001',nonceSha256:'2'.repeat(64),bodySha256:'b'.repeat(64)},sourceContentSha256:'a'.repeat(64)},
  verified:true,businessWrites:false,
 });
 function harness({mode='read-only-v1',state=snapshot,intentStatus='AUTHORIZED',

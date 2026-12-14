@@ -505,8 +505,11 @@ function executionReview(metrics, executions) {
   const summary = summarizeExecutionQueue(metrics, executions);
   const pendingOrFailed = summary.executionPending ?? 'Unknown';
   const dead = summary.executionDeadLetter ?? 'Unknown';
+  const reviewDetail = summary.reviewEvidenceAvailable
+    ? ` · ${summary.reviewedDispositionCount} reviewed · ${summary.unverifiedDispositionCount} unverified · ${summary.unreviewedHistoricalFailureCount} awaiting review`
+    : ' · disposition review evidence unavailable';
   const detail = summary.authoritative
-    ? `Authoritative execution queue counts · ${summary.pendingCount} pending · ${summary.activeFailedCount} active failed · ${summary.historicalFailedCount} historical failed (${summary.disposedCount} disposed) · sample ${summary.sampleCount}/${summary.sampleLimit}${summary.sampleTruncated ? ' (truncated)' : ''}.`
+    ? `Authoritative execution queue counts · ${summary.pendingCount} pending · ${summary.activeFailedCount} active failed · ${summary.historicalFailedCount} historical failed (${summary.disposedCount} reviewed dispositions) · sample ${summary.sampleCount}/${summary.sampleLimit}${summary.sampleTruncated ? ' (truncated)' : ''}${reviewDetail}.`
     : 'Failed or dead-letter records among ' + summary.sampleCount + ' snapshot rows only · before 29 Nov 2026 UTC: ' +
       summary.sampleBreakdown.historical + ' · since cutoff: ' + summary.sampleBreakdown.sinceCutoff + ' · unknown date: ' + summary.sampleBreakdown.undated + '. Dispositions not verified.';
   const meta = summary.authoritative
@@ -514,7 +517,13 @@ function executionReview(metrics, executions) {
         { label: 'Pending', value: String(summary.pendingCount) },
         { label: 'Active failed', value: String(summary.activeFailedCount) },
         { label: 'Historical failed', value: String(summary.historicalFailedCount) },
-        { label: 'Disposed', value: String(summary.disposedCount) },
+        { label: 'Reviewed dispositions', value: String(summary.disposedCount) },
+        ...(summary.reviewEvidenceAvailable ? [
+          { label: 'Disposition records', value: String(summary.dispositionRecordCount) },
+          { label: 'Reviewed dispositions', value: String(summary.reviewedDispositionCount) },
+          { label: 'Unverified dispositions', value: String(summary.unverifiedDispositionCount) },
+          { label: 'Awaiting review', value: String(summary.unreviewedHistoricalFailureCount) },
+        ] : []),
         { label: 'Leased', value: String(summary.executionLeased ?? 'Unknown') },
         { label: 'Succeeded', value: String(summary.executionSucceeded ?? 'Unknown') },
       ]
@@ -847,6 +856,11 @@ export function buildWorkspaceModel(runtimeSnapshot) {
         activeFailedCount: executionQueue.activeFailedCount,
         historicalFailedCount: executionQueue.historicalFailedCount,
         disposedCount: executionQueue.disposedCount,
+        dispositionRecordCount: executionQueue.dispositionRecordCount,
+        reviewedDispositionCount: executionQueue.reviewedDispositionCount,
+        unverifiedDispositionCount: executionQueue.unverifiedDispositionCount,
+        unreviewedHistoricalFailureCount: executionQueue.unreviewedHistoricalFailureCount,
+        reviewEvidenceAvailable: executionQueue.reviewEvidenceAvailable,
         sampleLimit: executionQueue.sampleLimit,
         sampleTruncated: executionQueue.sampleTruncated,
       },

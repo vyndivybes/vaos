@@ -45,6 +45,7 @@ function vyndiReadAdapter(vyndiBridge, actionType) {
     const sourceEvidence=verifiedReadback ? {
       sourceContentSha256:verifiedReadback.sourceContentSha256,
       independentlyReRead:true,observedRows:verifiedReadback.observedRows,
+      signedReadEvidence:verifiedReadback.signedReadEvidence,
     } : {};
     return {
       adapterId: 'vyndi.read-bridge.v1',

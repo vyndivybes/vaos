@@ -7,6 +7,18 @@
  */
 export const PRODUCTION_OBSERVATION_ACTION = 'PRODUCTION.OBSERVE_WIP';
 const ID_PATTERN = /^VAOS-[A-Z0-9-]{8,90}$/;
+function validSignedReadEvidence(value, sourceContentSha256) {
+  const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+  const timestamp=x=>typeof x==='string'&&/^\d{13}$/.test(x);
+  const first=value?.firstRead,second=value?.secondRead;
+  return value?.schemaVersion==='VAOS_L5_SIGNED_READ_PAIR_V1'
+    &&timestamp(first?.timestamp)&&timestamp(second?.timestamp)
+    &&hash(first?.nonceSha256)&&hash(second?.nonceSha256)
+    &&first.nonceSha256!==second.nonceSha256
+    &&hash(first?.bodySha256)&&hash(second?.bodySha256)&&first.bodySha256===second.bodySha256
+    &&value.sourceContentSha256===sourceContentSha256;
+}
+
 const HOLD = (reason) => ({status:'HOLD',actionType:PRODUCTION_OBSERVATION_ACTION,reason});
 
 export async function runProductionReadOnlyObservation({
@@ -85,6 +97,7 @@ export async function runProductionReadOnlyObservation({
       &&receipt.sourceAuthority==='getProductionJobCards'
       &&/^[a-f0-9]{64}$/.test(receipt.sourceContentSha256||'')
       &&receipt.independentlyReRead===true
+      &&validSignedReadEvidence(receipt.signedReadEvidence,receipt.sourceContentSha256)
       &&Number.isInteger(receipt.observedRows)&&receipt.observedRows>=0
       &&receipt.verified===true
       &&receipt.businessWrites===false;

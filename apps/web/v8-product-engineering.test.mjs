@@ -24,3 +24,13 @@ test('overview labels solver and source limitations explicitly rather than showi
  assert.match(text,/NO_APPROVED_SOLVER_DATA/);
  assert.match(text,/not released|not approved/i);
 });
+
+test('Product Engineering mounts the native controlled Ply Book provenance workflow',()=>{
+ const source=read('./v8-product-engineering.mjs');
+ assert.match(source,/mountV8PlyBook/);
+ const workflow=read('./v8-plybook.mjs');
+ assert.match(workflow,/VAOS_V8_PLYBOOK_MATERIAL_PACKET_V1/);
+ assert.match(workflow,/VAOS_V8_PLYBOOK_EVIDENCE_BUNDLE_V1/);
+ assert.match(workflow,/verifyDefinition/);
+ assert.match(workflow,/productionAuthorized:false/);
+});

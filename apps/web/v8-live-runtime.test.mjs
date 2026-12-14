@@ -197,6 +197,12 @@ test('V8 KPI renderers expose data-first cards, distinct metric keys and explici
   assert.match(html, /querySelectorAll\('\.kpi \.val,\.nx-number'\)/);
 });
 
+test('live Product Twin links to the V28 private viewer and explains local file handling', () => {
+  const html = applyV8KpiFunctionalPatch(readFileSync(new URL('./vaos-v8.html', import.meta.url), 'utf8'));
+  assert.match(html, /href="\/product-twin\.html">Open V28 private CAD review/);
+  assert.match(html, /selected files stay in your browser/);
+});
+
 
 test('live V8 unlocks the shared native renderer without the local-only marker or an automatic V5 iframe', () => {
   const html = applyV8KpiFunctionalPatch(readFileSync(new URL('./vaos-v8.html', import.meta.url), 'utf8'));

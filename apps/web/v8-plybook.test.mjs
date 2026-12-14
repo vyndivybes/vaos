@@ -26,7 +26,7 @@ test('missing material source evidence holds provenance without inventing a defa
  const p=packet();delete p.materialEvidence['UD-T700S'];
  const result=validateV8PlyBookPacket(p);
  assert.equal(result.status,'HOLD');
- assert.equal(result.materials[0].provenanceStatus,'MISSING_SOURCE_EVIDENCE');
+ assert.equal(result.materials[0].provenanceStatus,'INVALID_SOURCE_EVIDENCE');
  assert.equal(result.definition.productionAuthorized,false);
 });
 

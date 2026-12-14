@@ -1,6 +1,7 @@
 """Local-only OpenUSD round trip for the verified development mesh and scenario registry."""
 import hashlib
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -60,13 +61,16 @@ def build(source, folder):
         wc.AddScaleOp().Set(Gf.Vec3f(ww, wd, wh))
         wc.GetPrim().SetCustomDataByKey('thingId', tid)
         UsdPhysics.CollisionAPI.Apply(wc.GetPrim())
-    # Machine-specific articulation rigs inside 44x28m hall
+    # Machine-specific articulation rigs with swept-volume clearance vs neighboring workcells
+    clearance_m = 0.15
     articulations = [
-        ('AutoclaveDoor', 'revolute', (-10.0, -9.5, 1.1), 'Z', 0.0, 95.0, 0.85),
-        ('ForkPressPlaten', 'prismatic', (-3.2, -9.5, 1.4), 'Z', -0.35, 0.0, 0.6),
-        ('CncTrimGantry', 'prismatic', (3.6, -9.5, 1.3), 'X', -0.6, 0.6, 0.7),
+        ('AutoclaveDoor', 'revolute', 1 if len(workcell_boxes) > 1 else 0, (0.0, 0.95, 1.1), 'Z', 0.0, 95.0, 0.85),
+        ('ForkPressPlaten', 'prismatic', 2 if len(workcell_boxes) > 2 else 0, (0.0, 0.0, 1.95), 'Z', -0.35, 0.0, 0.45),
+        ('CncTrimGantry', 'prismatic', 3 if len(workcell_boxes) > 3 else 0, (0.0, 0.95, 1.3), 'X', -0.6, 0.6, 0.55),
     ]
-    for jname, jtype, (jx, jy, jz), jaxis, jmin, jmax, reach in articulations:
+    for jname, jtype, host_idx, (dx, dy, jz), jaxis, jmin, jmax, reach in articulations:
+        hx0, hy0, hx1, hy1 = workcell_boxes[host_idx][1:]
+        jx, jy = (hx0 + hx1) / 2.0 + dx, (hy0 + hy1) / 2.0 + dy
         mover = UsdGeom.Cube.Define(stage, f'/Review/FactoryHall/{jname}')
         mover.CreateSizeAttr(0.4)
         mover.AddTranslateOp().Set(Gf.Vec3d(jx, jy, jz))
@@ -78,9 +82,24 @@ def build(source, folder):
         jprim.CreateLowerLimitAttr(jmin)
         jprim.CreateUpperLimitAttr(jmax)
         for s in np.linspace(jmin, jmax, 21):
-            sx = jx + (float(s) if (jtype == 'prismatic' and jaxis == 'X') else 0.0)
-            require(-22.0 <= sx - reach and sx + reach <= 22.0, f'{jname} sweep escapes hall')
-            require(-14.0 <= jy - reach and jy + reach <= 14.0, f'{jname} sweep escapes hall Y')
+            if jtype == 'revolute':
+                rad = math.radians(float(s))
+                tx, ty = jx + reach * math.cos(rad), jy + reach * math.sin(rad)
+                mx0, mx1 = min(jx, tx) - 0.2, max(jx, tx) + 0.2
+                my0, my1 = min(jy, ty) - 0.2, max(jy, ty) + 0.2
+            else:
+                sx = jx + (float(s) if jaxis == 'X' else 0.0)
+                sy = jy + (float(s) if jaxis == 'Y' else 0.0)
+                mx0, mx1 = sx - reach, sx + reach
+                my0, my1 = sy - 0.35, sy + 0.35
+            require(-22.0 <= mx0 and mx1 <= 22.0, f'{jname} sweep escapes hall X')
+            require(-14.0 <= my0 and my1 <= 14.0, f'{jname} sweep escapes hall Y')
+            for idx_other, (oid, ox0, oy0, ox1, oy1) in enumerate(workcell_boxes):
+                if idx_other == host_idx:
+                    continue
+                hit_x = mx0 < (ox1 + clearance_m) and mx1 > (ox0 - clearance_m)
+                hit_y = my0 < (oy1 + clearance_m) and my1 > (oy0 - clearance_m)
+                require(not (hit_x and hit_y), f'{jname} collides with {oid}')
     # Separate illustrative travel fixture, deliberately unrelated to the bicycle.
     for name, x in [('Stop', 2.0), ('Slide', 2.5)]:
         cube = UsdGeom.Cube.Define(stage, '/Review/' + name)

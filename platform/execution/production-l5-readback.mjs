@@ -6,6 +6,10 @@ async function digest(value) {
   const bytes = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value)));
   return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
 }
+async function digestText(value) {
+  const bytes = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+}
 export async function verifyProductionWipReadback({ bridge, job, observed } = {}) {
   const validNonce = nonce => typeof nonce==='string' && /^[A-Za-z0-9_-]{16,160}$/.test(nonce);
   const validSignedRequest = read => validNonce(read?.nonce)
@@ -23,6 +27,14 @@ export async function verifyProductionWipReadback({ bridge, job, observed } = {}
   const sourceContentSha256 = await digest(observed.data);
   const independentContentSha256 = await digest(independent.data);
   if(sourceContentSha256!==independentContentSha256) fail('PRODUCTION_READBACK_CONTENT_MISMATCH');
+  const signedReadEvidence=Object.freeze({
+    schemaVersion:'VAOS_L5_SIGNED_READ_PAIR_V1',
+    firstRead:Object.freeze({timestamp:observed.requestTimestamp,
+      nonceSha256:await digestText(observed.nonce),bodySha256:observed.bodySha256}),
+    secondRead:Object.freeze({timestamp:independent.requestTimestamp,
+      nonceSha256:await digestText(independent.nonce),bodySha256:independent.bodySha256}),
+    sourceContentSha256,
+  });
   return Object.freeze({ sourceContentSha256, observedRows:observed.data.records.length,
-    method:'TWO_SIGNED_SOURCE_READS',verified:true });
+    signedReadEvidence,method:'TWO_SIGNED_SOURCE_READS',verified:true });
 }

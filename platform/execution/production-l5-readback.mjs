@@ -13,7 +13,7 @@ async function digestText(value) {
 export async function verifyProductionWipReadback({ bridge, job, observed } = {}) {
   const validNonce = nonce => typeof nonce==='string' && /^[A-Za-z0-9_-]{16,160}$/.test(nonce);
   const validSignedRequest = read => validNonce(read?.nonce)
-    && typeof read?.requestTimestamp==='string' && /^\\d{13}$/.test(read.requestTimestamp)
+    && typeof read?.requestTimestamp==='string' && /^\d{13}$/.test(read.requestTimestamp)
     && typeof read?.bodySha256==='string' && /^[a-f0-9]{64}$/.test(read.bodySha256);
   if(job?.actionType!=='PRODUCTION.OBSERVE_WIP'||observed?.actionType!==job.actionType||!Array.isArray(observed?.data?.records)
      ||observed.sourceAuthority!=='getProductionJobCards') fail('PRODUCTION_READBACK_SOURCE_INVALID');

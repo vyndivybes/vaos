@@ -67,6 +67,8 @@ test('activation is explicit; active versions cannot be deleted; referenced dele
  const removed=await call(handler,bucket,'DELETE',{action:'delete-version',documentId,versionId:version.versionId,confirm:true,confirmReferenced:true});
  assert.equal(removed.status,200);
  assert.equal(removed.body.data.auditRetained,true);
+ const manifest=await (await bucket.get('product-engineering/documents/v1/manifests/'+documentId+'.json')).json();
+ assert.ok(manifest.auditEvents.some(event=>event.event==='VERSION_DELETED'));
 });
 
 test('whole document history deletion requires confirmation and retains audit metadata',async()=>{

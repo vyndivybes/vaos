@@ -2,6 +2,7 @@
 // and its embedded design receipt unchanged; apply only on authenticated live V8.
 // Exact-match guards prevent accidentally applying the delta to a different shell.
 const replacements=[
+  ["panel('Product inspection',bike()+`<div class=\"controls\">","panel('Product inspection',bike()+`<div class=\"controls\"><a class=\"primary\" href=\"/product-twin.html\">Open V28 private CAD review ↗</a><span class=\"subtitle\">Choose the verified review mesh on the viewer; selected files stay in your browser.</span></div><div class=\"controls\">"],
   ["<button data-m5-board=\"corrupt\">Test checksum rejection</button>","<button data-m5-board=\"corrupt\">Test checksum rejection</button> <button data-m5-board=\"offline\">Test missing frame</button> <button data-m5-focus=\"board\">Locate equipment in 3D</button> <a href=\"#factory/6/locked-factory-07\">Open DES replay</a><p id=\"m5-focus-status\" role=\"status\"></p>"],
   ["<button data-m5-lab>Evaluate reference response</button>","<button data-m5-lab>Evaluate reference response</button> <button data-m5-focus=\"lab\">Locate assigned rig in 3D</button> <button data-m5-lab-clear>Clear experiment</button>"],
   ["function m5RefreshBoard(corrupt=false){","function m5RefreshBoard(corrupt=false,offline=false){"],

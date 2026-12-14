@@ -86,6 +86,16 @@ test('Order11 P1: published lib/ dependencies are covered by .assetsignore allow
   }
 });
 
+test('Order11 P1: Factory Command V5 published lib/ dependencies are covered by .assetsignore', async () => {
+  const allowed = await allowedLib();
+  const html = await read('factory-command-v5.html');
+  const { visited } = await walk(parseStarters(html));
+  const libs = [...visited].filter((p) => p.startsWith('lib/'));
+  assert.ok(libs.includes('lib/factory-twin-ops-view.mjs'));
+  const missing = libs.filter((lib) => !allowed.has(lib));
+  assert.deepEqual(missing, [], `Factory Command V5 dependencies missing from .assetsignore: ${missing.join(', ')}`);
+});
+
 test('Order11 P1: Factory Command V5 uses exactly one canonical spatial renderer (Babylon)', async () => {
   const html = await read('factory-command-v5.html');
   const { visited } = await walk(parseStarters(html));

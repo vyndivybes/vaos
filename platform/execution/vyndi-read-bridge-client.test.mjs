@@ -38,6 +38,8 @@ test('signed read client binds action, intent and verification metadata', async(
     payload:{missionId:'mission-1',limit:10},
   });
   assert.equal(result.sourceAuthority,'getAuthoritativeInventory');
+  assert.equal(result.requestTimestamp,'1760000000000');
+  assert.equal(result.bodySha256,captured.options.headers['x-vaos-body-sha256']);
   assert.equal(result.employeeId,'inventory');
   assert.equal(result.data.records[0].sku,'SKU-1');
   assert.equal(captured.url,'https://vyndi.service/api/vaos/bridge');

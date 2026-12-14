@@ -80,7 +80,8 @@ test('whole document history deletion requires confirmation and retains audit me
  assert.equal(removed.status,200);
  assert.equal(removed.body.data.auditRetained,true);
  assert.equal((await call(handler,bucket,'GET')).body.data.documents.length,0);
- assert.ok([...bucket.data.keys()].some(k=>k.includes('/audit/')));
+ const manifest=await (await bucket.get('product-engineering/documents/v1/manifests/'+documentId+'.json')).json();
+ assert.ok(manifest.auditEvents.some(event=>event.event==='DOCUMENT_HISTORY_DELETED'));
 });
 
 test('non-founder and missing storage cannot access document bytes',async()=>{

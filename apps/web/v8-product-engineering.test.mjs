@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {PRODUCT_ENGINEERING_GATES,PRODUCT_ENGINEERING_LINKS,productEngineeringGateSummary} from './v8-product-engineering.mjs';
 
 test('V8 product engineering overview reports evidence gates without implying design or production approval',()=>{
@@ -22,13 +23,13 @@ test('overview labels solver and source limitations explicitly rather than showi
  const text=PRODUCT_ENGINEERING_GATES.map(g=>g.detail).join(' ');
  assert.match(text,/synthetic|reference/i);
  assert.match(text,/NO_APPROVED_SOLVER_DATA/);
- assert.match(text,/not released|not approved/i);
+ assert.match(text,/not (?:a )?released|not approved/i);
 });
 
 test('Product Engineering mounts the native controlled Ply Book provenance workflow',()=>{
- const source=read('./v8-product-engineering.mjs');
+ const source=readFileSync(new URL('./v8-product-engineering.mjs',import.meta.url),'utf8');
  assert.match(source,/mountV8PlyBook/);
- const workflow=read('./v8-plybook.mjs');
+ const workflow=readFileSync(new URL('./v8-plybook.mjs',import.meta.url),'utf8');
  assert.match(workflow,/VAOS_V8_PLYBOOK_MATERIAL_PACKET_V1/);
  assert.match(workflow,/VAOS_V8_PLYBOOK_EVIDENCE_BUNDLE_V1/);
  assert.match(workflow,/verifyDefinition/);

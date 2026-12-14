@@ -187,3 +187,6 @@ apps/web/api/jarvis-a03-evidence.test.mjs
 intelligence/jarvis-a01-evidence-archive.test.mjs
 apps/web/api/jarvis-a01-evidence.test.mjs
 platform/execution/jarvis-a01-mission-tick.test.mjs
+apps/web/v8-plybook.test.mjs
+apps/web/v8-product-engineering.test.mjs
+apps/web/v8-workspace-navigation.test.mjs

@@ -79,7 +79,27 @@ alter table vaos_private.execution_job_dispositions
       and reviewed_at is not null
       and independent_evidence_ref is not null
       and char_length(btrim(independent_evidence_ref)) between 12 and 512
-      and source_snapshot_sha256 ~ '^[0-9a-f]{64}$'
+      and source_snapshot_sha256 is not null
+      and source_snapshot_sha256 ~ '^[0-9a-f]{64}
+      and no_replay_confirmed is true
+    )
+  );
+
+comment on column vaos_private.execution_job_dispositions.recorded_reviewer_claim is
+  'Unverified actor value copied from the legacy register; not proof of reviewer identity or approval.';
+
+comment on column vaos_private.execution_job_dispositions.review_state is
+  'UNVERIFIED by default. A non-default state requires a named reviewer, timestamp, independent evidence reference, source snapshot SHA-256, and explicit no-replay confirmation.';
+
+comment on column vaos_private.execution_job_dispositions.reconciled_by is
+  'Compatibility field for a verified reviewer only; NULL until evidence-gated review is recorded.';
+
+comment on column vaos_private.execution_job_dispositions.recorded_at is
+  'Timestamp when the legacy disposition row was recorded; not a review or approval timestamp.';
+
+comment on table vaos_private.execution_job_dispositions is
+  'Historical disposition register. Rows do not alter execution_jobs. Legacy classifications and actor claims are unverified until a separately evidenced review is recorded.';
+
       and no_replay_confirmed is true
     )
   );

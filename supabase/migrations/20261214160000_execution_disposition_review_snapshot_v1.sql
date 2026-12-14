@@ -258,8 +258,7 @@ begin
     )
   );
 end;
-$function$
-
+$function$;
 
 revoke all on function public.vaos_control_snapshot_core(text) from public, anon, authenticated;
 grant execute on function public.vaos_control_snapshot_core(text) to service_role;

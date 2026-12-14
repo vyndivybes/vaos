@@ -19,7 +19,7 @@ test('historical execution dispositions remain explicitly unverified until indep
   assert.match(sql, /reconciled_by drop default/i);
   assert.match(sql, /review_state in\s*\('UNVERIFIED',\s*'EVIDENCE_GAP_HOLD',\s*'REVIEWED_NO_REPLAY',\s*'ARCHIVED_NONPRODUCTION'\)/i);
   assert.match(sql, /review_state <> 'UNVERIFIED'[\s\S]*reviewed_by[\s\S]*reviewed_at[\s\S]*independent_evidence_ref[\s\S]*source_snapshot_sha256/i);
-  assert.match(sql, /source_snapshot_sha256\s*~\s*'\^\[0-9a-f\]\{64\}\$'/i);
+  assert.match(sql, /source_snapshot_sha256 is not null[\s\S]*source_snapshot_sha256\s*~\s*'\^\[0-9a-f\]\{64\}\$'/i);
   assert.match(sql, /review_state <> 'UNVERIFIED'[\s\S]*no_replay_confirmed is true/i);
   assert.match(sql, /update vaos_private\.execution_job_dispositions[\s\S]*set[\s\S]*recorded_reviewer_claim[\s\S]*reconciled_by\s*=\s*null/i);
   assert.doesNotMatch(sql, /update\s+vaos_private\.execution_jobs\s+set\s+status/i);

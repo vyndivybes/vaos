@@ -43,18 +43,13 @@ export async function createV8BomManufacturingEvidence(packet,{sourceFileSha256,
  const admitted=validateV8BomPacket(packet,{sourceFileSha256});
  if(admitted.status!=='READY_FOR_ENGINEERING_REVIEW')throw Error('BOM source references are incomplete; evidence export remains on HOLD');
  const definition=createDefinition(packet.source);
- const projection=manufacturingProjection(definition,{
-  areasMm2:definition.referencePatchAreasMm2,
-  trimWastePct:scenario.trimWastePct??null,
-  starts:scenario.starts??null,
-  minutesPerPly:scenario.minutesPerPly??null,
-  pricePerKg:scenario.pricePerKg??null
- });
+ const scenarioInputs={trimWastePct:scenario.trimWastePct??null,starts:scenario.starts??null,minutesPerPly:scenario.minutesPerPly??null,pricePerKg:scenario.pricePerKg??null};
+ const projection=manufacturingProjection(definition,{areasMm2:definition.referencePatchAreasMm2,...scenarioInputs});
  const evidence={schema:'VAOS_V8_BOM_MANUFACTURING_EVIDENCE_V1',
   binding:{configurationId:admitted.configurationId,geometryRevision:admitted.geometryRevision,
    plyRevision:admitted.plyRevision,cadSha256:admitted.cadSha256,
    bomSha256:await digest(admitted.bomRows),sourceFileSha256:admitted.sourceFileSha256},
-  bomRows:admitted.bomRows,references:admitted.references,projection,
+  bomRows:admitted.bomRows,references:admitted.references,scenarioInputs,projection,
   evidenceBoundary:admitted.evidenceBoundary,...authority};
  evidence.evidenceSha256=await digest(evidence);
  return evidence;
@@ -67,6 +62,10 @@ export async function verifyV8BomManufacturingEvidence(evidence,packet,{sourceFi
  const current=validateV8BomPacket(packet,{sourceFileSha256});
  if(current.status!=='READY_FOR_ENGINEERING_REVIEW')throw Error('Current BOM source references are HOLD');
  const definition=createDefinition(packet.source);
+ const scenario=evidence.scenarioInputs;
+ if(!record(scenario)||!['trimWastePct','starts','minutesPerPly','pricePerKg'].every(k=>Object.hasOwn(scenario,k)))throw Error('Manufacturing scenario inputs are missing');
+ const expectedProjection=manufacturingProjection(definition,{areasMm2:definition.referencePatchAreasMm2,...scenario});
+ if(encode(expectedProjection)!==encode(evidence.projection))throw Error('Manufacturing scenario projection does not match the canonical BOM/Ply Book inputs');
  const expectedBinding={configurationId:current.configurationId,geometryRevision:current.geometryRevision,
   plyRevision:current.plyRevision,cadSha256:current.cadSha256,
   bomSha256:await digest(current.bomRows),sourceFileSha256:current.sourceFileSha256};

@@ -13,7 +13,7 @@ function validSignedReadEvidence(value, sourceContentSha256) {
   &&timestamp(read?.timestamp)&&timestamp(second?.timestamp)
   &&hash(read?.nonceSha256)&&hash(second?.nonceSha256)
   &&read.nonceSha256!==second.nonceSha256
-  &&hash(read?.bodySha256)&&hash(second?.bodySha256)
+  &&hash(read?.bodySha256)&&hash(second?.bodySha256)&&read.bodySha256===second.bodySha256
   &&value.sourceContentSha256===sourceContentSha256;
 }
 

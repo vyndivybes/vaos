@@ -7,12 +7,17 @@ async function digest(value) {
   return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
 }
 export async function verifyProductionWipReadback({ bridge, job, observed } = {}) {
-  const validNonce = nonce => typeof nonce==='string' && nonce.trim().length>0;
+  const validNonce = nonce => typeof nonce==='string' && /^[A-Za-z0-9_-]{16,160}$/.test(nonce);
+  const validSignedRequest = read => validNonce(read?.nonce)
+    && typeof read?.requestTimestamp==='string' && /^\\d{13}$/.test(read.requestTimestamp)
+    && typeof read?.bodySha256==='string' && /^[a-f0-9]{64}$/.test(read.bodySha256);
   if(job?.actionType!=='PRODUCTION.OBSERVE_WIP'||observed?.actionType!==job.actionType||!Array.isArray(observed?.data?.records)
-     ||observed.sourceAuthority!=='getProductionJobCards'||!validNonce(observed.nonce)) fail('PRODUCTION_READBACK_SOURCE_INVALID');
+     ||observed.sourceAuthority!=='getProductionJobCards') fail('PRODUCTION_READBACK_SOURCE_INVALID');
+  if(!validSignedRequest(observed)) fail('PRODUCTION_READBACK_SIGNED_REQUEST_INVALID');
   if(typeof bridge?.execute!=='function') fail('PRODUCTION_READBACK_BRIDGE_MISSING');
   const independent = await bridge.execute({...job}); // client generates a fresh signed nonce
-  if(!validNonce(independent?.nonce)||independent.nonce===observed.nonce||independent?.actionType!==job.actionType
+  if(!validSignedRequest(independent)) fail('PRODUCTION_READBACK_SIGNED_REQUEST_INVALID');
+  if(independent.nonce===observed.nonce||independent?.actionType!==job.actionType
       ||independent?.sourceAuthority!==observed.sourceAuthority
       ||!Array.isArray(independent?.data?.records)) fail('PRODUCTION_READBACK_INDEPENDENCE_INVALID');
   const sourceContentSha256 = await digest(observed.data);

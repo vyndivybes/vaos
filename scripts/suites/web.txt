@@ -191,3 +191,4 @@ apps/web/v8-plybook.test.mjs
 apps/web/v8-product-engineering.test.mjs
 apps/web/v8-workspace-navigation.test.mjs
 apps/web/v8-clt.test.mjs
+apps/web/v8-clt-traceability.test.mjs

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
+import { PGlite } from '@electric-sql/pglite';
 
 test('historical execution dispositions remain explicitly unverified until independently evidenced', async () => {
   const dir = new URL('../../supabase/migrations/', import.meta.url);
@@ -37,4 +38,93 @@ test('new disposition records cannot claim independent review by default', async
   assert.match(sql, /independent_evidence_ref text/i);
   assert.match(sql, /source_snapshot_sha256 text/i);
   assert.match(sql, /no_replay_confirmed boolean not null default false/i);
+});
+
+test('historical disposition migration preserves actor claims but requires evidence for reviewed states', async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`
+      create schema vaos_private;
+      create table vaos_private.execution_job_dispositions (
+        job_id text primary key,
+        original_status text not null,
+        error_code text not null,
+        disposition text not null,
+        reconciled_by text not null default 'founder:shyamsundhar1982@gmail.com',
+        reconciled_at timestamptz not null default now(),
+        notes text not null
+      );
+      insert into vaos_private.execution_job_dispositions
+        (job_id, original_status, error_code, disposition, notes)
+      values ('job-1', 'FAILED', 'VYNDI_BRIDGE_READ_FAILED',
+        'HISTORICAL_BRIDGE_TRANSIENT_RESOLVED', 'legacy migration-generated record');
+    `);
+    const migration = await readFile(new URL(
+      '../../supabase/migrations/20261214150000_execution_job_disposition_evidence_gate_v2.sql',
+      import.meta.url,
+    ), 'utf8');
+    await db.exec(migration);
+
+    const { rows } = await db.query(`
+      select review_state, recorded_reviewer_claim, reconciled_by,
+        reviewed_by, reviewed_at, independent_evidence_ref,
+        source_snapshot_sha256, no_replay_confirmed
+      from vaos_private.execution_job_dispositions where job_id='job-1'
+    `);
+    assert.deepEqual(rows[0], {
+      review_state: 'UNVERIFIED',
+      recorded_reviewer_claim: 'founder:shyamsundhar1982@gmail.com',
+      reconciled_by: null,
+      reviewed_by: null,
+      reviewed_at: null,
+      independent_evidence_ref: null,
+      source_snapshot_sha256: null,
+      no_replay_confirmed: false,
+    });
+
+    await assert.rejects(() => db.query(`
+      insert into vaos_private.execution_job_dispositions
+        (job_id, original_status, error_code, disposition, review_state,
+         reviewed_by, reviewed_at, independent_evidence_ref,
+         no_replay_confirmed)
+      values ('job-2', 'FAILED', 'UNKNOWN', 'HOLD',
+        'REVIEWED_NO_REPLAY', 'reviewer:independent', now(),
+        'evidence:independent-review-001', true)
+    `));
+
+    await db.query(`
+      insert into vaos_private.execution_job_dispositions
+        (job_id, original_status, error_code, disposition, review_state,
+         reconciled_by, reviewed_by, reviewed_at, independent_evidence_ref,
+         source_snapshot_sha256, no_replay_confirmed, notes)
+      values ('job-3', 'FAILED', 'UNKNOWN', 'HOLD',
+        'REVIEWED_NO_REPLAY', 'reviewer:independent', 'reviewer:independent',
+        now(), 'evidence:independent-review-003', repeat('a', 64), true, 'reviewed')
+    `);
+    const reviewed = await db.query(`
+      select review_state, reviewed_by, no_replay_confirmed
+      from vaos_private.execution_job_dispositions where job_id='job-3'
+    `);
+    assert.equal(reviewed.rows[0].review_state, 'REVIEWED_NO_REPLAY');
+    assert.equal(reviewed.rows[0].reviewed_by, 'reviewer:independent');
+    assert.equal(reviewed.rows[0].no_replay_confirmed, true);
+  } finally {
+    await db.close();
+  }
+});
+
+test('founder snapshot distinguishes reviewed dispositions from unverified historical records', async () => {
+  const sql = await readFile(new URL(
+    '../../supabase/migrations/20261214160000_execution_disposition_review_snapshot_v1.sql',
+    import.meta.url,
+  ), 'utf8');
+  assert.match(sql, /perform vaos_private\\.assert_server_key\\(p_server_key\\)/i);
+  assert.match(sql, /'disposedCount'[\\s\\S]*d\\.review_state <> 'UNVERIFIED'/i);
+  assert.match(sql, /'dispositionRecordCount'/i);
+  assert.match(sql, /'reviewedDispositionCount'/i);
+  assert.match(sql, /'unverifiedDispositionCount'/i);
+  assert.match(sql, /'unreviewedHistoricalFailureCount'/i);
+  assert.match(sql, /'dispositionReviewState',d\\.review_state/i);
+  assert.match(sql, /revoke all on function public\\.vaos_control_snapshot_core\\(text\\) from public, anon, authenticated/i);
+  assert.match(sql, /grant execute on function public\\.vaos_control_snapshot_core\\(text\\) to service_role/i);
 });

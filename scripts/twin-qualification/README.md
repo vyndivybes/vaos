@@ -7,6 +7,7 @@ pydantic, pyarrow, networkx, spade==4.0.3 and usd-core==26.11 into that environm
 Set PYTHONPATH to the checkout root. From the VAOS root run
 
     python -B scripts/twin-qualification/compare.py
+    python -B scripts/twin-qualification/independent.py
     python -B scripts/twin-qualification/spatial.py PATH_TO_V28_REVIEW_BIN NEW_PRIVATE_OUTPUT_DIRECTORY
     node --test scripts/twin-qualification/scenario.test.mjs
 

@@ -1,4 +1,5 @@
 import { buildIntegratedFactorySnapshot } from './lib/factory-twin-ops-view.mjs';
+import { mountCommandScene } from './factory-command-v5-babylon.mjs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -84,8 +85,13 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
     <div class="ops-v2-grid">
       <div class="ops-v2-floor-card">
         <div class="ops-v2-floor-head">
-          <strong>Interactive 2D/3D Floor Plan (44 × 28 m · 17 zones · 41 assets)</strong>
+          <strong>Interactive 3D Babylon &amp; 2D Floor Plan (44 × 28 m · 17 zones · 41 assets)</strong>
           <span id="ops-v2-kit-status" role="status"></span>
+        </div>
+        <div class="ops-v2-3d-wrap">
+          <div id="ops-v2-3d-host" class="ops-v2-3d-host" aria-label="3D Babylon factory floor with 41 synthetic equipment, machinery, safety bollards, and furniture"></div>
+          <p id="ops-v2-3d-fallback" class="ops-v2-note">Loading 3D Babylon factory machinery…</p>
+          <p id="ops-v2-3d-diag" class="ops-v2-note"></p>
         </div>
         <div class="ops-v2-svg-wrap">
           <svg id="ops-v2-svg" class="ops-v2-svg" viewBox="-23 -15 46 30" role="img" aria-label="Interactive 44 by 28 metre conceptual factory floor plan with 41 selectable workcells"></svg>
@@ -116,6 +122,37 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
   `;
 
   const svg = host.querySelector('#ops-v2-svg');
+  const host3d = host.querySelector('#ops-v2-3d-host');
+  const fallback3d = host.querySelector('#ops-v2-3d-fallback');
+  const diag3d = host.querySelector('#ops-v2-3d-diag');
+  let scene3d = null;
+  let disposed = false;
+  if (host3d) {
+    mountCommandScene({
+      host: host3d,
+      fallback: fallback3d,
+      diagnostic: diag3d,
+      reducedMotion,
+      onInspect: (_id, hit) => {
+        if (hit?.equipmentId) {
+          state.selectedMachineId = hit.equipmentId;
+          render();
+        }
+      },
+      onControlInspect: (_id, hit) => {
+        if (hit?.equipmentId) {
+          state.selectedMachineId = hit.equipmentId;
+          render();
+        }
+      },
+    }).then((s) => {
+      if (disposed) { s?.dispose?.(); return; }
+      scene3d = s;
+      if (fallback3d) fallback3d.hidden = true;
+    }).catch((err) => {
+      if (fallback3d) fallback3d.textContent = `3D Babylon unavailable (${err?.message || 'WebGL unavailable'}) — 2D floor plan active below.`;
+    });
+  }
   const kpisEl = host.querySelector('#ops-v2-kpis');
   const badgesEl = host.querySelector('#ops-v2-badges');
   const inspectorEl = host.querySelector('#ops-v2-inspector');
@@ -252,6 +289,7 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
         const selectThis = () => {
           state.selectedMachineId = m.id;
           render();
+          scene3d?.select?.(m.zoneId, { equipmentId: m.id, departmentName: m.name });
           onSelectWorkcell?.(m);
         };
         g.addEventListener('click', selectThis);

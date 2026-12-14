@@ -1,0 +1,39 @@
+name: Execution disposition evidence gate
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20261214150000_execution_job_disposition_evidence_gate_v2.sql'
+      - 'platform/operations/execution-job-disposition-evidence-gate.test.mjs'
+      - 'scripts/suites/platform.txt'
+      - '.github/workflows/execution-disposition-evidence-qualification.yml'
+  push:
+    branches:
+      - fix/p0-disposition-evidence-integrity
+    paths:
+      - 'supabase/migrations/20261214150000_execution_job_disposition_evidence_gate_v2.sql'
+      - 'platform/operations/execution-job-disposition-evidence-gate.test.mjs'
+      - 'scripts/suites/platform.txt'
+      - '.github/workflows/execution-disposition-evidence-qualification.yml'
+permissions:
+  contents: read
+concurrency:
+  group: execution-disposition-evidence-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install pinned dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run disposition migration regression
+        run: node --test platform/operations/execution-job-disposition-evidence-gate.test.mjs
+      - name: Run complete platform qualification suite
+        run: npm run test:platform

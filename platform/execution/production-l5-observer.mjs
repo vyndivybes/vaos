@@ -9,7 +9,7 @@ export const PRODUCTION_OBSERVATION_ACTION = 'PRODUCTION.OBSERVE_WIP';
 const ID_PATTERN = /^VAOS-[A-Z0-9-]{8,90}$/;
 function validSignedReadEvidence(value, sourceContentSha256) {
   const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
-  const timestamp=x=>typeof x==='string'&&/^\\d{13}$/.test(x);
+  const timestamp=x=>typeof x==='string'&&/^\d{13}$/.test(x);
   const first=value?.firstRead,second=value?.secondRead;
   return value?.schemaVersion==='VAOS_L5_SIGNED_READ_PAIR_V1'
     &&timestamp(first?.timestamp)&&timestamp(second?.timestamp)

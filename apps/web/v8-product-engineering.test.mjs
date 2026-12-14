@@ -55,3 +55,13 @@ test('Product Engineering mounts the native revision-bound BOM evidence workflow
  assert.match(workflow,/manufacturingProjection/);
  assert.match(workflow,/procurementAuthorized:false/);
 });
+
+test('Product Engineering mounts the versioned STEP and XLSX document manager in native V8',()=>{
+ const source=readFileSync(new URL('./v8-product-engineering.mjs',import.meta.url),'utf8');
+ assert.match(source,/mountV8DocumentVersions/);
+ const ui=readFileSync(new URL('./v8-document-versions-ui.mjs',import.meta.url),'utf8');
+ assert.match(ui,/\.step,\.stp,\.xlsx/);
+ assert.match(ui,/immutable version/);
+ assert.match(ui,/Delete entire document history/);
+ assert.match(ui,/Set active/);
+});

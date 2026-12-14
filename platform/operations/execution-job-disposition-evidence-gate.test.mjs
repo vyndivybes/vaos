@@ -115,7 +115,7 @@ test('historical disposition migration preserves actor claims but requires evide
 
 test('founder snapshot distinguishes reviewed dispositions from unverified historical records', async () => {
   const sql = await readFile(new URL(
-    '../../supabase/migrations/20261214160000_execution_disposition_review_snapshot_v1.sql',
+    '../../supabase/migrations/20261214142820_execution_disposition_review_snapshot_v1.sql',
     import.meta.url,
   ), 'utf8');
   assert.ok(sql.includes('perform vaos_private.assert_server_key(p_server_key);'));

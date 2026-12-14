@@ -66,7 +66,6 @@ export function createV8DocumentVersionsHandler({
      name:validated.name,kind:validated.kind,sizeBytes:validated.sizeBytes,uploadedAt:now().toISOString(),
      uploadedBy:session.email,geometryQualification:validated.geometryQualification||null,
      workbookImport:validated.workbookImport||null,sourceBoundary:validated.sourceBoundary});
-    const bytesBase64=body.file.base64;
     // Store the exact source bytes in R2 under a never-reused version key.
     const binary=validated.bytes;
     await bucket.put(objectKey,binary,{onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{

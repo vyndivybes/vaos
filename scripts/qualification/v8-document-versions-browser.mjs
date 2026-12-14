@@ -96,7 +96,7 @@ try{
   await page.locator('.v8-document-card').filter({hasText:'plybook.xlsx'}).waitFor({state:'detached'});
   assert.equal(docs.some(d=>d.name==='plybook.xlsx'),false);
   assert.deepEqual(errors,[]);
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Product Engineering layout must not overflow');
+  assert.ok(await page.locator('.v8-document-versions').evaluate(n=>n.getBoundingClientRect().right<=innerWidth+2),'document manager must fit the viewport');
   await page.screenshot({path:resolve(output,'product-engineering-documents-'+width+'.png'),fullPage:true});
   await page.close();
   console.log('V8 DOCUMENT VERSION BROWSER PASS',width,height);

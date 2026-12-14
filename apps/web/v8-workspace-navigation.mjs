@@ -1,5 +1,6 @@
 import {applyWorkspaceTheme} from './v8-workspace-theme.mjs';
 import {mountV8EngineeringThread} from './engineering-thread-ui.mjs';
+import {mountIntegratedOpsPanel} from './factory-command-v5-ops-panel.mjs';
 import {SLOT_ROUTES,GENERIC_ROUTES,slotRoute,slotHash,focusNativeSlot} from './v8-specialist-routes.mjs';
 // One allowlisted V8 navigation contract. Native specialist assets are mounted
 // in the V8 shell; embedding a tool is not evidence of operational readiness.
@@ -18,6 +19,7 @@ const tool=(id,label,domain,href)=>({id,label,domain,href});
 export const WORKSPACES=Object.freeze([
  ...VAEA_VIEWS,
  tool('factory-native','Factory Twin · Native 3D','factory','/factory-command-v5.html'),
+ tool('factory-ops','Operations Control Room (44×28m)','factory','/factory-command-v5.html#command-integrated-ops'),
  {...tool('factory-controls','PLC, PCB and CAN simulation','factory','/factory-command-v5.html#command-machine-controls'),slotAnchor:'command-machine-controls'},
  {...tool('factory-robotics','Robot workcells','factory','/factory-command-v5.html#command-robotics'),slotAnchor:'command-robotics'},
  {...tool('factory-utilities','Utilities and control spine','factory','/factory-command-v5.html#command-utility-spine-panel'),slotAnchor:'command-utility-spine-panel'},
@@ -123,6 +125,12 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
    frame=null;framePath=null;desiredHref=null;desiredWorkspace=null;
    disposeNative=mountV8EngineeringThread(body);
    status.textContent='Development engineering snapshot · read-only analysis';
+   return;
+  }
+  if(w.id==='factory-ops'){
+   frame=null;framePath=null;desiredHref=null;desiredWorkspace=null;
+   disposeNative=mountIntegratedOpsPanel(body,{onSelectWorkcell:m=>{if(m?.zoneId)status.textContent=`Selected ${m.id} (${m.zoneId}) · ${m.state} · simulated scenario only`;}});
+   status.textContent='Integrated 44×28m Operations Control Room · simulated scenario (0 enabled gateways)';
    return;
   }
   const path=w.href.split('#')[0];desiredHref=w.href;desiredWorkspace=w;

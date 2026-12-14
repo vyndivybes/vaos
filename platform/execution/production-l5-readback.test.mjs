@@ -32,6 +32,9 @@ test('signed read pair requires independently accepted request metadata for both
  }
  await assert.rejects(()=>verifyProductionWipReadback({job,observed,bridge:{async execute(){return {...observed,nonce:'nonce2-0123456789abcdef',requestTimestamp:'1797260349001',bodySha256:'bad'}}}}),/PRODUCTION_READBACK_SIGNED_REQUEST_INVALID/);
 });
+test('same job must produce the same signed request body across the two reads',async()=>{
+ await assert.rejects(()=>verifyProductionWipReadback({job,observed,bridge:{async execute(){return {...observed,nonce:'nonce2-0123456789abcdef',requestTimestamp:'1797260349001',bodySha256:'b'.repeat(64)}}}}),/PRODUCTION_READBACK_INDEPENDENCE_INVALID/);
+});
 test('wrong capability fails before external read',async()=>{
  let calls=0;
  await assert.rejects(()=>verifyProductionWipReadback({job:{...job,actionType:'PRODUCTION.RELEASE_JOB'},observed,bridge:{async execute(){calls++}}}),/PRODUCTION_READBACK_SOURCE_INVALID/);

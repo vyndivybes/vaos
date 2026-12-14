@@ -26,6 +26,13 @@ alter table vaos_private.execution_job_dispositions
 alter table vaos_private.execution_job_dispositions
   add column if not exists no_replay_confirmed boolean not null default false;
 
+-- The legacy reconciled_by field is retained for compatibility, but it no longer
+-- has a default or NOT NULL constraint that could imply an unverified reviewer.
+alter table vaos_private.execution_job_dispositions
+  alter column reconciled_by drop default;
+
+alter table vaos_private.execution_job_dispositions
+  alter column reconciled_by drop not null;
 -- Preserve the old default actor as an explicitly unverified historical claim.
 update vaos_private.execution_job_dispositions
 set recorded_reviewer_claim = coalesce(recorded_reviewer_claim, reconciled_by),
@@ -35,13 +42,6 @@ where recorded_reviewer_claim is null
    or reconciled_by is not null
    or recorded_at is null;
 
--- The legacy reconciled_by field is retained for compatibility, but it no longer
--- has a default or NOT NULL constraint that could imply an unverified reviewer.
-alter table vaos_private.execution_job_dispositions
-  alter column reconciled_by drop default;
-
-alter table vaos_private.execution_job_dispositions
-  alter column reconciled_by drop not null;
 
 alter table vaos_private.execution_job_dispositions
   alter column review_state set default 'UNVERIFIED';

@@ -133,7 +133,9 @@ export function createV8DocumentVersionsHandler({
     if(body.confirm!==true||!VERSION.test(body.versionId||''))return fail(res,400,'DELETE_CONFIRMATION_REQUIRED');
     const target=manifest.versions.find(v=>v.versionId===body.versionId);
     const gate=canDeleteV8DocumentVersion(target);
-    if(!gate.allowed)return fail(res,409,gate.reason);
+    if(!gate.allowed&&gate.reason!=='VERSION_REFERENCED_BY_ENGINEERING_EVIDENCE')return fail(res,409,gate.reason);
+    if(gate.reason==='VERSION_REFERENCED_BY_ENGINEERING_EVIDENCE'&&body.confirmReferenced!==true)
+     return res.status(409).json({error:{code:'VERSION_REFERENCED_BY_ENGINEERING_EVIDENCE',message:'This version is referenced by engineering evidence. Confirm deletion to remove file bytes while retaining the evidence record and audit metadata.',affectedReferences:target.references}});
     target.status='DELETED';target.deletedAt=now().toISOString();target.deletedBy=session.email;
     manifest.updatedAt=now().toISOString();
     const saved=await bucket.put(key,JSON.stringify(manifest),{onlyIf:{etagMatches:object.etag},httpMetadata:{contentType:'application/json'}});
@@ -146,7 +148,9 @@ export function createV8DocumentVersionsHandler({
    }
    if(req.method==='DELETE'&&body.action==='delete-document'){
     if(body.confirm!==true)return fail(res,400,'DELETE_CONFIRMATION_REQUIRED');
-    if(manifest.versions.some(v=>v.references?.length))return fail(res,409,'DOCUMENT_HISTORY_REFERENCED');
+    const affectedReferences=manifest.versions.flatMap(v=>(v.references||[]).map(referenceId=>({version:v.version,referenceId})));
+    if(affectedReferences.length&&body.confirmReferenced!==true)
+     return res.status(409).json({error:{code:'DOCUMENT_HISTORY_REFERENCED',message:'Document history is referenced by engineering evidence. Confirm deletion to remove stored file bytes while preserving evidence records.',affectedReferences}});
     manifest.activeVersionId=null;
     manifest.versions=manifest.versions.map(v=>({...v,status:'DELETED',deletedAt:now().toISOString(),deletedBy:session.email}));
     manifest.deletedAt=now().toISOString();manifest.updatedAt=now().toISOString();

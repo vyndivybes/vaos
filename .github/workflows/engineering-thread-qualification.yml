@@ -8,12 +8,8 @@ on:
       - 'apps/web/vaea-workbench/**'
       - 'apps/web/v8-plybook.mjs'
       - 'apps/web/v8-plybook.test.mjs'
-      - 'apps/web/v8-product-engineering.mjs'
-      - 'apps/web/v8-product-engineering.test.mjs'
-      - 'apps/web/v8-workspace-navigation.mjs'
-      - 'apps/web/v8-workspace-navigation.test.mjs'
-      - 'apps/web/v8-plybook.mjs'
-      - 'apps/web/v8-plybook.test.mjs'
+      - 'apps/web/v8-clt.mjs'
+      - 'apps/web/v8-clt.test.mjs'
       - 'apps/web/v8-product-engineering.mjs'
       - 'apps/web/v8-product-engineering.test.mjs'
       - 'apps/web/v8-workspace-navigation.mjs'
@@ -29,6 +25,8 @@ on:
       - 'apps/web/vaea-workbench/**'
       - 'apps/web/v8-plybook.mjs'
       - 'apps/web/v8-plybook.test.mjs'
+      - 'apps/web/v8-clt.mjs'
+      - 'apps/web/v8-clt.test.mjs'
       - 'apps/web/v8-product-engineering.mjs'
       - 'apps/web/v8-product-engineering.test.mjs'
       - 'apps/web/v8-workspace-navigation.mjs'
@@ -49,6 +47,6 @@ jobs:
         with:
           node-version: '22'
       - run: cmp apps/web/factory-twin-clt-engine.mjs packages/composite-laminate/laminate.mjs
-      - run: node --test apps/web/engineering-thread.test.mjs apps/web/vaea-engineering-integration.test.mjs apps/web/v8-plybook.test.mjs apps/web/v8-product-engineering.test.mjs apps/web/v8-workspace-navigation.test.mjs packages/composite-laminate/test/laminate.test.mjs
+      - run: node --test apps/web/engineering-thread.test.mjs apps/web/vaea-engineering-integration.test.mjs apps/web/v8-plybook.test.mjs apps/web/v8-clt.test.mjs apps/web/v8-product-engineering.test.mjs apps/web/v8-workspace-navigation.test.mjs packages/composite-laminate/test/laminate.test.mjs
       - run: node --check apps/web/factory-command-v5.mjs
       - run: node --input-type=module --check < apps/web/vaea-workbench/assets/index-CTMyRdsP.js

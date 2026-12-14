@@ -128,3 +128,15 @@ test('founder snapshot distinguishes reviewed dispositions from unverified histo
   assert.ok(sql.includes('revoke all on function public.vaos_control_snapshot_core(text) from public, anon, authenticated'));
   assert.ok(sql.includes('grant execute on function public.vaos_control_snapshot_core(text) to service_role'));
 });
+
+test('repository includes the production-applied server-key preservation migration', async () => {
+  const sql = await readFile(new URL(
+    '../../supabase/migrations/20261213234522_authoritative_execution_queue_counts_preserve_server_key.sql',
+    import.meta.url,
+  ), 'utf8');
+  assert.ok(sql.includes('CREATE OR REPLACE FUNCTION public.vaos_control_snapshot_core(p_server_key text)'));
+  assert.ok(sql.includes('perform vaos_private.assert_server_key(p_server_key);'));
+  assert.ok(!sql.includes('assert_server_key_or_dev_readonly'));
+  assert.ok(sql.includes('revoke all on function public.vaos_control_snapshot_core(text) from public, anon, authenticated'));
+  assert.ok(sql.includes('grant execute on function public.vaos_control_snapshot_core(text) to service_role'));
+});

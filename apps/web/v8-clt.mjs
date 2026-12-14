@@ -65,10 +65,13 @@ export function mountV8Clt(host){
  }
  root.append(loadGrid);
  const run=el('button','','Run analytical CLT');run.type='button';run.disabled=true;root.append(run);
+ const exportTrace=el('button','','Export CAD · Ply Book · CLT traceability');exportTrace.type='button';exportTrace.disabled=true;root.append(exportTrace);
  const output=el('pre','v8-clt-output','Awaiting a complete source packet and explicit loads.');output.setAttribute('aria-live','polite');root.append(output);
- let packet=null;
+ let packet=null,lastResult=null;
+ const invalidate=()=>{lastResult=null;exportTrace.disabled=true;};
+ for(const input of [...Object.values(inputs),patch,side])input.addEventListener('input',invalidate);
  file.addEventListener('change',async()=>{
-  packet=null;patch.replaceChildren();patch.disabled=true;side.disabled=true;run.disabled=true;
+  invalidate();packet=null;patch.replaceChildren();patch.disabled=true;side.disabled=true;run.disabled=true;
   const selected=file.files?.[0];if(!selected){identity.textContent='No Ply Book packet loaded.';return;}
   if(selected.size<2||selected.size>5_000_000){identity.textContent='Packet must be a non-empty JSON file no larger than 5 MB.';return;}
   try{
@@ -87,9 +90,19 @@ export function mountV8Clt(host){
  run.addEventListener('click',()=>{
   const loads={};for(const key of LOAD_KEYS){if(inputs[key].value.trim()===''){output.textContent='HOLD · all six load resultants are required.';return;}loads[key]=Number(inputs[key].value);}
   const result=analyzeV8PlyBookCLT(packet,{patchId:patch.value,side:side.value,loads});
+  lastResult=result.status==='ANALYTICAL_CLT'?result:null;exportTrace.disabled=!lastResult;
   output.textContent=result.status==='ANALYTICAL_CLT'
    ? 'ANALYTICAL CLT · '+result.configurationId+' · '+result.patchId+' / '+result.side+' · '+result.plyCount+' plies\nA (N/m):\n'+result.analysis.A.map(row=>row.map(v=>v.toExponential(4)).join('  ')).join('\n')+'\nB (N):\n'+result.analysis.B.map(row=>row.map(v=>v.toExponential(4)).join('  ')).join('\n')+'\nD (N·m):\n'+result.analysis.D.map(row=>row.map(v=>v.toExponential(4)).join('  ')).join('\n')+'\nMid-plane strain: '+result.analysis.midplaneStrain.map(v=>v.toExponential(4)).join(', ')+'\nCurvature (1/m): '+result.analysis.curvature.map(v=>v.toExponential(4)).join(', ')+'\n\nSCREENING ONLY · NO FEA / PHYSICAL VALIDATION / CERTIFICATION / RELEASE'
    : result.status+' · '+result.reason;
+ });
+ exportTrace.addEventListener('click',async()=>{
+  if(!packet||!lastResult)return;
+  try{
+   const evidence=await createV8CLTTraceabilityEvidence(packet,lastResult);
+   const blob=new Blob([JSON.stringify(evidence,null,2)],{type:'application/json'});
+   const href=URL.createObjectURL(blob),anchor=el('a','');anchor.href=href;anchor.download='vaos-cad-ply-clt-traceability.json';anchor.click();URL.revokeObjectURL(href);
+   output.textContent+='\\n\\nTraceability evidence exported · integrity digest only, not a digital signature.';
+  }catch(error){output.textContent='HOLD · '+String(error?.message||error);}
  });
  host.replaceChildren(root);
  return ()=>{file.value='';host.replaceChildren();};

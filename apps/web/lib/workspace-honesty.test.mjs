@@ -18,6 +18,10 @@ test('VAOS workspace is an interactive responsive business command center with V
  for(const id of ['group-portfolio','overview-agent-chart','pulse-grid','module-nav'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/workspace-saas.css/);
  assert.match(js,/showGroupDashboard/);
+ assert.match(js,/Execution integrity/);
+ assert.match(js,/unverifiedDispositionCount/);
+ assert.match(js,/reviewEvidenceAvailable/);
+ assert.match(js,/Disposition review evidence is not present in this snapshot/);
  assert.match(css,/@media\(max-width:720px\)/);
  assert.match(group,/data-unit/);
  assert.match(group,/data-portfolio-refresh/);

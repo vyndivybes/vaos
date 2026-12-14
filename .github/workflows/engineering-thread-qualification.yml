@@ -38,6 +38,11 @@ on:
       - 'apps/web/v8-clt-traceability.test.mjs'
       - 'apps/web/v8-bom.mjs'
       - 'apps/web/v8-bom.test.mjs'
+      - 'apps/web/v8-document-versions.mjs'
+      - 'apps/web/v8-document-versions.test.mjs'
+      - 'apps/web/v8-document-versions-ui.mjs'
+      - 'apps/web/api/v8-document-versions.mjs'
+      - 'apps/web/api/v8-document-versions.test.mjs'
       - 'apps/web/v8-product-engineering.mjs'
       - 'apps/web/v8-product-engineering.test.mjs'
       - 'apps/web/v8-workspace-navigation.mjs'
@@ -49,7 +54,7 @@ permissions:
 jobs:
   thread:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
         with:

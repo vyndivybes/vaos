@@ -5,6 +5,18 @@ import { executeQualificationRecovery } from './qualification-recovery.mjs';
  * source read. Never turn a generic adapter success into a source-verification
  * receipt. This narrow receipt contains no source records or credentials.
  */
+function validSignedReadEvidence(value, sourceContentSha256) {
+ const read=value?.firstRead, second=value?.secondRead;
+ const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+ const timestamp=x=>typeof x==='string'&&/^\\d{13}$/.test(x);
+ return value?.schemaVersion==='VAOS_L5_SIGNED_READ_PAIR_V1'
+  &&timestamp(read?.timestamp)&&timestamp(second?.timestamp)
+  &&hash(read?.nonceSha256)&&hash(second?.nonceSha256)
+  &&read.nonceSha256!==second.nonceSha256
+  &&hash(read?.bodySha256)&&hash(second?.bodySha256)
+  &&value.sourceContentSha256===sourceContentSha256;
+}
+
 function scopedProductionObservationReceipt(job, result) {
  if(job?.actionType!=='PRODUCTION.OBSERVE_WIP'
     ||job?.payload?.monitoringScope!=='PRODUCTION_L5_READ_ONLY_V1')return null;
@@ -32,6 +44,8 @@ function scopedProductionObservationReceipt(job, result) {
     &&effect?.sourceContentSha256===verification.sourceContentSha256
     &&effect?.independentlyReRead===true
     &&verification?.independentlyReRead===true
+    &&validSignedReadEvidence(verification?.signedReadEvidence,verification?.sourceContentSha256)
+    &&JSON.stringify(effect?.signedReadEvidence)===JSON.stringify(verification?.signedReadEvidence)
     &&Number.isInteger(effect?.observedRows)
     &&effect.observedRows>=0
     &&verification?.observedRows===effect.observedRows;
@@ -47,6 +61,7 @@ function scopedProductionObservationReceipt(job, result) {
   adapterId:result.adapterId,sourceAuthority:verification.sourceAuthority,
   sourceContentSha256:verification.sourceContentSha256,
   independentlyReRead:true,observedRows:verification.observedRows,
+  signedReadEvidence:verification.signedReadEvidence,
   verified:true,businessWrites:false,
  });
 }

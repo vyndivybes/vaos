@@ -21,7 +21,7 @@ class MemoryR2{
   this.data.set(key,{bytes,etag,httpMetadata:options.httpMetadata||{}});
   return {etag};
  }
- async delete(key){this.data.delete(key)}
+ async delete(key){for(const item of (Array.isArray(key)?key:[key]))this.data.delete(item)}
  async list({prefix,limit=1000}){const objects=[...this.data.keys()].filter(k=>k.startsWith(prefix)).slice(0,limit).map(key=>({key}));return {objects,truncated:false}}
 }
 function response(){

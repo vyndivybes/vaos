@@ -165,7 +165,7 @@ export function createV8DocumentVersionsHandler({
      actor:session.email,versionCount:manifest.versions.length,at:now().toISOString(),affectedReferences}];
     const saved=await bucket.put(key,JSON.stringify(manifest),{onlyIf:{etagMatches:object.etag},httpMetadata:{contentType:'application/json'}});
     if(!saved?.etag)return fail(res,409,'DOCUMENT_VERSION_CONFLICT_RETRY');
-    for(const version of manifest.versions)await bucket.delete(version.objectKey);
+    await bucket.delete(manifest.versions.map(version=>version.objectKey));
     return res.status(200).json({data:{deleted:true,versionsDeleted:manifest.versions.length,auditRetained:true}});
    }
    return fail(res,422,'DOCUMENT_ACTION_INVALID');

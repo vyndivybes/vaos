@@ -21,7 +21,7 @@ test('accepts XLSX OOXML workbooks and refuses renamed non-workbooks', async () 
   const valid = {name:'plybook.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     base64:Buffer.from('PK\u0003\u0004[Content_Types].xml xl/workbook.xml').toString('base64')};
   assert.equal((await validateV8EngineeringDocument(valid)).kind,'ENGINEERING_WORKBOOK');
-  await assert.rejects(()=>validateV8EngineeringDocument({name:'fake.xlsx',base64:Buffer.from('not zip').toString('base64')}),
+  await assert.rejects(()=>validateV8EngineeringDocument({name:'fake.xlsx',base64:Buffer.from('not a zip').toString('base64')}),
     /XLSX_PACKAGE_INVALID/);
 });
 

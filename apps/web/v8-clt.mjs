@@ -65,10 +65,13 @@ export function mountV8Clt(host){
  }
  root.append(loadGrid);
  const run=el('button','','Run analytical CLT');run.type='button';run.disabled=true;root.append(run);
+ const exportTrace=el('button','','Export CAD · Ply Book · CLT traceability');exportTrace.type='button';exportTrace.disabled=true;root.append(exportTrace);
  const output=el('pre','v8-clt-output','Awaiting a complete source packet and explicit loads.');output.setAttribute('aria-live','polite');root.append(output);
- let packet=null;
+ let packet=null,lastResult=null;
+ const invalidate=()=>{lastResult=null;exportTrace.disabled=true;};
+ for(const input of [...Object.values(inputs),patch,side])input.addEventListener('input',invalidate);
  file.addEventListener('change',async()=>{
-  packet=null;patch.replaceChildren();patch.disabled=true;side.disabled=true;run.disabled=true;
+  invalidate();packet=null;patch.replaceChildren();patch.disabled=true;side.disabled=true;run.disabled=true;
   const selected=file.files?.[0];if(!selected){identity.textContent='No Ply Book packet loaded.';return;}
   if(selected.size<2||selected.size>5_000_000){identity.textContent='Packet must be a non-empty JSON file no larger than 5 MB.';return;}
   try{
@@ -87,10 +90,75 @@ export function mountV8Clt(host){
  run.addEventListener('click',()=>{
   const loads={};for(const key of LOAD_KEYS){if(inputs[key].value.trim()===''){output.textContent='HOLD · all six load resultants are required.';return;}loads[key]=Number(inputs[key].value);}
   const result=analyzeV8PlyBookCLT(packet,{patchId:patch.value,side:side.value,loads});
+  lastResult=result.status==='ANALYTICAL_CLT'?result:null;exportTrace.disabled=!lastResult;
   output.textContent=result.status==='ANALYTICAL_CLT'
    ? 'ANALYTICAL CLT · '+result.configurationId+' · '+result.patchId+' / '+result.side+' · '+result.plyCount+' plies\nA (N/m):\n'+result.analysis.A.map(row=>row.map(v=>v.toExponential(4)).join('  ')).join('\n')+'\nB (N):\n'+result.analysis.B.map(row=>row.map(v=>v.toExponential(4)).join('  ')).join('\n')+'\nD (N·m):\n'+result.analysis.D.map(row=>row.map(v=>v.toExponential(4)).join('  ')).join('\n')+'\nMid-plane strain: '+result.analysis.midplaneStrain.map(v=>v.toExponential(4)).join(', ')+'\nCurvature (1/m): '+result.analysis.curvature.map(v=>v.toExponential(4)).join(', ')+'\n\nSCREENING ONLY · NO FEA / PHYSICAL VALIDATION / CERTIFICATION / RELEASE'
    : result.status+' · '+result.reason;
  });
+ exportTrace.addEventListener('click',async()=>{
+  if(!packet||!lastResult)return;
+  try{
+   const evidence=await createV8CLTTraceabilityEvidence(packet,lastResult);
+   const blob=new Blob([JSON.stringify(evidence,null,2)],{type:'application/json'});
+   const href=URL.createObjectURL(blob),anchor=el('a','');anchor.href=href;anchor.download='vaos-cad-ply-clt-traceability.json';anchor.click();URL.revokeObjectURL(href);
+   output.textContent+='\\n\\nTraceability evidence exported · integrity digest only, not a digital signature.';
+  }catch(error){output.textContent='HOLD · '+String(error?.message||error);}
+ });
  host.replaceChildren(root);
  return ()=>{file.value='';host.replaceChildren();};
+}
+
+
+const traceStable=value=>Array.isArray(value)?value.map(traceStable):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,traceStable(value[k])])):value;
+const traceEncode=value=>JSON.stringify(traceStable(value));
+async function traceDigest(value){
+ const bytes=new TextEncoder().encode(traceEncode(value));
+ return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+const traceBinding=(result,admitted)=>({
+ schema:'VAOS_V8_CAD_PLY_CLT_BINDING_V1',
+ configurationId:admitted.configurationId,
+ geometryRevision:admitted.revision,
+ plyRevision:admitted.plyRevision,
+ cadSha256:admitted.cadSha256,
+ patchId:result.patchId,side:result.side,loads:result.loads,
+ analysisKind:result.analysisKind
+});
+
+/** Create an integrity-checked, content-addressed traceability record.
+ * This is not a digital signature or an engineering approval.
+ */
+export async function createV8CLTTraceabilityEvidence(packet,result){
+ if(!result||result.status!=='ANALYTICAL_CLT')throw Error('Only a completed analytical CLT result can be trace-linked');
+ const admitted=validateV8PlyBookPacket(packet);
+ if(admitted.status!=='READY_FOR_ENGINEERING_REVIEW')throw Error('Current Ply Book provenance is HOLD; traceability export blocked');
+ const binding=traceBinding(result,admitted);
+ if(result.configurationId!==binding.configurationId||result.geometryRevision!==binding.geometryRevision||
+  result.plyRevision!==binding.plyRevision||result.cadSha256!==binding.cadSha256)
+  throw Error('CLT result does not match the current CAD/Ply Book revisions');
+ const evidence={
+  schema:'VAOS_V8_CAD_PLY_CLT_TRACEABILITY_V1',
+  binding,
+  resultSha256:await traceDigest(result),
+  productionAuthorized:false,releaseAuthorized:false,actuationAuthorized:false
+ };
+ evidence.evidenceSha256=await traceDigest(evidence);
+ return evidence;
+}
+
+/** A revision, CAD digest, patch, side or load change invalidates prior evidence. */
+export async function verifyV8CLTTraceabilityEvidence(evidence,packet,result){
+ try{
+  if(!evidence||evidence.schema!=='VAOS_V8_CAD_PLY_CLT_TRACEABILITY_V1')return {status:'INVALIDATED',reason:'Traceability evidence schema is invalid'};
+  const {evidenceSha256,...unsigned}=evidence;
+  if(typeof evidenceSha256!=='string'||await traceDigest(unsigned)!==evidenceSha256.toLowerCase())return {status:'INVALIDATED',reason:'Traceability evidence digest mismatch'};
+  if(evidence.productionAuthorized!==false||evidence.releaseAuthorized!==false||evidence.actuationAuthorized!==false)return {status:'INVALIDATED',reason:'Traceability evidence carries prohibited authority flags'};
+  if(!result||result.status!=='ANALYTICAL_CLT')return {status:'INVALIDATED',reason:'Analytical result is missing or no longer available'};
+  const admitted=validateV8PlyBookPacket(packet);
+  if(admitted.status!=='READY_FOR_ENGINEERING_REVIEW')return {status:'INVALIDATED',reason:'Current Ply Book material provenance is HOLD'};
+  const current=traceBinding(result,admitted);
+  if(traceEncode(current)!==traceEncode(evidence.binding))return {status:'INVALIDATED',reason:'CAD digest, configuration, geometry/Ply Book revision, patch, side or loads changed'};
+  if(await traceDigest(result)!==evidence.resultSha256)return {status:'INVALIDATED',reason:'Analytical result content changed'};
+  return {status:'CURRENT',binding:current,productionAuthorized:false,releaseAuthorized:false};
+ }catch(error){return {status:'INVALIDATED',reason:String(error?.message||error)};}
 }

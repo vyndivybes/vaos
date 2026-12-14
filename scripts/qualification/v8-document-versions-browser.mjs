@@ -74,7 +74,7 @@ try{
   await picker.setInputFiles({name:'frame.step',mimeType:'application/step',buffer:Buffer.from('ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;')});
   await page.getByRole('button',{name:'Upload selected files'}).click();
   await page.getByText(/V1/).waitFor({state:'visible'});
-  await picker.setInputFiles({name:'frame.step',mimeType:'application/step',buffer:Buffer.from('ISO-10303-21;\nHEADER;\nFILE_NAME\('frame-v2'\);\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;')});
+  await picker.setInputFiles({name:'frame.step',mimeType:'application/step',buffer:Buffer.from("ISO-10303-21;\\nHEADER;\\nFILE_NAME('frame-v2');\\nENDSEC;\\nDATA;\\nENDSEC;\\nEND-ISO-10303-21;")});
   await page.getByRole('button',{name:'Upload selected files'}).click();
   await page.getByText(/V2/).waitFor({state:'visible'});
   assert.equal(docs[0].versions.length,2);

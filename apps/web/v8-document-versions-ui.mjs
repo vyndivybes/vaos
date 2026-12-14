@@ -53,8 +53,9 @@ export function mountV8DocumentVersions(host,{fetchImpl=globalThis.fetch,confirm
     });
     if(version.versionId!==item.activeVersionId)button('Delete version',async()=>{
      const refs=version.references||[];
-     const warning=refs.length?' This version is referenced by: '+refs.join(', ')+'. Evidence records and their hashes will remain, but the stored source file bytes will be deleted.':' The file bytes will be permanently removed.';
-     if(!confirmImpl?.('Permanently delete '+version.version+'?'+warning))return;
+     if(refs.length&&!confirmImpl?.('REFERENCE WARNING: '+version.version+' is linked to engineering evidence: '+refs.join(', ')+'. The evidence records and hashes will remain, but the original source bytes will be removed. Continue to the final confirmation?'))return;
+     const warning=refs.length?' The linked evidence records will remain; only the source bytes will be removed.':' The file bytes will be permanently removed.';
+     if(!confirmImpl?.('FINAL CONFIRMATION: permanently delete '+version.version+'?'+warning))return;
      await request('/api/v8/document-versions',{method:'DELETE',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({action:'delete-version',documentId:item.documentId,versionId:version.versionId,confirm:true,confirmReferenced:refs.length>0})});
      status.textContent=version.version+' deleted; audit metadata retained.';await refresh();
@@ -64,8 +65,9 @@ export function mountV8DocumentVersions(host,{fetchImpl=globalThis.fetch,confirm
    const deleteAll=el('button','', 'Delete entire document history');deleteAll.type='button';
    deleteAll.addEventListener('click',async()=>{
     const refs=(item.versions||[]).flatMap(v=>(v.references||[]).map(ref=>v.version+': '+ref));
-    const warning=refs.length?' Referenced evidence will remain, but source file bytes will be removed: '+refs.join(', '):' All source file bytes will be permanently removed.';
-    if(!confirmImpl?.('Permanently delete every stored version of '+item.name+'?'+warning))return;
+    if(refs.length&&!confirmImpl?.('REFERENCE WARNING: this document is linked to engineering evidence: '+refs.join(', ')+'. The evidence records and hashes will remain, but every original source file will be removed. Continue to the final confirmation?'))return;
+    const warning=refs.length?' Linked evidence records will remain; all source bytes will be removed.':' All source file bytes will be permanently removed.';
+    if(!confirmImpl?.('FINAL CONFIRMATION: permanently delete every stored version of '+item.name+'?'+warning))return;
     deleteAll.disabled=true;
     try{await request('/api/v8/document-versions',{method:'DELETE',headers:{'Content-Type':'application/json'},
      body:JSON.stringify({action:'delete-document',documentId:item.documentId,confirm:true,confirmReferenced:refs.length>0})});

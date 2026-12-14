@@ -37,7 +37,7 @@ try{
     const body=route.request().postDataJSON();
     if(body.action==='upload'){
      let document=docs.find(d=>d.documentId===body.documentId)||docs.find(d=>d.name.toLowerCase()===body.file.name.toLowerCase());
-     if(!document){document={documentId:'00000000-0000-4000-8000-000000000001',name:body.file.name,
+     if(!document){document={documentId:'00000000-0000-4000-8000-'+String(docs.length+1).padStart(12,'0'),name:body.file.name,
       kind:body.file.name.toLowerCase().endsWith('.xlsx')?'ENGINEERING_WORKBOOK':'CAD_STEP',activeVersionId:null,versions:[]};docs.push(document);}
      const version={version:'V'+(document.versions.length+1),versionNumber:document.versions.length+1,
       versionId:'v00000000-0000-4000-8000-00000000000'+(document.versions.length+1),

@@ -22,6 +22,7 @@ const docs=[];
 const json=(data,status=200)=>({status,contentType:'application/json',body:JSON.stringify(data)});
 try{
  for(const [width,height] of [[1440,900],[390,844]]){
+  docs.splice(0);
   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',acceptDownloads:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   page.on('dialog',dialog=>dialog.accept());

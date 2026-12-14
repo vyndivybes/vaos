@@ -27,10 +27,16 @@
   .twin-access-links a{color:#a8d8f0;text-decoration:none;padding:.35rem .65rem;border-radius:6px;border:1px solid transparent;transition:background 150ms var(--ease-out),border-color 150ms var(--ease-out)}
   .twin-access-links a:hover{background:rgba(128,231,245,0.08);border-color:var(--pt-border)}
   .twin-access-links a[aria-current="page"]{background:rgba(43,87,151,0.45);border-color:rgba(128,231,245,0.35);color:#fff}
-  #layout{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0;height:calc(100vh - 96px);transition:grid-template-columns 260ms var(--ease-drawer)}
+  #layout{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0;transition:grid-template-columns 260ms var(--ease-drawer)}
   #layout.is-dock-collapsed{grid-template-columns:minmax(0,1fr) 0px}
   #stage{position:relative;min-height:360px;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 42%,#132238 0%,#08101c 75%)}
   canvas{display:block;width:100%;height:100%;touch-action:none}
+  #dock-toggle{pointer-events:auto}
+  @media(min-width:861px){
+    body[data-vaos-view="product-twin"]{height:100dvh}
+    #layout{grid-template-rows:minmax(0,1fr)}
+    #pt-inspector{min-height:0;box-sizing:border-box}
+  }
   .pt-hud-top{position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:.5rem;pointer-events:none;z-index:4}
   .pt-hud-pill{pointer-events:auto;background:var(--pt-panel);backdrop-filter:blur(12px);border:1px solid var(--pt-border);border-radius:999px;padding:.35rem .75rem;font-size:.75rem;color:var(--pt-muted);display:inline-flex;align-items:center;gap:.4rem}
   .pt-hud-pill strong{color:var(--pt-accent);font-weight:600}
@@ -55,7 +61,7 @@
   .active-ply{display:inline-block;margin-top:.35rem;color:#7dff8a;font-size:.78rem;font-weight:600}
   @media(max-width:860px){
     #layout,#layout.is-dock-collapsed{grid-template-columns:1fr;height:auto}
-    #stage{height:52vh;min-height:320px}
+    #stage{height:46dvh;min-height:320px}
     aside{border-left:0;border-top:1px solid #26344d;height:auto;max-height:none}
     #layout.is-dock-collapsed aside{display:none}
   }
@@ -331,6 +337,7 @@ const layoutEl = document.getElementById('layout');
 const dockToggle = document.getElementById('dock-toggle');
 dockToggle.addEventListener('click', () => {
   const collapsed = layoutEl.classList.toggle('is-dock-collapsed');
+  document.getElementById('pt-inspector').inert = collapsed;
   dockToggle.setAttribute('aria-expanded', String(!collapsed));
   dockToggle.textContent = collapsed ? 'Show inspector' : 'Hide inspector';
   setTimeout(resize, 270);

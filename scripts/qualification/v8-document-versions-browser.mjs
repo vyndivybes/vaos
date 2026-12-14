@@ -31,7 +31,7 @@ try{
    if(url.pathname==='/v8')return route.fulfill({status:200,contentType:'text/html',
     headers:{'content-security-policy':csp},body:shellHtml});
    if(url.pathname==='/api/session')return route.fulfill(json({authenticated:true,email:'shyamsundhar1982@gmail.com'}));
-   if(url.pathname==='/api/v8/document-versions'){
+   if(url.pathname==='/api/v8/document-versions'&&route.request().method()!=='DELETE'){
     if(route.request().method()==='GET')return route.fulfill(json({data:{documents:structuredClone(docs),partial:false}}));
     const body=route.request().postDataJSON();
     if(body.action==='upload'){

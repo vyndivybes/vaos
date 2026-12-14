@@ -86,12 +86,14 @@ try{
   await page.getByRole('button',{name:'Download'}).first().click();
   assert.match((await download).suggestedFilename(),/frame\.step/);
   await page.getByRole('button',{name:'Delete version'}).click();
+  await page.waitForFunction(()=>document.querySelectorAll('.v8-document-version-row').length===1);
   assert.equal(docs[0].versions.length,1);
   await picker.setInputFiles({name:'plybook.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
    buffer:Buffer.from('PK\u0003\u0004[Content_Types].xml xl/workbook.xml')});
   await page.getByRole('button',{name:'Upload selected files'}).click();
   await page.getByText('plybook.xlsx · ENGINEERING WORKBOOK').waitFor({state:'visible'});
   await page.getByRole('button',{name:'Delete entire document history'}).last().click();
+  await page.locator('.v8-document-card').filter({hasText:'plybook.xlsx'}).waitFor({state:'detached'});
   assert.equal(docs.some(d=>d.name==='plybook.xlsx'),false);
   assert.deepEqual(errors,[]);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Product Engineering layout must not overflow');

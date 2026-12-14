@@ -33,16 +33,17 @@ export function mountV8ProductEngineering(host,{onOpen=()=>{}}={}){
  intro.append(el('p','subtitle','A single V8 entry point for geometry, composites, analysis and manufacturing evidence. Specialist VAEA tools remain available while their engines and workflows are progressively qualified for native V8 integration.'));
  const boundary=el('p','v8-product-engineering-boundary','AUTHORITY: DEVELOPMENT ONLY · NO ENGINEERING RELEASE · NO PRODUCTION WRITE OR ACTUATION');
  intro.append(boundary);root.append(intro);
- const grid=el('div','v8-product-engineering-gates');
+ const grid=el('div','v8-product-engineering-gates');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0';
  for(const gate of PRODUCT_ENGINEERING_GATES){
   const card=el('article','panel v8-product-engineering-gate');
+  card.style.cssText='padding:14px;min-width:0';
   card.append(el('h3','',gate.label),el('span','v8-product-engineering-status',gate.status),el('p','',gate.detail));
   grid.append(card);
  }
  root.append(grid);
  const links=el('section','panel v8-product-engineering-tools');
  links.append(el('h3','','Specialist workspaces'));
- const list=el('div','v8-product-engineering-links');
+ const list=el('div','v8-product-engineering-links');list.style.cssText='display:flex;flex-wrap:wrap;gap:8px';
  for(const link of PRODUCT_ENGINEERING_LINKS){
   const button=el('button','',link.label);button.type='button';button.addEventListener('click',()=>onOpen(link.id));list.append(button);
  }

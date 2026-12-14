@@ -33,6 +33,7 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
     layers: { equipment: true, flow: true, utilities: false, safety: true },
   };
   let timer = null;
+  let kitOptionsScenario = null;
 
   host.innerHTML = `
     <div class="ops-v2-head">
@@ -62,7 +63,7 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
       <div class="ops-v2-group" role="group" aria-label="Kit trace and floor layers">
         <label class="ops-v2-select-label">Trace kit
           <select id="ops-v2-kit">
-            ${Array.from({ length: 24 }, (_, i) => {
+            ${Array.from({ length: state.starts }, (_, i) => {
               const id = `KIT-${String(i + 1).padStart(3, '0')}`;
               return `<option value="${id}">${id}</option>`;
             }).join('')}
@@ -133,6 +134,21 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
       selectedMachineId: state.selectedMachineId,
       trackedKitId: state.trackedKitId,
     });
+
+    const scenarioKey = `${state.starts}-${state.staff}`;
+    if (kitOptionsScenario !== scenarioKey) {
+      const kitSelect = host.querySelector('#ops-v2-kit');
+      const availableKitIds = new Set(snap.scheduledKitIds);
+      if (!availableKitIds.has(state.trackedKitId)) state.trackedKitId = snap.scheduledKitIds[0] || 'KIT-001';
+      kitSelect.replaceChildren(...snap.scheduledKitIds.map(id => {
+        const option = document.createElement('option');
+        option.value = id;
+        option.textContent = id;
+        return option;
+      }));
+      kitSelect.value = state.trackedKitId;
+      kitOptionsScenario = scenarioKey;
+    }
 
     scrubber.max = String(snap.maxSimMinute);
     scrubber.value = String(snap.simMinute);
@@ -333,6 +349,7 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
     btn.addEventListener('click', () => {
       const [s, op] = btn.dataset.scenario.split('-').map(Number);
       state.starts = s; state.staff = op;
+      if (Number(state.trackedKitId.slice(4)) > s) state.trackedKitId = 'KIT-001';
       host.querySelectorAll('[data-scenario]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
       render();
     });

@@ -225,19 +225,40 @@ export function buildIntegratedFactorySnapshot({
   const activeByMachine = new Map();
   const stageActiveCount = {};
   const stageCompletedCount = {};
-  const stageQueuedCount = {};
+  const stageQueuedByStage = new Map(Object.keys(STAGE_GRAPH).map(stage => [stage, new Set()]));
+  const releaseMinByKit = new Map((simResult.kitReleaseSchedule || []).map(kit => [kit.kitId, kit.earliestReleaseMin]));
+  const operationsByStageKit = new Map();
 
   for (const op of simResult.operations) {
+    for (const kitId of op.kitIds) {
+      const key = `${op.stage}\u0000${kitId}`;
+      const ops = operationsByStageKit.get(key) || [];
+      ops.push(op);
+      operationsByStageKit.set(key, ops);
+    }
     if (op.startMin <= t && t < op.endMin) {
       activeOps.push(op);
       activeByMachine.set(op.machineId, op);
       stageActiveCount[op.stage] = (stageActiveCount[op.stage] || 0) + op.batchSize;
     } else if (op.endMin <= t) {
       stageCompletedCount[op.stage] = (stageCompletedCount[op.stage] || 0) + op.batchSize;
-    } else {
-      stageQueuedCount[op.stage] = (stageQueuedCount[op.stage] || 0) + op.batchSize;
     }
   }
+
+  for (const op of simResult.operations) {
+    if (op.startMin <= t) continue;
+    for (const kitId of op.kitIds) {
+      if ((releaseMinByKit.get(kitId) ?? Infinity) > t) continue;
+      const upstream = STAGE_GRAPH[op.stage]?.upstream || [];
+      const upstreamComplete = upstream.every(stage =>
+        (operationsByStageKit.get(`${stage}\u0000${kitId}`) || []).some(previous => previous.endMin <= t)
+      );
+      if (upstreamComplete) stageQueuedByStage.get(op.stage)?.add(kitId);
+    }
+  }
+  const stageQueuedCount = Object.fromEntries(
+    [...stageQueuedByStage].map(([stage, kitIds]) => [stage, kitIds.size])
+  );
 
   // Identify modeled bottleneck from utilization
   const bottleneckObj = simResult.utilization?.bottleneck || null;
@@ -357,6 +378,7 @@ export function buildIntegratedFactorySnapshot({
     flowPaths,
     simMinute: t,
     maxSimMinute: maxEndMin,
+    scheduledKitIds: (simResult.kitReleaseSchedule || []).map(kit => kit.kitId),
     scenario: {
       requestedGrossStarts: starts,
       shiftLaborHeadcount: staff,

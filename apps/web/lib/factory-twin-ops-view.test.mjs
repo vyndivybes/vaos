@@ -61,6 +61,18 @@ test('kit trace only places a kit when scheduled operations support its position
   assert.equal(done.kitTrace.status, 'COMPLETED_IN_SCENARIO');
 });
 
+test('queues exclude unreleased kits and expose every kit in the selected release schedule', () => {
+  const atRelease = buildIntegratedFactorySnapshot({ requestedGrossStarts: 316, simMinute: 480 });
+  assert.equal(atRelease.scheduledKitIds.length, 316);
+  const plyCutter = atRelease.machines.find(machine => machine.stage === 'PLY_CUTTING');
+  assert.ok(plyCutter);
+  assert.equal(plyCutter.stageQueueKits, 0);
+
+  const expanded = buildIntegratedFactorySnapshot({ requestedGrossStarts: 330, simMinute: 480 });
+  assert.equal(expanded.scheduledKitIds.length, 330);
+  assert.equal(expanded.scheduledKitIds.at(-1), 'KIT-330');
+});
+
 test('telemetry state fails closed to OFFLINE_SIMULATION when zero gateways are enabled', () => {
   const offline = normalizeTelemetryState(null);
   assert.equal(offline.connectionState, 'OFFLINE_SIMULATION');

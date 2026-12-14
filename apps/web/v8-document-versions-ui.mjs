@@ -52,19 +52,23 @@ export function mountV8DocumentVersions(host,{fetchImpl=globalThis.fetch,confirm
      await post({action:'activate',documentId:item.documentId,versionId:version.versionId});status.textContent=version.version+' is now active.';await refresh();
     });
     if(version.versionId!==item.activeVersionId)button('Delete version',async()=>{
-     if(!confirmImpl?.('Permanently delete '+version.version+'? The file bytes will be removed. Referenced versions cannot be deleted.'))return;
+     const refs=version.references||[];
+     const warning=refs.length?' This version is referenced by: '+refs.join(', ')+'. Evidence records and their hashes will remain, but the stored source file bytes will be deleted.':' The file bytes will be permanently removed.';
+     if(!confirmImpl?.('Permanently delete '+version.version+'?'+warning))return;
      await request('/api/v8/document-versions',{method:'DELETE',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({action:'delete-version',documentId:item.documentId,versionId:version.versionId,confirm:true})});
+      body:JSON.stringify({action:'delete-version',documentId:item.documentId,versionId:version.versionId,confirm:true,confirmReferenced:refs.length>0})});
      status.textContent=version.version+' deleted; audit metadata retained.';await refresh();
     });
     row.append(info,actions);table.append(row);
    }
    const deleteAll=el('button','', 'Delete entire document history');deleteAll.type='button';
    deleteAll.addEventListener('click',async()=>{
-    if(!confirmImpl?.('Permanently delete every stored version of '+item.name+'? Referenced versions block this operation.'))return;
+    const refs=(item.versions||[]).flatMap(v=>(v.references||[]).map(ref=>v.version+': '+ref));
+    const warning=refs.length?' Referenced evidence will remain, but source file bytes will be removed: '+refs.join(', '):' All source file bytes will be permanently removed.';
+    if(!confirmImpl?.('Permanently delete every stored version of '+item.name+'?'+warning))return;
     deleteAll.disabled=true;
     try{await request('/api/v8/document-versions',{method:'DELETE',headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({action:'delete-document',documentId:item.documentId,confirm:true})});
+     body:JSON.stringify({action:'delete-document',documentId:item.documentId,confirm:true,confirmReferenced:refs.length>0})});
      status.textContent='Document history deleted; audit metadata retained.';await refresh();
     }catch(e){status.textContent=e.message||'Delete failed'}finally{deleteAll.disabled=false}
    });

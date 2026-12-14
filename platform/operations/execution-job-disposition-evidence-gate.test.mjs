@@ -86,10 +86,10 @@ test('historical disposition migration preserves actor claims but requires evide
       insert into vaos_private.execution_job_dispositions
         (job_id, original_status, error_code, disposition, review_state,
          reviewed_by, reviewed_at, independent_evidence_ref,
-         no_replay_confirmed)
+         no_replay_confirmed, notes)
       values ('job-2', 'FAILED', 'UNKNOWN', 'HOLD',
         'REVIEWED_NO_REPLAY', 'reviewer:independent', now(),
-        'evidence:independent-review-001', true)
+        'evidence:independent-review-001', true, 'missing snapshot hash')
     `));
 
     await db.query(`
@@ -118,13 +118,13 @@ test('founder snapshot distinguishes reviewed dispositions from unverified histo
     '../../supabase/migrations/20261214160000_execution_disposition_review_snapshot_v1.sql',
     import.meta.url,
   ), 'utf8');
-  assert.match(sql, /perform vaos_private\\.assert_server_key\\(p_server_key\\)/i);
-  assert.match(sql, /'disposedCount'[\\s\\S]*d\\.review_state <> 'UNVERIFIED'/i);
-  assert.match(sql, /'dispositionRecordCount'/i);
-  assert.match(sql, /'reviewedDispositionCount'/i);
-  assert.match(sql, /'unverifiedDispositionCount'/i);
-  assert.match(sql, /'unreviewedHistoricalFailureCount'/i);
-  assert.match(sql, /'dispositionReviewState',d\\.review_state/i);
-  assert.match(sql, /revoke all on function public\\.vaos_control_snapshot_core\\(text\\) from public, anon, authenticated/i);
-  assert.match(sql, /grant execute on function public\\.vaos_control_snapshot_core\\(text\\) to service_role/i);
+  assert.ok(sql.includes('perform vaos_private.assert_server_key(p_server_key);'));
+  assert.ok(sql.includes("'disposedCount'") && sql.includes("d.review_state <> 'UNVERIFIED'"));
+  assert.ok(sql.includes("'dispositionRecordCount'"));
+  assert.ok(sql.includes("'reviewedDispositionCount'"));
+  assert.ok(sql.includes("'unverifiedDispositionCount'"));
+  assert.ok(sql.includes("'unreviewedHistoricalFailureCount'"));
+  assert.ok(sql.includes("'dispositionReviewState',d.review_state"));
+  assert.ok(sql.includes('revoke all on function public.vaos_control_snapshot_core(text) from public, anon, authenticated'));
+  assert.ok(sql.includes('grant execute on function public.vaos_control_snapshot_core(text) to service_role'));
 });

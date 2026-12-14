@@ -7,10 +7,15 @@ test('two separately signed identical source reads yield SHA-256 evidence',async
  const result=await verifyProductionWipReadback({job,observed,bridge:{async execute(){return {...observed,nonce:'nonce2-0123456789abcdef',requestTimestamp:'1797260349001',bodySha256:'b'.repeat(64)}}}});
  assert.match(result.sourceContentSha256,/^[0-9a-f]{64}$/);
  assert.equal(result.observedRows,1);assert.equal(result.method,'TWO_SIGNED_SOURCE_READS');
- assert.deepEqual(result.signedReadEvidence,{schemaVersion:'VAOS_L5_SIGNED_READ_PAIR_V1',
-  firstRead:{timestamp:'1797260349000',nonceSha256:'',bodySha256:'a'.repeat(64)},
-  secondRead:{timestamp:'1797260349001',nonceSha256:'',bodySha256:'b'.repeat(64)},
-  sourceContentSha256:result.sourceContentSha256});
+ assert.equal(result.signedReadEvidence.schemaVersion,'VAOS_L5_SIGNED_READ_PAIR_V1');
+ assert.equal(result.signedReadEvidence.firstRead.timestamp,'1797260349000');
+ assert.equal(result.signedReadEvidence.secondRead.timestamp,'1797260349001');
+ assert.equal(result.signedReadEvidence.firstRead.bodySha256,'a'.repeat(64));
+ assert.equal(result.signedReadEvidence.secondRead.bodySha256,'b'.repeat(64));
+ assert.equal(result.signedReadEvidence.sourceContentSha256,result.sourceContentSha256);
+ assert.match(result.signedReadEvidence.firstRead.nonceSha256,/^[0-9a-f]{64}$/);
+ assert.notEqual(result.signedReadEvidence.firstRead.nonceSha256,result.signedReadEvidence.secondRead.nonceSha256);
+});
  assert.match(result.signedReadEvidence.firstRead.nonceSha256,/^[0-9a-f]{64}$/);
  assert.notEqual(result.signedReadEvidence.firstRead.nonceSha256,result.signedReadEvidence.secondRead.nonceSha256);
 });
@@ -38,7 +43,7 @@ test('wrong capability fails before external read',async()=>{
 
 test('independent read requires a fresh nonempty string nonce and correct first-read capability',async()=>{
  for(const nonce of [undefined,null,'','   ',42]){
-  await assert.rejects(()=>verifyProductionWipReadback({job,observed,bridge:{async execute(){return {...observed,nonce}}}}),/PRODUCTION_READBACK_INDEPENDENCE_INVALID/);
+  await assert.rejects(()=>verifyProductionWipReadback({job,observed,bridge:{async execute(){return {...observed,nonce}}}}),/PRODUCTION_READBACK_SIGNED_REQUEST_INVALID/);
  }
  let calls=0;
  await assert.rejects(()=>verifyProductionWipReadback({job,observed:{...observed,actionType:'INVENTORY.OBSERVE_STOCK'},bridge:{async execute(){calls++;return {...observed,nonce:'fresh'}}}}),/PRODUCTION_READBACK_SOURCE_INVALID/);

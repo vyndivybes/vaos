@@ -1028,6 +1028,7 @@ export function scheduleFiniteCapacityProduction(config = {}) {
       consumedKits: l.consumedKits,
       remainingKits: l.remainingKits,
     })),
+    kitReleaseSchedule: kitReleaseSchedule.map((kit) => ({ ...kit })),
     utilization: {
       byResource,
       shiftLabor,
@@ -1370,6 +1371,7 @@ export function runFiniteCapacityEnergyScenario(config = {}) {
     constraints: schedule.constraints,
     production: schedule.production,
     prepregLots: schedule.prepregLots,
+    kitReleaseSchedule: schedule.kitReleaseSchedule,
     utilization: schedule.utilization,
     energy: energy.summary,
     energyByStage: energy.byStage,

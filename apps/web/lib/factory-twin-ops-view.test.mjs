@@ -1,0 +1,96 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  buildIntegratedFactorySnapshot,
+  normalizeTelemetryState,
+  OFACT_INDEPENDENT_BENCHMARK,
+  V28_PRODUCT_ENGINEERING_LINKS,
+} from './factory-twin-ops-view.mjs';
+
+test('buildIntegratedFactorySnapshot maps all 41 canonical machines and 17 zones with honest simulated provenance', () => {
+  const snap = buildIntegratedFactorySnapshot({
+    requestedGrossStarts: 316,
+    shiftLaborHeadcount: 16,
+    simMinute: 600,
+    selectedMachineId: 'AUTOCLAVE-1',
+    trackedKitId: 'KIT-001',
+  });
+  assert.equal(snap.provenance.mode, 'SIMULATED_SCENARIO');
+  assert.equal(snap.provenance.physicalFactoryVerified, false);
+  assert.equal(snap.provenance.measuredPlantData, false);
+  assert.equal(snap.provenance.productionAuthorized, false);
+  assert.equal(snap.hall.lengthM, 44);
+  assert.equal(snap.hall.widthM, 28);
+  assert.equal(snap.zones.length, 17);
+  assert.equal(snap.machines.length, 41);
+  assert.ok(Array.isArray(snap.flowPaths) && snap.flowPaths.length >= 10);
+  assert.ok(snap.flowPaths.every(p => Array.isArray(p.points) && p.points.length >= 2));
+  assert.equal(snap.selectedMachine.id, 'AUTOCLAVE-1');
+  assert.deepEqual(snap.selectedMachine.upstream, ['FRAME_MOULDING', 'FORK_MOULDING']);
+  assert.deepEqual(snap.selectedMachine.downstream, ['DEMOULDING']);
+  assert.ok(snap.selectedMachine.engineeringEvidence.length >= 2);
+});
+
+test('staffing comparison covers 14, 15, 16 operators at 316 starts and 330 ceiling with OFacT benchmark match', () => {
+  const s16 = buildIntegratedFactorySnapshot({ requestedGrossStarts: 316, shiftLaborHeadcount: 16, simMinute: 1200 });
+  const s15 = buildIntegratedFactorySnapshot({ requestedGrossStarts: 316, shiftLaborHeadcount: 15, simMinute: 1200 });
+  const s14 = buildIntegratedFactorySnapshot({ requestedGrossStarts: 316, shiftLaborHeadcount: 14, simMinute: 1200 });
+  const s330 = buildIntegratedFactorySnapshot({ requestedGrossStarts: 330, shiftLaborHeadcount: 16, simMinute: 1200 });
+
+  assert.equal(s16.scenario.production.projectedSaleableFrames, 300);
+  assert.equal(s16.ofactComparison.ofactSaleable, 300);
+  assert.equal(s15.scenario.production.projectedSaleableFrames, 300);
+  assert.equal(s14.scenario.production.projectedSaleableFrames, 281);
+  assert.equal(s14.ofactComparison.ofactSaleable, 300);
+  assert.equal(s330.scenario.production.projectedSaleableFrames, 313);
+  assert.equal(s330.ofactComparison.ofactSaleable, 313);
+  assert.equal(OFACT_INDEPENDENT_BENCHMARK.length, 4);
+  assert.equal(s16.scenario.energy.measuredPlantData, false);
+});
+
+test('kit trace only places a kit when scheduled operations support its position', () => {
+  const early = buildIntegratedFactorySnapshot({ simMinute: 100, trackedKitId: 'KIT-001' });
+  assert.equal(early.kitTrace.status, 'NOT_RELEASED');
+  assert.equal(early.kitTrace.position, null);
+
+  const active = buildIntegratedFactorySnapshot({ simMinute: 481, trackedKitId: 'KIT-001' });
+  assert.ok(active.kitTrace.position !== null);
+  assert.match(active.kitTrace.status, /COLD_STORAGE|PLY_CUTTING|QUEUED/);
+
+  const done = buildIntegratedFactorySnapshot({ simMinute: 32000, trackedKitId: 'KIT-001' });
+  assert.equal(done.kitTrace.status, 'COMPLETED_IN_SCENARIO');
+});
+
+test('queues exclude unreleased kits and expose every kit in the selected release schedule', () => {
+  const atRelease = buildIntegratedFactorySnapshot({ requestedGrossStarts: 316, simMinute: 480 });
+  assert.equal(atRelease.scheduledKitIds.length, 316);
+  const plyCutter = atRelease.machines.find(machine => machine.stage === 'PLY_CUTTING');
+  assert.ok(plyCutter);
+  assert.equal(plyCutter.stageQueueKits, 0);
+
+  const expanded = buildIntegratedFactorySnapshot({ requestedGrossStarts: 330, simMinute: 480 });
+  assert.equal(expanded.scheduledKitIds.length, 330);
+  assert.equal(expanded.scheduledKitIds.at(-1), 'KIT-330');
+});
+
+test('telemetry state fails closed to OFFLINE_SIMULATION when zero gateways are enabled', () => {
+  const offline = normalizeTelemetryState(null);
+  assert.equal(offline.connectionState, 'OFFLINE_SIMULATION');
+  assert.equal(offline.enabledGateways, 0);
+  assert.match(offline.label, /Offline/i);
+
+  const zeroGw = normalizeTelemetryState({ enabledGateways: 0, recentEvents: 10, lastTimestamp: '2026-12-14T10:00:00Z' });
+  assert.equal(zeroGw.connectionState, 'OFFLINE_SIMULATION');
+
+  const live = normalizeTelemetryState({ enabledGateways: 2, recentEvents: 15, lastTimestamp: '2026-12-14T10:00:00Z', source: 'Supabase historian' });
+  assert.equal(live.connectionState, 'LIVE_TELEMETRY');
+});
+
+test('V28 product engineering links distinguish solid-OML screening from hollow orthotropic shell FEA', () => {
+  assert.equal(V28_PRODUCT_ENGINEERING_LINKS.solidScreeningFea.validationLevel, 'SCREENING_SOLVED_NOT_ISO4210_CERTIFIED');
+  assert.equal(V28_PRODUCT_ENGINEERING_LINKS.hollowOrthotropicFea.validationLevel, 'HOLLOW_ORTHOTROPIC_SHELL_SOLVED_NOT_ISO4210_CERTIFIED');
+  assert.notEqual(
+    V28_PRODUCT_ENGINEERING_LINKS.solidScreeningFea.validationLevel,
+    V28_PRODUCT_ENGINEERING_LINKS.hollowOrthotropicFea.validationLevel
+  );
+});

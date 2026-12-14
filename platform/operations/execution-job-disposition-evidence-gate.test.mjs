@@ -127,7 +127,7 @@ test('founder snapshot distinguishes reviewed dispositions from unverified histo
   assert.ok(sql.includes("'dispositionReviewState',d.review_state"));
   assert.ok(sql.includes('revoke all on function public.vaos_control_snapshot_core(text) from public, anon, authenticated'));
   assert.ok(sql.includes('grant execute on function public.vaos_control_snapshot_core(text) to service_role'));
-  assert.ok(sql.includes('end;\\n$function$;'));
+  assert.ok(sql.includes('end;\n$function$;'));
 });
 
 test('repository includes the production-applied server-key preservation migration', async () => {

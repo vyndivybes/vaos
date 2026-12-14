@@ -60,7 +60,7 @@ test('historical disposition migration preserves actor claims but requires evide
         'HISTORICAL_BRIDGE_TRANSIENT_RESOLVED', 'legacy migration-generated record');
     `);
     const migration = await readFile(new URL(
-      '../../supabase/migrations/20261214150000_execution_job_disposition_evidence_gate_v2.sql',
+      '../../supabase/migrations/20261214142429_execution_job_disposition_evidence_gate_v2.sql',
       import.meta.url,
     ), 'utf8');
     await db.exec(migration);

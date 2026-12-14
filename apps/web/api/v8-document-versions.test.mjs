@@ -59,6 +59,7 @@ test('activation is explicit; active versions cannot be deleted; referenced dele
  assert.equal((await call(handler,bucket,'DELETE',{action:'delete-version',documentId,versionId:version.versionId,confirm:true})).status,409);
  const second=await call(handler,bucket,'POST',{action:'upload',documentId,file});
  const v2=second.body.data.version.versionId;
+ assert.equal(second.body.data.activeVersionId,version.versionId,'new upload must not replace the active version');
  await call(handler,bucket,'POST',{action:'activate',documentId,versionId:v2});
  await call(handler,bucket,'POST',{action:'reference',documentId,versionId:version.versionId,referenceId:'evidence-001'});
  const blocked=await call(handler,bucket,'DELETE',{action:'delete-version',documentId,versionId:version.versionId,confirm:true});

@@ -926,7 +926,11 @@ test('authoritative execution queue counts separate pending, active failed, hist
     pendingCount: 0,
     activeFailedCount: 0,
     historicalFailedCount: 103,
-    disposedCount: 103,
+    disposedCount: 0,
+    dispositionRecordCount: 103,
+    reviewedDispositionCount: 0,
+    unverifiedDispositionCount: 103,
+    unreviewedHistoricalFailureCount: 103,
     sampleLimit: 50,
     sampleTruncated: true,
   };
@@ -940,7 +944,12 @@ test('authoritative execution queue counts separate pending, active failed, hist
   assert.equal(model.executionQueue.pendingCount, 0);
   assert.equal(model.executionQueue.activeFailedCount, 0);
   assert.equal(model.executionQueue.historicalFailedCount, 103);
-  assert.equal(model.executionQueue.disposedCount, 103);
+  assert.equal(model.executionQueue.disposedCount, 0);
+  assert.equal(model.executionQueue.dispositionRecordCount, 103);
+  assert.equal(model.executionQueue.reviewedDispositionCount, 0);
+  assert.equal(model.executionQueue.unverifiedDispositionCount, 103);
+  assert.equal(model.executionQueue.unreviewedHistoricalFailureCount, 103);
+  assert.equal(model.executionQueue.reviewEvidenceAvailable, true);
   assert.equal(model.executionQueue.sampleLimit, 50);
   assert.equal(model.executionQueue.sampleTruncated, true);
   // Backward-compatible aggregate fields remain available
@@ -949,13 +958,22 @@ test('authoritative execution queue counts separate pending, active failed, hist
   // Pulse reports true pending count (0) instead of legacy PENDING+FAILED (50)
   assert.equal(model.pulse.executionQueue, 0);
   assert.equal(model.pulse.executionQueueCounts.historicalFailedCount, 103);
+  assert.equal(model.pulse.executionQueueCounts.reviewedDispositionCount, 0);
+  assert.equal(model.pulse.executionQueueCounts.unverifiedDispositionCount, 103);
+  assert.equal(model.pulse.executionQueueCounts.unreviewedHistoricalFailureCount, 103);
   assert.equal(model.pulse.executionQueueCounts.sampleTruncated, true);
   assert.equal(row.status, 'ATTENTION');
-  assert.match(row.detail, /Authoritative execution queue counts.*0 pending.*0 active failed.*103 historical failed \(103 disposed\).*sample 1\/50 \(truncated\)/);
+  assert.ok(row.detail.includes('103 historical failed (0 reviewed dispositions)'));
+  assert.ok(row.detail.includes('sample 1/50 (truncated)'));
+  assert.ok(row.detail.includes('0 reviewed · 103 unverified · 103 awaiting review'));
   assert.equal(row.meta.find((m) => m.label === 'Pending').value, '0');
   assert.equal(row.meta.find((m) => m.label === 'Active failed').value, '0');
   assert.equal(row.meta.find((m) => m.label === 'Historical failed').value, '103');
-  assert.equal(row.meta.find((m) => m.label === 'Disposed').value, '103');
+  assert.equal(row.meta.find((m) => m.label === 'Reviewed dispositions').value, '0');
+  assert.equal(row.meta.find((m) => m.label === 'Reviewed dispositions').value, '0');
+  assert.equal(row.meta.find((m) => m.label === 'Unverified dispositions').value, '103');
+  assert.equal(row.meta.find((m) => m.label === 'Awaiting review').value, '103');
+  assert.match(row.detail, /0 reviewed.*103 unverified.*103 awaiting review/);
 
   // Active post-cutoff failure is surfaced separately from historical failures
   snapshot.metrics.activeFailedCount = 2;

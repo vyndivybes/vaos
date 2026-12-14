@@ -69,11 +69,18 @@ function renderPulse() {
   const pulse = model.pulse;
   const counts = pulse.executionQueueCounts;
   const queueNote = counts?.authoritative
-    ? `${counts.pendingCount} pending · ${counts.activeFailedCount} active failed · ${counts.historicalFailedCount} historical (${counts.disposedCount} disposed)`
+    ? `${counts.pendingCount} pending · ${counts.activeFailedCount} active failed · ${counts.historicalFailedCount} historical failed`
     : `${pulse.executionQueue ?? 'Unknown'} pending or failed across all dates`;
+  const reviewValue = counts?.reviewEvidenceAvailable
+    ? String(counts.unreviewedHistoricalFailureCount)
+    : 'Unavailable';
+  const reviewNote = counts?.reviewEvidenceAvailable
+    ? `${counts.reviewedDispositionCount} reviewed · ${counts.unverifiedDispositionCount} unverified · awaiting review`
+    : 'Disposition review evidence is not present in this snapshot';
   const cards = [
     ['Agents active', `${pulse.agentFleet.active}/${pulse.agentFleet.total}`, `${pulse.agentFleet.needsApproval} awaiting approval`, 'AI'],
     ['Governance', pulse.governance, queueNote, 'GV'],
+    ['Execution integrity', reviewValue, reviewNote, 'EX'],
     ['Evidence coverage', pulse.evidenceCoverage == null ? 'Unverified' : `${pulse.evidenceCoverage}%`, pulse.evidenceCoverage == null ? 'Coverage audit has not been qualified' : 'Verification objects linked', 'EV'],
     ['Decision latency', pulse.decisionLatency, `${pulse.openApprovals} open approvals`, 'AP'],
   ];

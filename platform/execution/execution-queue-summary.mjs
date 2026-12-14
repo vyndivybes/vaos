@@ -13,6 +13,16 @@ export function summarizeExecutionQueue(metrics = {}, executions = []) {
   const activeFailedCount = nonNegInt(safeMetrics.activeFailedCount);
   const historicalFailedCount = nonNegInt(safeMetrics.historicalFailedCount);
   const disposedCount = nonNegInt(safeMetrics.disposedCount);
+  const dispositionRecordCount = nonNegInt(safeMetrics.dispositionRecordCount);
+  const reviewedDispositionCount = nonNegInt(safeMetrics.reviewedDispositionCount);
+  const unverifiedDispositionCount = nonNegInt(safeMetrics.unverifiedDispositionCount);
+  const unreviewedHistoricalFailureCount = nonNegInt(safeMetrics.unreviewedHistoricalFailureCount);
+  const reviewEvidenceAvailable = [
+    dispositionRecordCount,
+    reviewedDispositionCount,
+    unverifiedDispositionCount,
+    unreviewedHistoricalFailureCount,
+  ].every((value) => value !== null);
 
   const authoritative =
     pendingCount !== null &&
@@ -82,6 +92,11 @@ export function summarizeExecutionQueue(metrics = {}, executions = []) {
     activeFailedCount,
     historicalFailedCount,
     disposedCount,
+    dispositionRecordCount,
+    reviewedDispositionCount,
+    unverifiedDispositionCount,
+    unreviewedHistoricalFailureCount,
+    reviewEvidenceAvailable,
     sampleLimit,
     sampleCount,
     sampleTruncated,

@@ -66,13 +66,24 @@ export async function buildV8PlyBookEvidenceBundle(packet,{sourceFileSha256}={})
  return bundle;
 }
 export async function verifyV8PlyBookEvidenceBundle(bundle){
- if(!record(bundle)||bundle.schema!=='VAOS_V8_PLYBOOK_EVIDENCE_BUNDLE_V1'||!SHA256.test(bundle.evidenceSha256||''))throw Error('Invalid Ply Book evidence bundle');
+ if(!record(bundle)||bundle.schema!=='VAOS_V8_PLYBOOK_EVIDENCE_BUNDLE_V1'||!SHA256.test(bundle.evidenceSha256||'')||!SHA256.test(bundle.sourceFileSha256||''))throw Error('Invalid Ply Book evidence bundle or source digest');
  const {evidenceSha256,...unsigned}=bundle;
  if(await digest(encode(unsigned))!==evidenceSha256.toLowerCase())throw Error('Ply Book evidence digest mismatch');
  const definition=await verifyDefinition(bundle.definitionPacket);
  if(bundle.productionAuthorized!==false||bundle.releaseAuthorized!==false||bundle.actuationAuthorized!==false)throw Error('Ply Book evidence cannot carry production authority');
  if(bundle.configuration?.cadSha256!==definition.cadSha256||bundle.configuration?.configurationId!==definition.configurationId||bundle.configuration?.revision!==definition.revision||bundle.configuration?.plyRevision!==definition.plyRevision)throw Error('Ply Book configuration binding mismatch');
- if(!Array.isArray(bundle.materialProvenance)||!bundle.materialProvenance.length)throw Error('Material provenance evidence missing');
+ const expected=[...new Set(definition.plies.map(p=>p.materialId))].sort();
+ if(!Array.isArray(bundle.materialProvenance)||bundle.materialProvenance.length!==expected.length)throw Error('Material provenance evidence missing or duplicated');
+ const actual=bundle.materialProvenance.map(m=>m?.materialId).sort();
+ if(new Set(actual).size!==actual.length||actual.some((id,i)=>id!==expected[i]))throw Error('Material provenance does not match the Ply Book material IDs');
+ for(const m of bundle.materialProvenance){
+  const valid=text(m.supplier,160)&&text(m.datasheetRevision,100)&&text(m.sourceDocument,200)&&SHA256.test(m.datasheetSha256||'');
+  if(m.provenanceStatus===(valid?'MISSING_SOURCE_EVIDENCE':'VERIFIED_REFERENCE'))throw Error('Material provenance status mismatch');
+ }
+ const expectedStatus=bundle.materialProvenance.every(m=>m.provenanceStatus==='VERIFIED_REFERENCE')?'READY_FOR_ENGINEERING_REVIEW':'HOLD';
+ if(bundle.validationStatus!==expectedStatus)throw Error('Material provenance summary status mismatch');
+ const expectedInventory=patchInventory(definition);
+ if(encode(expectedInventory)!==encode(bundle.patchInventory))throw Error('Patch inventory does not match the canonical Ply Book');
  return {valid:true,definition,validationStatus:bundle.validationStatus,productionAuthorized:false};
 }
 export function mountV8PlyBook(host){

@@ -65,3 +65,12 @@ test('Product Engineering mounts the versioned STEP and XLSX document manager in
  assert.match(ui,/Delete entire document history/);
  assert.match(ui,/Set active/);
 });
+
+test('Worker exposes the founder-authenticated document API and qualification includes its regression suites',()=>{
+ const worker=readFileSync(new URL('./cloudflare-worker.mjs',import.meta.url),'utf8');
+ assert.match(worker,/\/api\/v8\/document-versions/);
+ assert.match(worker,/v8DocumentVersions/);
+ const suite=readFileSync(new URL('../../scripts/suites/web.txt',import.meta.url),'utf8');
+ assert.match(suite,/apps\/web\/v8-document-versions\.test\.mjs/);
+ assert.match(suite,/apps\/web\/api\/v8-document-versions\.test\.mjs/);
+});

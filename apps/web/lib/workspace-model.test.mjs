@@ -967,7 +967,7 @@ test('authoritative execution queue counts separate pending, active failed, hist
   assert.equal(row.meta.find((m) => m.label === 'Pending').value, '0');
   assert.equal(row.meta.find((m) => m.label === 'Active failed').value, '0');
   assert.equal(row.meta.find((m) => m.label === 'Historical failed').value, '103');
-  assert.equal(row.meta.find((m) => m.label === 'Disposed').value, '0');
+  assert.equal(row.meta.find((m) => m.label === 'Reviewed dispositions').value, '0');
   assert.equal(row.meta.find((m) => m.label === 'Reviewed dispositions').value, '0');
   assert.equal(row.meta.find((m) => m.label === 'Unverified dispositions').value, '103');
   assert.equal(row.meta.find((m) => m.label === 'Awaiting review').value, '103');

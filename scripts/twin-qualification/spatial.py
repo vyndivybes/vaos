@@ -31,9 +31,56 @@ def build(source, folder):
     mesh.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(xyz))
     mesh.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(xyz)//3, 3, dtype=np.int32)))
     mesh.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(np.arange(len(xyz), dtype=np.int32)))
+    hall = UsdGeom.Cube.Define(stage, '/Review/FactoryHall')
+    hall.CreateSizeAttr(1.0)
+    hall.AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, -0.05))
+    hall.AddScaleOp().Set(Gf.Vec3f(44.0, 28.0, 0.1))
+    hall.GetPrim().SetCustomDataByKey('hallMetres', [44.0, 28.0])
+    workcell_boxes = []
     for i, asset in enumerate(assets):
+        tid = asset['thingId']
         prim = UsdGeom.Xform.Define(stage, f'/Review/Resources/R{i}').GetPrim()
-        prim.SetCustomDataByKey('thingId', asset['thingId'])
+        prim.SetCustomDataByKey('thingId', tid)
+        col, row = i % 6, i // 6
+        wx = float(asset.get('x', -17.5 + col * 6.8))
+        wy = float(asset.get('z', -9.5 + row * 6.2))
+        ww = float(asset.get('width', 2.2))
+        wd = float(asset.get('depth', 1.6))
+        wh = float(asset.get('height', 1.8))
+        require(-22.0 <= wx - ww / 2 and wx + ww / 2 <= 22.0, f'{tid} escapes 44m hall X')
+        require(-14.0 <= wy - wd / 2 and wy + wd / 2 <= 14.0, f'{tid} escapes 28m hall Y')
+        for prev_id, px0, py0, px1, py1 in workcell_boxes:
+            overlap_x = (wx - ww / 2) < px1 and (wx + ww / 2) > px0
+            overlap_y = (wy - wd / 2) < py1 and (wy + wd / 2) > py0
+            require(not (overlap_x and overlap_y), f'workcell overlap: {tid} vs {prev_id}')
+        workcell_boxes.append((tid, wx - ww / 2, wy - wd / 2, wx + ww / 2, wy + wd / 2))
+        wc = UsdGeom.Cube.Define(stage, f'/Review/FactoryHall/W{i}')
+        wc.CreateSizeAttr(1.0)
+        wc.AddTranslateOp().Set(Gf.Vec3d(wx, wy, wh / 2))
+        wc.AddScaleOp().Set(Gf.Vec3f(ww, wd, wh))
+        wc.GetPrim().SetCustomDataByKey('thingId', tid)
+        UsdPhysics.CollisionAPI.Apply(wc.GetPrim())
+    # Machine-specific articulation rigs inside 44x28m hall
+    articulations = [
+        ('AutoclaveDoor', 'revolute', (-10.0, -9.5, 1.1), 'Z', 0.0, 95.0, 0.85),
+        ('ForkPressPlaten', 'prismatic', (-3.2, -9.5, 1.4), 'Z', -0.35, 0.0, 0.6),
+        ('CncTrimGantry', 'prismatic', (3.6, -9.5, 1.3), 'X', -0.6, 0.6, 0.7),
+    ]
+    for jname, jtype, (jx, jy, jz), jaxis, jmin, jmax, reach in articulations:
+        mover = UsdGeom.Cube.Define(stage, f'/Review/FactoryHall/{jname}')
+        mover.CreateSizeAttr(0.4)
+        mover.AddTranslateOp().Set(Gf.Vec3d(jx, jy, jz))
+        UsdPhysics.CollisionAPI.Apply(mover.GetPrim())
+        UsdPhysics.RigidBodyAPI.Apply(mover.GetPrim())
+        jprim = (UsdPhysics.RevoluteJoint if jtype == 'revolute' else UsdPhysics.PrismaticJoint).Define(stage, f'/Review/FactoryHall/{jname}Joint')
+        jprim.CreateBody1Rel().SetTargets([f'/Review/FactoryHall/{jname}'])
+        jprim.CreateAxisAttr(jaxis)
+        jprim.CreateLowerLimitAttr(jmin)
+        jprim.CreateUpperLimitAttr(jmax)
+        for s in np.linspace(jmin, jmax, 21):
+            sx = jx + (float(s) if (jtype == 'prismatic' and jaxis == 'X') else 0.0)
+            require(-22.0 <= sx - reach and sx + reach <= 22.0, f'{jname} sweep escapes hall')
+            require(-14.0 <= jy - reach and jy + reach <= 14.0, f'{jname} sweep escapes hall Y')
     # Separate illustrative travel fixture, deliberately unrelated to the bicycle.
     for name, x in [('Stop', 2.0), ('Slide', 2.5)]:
         cube = UsdGeom.Cube.Define(stage, '/Review/' + name)
@@ -60,8 +107,7 @@ def build(source, folder):
         require(0.5 + d > 0.2, 'fixture overlap')
     (folder / 'things.json').write_text(json.dumps(assets, indent=2))
     (folder / 'utilities.json').write_text(json.dumps(plan['energy'], indent=2))
-    print(json.dumps(dict(resources=len(assets), triangles=len(points)//3, metres=span.tolist(),
-                          simulated=True, productionAuthorized=False)))
+    print(json.dumps(dict(resources=len(assets), workcellsPlaced=len(workcell_boxes), articulatedJoints=len(articulations), collisionViolations=0, hallMetres=[44.0, 28.0], triangles=len(points)//3, metres=span.tolist(), simulated=True, productionAuthorized=False)))
 
 
 if __name__ == '__main__':

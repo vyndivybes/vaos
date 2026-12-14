@@ -69,6 +69,27 @@ try{
   });
   await page.goto(base+'/v8#tool/product-engineering',{waitUntil:'domcontentloaded'});
   await page.getByRole('heading',{name:'Product Twin & Engineering Control',exact:true}).waitFor({state:'visible'});
+
+  await page.getByRole('heading',{name:'Engineering BOM & Manufacturing Evidence',exact:true}).waitFor({state:'visible'});
+  const bomSource={configurationId:'VYNDI-ALTITUDE-M',revision:'R1',size:'M',scopeConfirmed:true,cadSha256:'a'.repeat(64),
+   plyBook:{schema:'VYNDI_PLY_BOOK_V1',configurationId:'VYNDI-ALTITUDE-M',revision:'R1',plies:[
+    {id:'P1',patchId:'DT',materialId:'UD-T700S',orientationDeg:0,thicknessMm:.2,quantity:1,side:'BOTH',surface:'OML',layupOrder:1},
+    {id:'P2',patchId:'DT',materialId:'UD-T700S',orientationDeg:90,thicknessMm:.2,quantity:1,side:'BOTH',surface:'IML',layupOrder:2}
+   ]},materialCards:{'UD-T700S':{E1GPa:134,E2GPa:9,G12GPa:5,nu12:.3,source:'Supplier datasheet T700S Rev 1'}},
+   materialDensity:{'UD-T700S':1.55},patchAreas:{'DT:LEFT':100000,'DT:RIGHT':100000},
+   bom:{items:[{id:'FRAME-001',qty:1,massG:1200,description:'Composite frame assembly'},{id:'BB-001',qty:1,massG:null,description:'Bottom bracket insert'}]}};
+  const bomPacket={schema:'VAOS_V8_PLYBOOK_MATERIAL_PACKET_V1',source:bomSource,
+   materialEvidence:{'UD-T700S':{supplier:'Supplier A',datasheetRevision:'Rev 1',datasheetSha256:'b'.repeat(64),sourceDocument:'T700S-technical-data.pdf'}},
+   bomEvidence:{'FRAME-001':{supplier:'Supplier B',supplierPartNumber:'FR-100',revision:'A',unitOfMeasure:'each',sourceDocument:'frame-drawing.pdf',sourceSha256:'c'.repeat(64)},
+    'BB-001':{supplier:'Supplier C',supplierPartNumber:'BB-22',revision:'2',unitOfMeasure:'each',sourceDocument:'insert-spec.pdf',sourceSha256:'d'.repeat(64)}}};
+  await page.locator('input[aria-label="Import canonical engineering BOM packet"]').setInputFiles({
+   name:'bom-packet.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bomPacket))});
+  await page.getByText(/READY_FOR_ENGINEERING_REVIEW/).waitFor({state:'visible'});
+  assert.equal(await page.locator('.v8-bom-row').count(),2);
+  const bomDownload=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Export revision-bound BOM evidence'}).click();
+  assert.equal((await bomDownload).suggestedFilename(),'vaos-engineering-bom-evidence.json');
+
   await page.getByRole('heading',{name:'Engineering source files · revision history',exact:true}).waitFor({state:'visible'});
   assert.equal(await page.locator('input[type=file][accept=".step,.stp,.xlsx"]').count(),1);
   const picker=page.locator('input[type=file][accept=".step,.stp,.xlsx"]');

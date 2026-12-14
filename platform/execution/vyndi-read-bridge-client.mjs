@@ -85,6 +85,7 @@ export function createVyndiReadBridgeClient({
       const canonical = canonicalBridgeSignatureInput({
         timestamp,
         nonce: requestNonce,
+        requestTimestamp: timestamp,
         bodySha256,
       });
 

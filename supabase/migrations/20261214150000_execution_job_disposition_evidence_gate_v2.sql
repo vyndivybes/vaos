@@ -80,7 +80,8 @@ alter table vaos_private.execution_job_dispositions
       and independent_evidence_ref is not null
       and char_length(btrim(independent_evidence_ref)) between 12 and 512
       and source_snapshot_sha256 is not null
-      and source_snapshot_sha256 ~ '^[0-9a-f]{64}
+      and char_length(source_snapshot_sha256) = 64
+      and source_snapshot_sha256 !~ '[^0-9a-f]'
       and no_replay_confirmed is true
     )
   );

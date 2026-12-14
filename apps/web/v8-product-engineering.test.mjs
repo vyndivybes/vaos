@@ -46,3 +46,12 @@ test('Product Engineering mounts the native Ply Book to canonical CLT workflow',
  assert.match(workflow,/productionAuthorized:false/);
  assert.match(workflow,/Mxy/);
 });
+
+test('Product Engineering mounts the native revision-bound BOM evidence workflow',()=>{
+ const source=readFileSync(new URL('./v8-product-engineering.mjs',import.meta.url),'utf8');
+ assert.match(source,/mountV8Bom/);
+ const workflow=readFileSync(new URL('./v8-bom.mjs',import.meta.url),'utf8');
+ assert.match(workflow,/VAOS_V8_BOM_MANUFACTURING_EVIDENCE_V1/);
+ assert.match(workflow,/manufacturingProjection/);
+ assert.match(workflow,/procurementAuthorized:false/);
+});

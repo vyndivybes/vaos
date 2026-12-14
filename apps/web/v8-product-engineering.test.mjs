@@ -64,6 +64,8 @@ test('Product Engineering mounts the versioned STEP and XLSX document manager in
  assert.match(ui,/immutable version/);
  assert.match(ui,/Delete entire document history/);
  assert.match(ui,/Set active/);
+ assert.match(ui,/REFERENCE WARNING/);
+ assert.match(ui,/FINAL CONFIRMATION/);
 });
 
 test('Worker exposes the founder-authenticated document API and qualification includes its regression suites',()=>{

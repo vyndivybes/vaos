@@ -148,3 +148,4 @@ platform/execution/production-l5-observer.test.mjs
 platform/execution/production-l5-readback.test.mjs
 platform/execution/vyndi-operational-write-client.test.mjs
 platform/execution/execution-queue-summary.test.mjs
+platform/operations/execution-job-disposition-evidence-gate.test.mjs

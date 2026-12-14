@@ -8,7 +8,7 @@ import { executeQualificationRecovery } from './qualification-recovery.mjs';
 function validSignedReadEvidence(value, sourceContentSha256) {
  const read=value?.firstRead, second=value?.secondRead;
  const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
- const timestamp=x=>typeof x==='string'&&/^\\d{13}$/.test(x);
+ const timestamp=x=>typeof x==='string'&&/^\d{13}$/.test(x);
  return value?.schemaVersion==='VAOS_L5_SIGNED_READ_PAIR_V1'
   &&timestamp(read?.timestamp)&&timestamp(second?.timestamp)
   &&hash(read?.nonceSha256)&&hash(second?.nonceSha256)

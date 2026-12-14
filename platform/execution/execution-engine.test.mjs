@@ -226,7 +226,7 @@ function scopedL5Job(){
 }
 function signedL5Observation(job){
  const resourceId=job.actionType+':'+job.id;
- const signedReadEvidence={schemaVersion:'VAOS_L5_SIGNED_READ_PAIR_V1',firstRead:{timestamp:'1797260349000',nonceSha256:'1'.repeat(64),bodySha256:'a'.repeat(64)},secondRead:{timestamp:'1797260349001',nonceSha256:'2'.repeat(64),bodySha256:'b'.repeat(64)},sourceContentSha256:'f'.repeat(64)};
+ const signedReadEvidence={schemaVersion:'VAOS_L5_SIGNED_READ_PAIR_V1',firstRead:{timestamp:'1797260349000',nonceSha256:'1'.repeat(64),bodySha256:'a'.repeat(64)},secondRead:{timestamp:'1797260349001',nonceSha256:'2'.repeat(64),bodySha256:'a'.repeat(64)},sourceContentSha256:'f'.repeat(64)};
   const shared={sourceContentSha256:'f'.repeat(64),independentlyReRead:true,observedRows:0,signedReadEvidence};
  return {adapterId:'vyndi.read-bridge.v1',
   effect:{effectType:'VYNDI.DOMAIN_OBSERVED',resourceType:'VYNDI_READ_SNAPSHOT',resourceId,

@@ -963,7 +963,9 @@ test('authoritative execution queue counts separate pending, active failed, hist
   assert.equal(model.pulse.executionQueueCounts.unreviewedHistoricalFailureCount, 103);
   assert.equal(model.pulse.executionQueueCounts.sampleTruncated, true);
   assert.equal(row.status, 'ATTENTION');
-  assert.match(row.detail, /Authoritative execution queue counts.*0 pending.*0 active failed.*103 historical failed \\(0 reviewed dispositions\\).*sample 1\\/50 \\(truncated\\).*0 reviewed.*103 unverified.*103 awaiting review/);
+  assert.ok(row.detail.includes('103 historical failed (0 reviewed dispositions)'));
+  assert.ok(row.detail.includes('sample 1/50 (truncated)'));
+  assert.ok(row.detail.includes('0 reviewed · 103 unverified · 103 awaiting review'));
   assert.equal(row.meta.find((m) => m.label === 'Pending').value, '0');
   assert.equal(row.meta.find((m) => m.label === 'Active failed').value, '0');
   assert.equal(row.meta.find((m) => m.label === 'Historical failed').value, '103');

@@ -254,6 +254,7 @@ test('G9: exact scoped L5 engine returns a bounded source receipt only after com
   jobId:job.id,intentId:job.intentId,actionType:job.actionType,
   adapterId:'vyndi.read-bridge.v1',sourceAuthority:'getProductionJobCards',
   sourceContentSha256:'f'.repeat(64),independentlyReRead:true,observedRows:0,
+  signedReadEvidence:result.observationReceipt?.signedReadEvidence,
   verified:true,businessWrites:false,
  });
  assert.equal(store.completed.length,1);

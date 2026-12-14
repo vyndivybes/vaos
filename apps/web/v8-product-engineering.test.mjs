@@ -35,3 +35,14 @@ test('Product Engineering mounts the native controlled Ply Book provenance workf
  assert.match(workflow,/verifyDefinition/);
  assert.match(workflow,/productionAuthorized:false/);
 });
+
+test('Product Engineering mounts the native Ply Book to canonical CLT workflow',()=>{
+ const source=readFileSync(new URL('./v8-product-engineering.mjs',import.meta.url),'utf8');
+ assert.match(source,/mountV8Clt/);
+ const workflow=readFileSync(new URL('./v8-clt.mjs',import.meta.url),'utf8');
+ assert.match(workflow,/validateV8PlyBookPacket/);
+ assert.match(workflow,/patchSchedule/);
+ assert.match(workflow,/analyzeLaminate/);
+ assert.match(workflow,/productionAuthorized:false/);
+ assert.match(workflow,/Mxy/);
+});

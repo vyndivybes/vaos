@@ -16,6 +16,7 @@ import {openEquipmentReference,renderEquipmentPhotos} from './factory-command-v5
 import {FACTORY_TWO_LINE_SECTIONS,getIsolatedSectionDashboard,exportFactoryAnalyticsPayload} from './lib/factory-equipment-twin.mjs';
 import {setupFactoryJarvis} from './factory-command-v5-jarvis-ui.mjs';
 import {setupFactoryOperations} from './factory-command-v5-operations.mjs';
+import {mountIntegratedOpsPanel} from './factory-command-v5-ops-panel.mjs';
 import {mountReferenceFactorySimulation} from './factory-command-v5-simulation.mjs';
 import {getCommandXRSupport} from './factory-command-v5-xr.mjs';
 import {setupCommandWorkbench} from './factory-command-v5-workbench.mjs';
@@ -497,6 +498,7 @@ async function init(){
   $('command-camera-reset').click();scene?.showPlan();
  };
  const stopOperations=setupFactoryOperations($('command-operations-lab'),{focusWorkcell});
+ const stopIntegratedOps=mountIntegratedOpsPanel($('command-integrated-ops'),{onSelectWorkcell:m=>{scene?.select?.(m.zoneId,{equipmentId:m.id,departmentName:m.name});}});
  const stopFactoryJarvis=setupFactoryJarvis(document,{readSalesEvidence:()=>businessBI?.readSalesEvidence?.()});
  const stopRobotSimulation=mountRobotSimulationPanel($('command-robot-cells'),{onFocus:robot=>{scene?.select(robot.zone,{equipmentId:robot.equipmentId,departmentName:robot.model});$('command-stage')?.scrollIntoView({block:'start'});}});
  const stopReferenceSimulation=mountReferenceFactorySimulation($('command-reference-simulation'),{onTrimMotion:motion=>{trimMotion=motion;scene?.setTrimMotion?.(motion)}});
@@ -908,7 +910,7 @@ async function init(){
  await refreshSource();
  refreshClock=setInterval(()=>{if(!document.hidden)void refreshSource()},120000);
  window.addEventListener('pagehide',()=>{
-  disposed=true;stopFactoryJarvis();stopOperations();stopReferenceSimulation();stopRobotSimulation();clearInterval(clock);if(refreshClock)clearInterval(refreshClock);
+  disposed=true;stopFactoryJarvis();stopOperations();stopIntegratedOps?.();stopReferenceSimulation();stopRobotSimulation();clearInterval(clock);if(refreshClock)clearInterval(refreshClock);
   document.removeEventListener('keydown',onKey);window.removeEventListener('hashchange',onHashChange);scene?.dispose();businessBI?.dispose();
  },{once:true});
 }

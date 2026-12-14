@@ -131,6 +131,39 @@ test('legacy snapshots without authoritative fields preserve backward compatibil
   assert.equal(empty.sampleTruncated, false);
 });
 
+
+test('evidence-qualified disposition metrics remain distinct from legacy disposed totals', () => {
+  const summary = summarizeExecutionQueue({
+    pendingCount: 0,
+    activeFailedCount: 0,
+    historicalFailedCount: 103,
+    disposedCount: 0,
+    dispositionRecordCount: 103,
+    reviewedDispositionCount: 0,
+    unverifiedDispositionCount: 103,
+    unreviewedHistoricalFailureCount: 103,
+    sampleLimit: 50,
+    sampleTruncated: true,
+  }, []);
+
+  assert.equal(summary.authoritative, true);
+  assert.equal(summary.disposedCount, 0);
+  assert.equal(summary.dispositionRecordCount, 103);
+  assert.equal(summary.reviewedDispositionCount, 0);
+  assert.equal(summary.unverifiedDispositionCount, 103);
+  assert.equal(summary.unreviewedHistoricalFailureCount, 103);
+  assert.equal(summary.reviewEvidenceAvailable, true);
+
+  const legacy = summarizeExecutionQueue({
+    pendingCount: 0, activeFailedCount: 0, historicalFailedCount: 103, disposedCount: 103,
+  }, []);
+  assert.equal(legacy.reviewEvidenceAvailable, false);
+  assert.equal(legacy.dispositionRecordCount, null);
+  assert.equal(legacy.reviewedDispositionCount, null);
+  assert.equal(legacy.unverifiedDispositionCount, null);
+  assert.equal(legacy.unreviewedHistoricalFailureCount, null);
+});
+
 test('authoritative execution queue SQL migration exposes separated counts without mutating historical records', async () => {
   const sql = await readFile(
     new URL('../../supabase/migrations/20261213220000_authoritative_execution_queue_counts_v1.sql', import.meta.url),

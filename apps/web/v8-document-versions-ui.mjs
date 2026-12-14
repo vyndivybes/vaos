@@ -6,7 +6,7 @@ export function mountV8DocumentVersions(host,{fetchImpl=globalThis.fetch,confirm
  const root=el('section','panel v8-document-versions');
  root.style.cssText='padding:16px;margin:16px 0';
  const heading=el('h3','','Engineering source files · revision history');
- const description=el('p','subtitle','Upload STEP/STP CAD sources and XLSX engineering workbooks. Every upload is stored as a separate immutable version; previous versions remain downloadable.');
+ const description=el('p','subtitle','Upload STEP/STP CAD sources and XLSX engineering workbooks. Every upload is stored as a separate immutable version; previous versions remain downloadable. STEP geometry parsing and XLSX cell mapping into Ply Book/BOM are separate qualification steps; activating a source selects its revision but does not claim geometry or workbook data has been imported.');
  const form=el('div','v8-document-upload');form.style.cssText='display:flex;flex-wrap:wrap;gap:10px;align-items:center';
  const picker=el('input','');picker.type='file';picker.accept='.step,.stp,.xlsx';picker.multiple=true;
  const upload=el('button','', 'Upload selected files');upload.type='button';

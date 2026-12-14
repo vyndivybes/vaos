@@ -56,3 +56,14 @@ test('V8 workspace navigation remains in the main shell and metric inspectors st
  assert.match(runtime,/v8InspectorKind === 'metric'/);
  assert.match(read('./vaea-workbench/index.html'),/workspace-navigation\.mjs/);
 });
+
+test('Product Engineering is a V8-native overview with explicit source gates and specialist deep links',()=>{
+ const source=read('./v8-workspace-navigation.mjs');
+ assert.ok(WORKSPACES.some(w=>w.id==='product-engineering'&&w.domain==='product'));
+ assert.equal(workspaceHash('product-engineering'),'#tool/product-engineering');
+ assert.match(source,/mountV8ProductEngineering/);
+ const module=read('./v8-product-engineering.mjs');
+ assert.match(module,/NO_APPROVED_SOLVER_DATA/);
+ assert.match(module,/productionAuthorized:false/);
+ assert.match(module,/onOpen\(link\.id\)/);
+});

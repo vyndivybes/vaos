@@ -9,6 +9,7 @@ const ID=/^[0-9a-f-]{36}$/i;
 const VERSION=/^v[0-9a-f-]{36}$/i;
 const fail=(res,status,code)=>res.status(status).json(apiError(code,code.replace(/_/g,' ')));
 const safeId=()=>crypto.randomUUID();
+async function digestHex(bytes){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(v=>v.toString(16).padStart(2,'0')).join('');}
 const manifestKey=id=>ROOT+'manifests/'+id+'.json';
 const fileKey=(id,version,name)=>ROOT+'files/'+id+'/'+version+'/'+encodeURIComponent(name);
 
@@ -68,10 +69,17 @@ export function createV8DocumentVersionsHandler({
      workbookImport:validated.workbookImport||null,sourceBoundary:validated.sourceBoundary});
     // Store the exact source bytes in R2 under a never-reused version key.
     const binary=validated.bytes;
-    await bucket.put(objectKey,binary,{onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{
-     contentType:validated.kind==='CAD_STEP'?'application/step':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-     contentDisposition:'attachment; filename="'+validated.name.replace(/["\\\\]/g,'_')+'"'
-    },customMetadata:{documentId:docId,versionId,sha256:validated.sha256,kind:validated.kind}});
+    try{
+     await bucket.put(objectKey,binary,{onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{
+      contentType:validated.kind==='CAD_STEP'?'application/step':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      contentDisposition:'attachment; filename="'+validated.name.replace(/["\\\\]/g,'_')+'"'
+     },customMetadata:{documentId:docId,versionId,sha256:validated.sha256,kind:validated.kind}});
+     const readback=await bucket.get(objectKey);
+     if(!readback||readback.size!==validated.sizeBytes
+      ||await digestHex(new Uint8Array(await readback.arrayBuffer()))!==validated.sha256){
+      await bucket.delete(objectKey);return fail(res,503,'DOCUMENT_STORAGE_READBACK_FAILED');
+     }
+    }catch{await bucket.delete(objectKey);return fail(res,503,'DOCUMENT_STORAGE_WRITE_FAILED')}
     const next={schema:'VAOS_V8_DOCUMENT_MANIFEST_V1',documentId:docId,name:validated.name,kind:validated.kind,
      activeVersionId:manifest?.activeVersionId||null,versions:[...versions,version],
      createdAt:manifest?.createdAt||now().toISOString(),updatedAt:now().toISOString(),
@@ -124,6 +132,7 @@ export function createV8DocumentVersionsHandler({
     const stored=await bucket.get(target.objectKey);
     if(!stored)return fail(res,503,'DOCUMENT_BYTES_UNAVAILABLE');
     const array=await stored.arrayBuffer();
+    if(await digestHex(new Uint8Array(array))!==target.sha256)return fail(res,503,'DOCUMENT_BYTES_DIGEST_MISMATCH');
     return new Response(array,{headers:{'Content-Type':stored.httpMetadata?.contentType||'application/octet-stream',
      'Content-Disposition':'attachment; filename="'+target.name.replace(/["\\\\]/g,'_')+'"',
      'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});

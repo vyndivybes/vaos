@@ -21,7 +21,7 @@ export async function verifyProductionWipReadback({ bridge, job, observed } = {}
   if(typeof bridge?.execute!=='function') fail('PRODUCTION_READBACK_BRIDGE_MISSING');
   const independent = await bridge.execute({...job}); // client generates a fresh signed nonce
   if(!validSignedRequest(independent)) fail('PRODUCTION_READBACK_SIGNED_REQUEST_INVALID');
-  if(independent.nonce===observed.nonce||independent?.actionType!==job.actionType
+  if(independent.nonce===observed.nonce||independent.bodySha256!==observed.bodySha256||independent?.actionType!==job.actionType
       ||independent?.sourceAuthority!==observed.sourceAuthority
       ||!Array.isArray(independent?.data?.records)) fail('PRODUCTION_READBACK_INDEPENDENCE_INVALID');
   const sourceContentSha256 = await digest(observed.data);

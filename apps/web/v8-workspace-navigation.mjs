@@ -1,6 +1,7 @@
 import {applyWorkspaceTheme} from './v8-workspace-theme.mjs';
 import {mountV8EngineeringThread} from './engineering-thread-ui.mjs';
 import {mountIntegratedOpsPanel} from './factory-command-v5-ops-panel.mjs';
+import {mountV8ProductEngineering} from './v8-product-engineering.mjs';
 import {SLOT_ROUTES,GENERIC_ROUTES,slotRoute,slotHash,focusNativeSlot} from './v8-specialist-routes.mjs';
 // One allowlisted V8 navigation contract. Native specialist assets are mounted
 // in the V8 shell; embedding a tool is not evidence of operational readiness.
@@ -18,6 +19,7 @@ export const VAEA_VIEWS=Object.freeze([
 const tool=(id,label,domain,href)=>({id,label,domain,href});
 export const WORKSPACES=Object.freeze([
  ...VAEA_VIEWS,
+ tool('product-engineering','Product Engineering · V8','product','/vaos-v8.html#product-engineering'),
  tool('factory-native','Factory Twin · Native 3D','factory','/factory-command-v5.html'),
  tool('factory-ops','Operations Control Room (44×28m)','factory','/factory-command-v5.html#command-integrated-ops'),
  {...tool('factory-controls','PLC, PCB and CAN simulation','factory','/factory-command-v5.html#command-machine-controls'),slotAnchor:'command-machine-controls'},
@@ -120,6 +122,12 @@ export function mountV8WorkspaceNavigation({doc=globalThis.document,win=globalTh
   closeDrawer();active=w.id;host.hidden=false;hideDashboard();heading.textContent=w.label;status.textContent='Opening the selected workspace · operational evidence not yet verified.';
   choices.replaceChildren();for(const item of WORKSPACES.filter(x=>x.domain===w.domain)){
    const b=button(item.label,()=>goHash(workspaceHash(item.id)));b.setAttribute('aria-pressed',String(item.id===w.id));choices.append(b);
+  }
+  if(w.id==='product-engineering'){
+   frame=null;framePath=null;desiredHref=null;desiredWorkspace=null;
+   disposeNative=mountV8ProductEngineering(body,{onOpen:id=>goHash(workspaceHash(id))});
+   status.textContent='V8-owned Product Engineering overview · source and release gates remain explicit';
+   return;
   }
   if(w.id==='engineering-thread'){
    frame=null;framePath=null;desiredHref=null;desiredWorkspace=null;

@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {PRODUCT_ENGINEERING_GATES,PRODUCT_ENGINEERING_LINKS,productEngineeringGateSummary} from './v8-product-engineering.mjs';
+
+test('V8 product engineering overview reports evidence gates without implying design or production approval',()=>{
+ const summary=productEngineeringGateSummary();
+ assert.equal(summary.productionAuthorized,false);
+ assert.equal(summary.releaseAuthorized,false);
+ assert.equal(summary.actuationAuthorized,false);
+ assert.deepEqual(summary.gates.map(g=>g.id),['geometry','materials','clt','fea-cfd','bom-manufacturing']);
+ assert.ok(summary.gates.every(g=>g.status==='HOLD'||g.status==='DEVELOPMENT'));
+ assert.equal(summary.gates.find(g=>g.id==='fea-cfd').status,'HOLD');
+});
+
+test('every product engineering deep link resolves to an existing VAEA specialist route',()=>{
+ assert.deepEqual(PRODUCT_ENGINEERING_LINKS.map(x=>x.id),['vaea-cad','vaea-architecture','vaea-layup','vaea-clt','vaea-analysis','vaea-bom','vaea-history']);
+ assert.ok(PRODUCT_ENGINEERING_LINKS.every(x=>x.href.startsWith('/vaea-workbench/index.html#')));
+ assert.equal(PRODUCT_ENGINEERING_GATES.length,5);
+});
+
+test('overview labels solver and source limitations explicitly rather than showing synthetic KPIs',()=>{
+ const text=PRODUCT_ENGINEERING_GATES.map(g=>g.detail).join(' ');
+ assert.match(text,/synthetic|reference/i);
+ assert.match(text,/NO_APPROVED_SOLVER_DATA/);
+ assert.match(text,/not released|not approved/i);
+});

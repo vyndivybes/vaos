@@ -1,7 +1,7 @@
 // V8-native, read-only admission and provenance view for the existing VYNDI Ply Book.
 // This adapter reuses the canonical engineering-thread validators; it does not
 // create a second Ply Book schema or confer engineering/production authority.
-import {createDefinition,sealDefinition,verifyDefinition,validateSourcePlyBook,patchInventory} from './engineering-thread.mjs';
+import {createDefinition,sealDefinition,verifyDefinition,validateSourcePlyBook,patchInventory,parseMaterial} from './engineering-thread.mjs';
 
 const SHA256=/^[a-f0-9]{64}$/i;
 const text=(v,max=240)=>typeof v==='string'&&v.trim().length>0&&v.length<=max&&!/[\u0000-\u001f]/.test(v);
@@ -35,6 +35,14 @@ export function validateV8PlyBookPacket(packet){
  if(source.scopeConfirmed!==true)throw Error('Explicit configuration/size scope confirmation is required');
  if(!SHA256.test(source.cadSha256||''))throw Error('Exact loaded CAD/STEP SHA-256 is required');
  validateSourcePlyBook(source);
+ const materialIds=[...new Set(source.plyBook.plies.map(p=>p.materialId))];
+ for(const ply of source.plyBook.plies){
+  if(!Number.isSafeInteger(ply.layupOrder)||ply.layupOrder<1||!['OML','MID','IML'].includes(ply.surface))throw Error('Every physical ply requires explicit layup order and OML/MID/IML surface');
+ }
+ for(const id of materialIds){
+  if(!record(source.materialCards?.[id]))throw Error('Explicit material card missing: '+id);
+  parseMaterial(source.materialCards[id]);
+ }
  const definition=createDefinition(source);
  const materials=provenanceFor(source,packet.materialEvidence);
  const ready=materials.length>0&&materials.every(m=>m.provenanceStatus==='VERIFIED_REFERENCE');

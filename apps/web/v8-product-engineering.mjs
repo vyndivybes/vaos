@@ -1,5 +1,7 @@
 import {mountV8PlyBook} from './v8-plybook.mjs';
 import {mountV8Clt} from './v8-clt.mjs';
+import {mountV8Bom} from './v8-bom.mjs';
+import {mountV8DocumentVersions} from './v8-document-versions-ui.mjs';
 
 // V8-owned Product Engineering landing surface. Specialist VAEA engines remain
 // isolated until their source, validation and native-renderer parity gates pass.
@@ -46,6 +48,8 @@ export function mountV8ProductEngineering(host,{onOpen=()=>{}}={}){
  root.append(grid);
  const plybook=el('section','v8-product-engineering-native-plybook');root.append(plybook);mountV8PlyBook(plybook);
  const clt=el('section','v8-product-engineering-native-clt');root.append(clt);mountV8Clt(clt);
+ const bom=el('section','v8-product-engineering-native-bom');root.append(bom);mountV8Bom(bom);
+ const documents=el('section','v8-product-engineering-native-documents');root.append(documents);mountV8DocumentVersions(documents);
  const links=el('section','panel v8-product-engineering-tools');
  links.append(el('h3','','Specialist workspaces'));
  const list=el('div','v8-product-engineering-links');list.style.cssText='display:flex;flex-wrap:wrap;gap:8px';

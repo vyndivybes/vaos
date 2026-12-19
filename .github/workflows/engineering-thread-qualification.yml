@@ -13,6 +13,11 @@ on:
       - 'apps/web/v8-clt-traceability.test.mjs'
       - 'apps/web/v8-bom.mjs'
       - 'apps/web/v8-bom.test.mjs'
+      - 'apps/web/v8-document-versions.mjs'
+      - 'apps/web/v8-document-versions.test.mjs'
+      - 'apps/web/v8-document-versions-ui.mjs'
+      - 'apps/web/api/v8-document-versions.mjs'
+      - 'apps/web/api/v8-document-versions.test.mjs'
       - 'apps/web/v8-product-engineering.mjs'
       - 'apps/web/v8-product-engineering.test.mjs'
       - 'apps/web/v8-workspace-navigation.mjs'
@@ -33,6 +38,11 @@ on:
       - 'apps/web/v8-clt-traceability.test.mjs'
       - 'apps/web/v8-bom.mjs'
       - 'apps/web/v8-bom.test.mjs'
+      - 'apps/web/v8-document-versions.mjs'
+      - 'apps/web/v8-document-versions.test.mjs'
+      - 'apps/web/v8-document-versions-ui.mjs'
+      - 'apps/web/api/v8-document-versions.mjs'
+      - 'apps/web/api/v8-document-versions.test.mjs'
       - 'apps/web/v8-product-engineering.mjs'
       - 'apps/web/v8-product-engineering.test.mjs'
       - 'apps/web/v8-workspace-navigation.mjs'
@@ -44,7 +54,7 @@ permissions:
 jobs:
   thread:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
         with:
@@ -52,7 +62,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+      - name: Install isolated browser qualification runtime
+        run: |
+          npm install --no-save --package-lock=false playwright@1.64.0
+          npx playwright install --only-shell chromium
       - run: cmp apps/web/factory-twin-clt-engine.mjs packages/composite-laminate/laminate.mjs
-      - run: node --test apps/web/engineering-thread.test.mjs apps/web/vaea-engineering-integration.test.mjs apps/web/v8-plybook.test.mjs apps/web/v8-clt.test.mjs apps/web/v8-clt-traceability.test.mjs apps/web/v8-bom.test.mjs apps/web/v8-product-engineering.test.mjs apps/web/v8-workspace-navigation.test.mjs packages/composite-laminate/test/laminate.test.mjs
+      - run: node scripts/qualification/v8-document-versions-browser.mjs
+      - run: node --test apps/web/engineering-thread.test.mjs apps/web/vaea-engineering-integration.test.mjs apps/web/v8-plybook.test.mjs apps/web/v8-clt.test.mjs apps/web/v8-clt-traceability.test.mjs apps/web/v8-bom.test.mjs apps/web/v8-document-versions.test.mjs apps/web/api/v8-document-versions.test.mjs apps/web/v8-product-engineering.test.mjs apps/web/v8-workspace-navigation.test.mjs packages/composite-laminate/test/laminate.test.mjs
       - run: node --check apps/web/factory-command-v5.mjs
       - run: node --input-type=module --check < apps/web/vaea-workbench/assets/index-CTMyRdsP.js

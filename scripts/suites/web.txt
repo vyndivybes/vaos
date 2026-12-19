@@ -193,3 +193,5 @@ apps/web/v8-workspace-navigation.test.mjs
 apps/web/v8-clt.test.mjs
 apps/web/v8-clt-traceability.test.mjs
 apps/web/v8-bom.test.mjs
+apps/web/v8-document-versions.test.mjs
+apps/web/api/v8-document-versions.test.mjs

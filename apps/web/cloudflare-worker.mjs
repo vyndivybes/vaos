@@ -121,6 +121,7 @@ import skillRegistry from './api/skill-registry.mjs';
 import enterpriseOntology from './api/enterprise-ontology.mjs';
 import decisionQueue from './api/decision-queue.mjs';
 import tenantsApi from './api/tenants.mjs';
+import v8DocumentVersions from './api/v8-document-versions.mjs';
 
 export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/login': login,
@@ -238,6 +239,7 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/enterprise-ontology': enterpriseOntology,
   '/api/decision-queue': decisionQueue,
   '/api/tenants': tenantsApi,
+  '/api/v8/document-versions': v8DocumentVersions,
 });
 
 

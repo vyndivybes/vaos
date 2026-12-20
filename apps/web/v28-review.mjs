@@ -2,7 +2,10 @@ import {validateNodalStressField} from './lib/v28-fea-contour.mjs';
 
 // Private FreeCAD tessellation of the 52-solid EK75/FK75 master at 0.25 mm.
 // Only digests ship. Neither selected file is sent to the server.
-const MESH = 'b04baa1ed51a79c66e5cff183bad3fb771586f3d3d306d0921844fdab1745b29';
+const REVIEW_MESHES = new Map([
+  [24119100, 'b04baa1ed51a79c66e5cff183bad3fb771586f3d3d306d0921844fdab1745b29'],
+  [24109236, '65b716ef966224e61dfd59ec9b0606637ded79d4c25199c32524a2a6cd3a00a0']
+]);
 const FIELD = 'f459c1591c597bef74928635290c84814bdd339eb55a24dc0081f6711d6ff791';
 
 async function verify(bytes, expected) {
@@ -57,11 +60,11 @@ export function mountReview(THREE, scene, root) {
     clear();
     input.disabled = true;
     try {
-      const mesh = files.find(f => f.size === 24119100);
+      const mesh = files.find(f => REVIEW_MESHES.has(f.size));
       const data = files.find(f => /\.json$/i.test(f.name));
       if (!mesh || files.length !== (data ? 2 : 1) || data?.size > 200000) throw Error('Select the review mesh and optionally its field');
       const bytes = await mesh.arrayBuffer();
-      await verify(bytes, MESH);
+      await verify(bytes, REVIEW_MESHES.get(mesh.size));
       let field;
       if (data) {
         field = await readScreeningField(await data.text());
@@ -85,13 +88,13 @@ export function mountReview(THREE, scene, root) {
         })));
         scene.add(group);
       }
-      let summary = 'V28 EK75 + FK75 · verified review mesh · tooling HOLD.';
+      let summary = 'V28 EK75 + FK75 Â· verified review mesh Â· tooling HOLD.';
       if (field) {
         const parts = [field.frame, field.fork];
         const max = Math.max(...parts.map(part => part.peak_von_mises_mpa));
         summary += parts.map(part => ' ' + part.component + ' peak ' +
           part.peak_von_mises_mpa.toFixed(2) + ' MPa.').join('');
-        summary += ' Blue to red · 0–' + max.toFixed(2) +
+        summary += ' Blue to red Â· 0â€“' + max.toFixed(2) +
           ' MPa. Sampled solid screening nodes through surfaces.';
       }
       root.visible = false;
@@ -99,10 +102,10 @@ export function mountReview(THREE, scene, root) {
       banner.hidden = true;
       byId('v28-reset').hidden = false;
       status.textContent = summary;
-      (field ? reviewCanvas : byId('gl')).ariaLabel = hud.textContent = field ? 'V28 · Solid screening only · HOLD' : 'V28 · CAD review · HOLD';
+      (field ? reviewCanvas : byId('gl')).ariaLabel = hud.textContent = field ? 'V28 Â· Solid screening only Â· HOLD' : 'V28 Â· CAD review Â· HOLD';
     } catch (err) {
       clear();
-      status.textContent = 'HOLD · ' + err.message + '. Synthetic view active.';
+      status.textContent = 'HOLD Â· ' + err.message + '. Synthetic view active.';
     } finally {
       input.disabled = false;
       input.value = '';

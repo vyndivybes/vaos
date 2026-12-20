@@ -88,13 +88,13 @@ export function mountReview(THREE, scene, root) {
         })));
         scene.add(group);
       }
-      let summary = 'V28 EK75 + FK75 Â· verified review mesh Â· tooling HOLD.';
+      let summary = 'V28 EK75 + FK75 · verified review mesh · tooling HOLD.';
       if (field) {
         const parts = [field.frame, field.fork];
         const max = Math.max(...parts.map(part => part.peak_von_mises_mpa));
         summary += parts.map(part => ' ' + part.component + ' peak ' +
           part.peak_von_mises_mpa.toFixed(2) + ' MPa.').join('');
-        summary += ' Blue to red Â· 0â€“' + max.toFixed(2) +
+        summary += ' Blue to red · 0–' + max.toFixed(2) +
           ' MPa. Sampled solid screening nodes through surfaces.';
       }
       root.visible = false;
@@ -102,10 +102,10 @@ export function mountReview(THREE, scene, root) {
       banner.hidden = true;
       byId('v28-reset').hidden = false;
       status.textContent = summary;
-      (field ? reviewCanvas : byId('gl')).ariaLabel = hud.textContent = field ? 'V28 Â· Solid screening only Â· HOLD' : 'V28 Â· CAD review Â· HOLD';
+      (field ? reviewCanvas : byId('gl')).ariaLabel = hud.textContent = field ? 'V28 · Solid screening only · HOLD' : 'V28 · CAD review · HOLD';
     } catch (err) {
       clear();
-      status.textContent = 'HOLD Â· ' + err.message + '. Synthetic view active.';
+      status.textContent = 'HOLD · ' + err.message + '. Synthetic view active.';
     } finally {
       input.disabled = false;
       input.value = '';

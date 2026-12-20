@@ -264,6 +264,89 @@ const ASSETS = {
   {name: 'elbow-joint', shape: 'cyl', r: 0.18, len: 0.34, axis: 'x', segs: 18, y: 1.7, color: DARK, metallic: 0.75, roughness: 0.3},
   {name: 'upper-arm', w: 1.08, h: 0.18, d: 0.18, x: 0.5, y: 1.62, color: PURPLE, metallic: 0.62, roughness: 0.28},
   {name: 'spray-nozzle', shape: 'cyl', r: 0.08, len: 0.28, axis: 'x', segs: 16, x: 1.1, y: 1.68, color: STEEL, metallic: 0.9, roughness: 0.15}
+ ],
+ 'lay-01.glb': [
+  {name: 'jig-table-1', w: 2.6, h: 0.85, d: 1.5, x: -1.5, y: 0, color: CHASSIS, metallic: 0.6, roughness: 0.4},
+  {name: 'mould-form-1', w: 1.9, h: 0.38, d: 0.7, x: -1.5, y: 0.85, color: AMBER, metallic: 0.72, roughness: 0.26},
+  {name: 'jig-table-2', w: 2.6, h: 0.85, d: 1.5, x: 1.5, y: 0, color: CHASSIS, metallic: 0.6, roughness: 0.4},
+  {name: 'mould-form-2', w: 1.9, h: 0.38, d: 0.7, x: 1.5, y: 0.85, color: AMBER, metallic: 0.72, roughness: 0.26}
+ ],
+ 'bond-01.glb': [
+  {name: 'bond-bench', w: 3.6, h: 0.9, d: 1.4, y: 0, color: DARK, metallic: 0.5, roughness: 0.45},
+  {name: 'alignment-rail', shape: 'cyl', r: 0.08, len: 3.2, axis: 'x', segs: 16, y: 1.05, z: -0.35, color: STEEL, metallic: 0.9, roughness: 0.18},
+  {name: 'clamp-post-l', shape: 'cyl', r: 0.07, len: 0.55, axis: 'y', segs: 14, x: -1.2, y: 0.9, color: ORANGE, metallic: 0.7, roughness: 0.3},
+  {name: 'clamp-post-r', shape: 'cyl', r: 0.07, len: 0.55, axis: 'y', segs: 14, x: 1.2, y: 0.9, color: ORANGE, metallic: 0.7, roughness: 0.3}
+ ],
+ 'ndt-01.glb': [
+  {name: 'ndt-bench', w: 2.4, h: 0.92, d: 1.6, y: 0, color: CHASSIS, metallic: 0.45, roughness: 0.42},
+  {name: 'scanner-arm', shape: 'cyl', r: 0.09, len: 1.1, axis: 'y', segs: 16, x: 0.7, y: 0.92, color: CYAN, metallic: 0.75, roughness: 0.25},
+  {name: 'probe-head', shape: 'cyl', r: 0.14, len: 0.18, axis: 'y', segs: 16, x: 0.35, y: 1.65, color: STEEL, metallic: 0.9, roughness: 0.16},
+  {name: 'display-hood', w: 0.9, h: 0.6, d: 0.12, x: -0.5, y: 1.05, z: -0.55, color: GLASS, metallic: 0.15, roughness: 0.1}
+ ],
+ 'assy-01.glb': [
+  {name: 'stand-base-a', shape: 'cyl', r: 0.45, len: 0.1, axis: 'y', segs: 20, x: -1.8, y: 0, color: DARK},
+  {name: 'stand-post-a', shape: 'cyl', r: 0.07, len: 1.35, axis: 'y', segs: 16, x: -1.8, y: 0.1, color: GREEN, metallic: 0.65, roughness: 0.3},
+  {name: 'stand-base-b', shape: 'cyl', r: 0.45, len: 0.1, axis: 'y', segs: 20, y: 0, color: DARK},
+  {name: 'stand-post-b', shape: 'cyl', r: 0.07, len: 1.35, axis: 'y', segs: 16, y: 0.1, color: GREEN, metallic: 0.65, roughness: 0.3},
+  {name: 'stand-base-c', shape: 'cyl', r: 0.45, len: 0.1, axis: 'y', segs: 20, x: 1.8, y: 0, color: DARK},
+  {name: 'stand-post-c', shape: 'cyl', r: 0.07, len: 1.35, axis: 'y', segs: 16, x: 1.8, y: 0.1, color: GREEN, metallic: 0.65, roughness: 0.3},
+  {name: 'torque-bench', w: 4.8, h: 0.92, d: 1.1, y: 0, z: 1.9, color: CHASSIS, metallic: 0.5, roughness: 0.42}
+ ],
+ 'test-01.glb': [
+  {name: 'rig-bed-4210', w: 4.6, h: 0.45, d: 2.2, y: 0, color: DARK, metallic: 0.5, roughness: 0.45},
+  {name: 'frame-pillar-l', shape: 'cyl', r: 0.1, len: 1.95, axis: 'y', segs: 16, x: -1.5, y: 0.45, color: STEEL, metallic: 0.85, roughness: 0.22},
+  {name: 'frame-pillar-r', shape: 'cyl', r: 0.1, len: 1.95, axis: 'y', segs: 16, x: -0.3, y: 0.45, color: STEEL, metallic: 0.85, roughness: 0.22},
+  {name: 'actuator-cyl', shape: 'cyl', r: 0.14, len: 0.75, axis: 'y', segs: 18, x: -0.9, y: 1.75, color: GREEN, metallic: 0.75, roughness: 0.25},
+  {name: 'impact-rig', w: 1.4, h: 2.1, d: 1.4, x: 1.4, y: 0, color: CHASSIS, metallic: 0.6, roughness: 0.35}
+ ],
+ 'fg-01.glb': [
+  {name: 'rack-base-a', w: 5.2, h: 0.18, d: 1.2, y: 0, z: -0.9, color: DARK},
+  {name: 'rack-mid-a', w: 5.2, h: 0.12, d: 1.2, y: 1.0, z: -0.9, color: GREEN, metallic: 0.6, roughness: 0.32},
+  {name: 'rack-top-a', w: 5.2, h: 0.12, d: 1.2, y: 1.95, z: -0.9, color: GREEN, metallic: 0.6, roughness: 0.32},
+  {name: 'rack-base-b', w: 5.2, h: 0.18, d: 1.2, y: 0, z: 0.9, color: DARK},
+  {name: 'rack-mid-b', w: 5.2, h: 0.12, d: 1.2, y: 1.0, z: 0.9, color: GREEN, metallic: 0.6, roughness: 0.32}
+ ],
+ 'env-01.glb': [
+  {name: 'env-cabinet', w: 1.1, h: 2.1, d: 0.9, y: 0, color: CHASSIS, metallic: 0.55, roughness: 0.38},
+  {name: 'sensor-mast', shape: 'cyl', r: 0.06, len: 0.8, axis: 'y', segs: 14, y: 2.1, color: CYAN, metallic: 0.8, roughness: 0.2},
+  {name: 'status-beacon', shape: 'cyl', r: 0.1, len: 0.18, axis: 'y', segs: 14, y: 2.9, color: GREEN, metallic: 0.3, roughness: 0.2}
+ ],
+ 'cold-store-rack.glb': [
+  {name: 'shelf-0', w: 1.8, h: 0.14, d: 4.4, y: 0, color: STEEL, metallic: 0.78, roughness: 0.28},
+  {name: 'shelf-1', w: 1.8, h: 0.14, d: 4.4, y: 0.95, color: STEEL, metallic: 0.78, roughness: 0.28},
+  {name: 'shelf-2', w: 1.8, h: 0.14, d: 4.4, y: 1.9, color: STEEL, metallic: 0.78, roughness: 0.28},
+  {name: 'prepreg-roll-1', shape: 'cyl', r: 0.22, len: 1.5, axis: 'x', segs: 20, y: 1.3, z: -1.1, color: DARK, metallic: 0.2, roughness: 0.6},
+  {name: 'prepreg-roll-2', shape: 'cyl', r: 0.22, len: 1.5, axis: 'x', segs: 20, y: 1.3, z: 0.9, color: DARK, metallic: 0.2, roughness: 0.6}
+ ],
+ 'dock-pallet.glb': [
+  {name: 'dock-frame', w: 0.45, h: 2.8, d: 3.0, x: -1.5, y: 0, color: AMBER, metallic: 0.55, roughness: 0.4},
+  {name: 'pallet-1', w: 1.4, h: 0.18, d: 1.2, x: 0.4, y: 0, z: -0.7, color: CHASSIS, metallic: 0.2, roughness: 0.75},
+  {name: 'crate-1', w: 1.2, h: 0.85, d: 1.0, x: 0.4, y: 0.18, z: -0.7, color: AMBER, metallic: 0.15, roughness: 0.65},
+  {name: 'pallet-2', w: 1.4, h: 0.18, d: 1.2, x: 0.4, y: 0, z: 0.8, color: CHASSIS, metallic: 0.2, roughness: 0.75}
+ ],
+ 'prep-bench.glb': [
+  {name: 'bench-top-1', w: 2.6, h: 0.1, d: 1.4, y: 0.85, z: -1.0, color: STEEL, metallic: 0.72, roughness: 0.28},
+  {name: 'bench-base-1', w: 2.4, h: 0.85, d: 1.2, y: 0, z: -1.0, color: DARK},
+  {name: 'bench-top-2', w: 2.6, h: 0.1, d: 1.4, y: 0.85, z: 1.0, color: STEEL, metallic: 0.72, roughness: 0.28},
+  {name: 'bench-base-2', w: 2.4, h: 0.85, d: 1.2, y: 0, z: 1.0, color: DARK}
+ ],
+ 'store-rack.glb': [
+  {name: 'tier-0', w: 5.8, h: 0.16, d: 1.2, y: 0.1, color: CHASSIS, metallic: 0.6, roughness: 0.4},
+  {name: 'tier-1', w: 5.8, h: 0.16, d: 1.2, y: 1.1, color: CHASSIS, metallic: 0.6, roughness: 0.4},
+  {name: 'tier-2', w: 5.8, h: 0.16, d: 1.2, y: 2.1, color: CHASSIS, metallic: 0.6, roughness: 0.4},
+  {name: 'upright-l', w: 0.14, h: 2.8, d: 1.2, x: -2.85, y: 0, color: AMBER, metallic: 0.55, roughness: 0.4},
+  {name: 'upright-r', w: 0.14, h: 2.8, d: 1.2, x: 2.85, y: 0, color: AMBER, metallic: 0.55, roughness: 0.4}
+ ],
+ 'office-desk.glb': [
+  {name: 'desk-a', w: 2.6, h: 0.76, d: 1.2, x: -1.6, y: 0, color: CHASSIS, metallic: 0.3, roughness: 0.55},
+  {name: 'desk-b', w: 2.6, h: 0.76, d: 1.2, x: 1.6, y: 0, color: CHASSIS, metallic: 0.3, roughness: 0.55},
+  {name: 'monitor-a', w: 0.75, h: 0.45, d: 0.06, x: -1.6, y: 0.86, z: -0.3, color: GLASS, metallic: 0.2, roughness: 0.12},
+  {name: 'monitor-b', w: 0.75, h: 0.45, d: 0.06, x: 1.6, y: 0.86, z: -0.3, color: GLASS, metallic: 0.2, roughness: 0.12}
+ ],
+ 'mcc-tool-booth.glb': [
+  {name: 'mcc-panel', w: 2.4, h: 2.35, d: 1.0, x: -1.5, y: 0, color: AMBER, metallic: 0.62, roughness: 0.32},
+  {name: 'tool-cabinet', w: 2.6, h: 2.0, d: 0.9, x: 1.5, y: 0, color: DARK, metallic: 0.55, roughness: 0.42},
+  {name: 'service-bench', w: 4.4, h: 0.92, d: 1.2, y: 0, z: 1.9, color: CHASSIS, metallic: 0.5, roughness: 0.4}
  ]
 };
 

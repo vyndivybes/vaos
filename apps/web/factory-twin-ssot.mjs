@@ -200,7 +200,20 @@ export const ASSET_GLB_MANIFEST = Object.freeze([
  Object.freeze({id: 'QC-01', roomId: 'quality', uri: '/assets/factory-studio/qc-01.glb', format: 'glb', status: 'shipped', bytes: 5912, connectionPoints: Object.freeze(['ups-230v', 'ot-ethernet']), simulationOnly: true}),
  Object.freeze({id: 'ROB-01', roomId: 'jigs-moulds', uri: '/assets/factory-studio/rob-01.glb', format: 'glb', status: 'shipped', bytes: 15672, connectionPoints: Object.freeze(['electrical-230v', 'plc', 'iso-10218-estop']), simulationOnly: true}),
  Object.freeze({id: 'ROB-02', roomId: 'frame-dressing', uri: '/assets/factory-studio/rob-02.glb', format: 'glb', status: 'shipped', bytes: 15656, connectionPoints: Object.freeze(['electrical-230v', 'plc', 'iso-10218-estop']), simulationOnly: true}),
- Object.freeze({id: 'ROB-03', roomId: 'paint-booth', uri: '/assets/factory-studio/rob-03.glb', format: 'glb', status: 'shipped', bytes: 15684, connectionPoints: Object.freeze(['electrical-230v', 'plc', 'iso-10218-estop']), simulationOnly: true})
+ Object.freeze({id: 'ROB-03', roomId: 'paint-booth', uri: '/assets/factory-studio/rob-03.glb', format: 'glb', status: 'shipped', bytes: 15684, connectionPoints: Object.freeze(['electrical-230v', 'plc', 'iso-10218-estop']), simulationOnly: true}),
+ Object.freeze({id: 'LAY-01', roomId: 'jigs-moulds', uri: '/assets/factory-studio/lay-01.glb', format: 'glb', status: 'shipped', bytes: 5868, connectionPoints: Object.freeze(['electrical-230v', 'vacuum']), simulationOnly: true}),
+ Object.freeze({id: 'BOND-01', roomId: 'jigs-moulds', uri: '/assets/factory-studio/bond-01.glb', format: 'glb', status: 'shipped', bytes: 9728, connectionPoints: Object.freeze(['electrical-230v', 'compressed-air']), simulationOnly: true}),
+ Object.freeze({id: 'NDT-01', roomId: 'frame-qa', uri: '/assets/factory-studio/ndt-01.glb', format: 'glb', status: 'shipped', bytes: 8800, connectionPoints: Object.freeze(['ups-230v', 'ot-ethernet']), simulationOnly: true}),
+ Object.freeze({id: 'ASSY-01', roomId: 'production', uri: '/assets/factory-studio/assy-01.glb', format: 'glb', status: 'shipped', bytes: 20168, connectionPoints: Object.freeze(['electrical-230v', 'compressed-air', 'ot-ethernet']), simulationOnly: true}),
+ Object.freeze({id: 'TEST-01', roomId: 'iso-lab', uri: '/assets/factory-studio/test-01.glb', format: 'glb', status: 'shipped', bytes: 11848, connectionPoints: Object.freeze(['electrical-3phase', 'compressed-air', 'daq']), simulationOnly: true}),
+ Object.freeze({id: 'FG-01', roomId: 'finished', uri: '/assets/factory-studio/fg-01.glb', format: 'glb', status: 'shipped', bytes: 7244, connectionPoints: Object.freeze(['barcode-ot']), simulationOnly: true}),
+ Object.freeze({id: 'ENV-01', roomId: 'tool-booth', uri: '/assets/factory-studio/env-01.glb', format: 'glb', status: 'shipped', bytes: 6880, connectionPoints: Object.freeze(['ups-230v', 'ot-ethernet']), simulationOnly: true}),
+ Object.freeze({id: 'COLD-STORE-RACK', roomId: 'prepreg-storage', uri: '/assets/factory-studio/cold-store-rack.glb', format: 'glb', status: 'shipped', bytes: 11100, connectionPoints: Object.freeze(['cold-room-hvac', 'temp-rh-sensor']), simulationOnly: true}),
+ Object.freeze({id: 'DOCK-PALLET', roomId: 'receiving', uri: '/assets/factory-studio/dock-pallet.glb', format: 'glb', status: 'shipped', bytes: 5836, connectionPoints: Object.freeze(['electrical-230v', 'barcode-ot']), simulationOnly: true}),
+ Object.freeze({id: 'PREP-BENCH', roomId: 'preparation', uri: '/assets/factory-studio/prep-bench.glb', format: 'glb', status: 'shipped', bytes: 5936, connectionPoints: Object.freeze(['esd-ground', 'filtered-air']), simulationOnly: true}),
+ Object.freeze({id: 'STORE-RACK', roomId: 'store01', uri: '/assets/factory-studio/store-rack.glb', format: 'glb', status: 'shipped', bytes: 7296, connectionPoints: Object.freeze(['fire-sensor']), simulationOnly: true}),
+ Object.freeze({id: 'OFFICE-DESK', roomId: 'office-room', uri: '/assets/factory-studio/office-desk.glb', format: 'glb', status: 'shipped', bytes: 5936, connectionPoints: Object.freeze(['ups-230v', 'lan']), simulationOnly: true}),
+ Object.freeze({id: 'MCC-TOOL-BOOTH', roomId: 'tool-booth', uri: '/assets/factory-studio/mcc-tool-booth.glb', format: 'glb', status: 'shipped', bytes: 4424, connectionPoints: Object.freeze(['main-415v-mcc', 'ot-switch', 'air-header']), simulationOnly: true})
 ]);
 
 

@@ -15,7 +15,7 @@ import {
   PBRMaterial, PointerEventTypes, RegisterRay, LoadAssetContainerAsync, VertexData, TransformNode, WebXRDefaultExperience
 } from './vendor/babylon-factory-9.38.1.mjs';
 import {COMMAND_FACILITIES, COMMAND_MATERIAL_FLOW, getCommandFacility} from './factory-command-v5-facilities.mjs';
-import {CAMERA_MODES, getSsotCameraPreset} from './factory-twin-ssot.mjs';
+import {ASSET_GLB_MANIFEST, CAMERA_MODES, getSsotCameraPreset, getSsotRoom} from './factory-twin-ssot.mjs';
 import {INDUSTRIAL_HALL, INDUSTRIAL_LAYOUT, INDUSTRIAL_TRANSFER_LINES, industrialPlacementPose, INDUSTRIAL_FLOW_PATHS, INDUSTRIAL_CRANE_ANCHOR, INDUSTRIAL_LAYOUT_REVISION, INDUSTRIAL_TOOL_CONTROL} from './factory-twin-industrial-layout.mjs';
 import {prepareIndustrialFactory, industrialDisplayZones, buildIndustrialHall, industrialBabylonOverview} from './factory-twin-industrial-runtime.mjs';
 import {createFactoryQualityController} from './factory-command-v5-model.mjs';
@@ -846,4 +846,27 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     canvas.remove();
     throw error;
   }
+}
+
+/**
+ * Loads shipped SSOT glTF 2.0 (.glb) machine and robot assets into a Babylon.js
+ * scene at their canonical room coordinates (read-only simulation geometry).
+ */
+export async function loadSsotGlbAssets(scene, {loader = LoadAssetContainerAsync} = {}) {
+  const loaded = [];
+  for (const asset of ASSET_GLB_MANIFEST) {
+    if (asset.status !== 'shipped' || !asset.uri || asset.id === 'STUDIO-PANELS') continue;
+    const room = getSsotRoom(asset.roomId);
+    if (!room) continue;
+    const container = await loader(asset.uri, scene);
+    const root = new TransformNode(`ssot-glb-${asset.id}`, scene);
+    root.position.set(room.x, 0, room.z);
+    for (const mesh of container.meshes || []) {
+      mesh.parent = root;
+      mesh.receiveShadows = true;
+    }
+    container.addAllToScene();
+    loaded.push({id: asset.id, roomId: asset.roomId, uri: asset.uri, node: root, container});
+  }
+  return loaded;
 }

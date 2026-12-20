@@ -193,14 +193,14 @@ export const ASSET_GLB_MANIFEST = Object.freeze([
   connectionPoints: Object.freeze(['electrical-3phase', 'ot-ethernet']),
   simulationOnly: true
  }),
- Object.freeze({id: 'CURE-01', roomId: 'curing', uri: '/assets/factory-studio/cure-01.glb', format: 'glb', status: 'shipped', bytes: 6916, connectionPoints: Object.freeze(['electrical-3phase', 'vacuum', 'compressed-air', 'plc']), simulationOnly: true}),
- Object.freeze({id: 'CUT-01', roomId: 'prepreg-laser', uri: '/assets/factory-studio/cut-01.glb', format: 'glb', status: 'shipped', bytes: 5636, connectionPoints: Object.freeze(['electrical-3phase', 'extraction', 'plc']), simulationOnly: true}),
- Object.freeze({id: 'TRIM-01', roomId: 'frame-dressing', uri: '/assets/factory-studio/trim-01.glb', format: 'glb', status: 'shipped', bytes: 5588, connectionPoints: Object.freeze(['electrical-3phase', 'dust-extraction', 'compressed-air', 'plc']), simulationOnly: true}),
- Object.freeze({id: 'PAINT-01', roomId: 'paint-booth', uri: '/assets/factory-studio/paint-01.glb', format: 'glb', status: 'shipped', bytes: 6980, connectionPoints: Object.freeze(['electrical-3phase', 'exhaust-scrubber', 'dry-air']), simulationOnly: true}),
- Object.freeze({id: 'QC-01', roomId: 'quality', uri: '/assets/factory-studio/qc-01.glb', format: 'glb', status: 'shipped', bytes: 4268, connectionPoints: Object.freeze(['ups-230v', 'ot-ethernet']), simulationOnly: true}),
- Object.freeze({id: 'ROB-01', roomId: 'jigs-moulds', uri: '/assets/factory-studio/rob-01.glb', format: 'glb', status: 'shipped', bytes: 4268, connectionPoints: Object.freeze(['electrical-230v', 'plc', 'iso-10218-estop']), simulationOnly: true}),
- Object.freeze({id: 'ROB-02', roomId: 'frame-dressing', uri: '/assets/factory-studio/rob-02.glb', format: 'glb', status: 'shipped', bytes: 4256, connectionPoints: Object.freeze(['electrical-230v', 'plc', 'iso-10218-estop']), simulationOnly: true}),
- Object.freeze({id: 'ROB-03', roomId: 'paint-booth', uri: '/assets/factory-studio/rob-03.glb', format: 'glb', status: 'shipped', bytes: 4256, connectionPoints: Object.freeze(['electrical-230v', 'plc', 'iso-10218-estop']), simulationOnly: true})
+ Object.freeze({id: 'CURE-01', roomId: 'curing', uri: '/assets/factory-studio/cure-01.glb', format: 'glb', status: 'shipped', bytes: 21584, connectionPoints: Object.freeze(['electrical-3phase', 'vacuum', 'compressed-air', 'plc']), simulationOnly: true}),
+ Object.freeze({id: 'CUT-01', roomId: 'prepreg-laser', uri: '/assets/factory-studio/cut-01.glb', format: 'glb', status: 'shipped', bytes: 12824, connectionPoints: Object.freeze(['electrical-3phase', 'extraction', 'plc']), simulationOnly: true}),
+ Object.freeze({id: 'TRIM-01', roomId: 'frame-dressing', uri: '/assets/factory-studio/trim-01.glb', format: 'glb', status: 'shipped', bytes: 9732, connectionPoints: Object.freeze(['electrical-3phase', 'dust-extraction', 'compressed-air', 'plc']), simulationOnly: true}),
+ Object.freeze({id: 'PAINT-01', roomId: 'paint-booth', uri: '/assets/factory-studio/paint-01.glb', format: 'glb', status: 'shipped', bytes: 11128, connectionPoints: Object.freeze(['electrical-3phase', 'exhaust-scrubber', 'dry-air']), simulationOnly: true}),
+ Object.freeze({id: 'QC-01', roomId: 'quality', uri: '/assets/factory-studio/qc-01.glb', format: 'glb', status: 'shipped', bytes: 5912, connectionPoints: Object.freeze(['ups-230v', 'ot-ethernet']), simulationOnly: true}),
+ Object.freeze({id: 'ROB-01', roomId: 'jigs-moulds', uri: '/assets/factory-studio/rob-01.glb', format: 'glb', status: 'shipped', bytes: 15672, connectionPoints: Object.freeze(['electrical-230v', 'plc', 'iso-10218-estop']), simulationOnly: true}),
+ Object.freeze({id: 'ROB-02', roomId: 'frame-dressing', uri: '/assets/factory-studio/rob-02.glb', format: 'glb', status: 'shipped', bytes: 15656, connectionPoints: Object.freeze(['electrical-230v', 'plc', 'iso-10218-estop']), simulationOnly: true}),
+ Object.freeze({id: 'ROB-03', roomId: 'paint-booth', uri: '/assets/factory-studio/rob-03.glb', format: 'glb', status: 'shipped', bytes: 15684, connectionPoints: Object.freeze(['electrical-230v', 'plc', 'iso-10218-estop']), simulationOnly: true})
 ]);
 
 

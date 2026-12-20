@@ -15,6 +15,7 @@ import {
   PBRMaterial, PointerEventTypes, RegisterRay, LoadAssetContainerAsync, VertexData, TransformNode, WebXRDefaultExperience
 } from './vendor/babylon-factory-9.38.1.mjs';
 import {COMMAND_FACILITIES, COMMAND_MATERIAL_FLOW, getCommandFacility} from './factory-command-v5-facilities.mjs';
+import {CAMERA_MODES, getSsotCameraPreset} from './factory-twin-ssot.mjs';
 import {INDUSTRIAL_HALL, INDUSTRIAL_LAYOUT, INDUSTRIAL_TRANSFER_LINES, industrialPlacementPose, INDUSTRIAL_FLOW_PATHS, INDUSTRIAL_CRANE_ANCHOR, INDUSTRIAL_LAYOUT_REVISION, INDUSTRIAL_TOOL_CONTROL} from './factory-twin-industrial-layout.mjs';
 import {prepareIndustrialFactory, industrialDisplayZones, buildIndustrialHall, industrialBabylonOverview} from './factory-twin-industrial-runtime.mjs';
 import {createFactoryQualityController} from './factory-command-v5-model.mjs';
@@ -441,6 +442,14 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       cameraMode=room?(walk?'walkthrough':'equipment'):plan?'plan':'overview';
       host.dataset.cameraMode=cameraMode;
       camera.lowerBetaLimit=plan ? .02 : .16;
+      if(plan){
+        const ortho=getSsotCameraPreset(CAMERA_MODES.ORTHO_2D);
+        camera.mode=1; // Babylon ORTHOGRAPHIC_CAMERA
+        camera.orthoLeft=-ortho.halfWidth;camera.orthoRight=ortho.halfWidth;
+        camera.orthoTop=ortho.halfHeight;camera.orthoBottom=-ortho.halfHeight;
+      }else{
+        camera.mode=0; // Babylon PERSPECTIVE_CAMERA
+      }
       camera.inertialAlphaOffset=camera.inertialBetaOffset=camera.inertialRadiusOffset=0;
       camera.inertialPanningX=camera.inertialPanningY=0;
       overlay.setEnabled(!!room);

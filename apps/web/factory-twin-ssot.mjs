@@ -11,7 +11,8 @@ import {
  COMMAND_FACILITIES,
  COMMAND_AISLES,
  COMMAND_MATERIAL_FLOW,
- COMMAND_OPERATIONAL_PLAN
+ COMMAND_OPERATIONAL_PLAN,
+ COMMAND_ISO_TEST_STATIONS
 } from './factory-command-v5-facilities.mjs';
 
 export const FACILITY_BASELINE_METRES = Object.freeze({
@@ -140,4 +141,40 @@ export function getSsotCameraPreset(mode = CAMERA_MODES.PERSPECTIVE_3D) {
   target: center
  });
 }
+
+/**
+ * Canonical 12-asset registry from docs/VAOS_CARBON_FACTORY_HARDWARE_REFERENCE.md.
+ * Descriptive IDs only (never supplier SKUs or physical actuation authority).
+ */
+export const ASSET_REGISTRY = Object.freeze([
+ Object.freeze({id: 'CUT-01', role: 'cutting', roomId: 'prepreg-laser'}),
+ Object.freeze({id: 'LAY-01', role: 'layup', roomId: 'jigs-moulds'}),
+ Object.freeze({id: 'CURE-01', role: 'cure tooling', roomId: 'curing'}),
+ Object.freeze({id: 'TRIM-01', role: 'extraction-controlled CNC trim', roomId: 'frame-dressing'}),
+ Object.freeze({id: 'NDT-01', role: 'ultrasonic/visual', roomId: 'frame-qa'}),
+ Object.freeze({id: 'QC-01', role: 'dimension', roomId: 'quality'}),
+ Object.freeze({id: 'BOND-01', role: 'bonding', roomId: 'jigs-moulds'}),
+ Object.freeze({id: 'PAINT-01', role: 'finishing', roomId: 'paint-booth'}),
+ Object.freeze({id: 'ASSY-01', role: 'assembly torque', roomId: 'production'}),
+ Object.freeze({id: 'TEST-01', role: 'mechanical test', roomId: 'iso-lab'}),
+ Object.freeze({id: 'FG-01', role: 'finished product storage', roomId: 'finished'}),
+ Object.freeze({id: 'ENV-01', role: 'environmental monitoring', roomId: 'tool-booth'})
+]);
+
+export const ISO_4210_RIGS = Object.freeze(
+ COMMAND_ISO_TEST_STATIONS.map(([standard, scope, fixtures]) =>
+  Object.freeze({standard, scope, fixtures, roomId: 'iso-lab'})
+ )
+);
+
+/**
+ * Simulated ISO 10218-1/-2:2025 robot workcells (read-only visualization).
+ * Physical actuation is strictly prohibited from VAOS.
+ */
+export const ROBOT_WORKCELLS = Object.freeze([
+ Object.freeze({id: 'ROB-01', name: 'Ply Pick & Layup Cobot', roomId: 'jigs-moulds', reachMetres: 2.0, simulationOnly: true}),
+ Object.freeze({id: 'ROB-02', name: 'TRIM-01 CNC Tender Arm', roomId: 'frame-dressing', reachMetres: 2.1, simulationOnly: true}),
+ Object.freeze({id: 'ROB-03', name: 'PAINT-01 Spray Arm', roomId: 'paint-booth', reachMetres: 2.2, simulationOnly: true})
+]);
+
 

@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+ ASSET_REGISTRY,
  CAMERA_MODES,
  FACILITY_BASELINE_METRES,
  FACTORY_TWIN_SSOT,
+ ISO_4210_RIGS,
+ ROBOT_WORKCELLS,
  getSsotCameraPreset,
  getSsotRoom,
  validateSsotParity
@@ -55,4 +58,22 @@ test('2D orthographic and 3D perspective camera presets target the identical SSO
  assert.equal(p2d.projection, 'ORTHOGRAPHIC');
  assert.deepEqual(p3d.target, p2d.target);
  assert.ok(p2d.halfWidth > 0 && p2d.halfHeight > 0);
+});
+
+test('all 12 canonical asset IDs, 7 ISO 4210 rigs, and 3 simulation-only robots map to valid rooms', () => {
+ assert.equal(ASSET_REGISTRY.length, 12);
+ for (const asset of ASSET_REGISTRY) {
+  assert.ok(getSsotRoom(asset.roomId), `asset ${asset.id} references unknown room ${asset.roomId}`);
+ }
+ assert.equal(ISO_4210_RIGS.length, 7);
+ for (const rig of ISO_4210_RIGS) {
+  assert.equal(rig.roomId, 'iso-lab');
+  assert.ok(getSsotRoom(rig.roomId));
+ }
+ assert.equal(ROBOT_WORKCELLS.length, 3);
+ for (const robot of ROBOT_WORKCELLS) {
+  assert.equal(robot.simulationOnly, true);
+  assert.ok(robot.reachMetres > 0);
+  assert.ok(getSsotRoom(robot.roomId), `robot ${robot.id} references unknown room ${robot.roomId}`);
+ }
 });

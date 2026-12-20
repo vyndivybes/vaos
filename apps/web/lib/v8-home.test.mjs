@@ -44,6 +44,7 @@ test('authenticated preview returns exact asset body with isolated offline CSP a
  }});
  assert.equal(r.status,200);assert.equal(await r.text(),'locked source');assert.match(r.headers.get('cache-control'),/no-store/);
  const csp=r.headers.get('content-security-policy');assert.match(csp,/sandbox allow-scripts allow-downloads/);assert.match(csp,/connect-src 'none'/);assert.doesNotMatch(csp,/allow-same-origin/);
+ assert.match(csp, /(?:^|; )style-src 'unsafe-inline';/);
 });
 test('default switch redirects founder only and preserves legacy fallback for checker',async()=>{
  const r=await serveV8Home({request:make('/workspace'),kind:'default',readSession:async()=>approved});
@@ -77,6 +78,7 @@ test('M11 P3 live-parity mode lifts sandbox to strict same-origin CSP and inject
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('x-vaos-workspace-mode'), 'V8_LIVE_PARITY');
   assert.equal(r.headers.get('content-security-policy'), V8_LIVE_CSP);
+  assert.match(r.headers.get('content-security-policy'), /(?:^|; )style-src 'self' 'unsafe-inline';/);
   assert.equal(r.headers.get('content-length'), null);
   const body = await r.text();
   assert.match(body,/<article class="kpi" data-kpi-card/);

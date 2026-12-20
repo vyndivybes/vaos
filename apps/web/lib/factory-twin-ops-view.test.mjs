@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { groupWorkbenchAssets } from '../factory-command-v5-ops-panel.mjs';
+import { RegisterRay, Scene } from '../vendor/babylon-factory-9.38.1.mjs';
 import {
   buildIntegratedFactorySnapshot,
   normalizeTelemetryState,
@@ -73,17 +75,92 @@ test('queues exclude unreleased kits and expose every kit in the selected releas
   assert.equal(expanded.scheduledKitIds.at(-1), 'KIT-330');
 });
 
-test('telemetry state fails closed to OFFLINE_SIMULATION when zero gateways are enabled', () => {
-  const offline = normalizeTelemetryState(null);
+const observedAtMs = Date.parse('2026-12-14T10:05:00Z');
+const telemetryFeed = { enabledGateways: 2, recentEvents: 15, source: 'Fixture historian' };
+
+test('telemetry stays offline by default and requires a gateway and recent events', () => {
+  const offline = normalizeTelemetryState(null, observedAtMs);
   assert.equal(offline.connectionState, 'OFFLINE_SIMULATION');
   assert.equal(offline.enabledGateways, 0);
   assert.match(offline.label, /Offline/i);
 
-  const zeroGw = normalizeTelemetryState({ enabledGateways: 0, recentEvents: 10, lastTimestamp: '2026-12-14T10:00:00Z' });
-  assert.equal(zeroGw.connectionState, 'OFFLINE_SIMULATION');
+  for (const counts of [{ enabledGateways: 0 }, { recentEvents: 0 }, { recentEvents: Infinity }]) {
+    const state = normalizeTelemetryState({
+      ...telemetryFeed, ...counts, lastTimestamp: '2026-12-14T10:05:00Z',
+    }, observedAtMs);
+    assert.equal(state.connectionState, 'OFFLINE_SIMULATION');
+    assert.equal(state.freshness, 'No live plant feed');
+  }
+});
 
-  const live = normalizeTelemetryState({ enabledGateways: 2, recentEvents: 15, lastTimestamp: '2026-12-14T10:00:00Z', source: 'Supabase historian' });
-  assert.equal(live.connectionState, 'LIVE_TELEMETRY');
+test('telemetry checks source timestamps against the injected clock and inclusive five-minute window', () => {
+  const cases = [
+    [undefined, 'Missing timestamp'],
+    ['', 'Missing timestamp'],
+    ['bad timestamp', 'Invalid timestamp'],
+    ['2026-12-14T10:04:00', 'Invalid timestamp'],
+    ['2026-02-30T10:04:00Z', 'Invalid timestamp'],
+    ['2026-12-14T10:05:00.001Z', 'Future timestamp'],
+    ['2026-12-14T09:59:59.999Z', 'Stale'],
+    ['2026-12-14T10:00:00Z', 'Fresh'],
+    ['2026-12-14T15:34:00+05:30', 'Fresh'],
+    ['2026-12-14T10:05:00Z', 'Fresh'],
+  ];
+  for (const [lastTimestamp, freshness] of cases) {
+    const state = normalizeTelemetryState({ ...telemetryFeed, lastTimestamp }, observedAtMs);
+    assert.equal(state.freshness, freshness, String(lastTimestamp));
+    assert.equal(state.connectionState, 'OFFLINE_SIMULATION', String(lastTimestamp));
+    assert.match(state.label, /Unverified telemetry metadata/);
+  }
+  const invalidClock = normalizeTelemetryState({ ...telemetryFeed, lastTimestamp: '2026-12-14T10:05:00Z' }, NaN);
+  assert.equal(invalidClock.freshness, 'Invalid observation clock');
+  assert.equal(invalidClock.connectionState, 'OFFLINE_SIMULATION');
+
+  const claimedLive = normalizeTelemetryState({
+    ...telemetryFeed, source: 'Authenticated plant feed', authenticated: true, lastTimestamp: '2026-12-14T10:05:00Z',
+  }, observedAtMs);
+  assert.equal(claimedLive.freshness, 'Fresh');
+  assert.equal(claimedLive.connectionState, 'OFFLINE_SIMULATION');
+  assert.equal(claimedLive.source, 'Unverified gateway metadata');
+});
+
+test('telemetry freshness cannot alter the simulated snapshot or kit trace', () => {
+  const options = { simMinute: 481, trackedKitId: 'KIT-001', observedAtMs };
+  const offline = buildIntegratedFactorySnapshot(options);
+  const telemetrySource = { ...telemetryFeed, lastTimestamp: '2026-12-14T10:04:00Z' };
+  const fresh = buildIntegratedFactorySnapshot({ ...options, telemetrySource });
+  const stale = buildIntegratedFactorySnapshot({ ...options, telemetrySource, observedAtMs: observedAtMs + 300_000 });
+
+  assert.equal(offline.telemetry.connectionState, 'OFFLINE_SIMULATION');
+  assert.equal(fresh.telemetry.freshness, 'Fresh');
+  assert.equal(fresh.telemetry.connectionState, 'OFFLINE_SIMULATION');
+  assert.equal(stale.telemetry.freshness, 'Stale');
+  assert.equal(stale.telemetry.connectionState, 'OFFLINE_SIMULATION');
+  assert.deepEqual(fresh, { ...offline, telemetry: fresh.telemetry });
+  assert.deepEqual(stale, { ...offline, telemetry: stale.telemetry });
+});
+
+test('the pinned Babylon renderer registers ray picking without initializing WebXR', () => {
+  const inactivePick = Scene.prototype.pick;
+  RegisterRay();
+  const activePick = Scene.prototype.pick;
+  assert.notEqual(activePick, inactivePick);
+  RegisterRay();
+  assert.equal(Scene.prototype.pick, activePick);
+});
+
+test('the asset hierarchy retains canonical zones and searches asset, zone and process terms', () => {
+  const { zones, machines } = buildIntegratedFactorySnapshot();
+  const hierarchy = groupWorkbenchAssets(zones, machines);
+  assert.deepEqual(hierarchy.flatMap(group => group.machines.map(machine => machine.id)).sort(),
+    machines.map(machine => machine.id).sort());
+
+  const autoclave = machines.find(machine => machine.id === 'AUTOCLAVE-1');
+  const match = groupWorkbenchAssets(zones, machines, ` ${autoclave.zoneId.toLowerCase()}   AUTOCLAVE-1 `);
+  assert.deepEqual(match, [{ id: autoclave.zoneId, machines: [autoclave] }]);
+  const stageMatches = groupWorkbenchAssets(zones, machines, 'frame_moulding');
+  assert.ok(stageMatches.some(group => group.machines.some(machine => machine.stage === 'FRAME_MOULDING')));
+  assert.deepEqual(groupWorkbenchAssets(zones, machines, 'no-such-asset'), []);
 });
 
 test('V28 product engineering links distinguish solid-OML screening from hollow orthotropic shell FEA', () => {

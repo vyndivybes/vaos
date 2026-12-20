@@ -12,7 +12,7 @@ import {buildFactoryLogistics} from './factory-command-v5-logistics.mjs';
 import {
   Engine, Scene, ArcRotateCamera, Vector3, Matrix, Color3, Color4, HemisphericLight,
   DirectionalLight, ShadowGenerator, GlowLayer, Mesh, CreateBox, CreateLineSystem,
-  PBRMaterial, PointerEventTypes, LoadAssetContainerAsync, VertexData, TransformNode, WebXRDefaultExperience
+  PBRMaterial, PointerEventTypes, RegisterRay, LoadAssetContainerAsync, VertexData, TransformNode, WebXRDefaultExperience
 } from './vendor/babylon-factory-9.38.1.mjs';
 import {COMMAND_FACILITIES, COMMAND_MATERIAL_FLOW, getCommandFacility} from './factory-command-v5-facilities.mjs';
 import {INDUSTRIAL_HALL, INDUSTRIAL_LAYOUT, INDUSTRIAL_TRANSFER_LINES, industrialPlacementPose, INDUSTRIAL_FLOW_PATHS, INDUSTRIAL_CRANE_ANCHOR, INDUSTRIAL_LAYOUT_REVISION, INDUSTRIAL_TOOL_CONTROL} from './factory-twin-industrial-layout.mjs';
@@ -31,7 +31,7 @@ const TAGS = [
 const hex = value => Color3.FromHexString(value);
 
 export async function mountCommandScene({host,fallback,diagnostic,focus,onInspect=()=>{},onSelect=()=>{},onControlInspect=()=>{},onControlState=()=>{},
-  reducedMotion=false,onXRStatus=()=>{},onProductView=()=>{}}={}) {
+  reducedMotion=false,enableXR=true,onXRStatus=()=>{},onProductView=()=>{}}={}) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-label','Interactive Babylon.js factory model. Use the department directory for keyboard selection.');
   canvas.tabIndex = 0;
@@ -39,6 +39,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
   let engine, scene, observer, labelLayer, overheadHud;
   const loadedContainers=[];
   try {
+    RegisterRay();
     engine = new Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
     scene = new Scene(engine);
     scene.useRightHandedSystem = true;
@@ -388,7 +389,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     labels.unshift({label:toolLabel,line:toolLine,anchor:new Vector3(INDUSTRIAL_TOOL_CONTROL.x,.06,INDUSTRIAL_TOOL_CONTROL.z),end:new Vector3(INDUSTRIAL_TOOL_CONTROL.x,2.35,INDUSTRIAL_TOOL_CONTROL.z),mode:'rooms'});
     host.dataset.roomLabels=String(roomData.size);
     let selected='overview',cameraMode='overview',cad=null,xr=null,disposed=false,product=null;
-    const xrExperience=navigator.xr ? WebXRDefaultExperience.CreateAsync(scene,{disableDefaultUI:true}).then(instance=>{
+    const xrExperience=enableXR && navigator.xr ? WebXRDefaultExperience.CreateAsync(scene,{disableDefaultUI:true}).then(instance=>{
       if(disposed){instance.dispose();return null;}
       xr=instance;
       return xr;

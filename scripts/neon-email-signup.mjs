@@ -1,4 +1,5 @@
 import { createAuthClient } from '@neon/auth';
+import { mountV3Motion } from '../apps/web/vaos-v3-motion.mjs';
 
 const form = document.querySelector('#signup');
 const status = document.querySelector('#status');
@@ -48,6 +49,8 @@ async function initialize() {
   form.hidden = false;
   status.textContent = '';
 }
+
+try { mountV3Motion(); } catch { /* Signup remains usable without motion. */ }
 
 initialize().catch(() => {
   status.textContent = 'Email signup is temporarily unavailable.';

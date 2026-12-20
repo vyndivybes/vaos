@@ -37,6 +37,7 @@
     #layout{grid-template-rows:minmax(0,1fr)}
     #pt-inspector{min-height:0;box-sizing:border-box}
   }
+  #gl[hidden],#v28-babylon[hidden],.pt-hud-bottom[hidden]{display:none}
   .pt-hud-top{position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:.5rem;pointer-events:none;z-index:4}
   .pt-hud-pill{pointer-events:auto;background:var(--pt-panel);backdrop-filter:blur(12px);border:1px solid var(--pt-border);border-radius:999px;padding:.35rem .75rem;font-size:.75rem;color:var(--pt-muted);display:inline-flex;align-items:center;gap:.4rem}
   .pt-hud-pill strong{color:var(--pt-accent);font-weight:600}
@@ -87,6 +88,7 @@
       <div class="pt-hud-pill"><strong>3D STUDIO</strong> · Analytical CLT &amp; synthetic geometry</div>
       <button type="button" id="dock-toggle" aria-expanded="true" aria-controls="pt-inspector">Hide inspector</button>
     </div>
+    <canvas id="v28-babylon" hidden style="width:100%;height:100%;touch-action:none" aria-label="V28 screening stress"></canvas>
     <canvas id="gl" aria-label="Interactive synthetic frame and fork geometry"></canvas>
     <div class="pt-hud-bottom" role="toolbar" aria-label="Camera presets">
       <button type="button" data-cam="iso" aria-pressed="true" title="Isometric view (1)">Iso</button>
@@ -410,6 +412,7 @@ window.__productTwinReady = { engine: engineStatus, meshes: (() => { let n = 0; 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 (function loop() {
   requestAnimationFrame(loop);
+  if (document.getElementById('gl').hidden) return;
   const k = reducedMotion ? 1 : 0.16;
   theta += (targetTheta - theta) * k;
   phi += (targetPhi - phi) * k;

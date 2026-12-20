@@ -36,8 +36,6 @@ export async function analyzeWithCalculiX({
       reason: 'RECT_S8R_COUPON_HAS_NO_PRODUCT_MESH_MAPPING',
       jobId, scalars: null
     },
-    couponStress: run.stress
-      ? meta.nodes.map(({ id, x, y, z }) => [x, y, z, run.stress.get(id)])
-      : null
+    couponStress: run.stress ?? null
   };
 }

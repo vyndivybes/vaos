@@ -32,10 +32,14 @@ test('dry coupon produces a sealed receipt and conforming S8R elements without p
 test('reads fixed-width FRD stress and rejects incomplete output', () => {
   const row = ' -1' + String(1).padStart(10) +
     [100, -50, 0, 0, 0, 0].map(value => value.toExponential(5).padStart(12)).join('');
-  const field = ' -4  STRESS      6    1\n' + row;
+  const field = '    2C  1\n' + row.slice(0, 49) + '\n -3\n -4  STRESS      6    1\n' + row;
   assert.equal(parseCouponStress(field, [1]), null);
-  assert.ok(Math.abs(parseCouponStress(field + '\n -3', [1]).get(1) - Math.sqrt(17500)) < 1e-10);
+  assert.ok(Math.abs(parseCouponStress(field + '\n -3', [1])[0][3] - Math.sqrt(17500)) < 1e-10);
   assert.equal(parseCouponStress(field + '\n -3', [1, 2]), null);
+  const expanded = row.slice(0, 3) + String(2).padStart(10) + row.slice(13);
+  const expandedField = '    2C  2\n' + row.slice(0, 49) + '\n' + expanded.slice(0, 49) +
+    '\n -3\n -4  STRESS      6    1\n' + row + '\n' + expanded + '\n -3';
+  assert.equal(parseCouponStress(expandedField, [1]).length, 2);
 });
 
 test('thread adapter verifies snapshot and uses the explicitly selected patch and side', async () => {

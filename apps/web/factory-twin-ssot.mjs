@@ -177,4 +177,31 @@ export const ROBOT_WORKCELLS = Object.freeze([
  Object.freeze({id: 'ROB-03', name: 'PAINT-01 Spray Arm', roomId: 'paint-booth', reachMetres: 2.2, simulationOnly: true})
 ]);
 
+/**
+ * Lightweight glTF/GLB asset manifest following the NVIDIA Omniverse
+ * `aif-pipeline-samples` metadata convention (id, format, roomId, status,
+ * connectionPoints, simulationOnly). Only assets marked `shipped` exist on disk.
+ */
+export const ASSET_GLB_MANIFEST = Object.freeze([
+ Object.freeze({
+  id: 'STUDIO-PANELS',
+  roomId: 'tool-booth',
+  uri: '/assets/factory-studio/vaos_studio_panels.glb',
+  format: 'glb',
+  status: 'shipped',
+  bytes: 1589124,
+  connectionPoints: Object.freeze(['electrical-3phase', 'ot-ethernet']),
+  simulationOnly: true
+ }),
+ Object.freeze({id: 'CURE-01', roomId: 'curing', uri: null, format: 'glb', status: 'planned', connectionPoints: Object.freeze(['electrical-3phase', 'vacuum', 'compressed-air', 'plc']), simulationOnly: true}),
+ Object.freeze({id: 'CUT-01', roomId: 'prepreg-laser', uri: null, format: 'glb', status: 'planned', connectionPoints: Object.freeze(['electrical-3phase', 'extraction', 'plc']), simulationOnly: true}),
+ Object.freeze({id: 'TRIM-01', roomId: 'frame-dressing', uri: null, format: 'glb', status: 'planned', connectionPoints: Object.freeze(['electrical-3phase', 'dust-extraction', 'compressed-air', 'plc']), simulationOnly: true}),
+ Object.freeze({id: 'PAINT-01', roomId: 'paint-booth', uri: null, format: 'glb', status: 'planned', connectionPoints: Object.freeze(['electrical-3phase', 'exhaust-scrubber', 'dry-air']), simulationOnly: true}),
+ Object.freeze({id: 'QC-01', roomId: 'quality', uri: null, format: 'glb', status: 'planned', connectionPoints: Object.freeze(['ups-230v', 'ot-ethernet']), simulationOnly: true}),
+ Object.freeze({id: 'ROB-01', roomId: 'jigs-moulds', uri: null, format: 'glb', status: 'planned', connectionPoints: Object.freeze(['electrical-230v', 'plc', 'iso-10218-estop']), simulationOnly: true}),
+ Object.freeze({id: 'ROB-02', roomId: 'frame-dressing', uri: null, format: 'glb', status: 'planned', connectionPoints: Object.freeze(['electrical-230v', 'plc', 'iso-10218-estop']), simulationOnly: true}),
+ Object.freeze({id: 'ROB-03', roomId: 'paint-booth', uri: null, format: 'glb', status: 'planned', connectionPoints: Object.freeze(['electrical-230v', 'plc', 'iso-10218-estop']), simulationOnly: true})
+]);
+
+
 

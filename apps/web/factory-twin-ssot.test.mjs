@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+ ASSET_GLB_MANIFEST,
  ASSET_REGISTRY,
  CAMERA_MODES,
  FACILITY_BASELINE_METRES,
@@ -75,5 +76,21 @@ test('all 12 canonical asset IDs, 7 ISO 4210 rigs, and 3 simulation-only robots 
   assert.equal(robot.simulationOnly, true);
   assert.ok(robot.reachMetres > 0);
   assert.ok(getSsotRoom(robot.roomId), `robot ${robot.id} references unknown room ${robot.roomId}`);
+ }
+});
+
+test('GLB asset manifest follows Omniverse-style metadata and only marks existing files shipped', async () => {
+ const {existsSync} = await import('node:fs');
+ assert.ok(ASSET_GLB_MANIFEST.length >= 9);
+ const shipped = ASSET_GLB_MANIFEST.filter(a => a.status === 'shipped');
+ assert.ok(shipped.length >= 1);
+ for (const asset of ASSET_GLB_MANIFEST) {
+  assert.equal(asset.format, 'glb');
+  assert.equal(asset.simulationOnly, true);
+  assert.ok(Array.isArray(asset.connectionPoints) && asset.connectionPoints.length > 0);
+  assert.ok(getSsotRoom(asset.roomId), `GLB asset ${asset.id} references unknown room ${asset.roomId}`);
+  if (asset.status === 'shipped') {
+   assert.ok(existsSync(new URL('.' + asset.uri, import.meta.url)), `Missing shipped GLB: ${asset.uri}`);
+  }
  }
 });

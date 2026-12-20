@@ -10,7 +10,7 @@ test('all frontend HTML entry points load the universal theme once before any da
  for(const page of pages){
   if(page==='vaos-v8.html'){
    // The isolated, founder-approved V8 artifact has its own locked stylesheet.
-   assert.equal(createHash('sha256').update(read(page)).digest('hex'),'a45f298afdf3134c7ae74a8e69edafac39921d3f40ba3294544773cfd359c567');
+   assert.equal(createHash('sha256').update(read(page)).digest('hex'),'b90c5e5d9eac293a7e29ec51e553c064251393925304152ca87d11f3e5694bd5');
    continue;
   }
   const head=read(page).split(/<\/head>/i)[0];

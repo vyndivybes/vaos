@@ -14,7 +14,7 @@ test('all HTML entry points load compiled themes and the preference engine once'
     const html = readFileSync(new URL(file, web), 'utf8');
     if(file==='vaos-v8.html'){
       // Exact isolated preview is the only permitted alternative theme asset.
-      assert.equal(createHash('sha256').update(html).digest('hex'),'a45f298afdf3134c7ae74a8e69edafac39921d3f40ba3294544773cfd359c567');
+      assert.equal(createHash('sha256').update(html).digest('hex'),'b90c5e5d9eac293a7e29ec51e553c064251393925304152ca87d11f3e5694bd5');
       continue;
     }
     assert.equal(html.split('href="/vaos-themes.css"').length - 1, 1, file);

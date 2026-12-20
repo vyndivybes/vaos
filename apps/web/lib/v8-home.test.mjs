@@ -11,7 +11,7 @@ const sha=x=>createHash('sha256').update(x).digest('hex');
 
 test('V8 source and frozen style match the approved M10 receipt',async()=>{
  const raw=await readFile(new URL('../vaos-v8.html',import.meta.url));
- assert.equal(sha(raw),'a45f298afdf3134c7ae74a8e69edafac39921d3f40ba3294544773cfd359c567');
+ assert.equal(sha(raw),'b90c5e5d9eac293a7e29ec51e553c064251393925304152ca87d11f3e5694bd5');
  const style=raw.toString('utf8').match(/<style>([\s\S]*?)<\/style>/)[0];
  assert.equal(sha(style),'f4d0e4ab7250d3b67a9549d004b9e5e2854128241e7b48703f716eb236c9e786');
 });

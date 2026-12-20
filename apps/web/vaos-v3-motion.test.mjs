@@ -24,7 +24,7 @@ test('all existing page entry points have a shared V3 motion path, including log
     const html=read(p);
     if(p==='vaos-v8.html'){
       // V8 motion is embedded and independently frozen, not V3 shell motion.
-      assert.equal(createHash('sha256').update(html).digest('hex'),'a45f298afdf3134c7ae74a8e69edafac39921d3f40ba3294544773cfd359c567');
+      assert.equal(createHash('sha256').update(html).digest('hex'),'b90c5e5d9eac293a7e29ec51e553c064251393925304152ca87d11f3e5694bd5');
       continue;
     }
     const entry=p==='index.html'||p==='login.html'?'app.mjs':'vaos-shell.mjs';

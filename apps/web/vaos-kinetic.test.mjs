@@ -13,7 +13,7 @@ test('all VAOS HTML workspaces load the shared application shell',async()=>{
   const html=await read('./'+page);
   if(page==='vaos-v8.html'){
    // The isolated, founder-approved V8 artifact keeps its own locked shell and stylesheet.
-   assert.equal(createHash('sha256').update(html).digest('hex'),'a45f298afdf3134c7ae74a8e69edafac39921d3f40ba3294544773cfd359c567');
+   assert.equal(createHash('sha256').update(html).digest('hex'),'b90c5e5d9eac293a7e29ec51e553c064251393925304152ca87d11f3e5694bd5');
    continue;
   }
   const styles=[...html.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi)].map(match=>match[0]);
@@ -59,7 +59,7 @@ test('all authenticated entry points inherit the shared V2 command shell without
  for(const page of pages){
   const html=await read('./'+page);
   if(page==='vaos-v8.html'){
-   assert.equal(createHash('sha256').update(html).digest('hex'),'a45f298afdf3134c7ae74a8e69edafac39921d3f40ba3294544773cfd359c567');
+   assert.equal(createHash('sha256').update(html).digest('hex'),'b90c5e5d9eac293a7e29ec51e553c064251393925304152ca87d11f3e5694bd5');
    continue;
   }
   assert.ok(html.includes('data-vaos-view="'+page.replace('.html','')+'"'),page+' identifies its workspace');

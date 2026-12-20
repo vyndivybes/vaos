@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {projectFinanceActuals} from './financial-scorecard.mjs';
+import {createFinanceScorecardHandler} from '../apps/web/api/finance-scorecard.mjs';
+import {VYNDI_BRIDGE_KEY_ID} from '../platform/execution/vyndi-read-bridge-client.mjs';
 function source(journals=1){
  return {
   actionType:'FINANCE.OBSERVE_STATEMENTS',sourceAuthority:'buildFinancialStatements',
@@ -19,6 +22,33 @@ function source(journals=1){
  };
 }
 const window={from:'2026-10-01',to:'2026-10-15'};
+test('finance endpoint binds provenance to the admitted statement pack',async()=>{
+ const pack=source().data;
+ const env={
+  VAOS_AI_VERSION_METADATA:{tag:'a'.repeat(40)},
+  VYNDI:{async fetch(_url,{body,headers}){
+   return Response.json({
+    ok:true,readOnly:true,effectClass:'read',actionType:'FINANCE.OBSERVE_STATEMENTS',
+    protocolVersion:JSON.parse(body).protocolVersion,
+    nonce:headers['x-vaos-nonce'],bodySha256:headers['x-vaos-body-sha256'],
+    sourceAuthority:'buildFinancialStatements',vyndiCommitSha:'b'.repeat(40),data:pack,
+   });
+  }},
+ };
+ const handler=createFinanceScorecardHandler({
+  sessionVerifier:()=>({email:'shyamsundhar1982@gmail.com'}),
+  getStore:()=>({async signVyndiBridgeRequest(){
+   return {keyId:VYNDI_BRIDGE_KEY_ID,signature:'offline-fixture'};
+  }}),
+ });
+ const res={setHeader(){},status(code){this.code=code;return this;},json(body){this.body=body;}};
+ await handler({method:'GET',url:`https://vaos.local/api/finance-scorecard?from=${window.from}&to=${window.to}`,env},res);
+ assert.equal(res.code,200);
+ assert.equal(res.body.data.vaosCommitSha,'a'.repeat(40));
+ assert.equal(res.body.data.vyndiCommitSha,'b'.repeat(40));
+ assert.equal(res.body.data.observedAt,'2026-10-15T02:00:00.000Z');
+ assert.equal(res.body.data.bodySha256,createHash('sha256').update(JSON.stringify(pack)).digest('hex'));
+});
 test('posted ledger actuals produce real accounting measures',()=>{
  const r=projectFinanceActuals(source(),window);
  assert.equal(r.status,'POSTED_ACTUALS');

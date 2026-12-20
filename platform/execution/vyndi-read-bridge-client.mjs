@@ -24,6 +24,27 @@ async function sha256Hex(value) {
   return bytesToHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
 }
 
+export function readCommitSha(value) {
+  return typeof value === 'string' && /^[a-f0-9]{40}$/.test(value) ? value : null;
+}
+
+export async function describeVyndiReadEvidence(read) {
+  const timestamp = read.sourceReceiptChecked ? read.data.asOf : read.data.observedAt;
+  const parsed = typeof timestamp === 'string' &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(timestamp)
+    ? Date.parse(timestamp) : NaN;
+  const normalized = Number.isFinite(parsed) ? new Date(parsed).toISOString() : null;
+  const observedAt = normalized && normalized === timestamp.replace(
+    /(?:\.(\d{1,3}))?Z$/, (_, fraction) => `.${(fraction ?? '').padEnd(3, '0')}Z`,
+  ) ? normalized : null;
+  return {
+    observedAt,
+    vyndiCommitSha: readCommitSha(read.vyndiCommitSha),
+    evidenceSha256: await sha256Hex(JSON.stringify(read.data)),
+    evidenceBasis: 'VAOS_SHA256_OF_VYNDI_READ_DATA_JSON',
+  };
+}
+
 export function canonicalBridgeSignatureInput({ timestamp, nonce, bodySha256 }) {
   return `${timestamp}\n${nonce}\n${bodySha256}`;
 }
@@ -161,6 +182,7 @@ export function createVyndiReadBridgeClient({
         nonce: requestNonce,
         requestTimestamp: timestamp,
         bodySha256,
+        vyndiCommitSha: readCommitSha(payload.vyndiCommitSha),
         data: payload.data,
       });
     },

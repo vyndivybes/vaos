@@ -1,0 +1,105 @@
+/**
+ * Single Source of Truth (SSOT) spatial parity contract for the VAOS Factory Twin.
+ *
+ * Bridges the conceptual 2D operational plan (`COMMAND_OPERATIONAL_PLAN`) and
+ * 3D scene consumers (Babylon.js / Three.js) so layout coordinates, footprints,
+ * and material-flow routing cannot silently drift between 2D and 3D views.
+ *
+ * Dimensions remain tagged as planning/conceptual until physically surveyed.
+ */
+import {
+ COMMAND_FACILITIES,
+ COMMAND_AISLES,
+ COMMAND_MATERIAL_FLOW,
+ COMMAND_OPERATIONAL_PLAN
+} from './factory-command-v5-facilities.mjs';
+
+export const FACILITY_BASELINE_METRES = Object.freeze({
+ width: 44,
+ depth: 28,
+ surveyed: false,
+ source: 'historical-baseline'
+});
+
+const boundsOf = ({x, z, w, d}) => Object.freeze({
+ minX: x - w / 2,
+ maxX: x + w / 2,
+ minZ: z - d / 2,
+ maxZ: z + d / 2
+});
+
+export const FACTORY_TWIN_SSOT = Object.freeze({
+ version: 1,
+ baseline: FACILITY_BASELINE_METRES,
+ modelBounds: Object.freeze({
+  minX: Math.min(...COMMAND_FACILITIES.map(r => r.x - r.w / 2)),
+  maxX: Math.max(...COMMAND_FACILITIES.map(r => r.x + r.w / 2)),
+  minZ: Math.min(...COMMAND_FACILITIES.map(r => r.z - r.d / 2)),
+  maxZ: Math.max(...COMMAND_FACILITIES.map(r => r.z + r.d / 2))
+ }),
+ aisles: Object.freeze([...COMMAND_AISLES]),
+ route: Object.freeze([...COMMAND_MATERIAL_FLOW]),
+ rooms: Object.freeze(
+  COMMAND_FACILITIES.map(room => Object.freeze({
+   id: room.id,
+   name: room.name,
+   label: room.label,
+   wing: room.wing,
+   group: room.group,
+   x: room.x,
+   z: room.z,
+   w: room.w,
+   d: room.d,
+   bounds: boundsOf(room)
+  }))
+ ),
+ accessPoints: COMMAND_OPERATIONAL_PLAN.accessPoints
+});
+
+export function getSsotRoom(id) {
+ return FACTORY_TWIN_SSOT.rooms.find(room => room.id === id) || null;
+}
+
+/**
+ * Verifies strict 1:1 coordinate and footprint parity between the 2D SSOT
+ * and a list of 3D scene stations/rooms.
+ */
+export function validateSsotParity(sceneRooms, {tolerance = 1e-6} = {}) {
+ if (!Array.isArray(sceneRooms)) {
+  return Object.freeze({ok: false, reason: 'sceneRooms must be an array', mismatches: []});
+ }
+ const ssotById = new Map(FACTORY_TWIN_SSOT.rooms.map(r => [r.id, r]));
+ const seen = new Set();
+ const mismatches = [];
+
+ for (const s of sceneRooms) {
+  if (!s || typeof s.id !== 'string' || !ssotById.has(s.id)) {
+   mismatches.push({id: s?.id ?? null, error: 'UNKNOWN_OR_MISSING_ID'});
+   continue;
+  }
+  if (seen.has(s.id)) {
+   mismatches.push({id: s.id, error: 'DUPLICATE_ID'});
+   continue;
+  }
+  seen.add(s.id);
+  const ref = ssotById.get(s.id);
+  for (const key of ['x', 'z', 'w', 'd']) {
+   const actual = s[key];
+   if (!Number.isFinite(actual) || Math.abs(actual - ref[key]) > tolerance) {
+    mismatches.push({id: s.id, field: key, expected: ref[key], actual});
+   }
+  }
+ }
+
+ for (const id of ssotById.keys()) {
+  if (!seen.has(id)) {
+   mismatches.push({id, error: 'MISSING_IN_SCENE'});
+  }
+ }
+
+ return Object.freeze({
+  ok: mismatches.length === 0,
+  checked: ssotById.size,
+  mismatches: Object.freeze(mismatches)
+ });
+}

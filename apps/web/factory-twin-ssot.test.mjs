@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+ FACILITY_BASELINE_METRES,
+ FACTORY_TWIN_SSOT,
+ getSsotRoom,
+ validateSsotParity
+} from './factory-twin-ssot.mjs';
+import {
+ COMMAND_FACILITIES,
+ COMMAND_OPERATIONAL_PLAN
+} from './factory-command-v5-facilities.mjs';
+
+test('SSOT matches 2D operational plan 1:1 with zero missing or shifted rooms', () => {
+ assert.equal(FACTORY_TWIN_SSOT.rooms.length, COMMAND_FACILITIES.length);
+ const parity = validateSsotParity(COMMAND_OPERATIONAL_PLAN.departments);
+ assert.equal(parity.ok, true);
+ assert.equal(parity.checked, COMMAND_FACILITIES.length);
+ assert.deepEqual(parity.mismatches, []);
+});
+
+test('SSOT records 44x28m baseline metadata as unsured planning geometry', () => {
+ assert.equal(FACILITY_BASELINE_METRES.width, 44);
+ assert.equal(FACILITY_BASELINE_METRES.depth, 28);
+ assert.equal(FACILITY_BASELINE_METRES.surveyed, false);
+});
+
+test('SSOT material flow route references only valid rooms', () => {
+ assert.ok(FACTORY_TWIN_SSOT.route.length >= 2);
+ for (const id of FACTORY_TWIN_SSOT.route) {
+  assert.ok(getSsotRoom(id), `route references unknown room: ${id}`);
+ }
+});
+
+test('validateSsotParity catches 2D/3D coordinate drift and missing rooms', () => {
+ const drifted = COMMAND_OPERATIONAL_PLAN.departments.map(d =>
+  d.id === 'curing' ? {...d, x: d.x + 1.5} : d
+ );
+ const res = validateSsotParity(drifted);
+ assert.equal(res.ok, false);
+ assert.ok(res.mismatches.some(m => m.id === 'curing' && m.field === 'x'));
+
+ const missing = COMMAND_OPERATIONAL_PLAN.departments.filter(d => d.id !== 'paint-booth');
+ const res2 = validateSsotParity(missing);
+ assert.equal(res2.ok, false);
+ assert.ok(res2.mismatches.some(m => m.id === 'paint-booth' && m.error === 'MISSING_IN_SCENE'));
+});

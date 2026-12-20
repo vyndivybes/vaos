@@ -1,8 +1,11 @@
-import {validateNodalStressField, vonMisesToRgba} from './lib/v28-fea-contour.mjs';
+import {validateNodalStressField} from './lib/v28-fea-contour.mjs';
 
 // Private FreeCAD tessellation of the 52-solid EK75/FK75 master at 0.25 mm.
 // Only digests ship. Neither selected file is sent to the server.
-const MESH = 'b04baa1ed51a79c66e5cff183bad3fb771586f3d3d306d0921844fdab1745b29';
+const REVIEW_MESHES = new Map([
+  [24119100, 'b04baa1ed51a79c66e5cff183bad3fb771586f3d3d306d0921844fdab1745b29'],
+  [24109236, '65b716ef966224e61dfd59ec9b0606637ded79d4c25199c32524a2a6cd3a00a0']
+]);
 const FIELD = 'f459c1591c597bef74928635290c84814bdd339eb55a24dc0081f6711d6ff791';
 
 async function verify(bytes, expected) {
@@ -27,8 +30,16 @@ export function mountReview(THREE, scene, root) {
   const hud = document.querySelector('.pt-hud-pill'), banner = document.querySelector('.banner');
   const original = hud.textContent, label = byId('gl').ariaLabel;
   const cards = document.querySelectorAll('#pt-inspector > section:not(#v28-review)');
+  const reviewCanvas = byId('v28-babylon');
+  const presets = document.querySelector('.pt-hud-bottom');
   let group;
+  let disposeBabylon;
   function clear() {
+    disposeBabylon?.();
+    disposeBabylon = undefined;
+    reviewCanvas.hidden = true;
+    byId('gl').hidden = false;
+    presets.hidden = false;
     if (group) {
       scene.remove(group);
       group.children.forEach(obj => { obj.geometry.dispose(); obj.material.dispose(); });
@@ -49,45 +60,49 @@ export function mountReview(THREE, scene, root) {
     clear();
     input.disabled = true;
     try {
-      const mesh = files.find(f => f.size === 24119100);
+      const mesh = files.find(f => REVIEW_MESHES.has(f.size));
       const data = files.find(f => /\.json$/i.test(f.name));
       if (!mesh || files.length !== (data ? 2 : 1) || data?.size > 200000) throw Error('Select the review mesh and optionally its field');
       const bytes = await mesh.arrayBuffer();
-      await verify(bytes, MESH);
+      await verify(bytes, REVIEW_MESHES.get(mesh.size));
       let field;
       if (data) {
         field = await readScreeningField(await data.text());
       }
-      group = new THREE.Group();
-      group.rotation.x = -Math.PI/2;
-      group.scale.setScalar(0.001);
-      group.position.y = 0.26;
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bytes),3));
-      geometry.computeVertexNormals();
-      group.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
-        color: 0x91acc4, side: THREE.DoubleSide, transparent: !!field, opacity: field ? 0.23 : 1
-      })));
+      if (field) {
+        const {mountBabylonScreening} = await import('./v28-review-babylon.mjs');
+        byId('gl').hidden = true;
+        presets.hidden = true;
+        reviewCanvas.hidden = false;
+        disposeBabylon = mountBabylonScreening(reviewCanvas, new Float32Array(bytes), field);
+      } else {
+        group = new THREE.Group();
+        group.rotation.x = -Math.PI/2;
+        group.scale.setScalar(0.001);
+        group.position.y = 0.26;
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bytes),3));
+        geometry.computeVertexNormals();
+        group.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+          color: 0x91acc4, side: THREE.DoubleSide, transparent: !!field, opacity: field ? 0.23 : 1
+        })));
+        scene.add(group);
+      }
       let summary = 'V28 EK75 + FK75 · verified review mesh · tooling HOLD.';
       if (field) {
         const parts = [field.frame, field.fork];
-        const max = Math.max(...parts.map(p => p.peak_von_mises_mpa));
-        for (const part of parts) {
-          const points = new THREE.BufferGeometry();
-          points.setAttribute('position', new THREE.Float32BufferAttribute(part.nodes.flatMap(n => n.slice(0,3)),3));
-          points.setAttribute('color', new THREE.Float32BufferAttribute(part.nodes.flatMap(n => vonMisesToRgba(n[3],0,max).slice(0,3)),3));
-          group.add(new THREE.Points(points,new THREE.PointsMaterial({vertexColors:true,size:4,sizeAttenuation:false,depthTest:false})));
-          summary += ' ' + part.component + ' peak ' + part.peak_von_mises_mpa.toFixed(2) + ' MPa.';
-        }
-        summary += ' Blue to red · 0–' + max.toFixed(2) + ' MPa. Sampled solid screening nodes through surfaces. No shell or ISO certification.';
+        const max = Math.max(...parts.map(part => part.peak_von_mises_mpa));
+        summary += parts.map(part => ' ' + part.component + ' peak ' +
+          part.peak_von_mises_mpa.toFixed(2) + ' MPa.').join('');
+        summary += ' Blue to red · 0–' + max.toFixed(2) +
+          ' MPa. Sampled solid screening nodes through surfaces.';
       }
-      scene.add(group);
       root.visible = false;
       cards.forEach(card => card.hidden = true);
       banner.hidden = true;
       byId('v28-reset').hidden = false;
       status.textContent = summary;
-      byId('gl').ariaLabel = hud.textContent = field ? 'V28 · Solid screening only · HOLD' : 'V28 · CAD review · HOLD';
+      (field ? reviewCanvas : byId('gl')).ariaLabel = hud.textContent = field ? 'V28 · Solid screening only · HOLD' : 'V28 · CAD review · HOLD';
     } catch (err) {
       clear();
       status.textContent = 'HOLD · ' + err.message + '. Synthetic view active.';

@@ -711,6 +711,14 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       diagnostic.textContent=lastMapped.scopeBanner+' · FRD '+lastMapped.provenance.frd_sha256.slice(0,12)+' · '+lastMapped.provenance.sourceNodeCount+' verified nodes';
       return {ok:true,mappedMeshes,scopeBanner:lastMapped.scopeBanner,scopeNote:lastMapped.scopeNote,legend:lastMapped.legend,provenance:lastMapped.provenance};
     }
+    function applyProductSolverOverlay(overlay, options={}){
+      if(overlay?.overlayStatus==='SOLVER_VERIFIED'&&overlay.stressField&&options.expected?.frd_sha256&&options.expected?.component){
+        return applyProductStressContour(overlay.stressField,options);
+      }
+      const holdMessage='HOLD — no approved solver data mapped to the product mesh.';
+      if(product&&!disposed)diagnostic.textContent=holdMessage;
+      return {ok:false,reason:'NO_APPROVED_SOLVER_DATA',holdMessage};
+    }
     engine.runRenderLoop(()=>{
       if(document.hidden){graphics.reset();nextSample=performance.now()+2000;return;}
       if(product){product.scene.render();publishFrameEvidence(product.scene,'product');return;}
@@ -724,6 +732,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
       showProduct,
       showStepBuffer,
       applyProductStressContour,
+      applyProductSolverOverlay,
       setWipLevels,
       applyStressColormap,
       clearStressColormap,

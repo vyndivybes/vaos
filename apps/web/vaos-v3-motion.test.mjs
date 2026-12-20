@@ -27,6 +27,12 @@ test('all existing page entry points have a shared V3 motion path, including log
       assert.equal(createHash('sha256').update(html).digest('hex'),'efdc20ae2f6f23a120bc10d235492901676063f45b8731e3ec9afe68c151b54c');
       continue;
     }
+    if(p==='email-signup.html'){
+      assert.match(html,/src="\/generated-neon-signup\.js"/);
+      assert.match(read('../../package.json'),/esbuild scripts\/neon-email-signup\.mjs[^"\n]*--outfile=apps\/web\/generated-neon-signup\.js/);
+      assert.match(read('../../scripts/neon-email-signup.mjs'),/mountV3Motion\(/);
+      continue;
+    }
     const entry=p==='index.html'||p==='login.html'?'app.mjs':'vaos-shell.mjs';
     assert.ok(html.includes('/'+entry),p);
     assert.match(read(entry),/mountV3Motion\(/,entry);

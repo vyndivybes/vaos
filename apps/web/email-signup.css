@@ -1,0 +1,8 @@
+:root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; background: #101722; color: #e9eef7; }
+body { margin: 0; padding: 3rem 1rem; }
+main { max-width: 28rem; margin: auto; }
+a { color: #a9d2ff; }
+form:not([hidden]), label { display: grid; gap: .5rem; }
+form:not([hidden]) { gap: 1rem; }
+input, button { box-sizing: border-box; padding: .65rem; border: 1px solid #76859a; border-radius: .35rem; font: inherit; }
+button { justify-self: start; background: #a9d2ff; color: #101722; cursor: pointer; }

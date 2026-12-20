@@ -17,6 +17,7 @@
     "workflows/*"
   ],
   "scripts": {
+    "build:email-signup": "esbuild scripts/neon-email-signup.mjs --bundle --format=esm --minify --outfile=apps/web/generated-neon-signup.js",
     "test": "npm run test:visual-theme && npm run test:v3-commissioning && node --test integrations/firecrawl/public-research.test.mjs && npm run test:design-intelligence && npm run test:insight-providers && npm run test:startup && npm run test:workforce-exercise && npm run test:bi && npm run test:platform && npm run test:web && npm run test:neural-knowledge && npm run verify:web && npm run lint && npm run test:langgraph && npm run test:department-audit && npm run test:g3-sandbox && npm run test:jarvis-evaluation && npm run test:jarvis-coordination && npm run test:jarvis-learning-review && npm run test:workforce-role-training && npm run test:workforce-training-postgres && npm run test:workforce-local-login && npm run test:prelaunch && npm run test:companion && npm run test:hosted-voice && npm run test:synthetic-workforce && npm run test:jarvis-advanced-synthetic && npm run test:academy",
     "test:visual-theme": "node packages/design-system/build/tokens-to-css.mjs && node --test apps/web/visual-theme.test.mjs apps/web/vaos-universal-theme.test.mjs apps/web/vaos-v3-motion.test.mjs apps/web/vaos-v3-deck.test.mjs apps/web/v3-engineering-sockets.test.mjs",
     "test:design-intelligence": "node --test packages/design-intelligence/registry.test.mjs apps/web/api/design-guidance.test.mjs",
@@ -65,6 +66,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",
+    "esbuild": "^0.28.2",
     "wrangler": "4.173.1"
   },
   "overrides": {
@@ -74,6 +76,8 @@
     "ws": "8.23.1"
   },
   "dependencies": {
-    "@langchain/langgraph": "1.7.8"
+    "@langchain/langgraph": "1.7.8",
+    "@neon/config": "^1.18.1",
+    "@neon/env": "^2.1.30"
   }
 }

@@ -21,7 +21,7 @@ test('all VAOS HTML workspaces load the shared application shell',async()=>{
   const themeIndex = styles.findIndex(link => link.includes('/vaos-universal-theme.css'));
   assert.match(styles[themeIndex - 1],/href=["']\/vaos-shell\.css["']/i,page+' loads the application shell immediately before the universal theme');
   assert.equal(styles.filter(link=>link.includes('/vaos-shell.css')).length,1,page+' loads the application shell once');
-  if (!['index.html','login.html'].includes(page)) {
+  if (!['index.html','login.html','email-signup.html'].includes(page)) {
    assert.equal([...html.matchAll(/<section\b[^>]*\bdata-jarvis-scene\b/g)].length,1,page+' has one cinematic stage');
    assert.match(html,/data-vaos-header/);
    assert.match(html,/src="\/vaos-shell\.mjs"/);
@@ -54,7 +54,7 @@ test('new theme uses editorial typography, responsive presentation and accessibl
 });
 
 test('all authenticated entry points inherit the shared V2 command shell without introducing new authority',async()=>{
- const pages=(await readdir(new URL('./',import.meta.url))).filter(name=>name.endsWith('.html')&&!['index.html','login.html'].includes(name));
+ const pages=(await readdir(new URL('./',import.meta.url))).filter(name=>name.endsWith('.html')&&!['index.html','login.html','email-signup.html'].includes(name));
  const [shell,css]=await Promise.all([read('./vaos-shell.mjs'),read('./vaos-universal-theme.css')]);
  for(const page of pages){
   const html=await read('./'+page);

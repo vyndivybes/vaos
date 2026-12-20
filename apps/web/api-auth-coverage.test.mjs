@@ -19,6 +19,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 // route -> how it is protected instead of the founder session cookie
 const EXEMPT = {
   "/api/login": { why: "issues sessions; throttled before any hashing", marker: /loginThrottle/ },
+  "/api/email-signup/config": { why: "public signup reads only the managed Auth endpoint", marker: /NEON_AUTH_BASE_URL/ },
   "/api/founder-sso-start": { why: "anonymous OIDC PKCE authorization launch with exact subject commissioning gate", marker: /beginFounderOidc/ },
   "/api/founder-sso-provider-health": { why: "read-only public OIDC metadata preflight with fixed VYNDI issuer and exact service-binding allowlist; cannot access tokens or caller data", marker: /createFounderOidcServiceFetcher/ },
   "/api/founder-sso-callback": { why: "independently verified OIDC issuer, ID JWT, nonce and fixed founder before session issuance", marker: /finishFounderOidc/ },

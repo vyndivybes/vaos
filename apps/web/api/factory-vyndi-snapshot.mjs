@@ -2,7 +2,9 @@ import { parseCookies, SESSION_COOKIE, verifySessionToken } from '../lib/auth.mj
 import { apiError } from '../lib/api-contracts.mjs';
 import { createSupabaseControlStore } from '../../../platform/persistence/supabase-store.mjs';
 import { resolveDurableControlConfig } from '../lib/durable-control-provider.mjs';
-import { createVyndiReadBridgeClient } from '../../../platform/execution/vyndi-read-bridge-client.mjs';
+import {
+  createVyndiReadBridgeClient, describeVyndiReadEvidence, readCommitSha,
+} from '../../../platform/execution/vyndi-read-bridge-client.mjs';
 
 import {getVyndiBridgeRoute} from '../../../packages/contracts/vyndi-write-bridge.mjs';
 const FOUNDER = 'shyamsundhar1982@gmail.com';
@@ -110,6 +112,7 @@ export function createFactoryVyndiSnapshotHandler({
           sourceAuthority: outcome.value.sourceAuthority,
           sourceReceiptChecked: Boolean(outcome.value.sourceReceiptChecked),
           bodySha256: outcome.value.bodySha256,
+          ...await describeVyndiReadEvidence(value),
           recordCount,
           data: rawData,
         };
@@ -122,15 +125,25 @@ export function createFactoryVyndiSnapshotHandler({
             ? outcome.reason.code
             : 'UPSTREAM_DOMAIN_HOLD',
           recordCount: null,
+          observedAt: null,
+          vyndiCommitSha: null,
+          evidenceSha256: null,
+          evidenceBasis: null,
           data: null,
         };
       }
     }
 
+    const domainReads = Object.values(domains);
+    const revisions = new Set(domainReads.map(domain => domain.vyndiCommitSha));
     return res.status(200).json({
       data: {
         schemaVersion: 'VAOS_FACTORY_VYNDI_SNAPSHOT_V1',
         checkedAt: now(),
+        observedAt: domainReads.every(domain => domain.observedAt)
+          ? domainReads.map(domain => domain.observedAt).sort()[0] : null,
+        vaosCommitSha: readCommitSha(req.env.VAOS_AI_VERSION_METADATA?.tag),
+        vyndiCommitSha: revisions.size === 1 ? domainReads[0].vyndiCommitSha : null,
         authority: 'VYNDI_OS_SIGNED_READ_BRIDGE',
         readOnly: true,
         physicalPlcTelemetryVerified: false,

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { getVyndiBridgeRoute } from '../../packages/contracts/vyndi-write-bridge.mjs';
 
 import { simulateStochasticFactoryDes } from './factory-twin-des-v3.mjs';
 import { computeGlassTransitionC, evaluatePrepregOutTime, simulateCfrpCureCycle } from './factory-twin-cure-physics.mjs';
@@ -168,12 +169,57 @@ test('Wave 2: signed VYNDI OS Factory Digital Thread snapshot enforces founder a
   assert.equal(r200.body.data.overallStatus, 'PARTIAL_OBSERVED');
   assert.equal(r200.body.data.observedDomains, 2);
   assert.equal(r200.body.data.productionWriteAuthorized, false);
+  assert.equal(r200.body.data.observedAt, null);
+  assert.equal(r200.body.data.vaosCommitSha, null);
+  assert.equal(r200.body.data.vyndiCommitSha, null);
+  assert.equal(r200.body.data.domains.wip.bodySha256, 'a'.repeat(64));
+  assert.match(r200.body.data.domains.wip.evidenceSha256, /^[a-f0-9]{64}$/);
+  assert.notEqual(r200.body.data.domains.wip.evidenceSha256, r200.body.data.domains.wip.bodySha256);
+  assert.equal(r200.body.data.domains.shortages.evidenceSha256, null);
 
   const summary = summarizeVyndiFactorySnapshot(r200.body);
   assert.equal(summary.status, 'PARTIAL_OBSERVED');
   assert.equal(summary.observedDomains, 2);
   assert.equal(summary.domains.find((d) => d.key === 'wip').recordCount, 2);
   assert.equal(summary.domains.find((d) => d.key === 'shortages').status, 'HOLD');
+});
+
+test('factory provenance keeps source observation, retrieval and revision attribution separate', async () => {
+  const revision = 'b'.repeat(40);
+  let vedmRevision = revision;
+  const handler = createFactoryVyndiSnapshotHandler({
+    sessionVerifier: () => ({ email: 'shyamsundhar1982@gmail.com' }),
+    getStore: () => ({}),
+    now: () => '2026-10-15T03:00:00Z',
+    bridgeFactory: () => ({
+      async execute({ actionType }) {
+        const vedm = actionType === 'KNOWLEDGE.OBSERVE_VEDM_GRAPH';
+        return {
+          actionType, readOnly: true, effectClass: 'read', actionAuthorized: false,
+          productionWriteAuthorized: false, sourceCompletenessVerified: false,
+          sourceAuthority: getVyndiBridgeRoute(actionType).authority,
+          bodySha256: 'a'.repeat(64),
+          vyndiCommitSha: vedm ? vedmRevision : revision,
+          data: { observedAt: vedm ? '2026-10-15T01:00:00Z' : '2026-10-15T02:00:00Z' },
+        };
+      },
+    }),
+  });
+  const req = {
+    method: 'GET', url: 'https://vaos.local/api/factory-vyndi-snapshot',
+    env: { VAOS_AI_VERSION_METADATA: { tag: 'c'.repeat(40) }, VYNDI: { fetch() {} } },
+  };
+  const complete = mockRes();
+  await handler(req, complete);
+  assert.equal(complete.body.data.vaosCommitSha, 'c'.repeat(40));
+  assert.equal(complete.body.data.vyndiCommitSha, revision);
+  assert.equal(complete.body.data.observedAt, '2026-10-15T01:00:00.000Z');
+  assert.equal(complete.body.data.checkedAt, '2026-10-15T03:00:00Z');
+  vedmRevision = 'd'.repeat(40);
+  const mixed = mockRes();
+  await handler(req, mixed);
+  assert.equal(mixed.body.data.vyndiCommitSha, null);
+  assert.equal(mixed.body.data.domains.vedm.vyndiCommitSha, vedmRevision);
 });
 
 test('Wave 3: metric 1:1 floor plan, offline glTF 2.0 / GLB security validator, and workcell RULA kinematics', () => {

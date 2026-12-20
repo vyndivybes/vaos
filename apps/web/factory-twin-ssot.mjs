@@ -103,3 +103,41 @@ export function validateSsotParity(sceneRooms, {tolerance = 1e-6} = {}) {
   mismatches: Object.freeze(mismatches)
  });
 }
+
+/**
+ * Canonical camera presets for the single Babylon.js scene.
+ * Switching between 'perspective3d' and 'ortho2d' guarantees 100% identical
+ * 2D/3D layout because both views project the exact same SSOT geometry.
+ */
+export const CAMERA_MODES = Object.freeze({
+ PERSPECTIVE_3D: 'perspective3d',
+ ORTHO_2D: 'ortho2d'
+});
+
+export function getSsotCameraPreset(mode = CAMERA_MODES.PERSPECTIVE_3D) {
+ const {minX, maxX, minZ, maxZ} = FACTORY_TWIN_SSOT.modelBounds;
+ const spanX = maxX - minX;
+ const spanZ = maxZ - minZ;
+ const center = Object.freeze([(minX + maxX) / 2, 0, (minZ + maxZ) / 2]);
+ if (mode === CAMERA_MODES.ORTHO_2D) {
+  return Object.freeze({
+   mode: CAMERA_MODES.ORTHO_2D,
+   projection: 'ORTHOGRAPHIC',
+   alpha: -Math.PI / 2,
+   beta: 0.001,
+   radius: Math.max(spanX, spanZ) * 1.15,
+   target: center,
+   halfWidth: spanX * 0.56,
+   halfHeight: spanZ * 0.62
+  });
+ }
+ return Object.freeze({
+  mode: CAMERA_MODES.PERSPECTIVE_3D,
+  projection: 'PERSPECTIVE',
+  alpha: -Math.PI / 3.2,
+  beta: 1.05,
+  radius: Math.hypot(spanX, spanZ) * 0.92,
+  target: center
+ });
+}
+

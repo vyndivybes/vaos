@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+ CAMERA_MODES,
  FACILITY_BASELINE_METRES,
  FACTORY_TWIN_SSOT,
+ getSsotCameraPreset,
  getSsotRoom,
  validateSsotParity
 } from './factory-twin-ssot.mjs';
@@ -44,4 +46,13 @@ test('validateSsotParity catches 2D/3D coordinate drift and missing rooms', () =
  const res2 = validateSsotParity(missing);
  assert.equal(res2.ok, false);
  assert.ok(res2.mismatches.some(m => m.id === 'paint-booth' && m.error === 'MISSING_IN_SCENE'));
+});
+
+test('2D orthographic and 3D perspective camera presets target the identical SSOT center', () => {
+ const p3d = getSsotCameraPreset(CAMERA_MODES.PERSPECTIVE_3D);
+ const p2d = getSsotCameraPreset(CAMERA_MODES.ORTHO_2D);
+ assert.equal(p3d.projection, 'PERSPECTIVE');
+ assert.equal(p2d.projection, 'ORTHOGRAPHIC');
+ assert.deepEqual(p3d.target, p2d.target);
+ assert.ok(p2d.halfWidth > 0 && p2d.halfHeight > 0);
 });

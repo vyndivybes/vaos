@@ -50,6 +50,8 @@ function scanProviderFootprints(directory) {
     if (ignoredRoots.has(entry)) continue;
     const absolute = resolve(directory, entry);
     const relative = absolute.slice(root.length + 1).replaceAll("\\", "/");
+    // The signup bundle contains third-party SDK code generated from the lockfile.
+    if (relative === "apps/web/generated-neon-signup.js") continue;
     const info = statSync(absolute);
     if (info.isDirectory()) {
       scanProviderFootprints(absolute);

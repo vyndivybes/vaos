@@ -9,6 +9,7 @@ import { getDurableControlService } from './lib/durable-control-provider.mjs';
 import { getExecutionEngine } from './lib/execution-provider.mjs';
 import { runCloudflareInfisicalHealth, isCloudflareInfisicalHealthEnabled } from '../../platform/execution/cloudflare-infisical-direct-health.mjs';
 import login from './api/login.mjs';
+import emailSignupConfig from './api/email-signup-config.mjs';
 import {hardenedRevocationRequired,checkHardenedRevocation} from './lib/session-revocation.mjs';
 import session from './api/session.mjs';
 import {classifyV8Route,serveV8Home} from './lib/v8-home.mjs';
@@ -125,6 +126,7 @@ import v8DocumentVersions from './api/v8-document-versions.mjs';
 
 export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/login': login,
+  '/api/email-signup/config': emailSignupConfig,
   '/api/session': session,
   '/api/factory-digital-thread': factoryDigitalThread,
   '/api/factory-vyndi-snapshot': factoryVyndiSnapshot,

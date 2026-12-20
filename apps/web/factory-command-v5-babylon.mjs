@@ -879,3 +879,40 @@ export async function loadSsotGlbAssets(scene, {loader = LoadAssetContainerAsync
   }
   return loaded;
 }
+
+/**
+ * Configures studio PBR lighting and an optional CC0 HDRI/.env environment map
+ * (e.g. Poly Haven) on a Babylon.js scene, with graceful offline fallback.
+ */
+export function configureStudioEnvironment(scene, {
+  environmentUrl = null,
+  intensity = 1.0,
+  exposure = 1.12,
+  contrast = 1.22,
+  createEnv = null
+} = {}) {
+  if (!scene) throw new Error('SCENE_REQUIRED');
+  scene.environmentIntensity = Number.isFinite(intensity) ? Math.max(0, Math.min(2, intensity)) : 1.0;
+  if (scene.imageProcessingConfiguration) {
+    scene.imageProcessingConfiguration.toneMappingEnabled = true;
+    scene.imageProcessingConfiguration.toneMappingType = 1; // ACES
+    scene.imageProcessingConfiguration.exposure = exposure;
+    scene.imageProcessingConfiguration.contrast = contrast;
+  }
+  let hdriApplied = false;
+  if (environmentUrl && typeof createEnv === 'function') {
+    try {
+      const tex = createEnv(environmentUrl, scene);
+      if (tex) { scene.environmentTexture = tex; hdriApplied = true; }
+    } catch {
+      hdriApplied = false;
+    }
+  }
+  return Object.freeze({
+    hdriApplied,
+    environmentUrl: hdriApplied ? environmentUrl : null,
+    intensity: scene.environmentIntensity,
+    exposure,
+    contrast
+  });
+}

@@ -1,8 +1,8 @@
 /* Factory Command V5 â€” reference fidelity, Emil Kowalski motion discipline,
    Impeccable hierarchy, no remote fonts or paid assets, scenario-only truth. */
-:root{color-scheme:dark;--bg:#050a14;--panel:rgba(11,20,34,.72);--raised:rgba(18,34,56,.82);--line:rgba(128,231,245,.22);--blue:#04bfff;--cyan:#80e7f5;--mint:#21ecb3;--text:#edf6fc;--muted:#9eb6c7;--gold:#f59e0b;--red:#fb676d}
+:root{color-scheme:dark;--bg:#070a0f;--panel:rgba(13,18,26,.78);--raised:rgba(19,26,37,.86);--line:rgba(203,213,225,.14);--blue:#38bdf8;--cyan:#67e8f9;--mint:#34d399;--text:#e6edf5;--muted:#8b9bb0;--gold:#f59e0b;--red:#f87171}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,"Segoe UI",system-ui,sans-serif}
-body{background:radial-gradient(ellipse 120% 80% at 48% -30%,#14446c 0%,#04162c 55%,#020b17 100%);font-variant-numeric:tabular-nums}
+body{background:radial-gradient(ellipse 100% 70% at 50% -15%,#16202e 0%,#0b1017 52%,#06090e 100%);font-variant-numeric:tabular-nums}
 a{color:inherit;text-decoration:none}button,select{font:inherit;cursor:pointer}button:disabled{cursor:not-allowed;opacity:.58}
 button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #b7feef;outline-offset:2px}
 .icon-sprite{position:absolute;width:0;height:0;overflow:hidden}.command-app{min-height:100dvh;display:grid;grid-template-columns:188px minmax(0,1fr);grid-template-rows:77px minmax(0,1fr);background-image:linear-gradient(130deg,transparent 44%,rgba(0,205,252,.02) 44.1%,transparent 60%)}

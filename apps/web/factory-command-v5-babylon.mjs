@@ -44,7 +44,7 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     engine = new Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
     scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    scene.clearColor = new Color4(.025,.051,.078,1);
+    scene.clearColor = new Color4(.027,.039,.059,1);
     const hostAspect=()=>host.clientWidth/Math.max(1,host.clientHeight);
     const initial=industrialBabylonOverview(hostAspect());
     const camera = new ArcRotateCamera('factory-orbit',initial.alpha,initial.beta,initial.radius,new Vector3(...initial.target),scene);
@@ -58,31 +58,32 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     camera.panningSensibility=180;
     camera.attachControl(canvas,true);
     const ambient = new HemisphericLight('studio-fill',new Vector3(.25,1,-.18),scene);
-    ambient.groundColor=hex('#274457');
-    ambient.intensity=.96;
+    ambient.groundColor=hex('#1c2a36');
+    ambient.intensity=.92;
     const key = new DirectionalLight('softbox',new Vector3(.55,-1,-.48),scene);
     key.position=new Vector3(-18,30,16);
-    key.intensity=2.05;
+    key.intensity=2.15;
     const rim = new DirectionalLight('studio-rim',new Vector3(-.65,-.7,.7),scene);
     rim.position=new Vector3(22,18,-20);
-    rim.diffuse=hex('#7fd8f0');
-    rim.intensity=1.15;
+    rim.diffuse=hex('#9adbf5');
+    rim.intensity=1.2;
     const bayBounce = new DirectionalLight('bay-bounce',new Vector3(.2,.95,.25),scene);
-    bayBounce.diffuse=hex('#2b5268');
-    bayBounce.intensity=.42;
+    bayBounce.diffuse=hex('#24384a');
+    bayBounce.intensity=.46;
     scene.fogMode=2;
-    scene.fogDensity=.0042;
-    scene.fogColor=hex('#07111a');
+    scene.fogDensity=.0036;
+    scene.fogColor=hex('#070a0f');
+    scene.environmentIntensity=1.0;
     scene.imageProcessingConfiguration.toneMappingEnabled=true;
     scene.imageProcessingConfiguration.toneMappingType=1;
-    scene.imageProcessingConfiguration.exposure=1.08;
-    scene.imageProcessingConfiguration.contrast=1.18;
+    scene.imageProcessingConfiguration.exposure=1.12;
+    scene.imageProcessingConfiguration.contrast=1.22;
     const shadow = new ShadowGenerator(2048,key);
     shadow.useBlurExponentialShadowMap=true;
     shadow.blurKernel=12;
-    shadow.darkness=.26;
+    shadow.darkness=.34;
     const glow = new GlowLayer('cyan-edge-light',scene,{mainTextureRatio:.4,blurKernelSize:36});
-    glow.intensity=.48;
+    glow.intensity=.44;
 
     function material(name,color,metallic,roughness,emissive=null,alpha=1) {
       const mat=new PBRMaterial(name,scene);
@@ -519,6 +520,14 @@ export async function mountCommandScene({host,fallback,diagnostic,focus,onInspec
     fallback.classList.remove('ft-screen-fallback');
     diagnostic.dataset.render='READY';
     renderLabel();
+    loadSsotGlbAssets(scene).then(items=>{
+      if(disposed)return;
+      for(const item of items){
+        loadedContainers.push(item.container);
+        for(const m of item.container.meshes||[])if(m?.receiveShadows!==undefined){m.receiveShadows=true;shadow.addShadowCaster(m);}
+      }
+      host.dataset.ssotGlbLoaded=String(items.length);
+    }).catch(()=>{host.dataset.ssotGlbLoaded='0';});
 
     // One canvas and one engine. Product inspection owns the active scene only while selected.
     function closeProduct(){

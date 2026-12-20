@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {WORKSPACES, resolveWorkspace, workspaceHash, workspaceForHash, VAEA_VIEWS} from './v8-workspace-navigation.mjs';
 import {V8_DRAWER_MODULES} from './v8-live-runtime.mjs';
+import {factoryDestination} from './v8-factory-redirect.mjs';
 import {VAEA_ROUTES, selectVaeaView} from './vaea-workbench/workspace-navigation.mjs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 test('each engineering function has a unique deep link and a real workbench control',()=>{
@@ -35,6 +36,14 @@ test('legacy links point to matching V8 domains rather than a generic homepage',
  assert.equal(resolveWorkspace('/product-twin.html').id,'vaea-cad');
  assert.equal(resolveWorkspace('/workspace.html?legacy=1'),null);
  for(const bad of ['https://evil.example/product-twin.html','//evil.example','/unknown.html','/vaea-workbench/index.html#bad'])assert.equal(resolveWorkspace(bad),null);
+});
+
+test('legacy integrated operations bookmark resolves to the native control room',()=>{
+ const legacy='/factory-command-v5.html#command-integrated-ops';
+ const target=factoryDestination('#command-integrated-ops');
+ assert.equal(target,'/v8#tool/factory-ops');
+ assert.equal(resolveWorkspace(legacy).id,'factory-ops');
+ assert.equal(workspaceForHash(new URL(target,'http://localhost').hash).href,legacy);
 });
 test('VAEA view selection opens the appropriate existing controls without solving or executing',()=>{
  const clicks=[],scrolls=[],nodes=new Map();

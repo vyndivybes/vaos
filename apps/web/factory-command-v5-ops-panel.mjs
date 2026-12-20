@@ -3,6 +3,15 @@ import { mountCommandScene } from './factory-command-v5-babylon.mjs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+export function groupWorkbenchAssets(zones, machines, query = '') {
+  const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  return zones.map(zone => ({
+    id: zone.id,
+    machines: machines.filter(machine => machine.zoneId === zone.id
+      && terms.every(term => `${zone.id} ${machine.id} ${machine.name} ${machine.assetId} ${machine.stage ?? ''}`.toLowerCase().includes(term))),
+  })).filter(group => group.machines.length);
+}
+
 function svgEl(tag, attrs = {}) {
   const n = document.createElementNS(SVG_NS, tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -31,18 +40,21 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
     selectedMachineId: 'AUTOCLAVE-1',
     trackedKitId: 'KIT-001',
     zoom: 1,
+    planTarget: null,
     layers: { equipment: true, flow: true, utilities: false, safety: true },
   };
   let timer = null;
   let kitOptionsScenario = null;
 
   host.innerHTML = `
+    <section class="ops-v2-panel" aria-labelledby="command-integrated-ops-title">
+    <link rel="stylesheet" href="/factory-command-v5-ops.css">
     <div class="ops-v2-head">
       <div>
         <p class="ops-v2-kicker">INTEGRATED OPERATIONS FLOOR · 44 × 28 m CONCEPTUAL LAYOUT</p>
         <h2 id="command-integrated-ops-title">Factory Operations Control Room</h2>
       </div>
-      <div class="ops-v2-status-badges" id="ops-v2-badges" role="status" aria-live="polite"></div>
+      <div class="ops-v2-status-badges" id="ops-v2-badges"></div>
     </div>
 
     <div class="ops-v2-toolbar" role="region" aria-label="Scenario, playback, and floor layers">
@@ -83,18 +95,27 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
     <div class="ops-v2-kpis" id="ops-v2-kpis" aria-label="Modeled scenario KPIs"></div>
 
     <div class="ops-v2-grid">
+      <nav class="ops-v2-hierarchy" aria-label="Factory asset hierarchy">
+        <h3>Factory assets</h3>
+        <label for="ops-v2-search">Search by asset, zone or process</label>
+        <input id="ops-v2-search" type="search" placeholder="e.g. autoclave">
+        <p id="ops-v2-results" class="ops-v2-note" role="status"></p>
+        <div id="ops-v2-asset-list"></div>
+      </nav>
       <div class="ops-v2-floor-card">
         <div class="ops-v2-floor-head">
-          <strong>Interactive 3D Babylon &amp; 2D Floor Plan (44 × 28 m · 17 zones · 41 assets)</strong>
-          <span id="ops-v2-kit-status" role="status"></span>
+          <strong>Spatial view · conceptual 44 × 28 m hall</strong>
+          <button type="button" id="ops-v2-locate" class="ops-v2-btn">Locate selected asset on plan</button>
+          <span id="ops-v2-kit-status"></span>
         </div>
         <div class="ops-v2-3d-wrap">
-          <div id="ops-v2-3d-host" class="ops-v2-3d-host" aria-label="3D Babylon factory floor with 41 synthetic equipment, machinery, safety bollards, and furniture"></div>
+          <div id="ops-v2-3d-host" class="ops-v2-3d-host" aria-label="3D factory model with reference geometry"></div>
+          <p id="ops-v2-camera-focus" class="ops-v2-note"></p>
           <p id="ops-v2-3d-fallback" class="ops-v2-note">Loading 3D Babylon factory machinery…</p>
           <p id="ops-v2-3d-diag" class="ops-v2-note"></p>
         </div>
         <div class="ops-v2-svg-wrap">
-          <svg id="ops-v2-svg" class="ops-v2-svg" viewBox="-23 -15 46 30" role="img" aria-label="Interactive 44 by 28 metre conceptual factory floor plan with 41 selectable workcells"></svg>
+          <svg id="ops-v2-svg" class="ops-v2-svg" viewBox="-23 -15 46 30" role="group" aria-label="Interactive conceptual factory floor plan"></svg>
         </div>
         <div class="ops-v2-legend" aria-label="Floor plan legend">
           <span><i style="background:#34d399"></i> Simulated running</span>
@@ -119,38 +140,97 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
         <div id="ops-v2-energy-body"></div>
       </section>
     </div>
+    </section>
   `;
 
   const svg = host.querySelector('#ops-v2-svg');
   const host3d = host.querySelector('#ops-v2-3d-host');
   const fallback3d = host.querySelector('#ops-v2-3d-fallback');
   const diag3d = host.querySelector('#ops-v2-3d-diag');
+  const search = host.querySelector('#ops-v2-search');
+  const assetList = host.querySelector('#ops-v2-asset-list');
+  const resultStatus = host.querySelector('#ops-v2-results');
   let scene3d = null;
   let disposed = false;
+  let snapshot;
+  const assetButtons = new Map();
+  const openZones = new Set();
+
+  function selectMachine(id, fromScene = false) {
+    const machine = snapshot?.machines.find(item => item.id === id);
+    if (!machine || (fromScene && state.selectedMachineId === id)) return;
+    state.selectedMachineId = id;
+    if (state.planTarget) state.planTarget = machine;
+    render();
+    const selectedAsset = assetButtons.get(id);
+    if (selectedAsset) selectedAsset.closest('details').open = true;
+    if (!fromScene) syncSceneSelection();
+    onSelectWorkcell?.(snapshot.selectedMachine);
+  }
+
+  function syncSceneSelection() {
+    const machine = snapshot?.selectedMachine;
+    if (machine && !disposed) scene3d?.select?.(machine.zoneId, { equipmentId: machine.id, departmentName: machine.name });
+  }
+
+  function renderHierarchy() {
+    for (const group of assetList.querySelectorAll('details')) {
+      if (!search.dataset.filtered) {
+        if (group.open) openZones.add(group.dataset.zone);
+        else openZones.delete(group.dataset.zone);
+      }
+    }
+    const filtered = Boolean(search.value.trim());
+    search.dataset.filtered = filtered ? 'true' : '';
+    const groups = groupWorkbenchAssets(snapshot.zones, snapshot.machines, search.value);
+    assetButtons.clear();
+    assetList.replaceChildren(...groups.map(group => {
+      const section = document.createElement('details');
+      section.dataset.zone = group.id;
+      section.open = filtered || openZones.has(group.id)
+        || group.id === snapshot.selectedMachine.zoneId;
+      const heading = document.createElement('summary');
+      heading.textContent = `${group.id} · ${group.machines.length}`;
+      const list = document.createElement('ul');
+      for (const machine of group.machines) {
+        const row = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = `${machine.id} · ${machine.name}`;
+        button.setAttribute('aria-controls', 'ops-v2-inspector');
+        button.setAttribute('aria-pressed', String(machine.id === state.selectedMachineId));
+        button.addEventListener('click', () => selectMachine(machine.id));
+        assetButtons.set(machine.id, button);
+        row.append(button);
+        list.append(row);
+      }
+      section.append(heading, list);
+      return section;
+    }));
+    const count = assetButtons.size;
+    resultStatus.textContent = count ? `${count} assets in ${groups.length} zones` : 'No assets match your search.';
+  }
   if (host3d) {
     mountCommandScene({
       host: host3d,
       fallback: fallback3d,
       diagnostic: diag3d,
+      focus: host.querySelector('#ops-v2-camera-focus'),
       reducedMotion,
-      onInspect: (_id, hit) => {
-        if (hit?.equipmentId) {
-          state.selectedMachineId = hit.equipmentId;
-          render();
-        }
-      },
-      onControlInspect: (_id, hit) => {
-        if (hit?.equipmentId) {
-          state.selectedMachineId = hit.equipmentId;
-          render();
-        }
-      },
+      enableXR: false,
+      onInspect: (_id, hit) => selectMachine(hit?.equipmentId, true),
+      onControlInspect: (_id, hit) => selectMachine(hit?.equipmentId, true),
     }).then((s) => {
       if (disposed) { s?.dispose?.(); return; }
       scene3d = s;
-      if (fallback3d) fallback3d.hidden = true;
+      syncSceneSelection();
     }).catch((err) => {
-      if (fallback3d) fallback3d.textContent = `3D Babylon unavailable (${err?.message || 'WebGL unavailable'}) — 2D floor plan active below.`;
+      if (disposed) return;
+      host3d.hidden = true;
+      if (fallback3d) {
+        fallback3d.hidden = false;
+        fallback3d.textContent = `3D unavailable (${err?.message || 'WebGL unavailable'}). Use the 2D floor plan below.`;
+      }
     });
   }
   const kpisEl = host.querySelector('#ops-v2-kpis');
@@ -164,13 +244,16 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
   const playBtn = host.querySelector('#ops-v2-play');
 
   function render() {
-    const snap = buildIntegratedFactorySnapshot({
+    const snap = snapshot = buildIntegratedFactorySnapshot({
       requestedGrossStarts: state.starts,
       shiftLaborHeadcount: state.staff,
       simMinute: state.simMinute,
       selectedMachineId: state.selectedMachineId,
       trackedKitId: state.trackedKitId,
     });
+    for (const [id, button] of assetButtons) {
+      button.setAttribute('aria-pressed', String(id === state.selectedMachineId));
+    }
 
     const scenarioKey = `${state.starts}-${state.staff}`;
     if (kitOptionsScenario !== scenarioKey) {
@@ -211,7 +294,15 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
     // Render 44x28m interactive SVG floor plan
     const vw = 46 / state.zoom;
     const vh = 30 / state.zoom;
-    svg.setAttribute('viewBox', `${(-vw / 2).toFixed(2)} ${(-vh / 2).toFixed(2)} ${vw.toFixed(2)} ${vh.toFixed(2)}`);
+    const planarViewBox = [
+      (state.planTarget?.x ?? 0) - vw / 2,
+      (state.planTarget?.z ?? 0) - vh / 2,
+      vw,
+      vh,
+    ];
+    svg.setAttribute('viewBox', planarViewBox.map(value => value.toFixed(2)).join(' '));
+    const focusedMachineId = svg.contains(document.activeElement) ? document.activeElement.dataset.machineId : null;
+    let focusedMachine;
 
     const nodes = [];
     // Hall slab
@@ -258,7 +349,7 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
 
     // 41 Canonical Machines
     if (state.layers.equipment) {
-      for (const m of snap.machines) {
+      for (const [index, m] of snap.machines.entries()) {
         const [w, , d] = m.size;
         const isSel = m.id === snap.selectedMachine.id;
         const fill = m.state === 'SIMULATED_RUNNING' ? '#34d399'
@@ -268,10 +359,12 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
           transform: `translate(${m.x} ${m.z}) rotate(${m.headingDeg})`,
           class: `ops-v2-machine${isSel ? ' is-selected' : ''}`,
           'data-machine-id': m.id,
-          tabindex: '0',
+          tabindex: (focusedMachineId ? focusedMachineId === m.id : isSel) ? '0' : '-1',
           role: 'button',
           'aria-label': `${m.id} (${m.name}) · ${m.state}`,
+          'aria-pressed': String(isSel),
         });
+        if (m.id === focusedMachineId) focusedMachine = g;
         if (state.layers.safety) {
           g.append(svgEl('rect', {
             x: -(w / 2 + 0.22), y: -(d / 2 + 0.22), width: w + 0.44, height: d + 0.44, rx: 0.12,
@@ -286,15 +379,21 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
         const title = svgEl('title');
         title.textContent = `${m.id} · ${m.name} (${m.state})`;
         g.append(title);
-        const selectThis = () => {
-          state.selectedMachineId = m.id;
-          render();
-          scene3d?.select?.(m.zoneId, { equipmentId: m.id, departmentName: m.name });
-          onSelectWorkcell?.(m);
-        };
+        const selectThis = () => selectMachine(m.id);
         g.addEventListener('click', selectThis);
         g.addEventListener('keydown', e => {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectThis(); }
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectThis();
+          }
+          const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+          if (!step) return;
+          e.preventDefault();
+          const next = snap.machines[(index + step + snap.machines.length) % snap.machines.length];
+          const target = svg.querySelector(`[data-machine-id="${next.id}"]`);
+          g.setAttribute('tabindex', '-1');
+          target?.setAttribute('tabindex', '0');
+          target?.focus({ preventScroll: true });
         });
         nodes.push(g);
       }
@@ -312,6 +411,7 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
     }
 
     svg.replaceChildren(...nodes);
+    focusedMachine?.focus({ preventScroll: true });
 
     // Machine Detail & V28 Engineering Drill-Down
     const sel = snap.selectedMachine;
@@ -330,7 +430,8 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
       <h3>${sel.id}</h3>
       <p class="ops-v2-sub">${sel.name} · <code>${sel.assetId}</code></p>
       <dl class="ops-v2-dl">
-        <div><dt>Status</dt><dd>${sel.state}</dd></div>
+        <div><dt>Simulated status</dt><dd>${sel.state}</dd></div>
+        <div><dt>Geometry provenance</dt><dd>Conceptual placement · reference geometry · survey unverified</dd></div>
         <div><dt>Telemetry</dt><dd>${snap.telemetry.connectionState} (${snap.telemetry.freshness})</dd></div>
         <div><dt>Process stage</dt><dd>${sel.stage || 'Support / staging'}</dd></div>
         <div><dt>Upstream → Downstream</dt><dd>${sel.upstream.join(', ') || 'Entry'} → ${sel.downstream.join(', ') || 'Exit'}</dd></div>
@@ -340,7 +441,8 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
         <div><dt>Layout coords (m)</dt><dd>X=${sel.x}, Z=${sel.z}, yaw=${sel.headingDeg}° (conceptual)</dd></div>
       </dl>
       <div class="ops-v2-eng-block">
-        <h4>Substantiated V28 Engineering Evidence</h4>
+        <h4>Referenced V28 engineering evidence</h4>
+        <p class="ops-v2-note">Development evidence · physical qualification and release unverified.</p>
         ${engHtml}
         <div class="ops-v2-links">
           <a href="/product-twin.html">Open Product Twin 3D</a>
@@ -371,7 +473,7 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
         <div><dt>Energy intensity</dt><dd>${en.kwhPerSaleableFrame.toFixed(1)} kWh / saleable frame</dd></div>
         <div><dt>Gateway status</dt><dd>${snap.telemetry.label}</dd></div>
         <div><dt>Data source</dt><dd>${snap.telemetry.source}</dd></div>
-        <div><dt>Last live plant timestamp</dt><dd>${snap.telemetry.lastTimestamp || 'None (no live gateway enrolled)'}</dd></div>
+        <div><dt>Plant observations</dt><dd>No authenticated feed connected</dd></div>
       </dl>
     `;
   }
@@ -417,10 +519,30 @@ export function mountIntegratedOpsPanel(host, { onSelectWorkcell } = {}) {
   host.querySelector('#ops-v2-reset').addEventListener('click', () => { stopClock(); state.simMinute = 480; render(); });
   scrubber.addEventListener('input', () => { state.simMinute = Number(scrubber.value); render(); });
   host.querySelector('#ops-v2-kit').addEventListener('change', e => { state.trackedKitId = e.target.value; render(); });
-  host.querySelector('#ops-v2-fit').addEventListener('click', () => { state.zoom = 1; render(); });
+  host.querySelector('#ops-v2-fit').addEventListener('click', () => {
+    state.zoom = 1;
+    state.planTarget = null;
+    scene3d?.reset?.();
+    render();
+  });
+  host.querySelector('#ops-v2-locate').addEventListener('click', () => {
+    state.planTarget = snapshot.selectedMachine;
+    state.zoom = 2;
+    state.layers.equipment = true;
+    host.querySelector('[data-layer="equipment"]').setAttribute('aria-pressed', 'true');
+    render();
+    svg.scrollIntoView?.({ block: 'nearest' });
+  });
   host.querySelector('#ops-v2-zoom-in').addEventListener('click', () => { state.zoom = Math.min(2.5, +(state.zoom * 1.25).toFixed(2)); render(); });
   host.querySelector('#ops-v2-zoom-out').addEventListener('click', () => { state.zoom = Math.max(0.75, +(state.zoom / 1.25).toFixed(2)); render(); });
 
   render();
-  return stopClock;
+  renderHierarchy();
+  search.addEventListener('input', renderHierarchy);
+  return () => {
+    disposed = true;
+    stopClock();
+    search.removeEventListener('input', renderHierarchy);
+    scene3d?.dispose?.();
+  };
 }

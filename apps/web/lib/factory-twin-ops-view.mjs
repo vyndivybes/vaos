@@ -180,19 +180,45 @@ function computeAssetFootprint(asset) {
   ];
 }
 
-export function normalizeTelemetryState(telemetrySource) {
+// Display policy: an observation is fresh through five minutes of wall-clock age.
+// Source timestamps must include an explicit timezone. DES time is independent.
+const TELEMETRY_FRESHNESS_MS = 5 * 60 * 1000;
+const TELEMETRY_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+function describeTelemetryFreshness(lastTimestamp, observedAtMs) {
+  if (lastTimestamp == null || lastTimestamp === '') return 'Missing timestamp';
+  if (typeof lastTimestamp !== 'string' || !TELEMETRY_TIMESTAMP.test(lastTimestamp)) return 'Invalid timestamp';
+
+  const sourceTimeMs = Date.parse(lastTimestamp);
+  const sourceDate = lastTimestamp.slice(0, 10);
+  // Date.parse can roll invalid calendar dates into the following month.
+  const calendarDate = new Date(sourceDate);
+  if (!Number.isFinite(sourceTimeMs) || !Number.isFinite(calendarDate.getTime())
+    || calendarDate.toISOString().slice(0, 10) !== sourceDate) return 'Invalid timestamp';
+  if (!Number.isFinite(observedAtMs)) return 'Invalid observation clock';
+
+  const ageMs = observedAtMs - sourceTimeMs;
+  if (ageMs < 0) return 'Future timestamp';
+  if (ageMs > TELEMETRY_FRESHNESS_MS) return 'Stale';
+  return 'Fresh';
+}
+
+export function normalizeTelemetryState(telemetrySource, observedAtMs = Date.now()) {
   const enabledGateways = Number(telemetrySource?.enabledGateways ?? 0);
   const recentEvents = Number(telemetrySource?.recentEvents ?? 0);
-  const lastTimestamp = telemetrySource?.lastTimestamp || null;
-  const connected = Number.isFinite(enabledGateways) && enabledGateways > 0 && recentEvents > 0 && Boolean(lastTimestamp);
+  const lastTimestamp = telemetrySource?.lastTimestamp ?? null;
+  const hasFeed = Number.isFinite(enabledGateways) && enabledGateways > 0
+    && Number.isFinite(recentEvents) && recentEvents > 0;
+  const freshness = hasFeed ? describeTelemetryFreshness(lastTimestamp, observedAtMs) : 'No live plant feed';
   return Object.freeze({
-    connectionState: connected ? 'LIVE_TELEMETRY' : 'OFFLINE_SIMULATION',
-    label: connected ? `Live telemetry (${enabledGateways} gateway${enabledGateways === 1 ? '' : 's'})` : 'Offline · Simulation only (0 enabled gateways)',
+    // A timestamp and counts carry no gateway authentication or source authority.
+    connectionState: 'OFFLINE_SIMULATION',
+    label: hasFeed ? `Offline · Unverified telemetry metadata (${freshness})` : 'Offline · Simulation only',
     enabledGateways: Number.isFinite(enabledGateways) ? enabledGateways : 0,
     recentEvents: Number.isFinite(recentEvents) ? recentEvents : 0,
-    source: telemetrySource?.source || 'VAOS Finite-Capacity DES + OFacT Benchmark (No physical gateway enrolled)',
+    source: hasFeed ? 'Unverified gateway metadata' : 'VAOS Finite-Capacity DES + OFacT Benchmark',
     lastTimestamp,
-    freshness: connected ? 'Fresh' : 'No live plant feed',
+    freshness,
   });
 }
 
@@ -207,6 +233,7 @@ export function buildIntegratedFactorySnapshot({
   shiftLaborHeadcount = 16,
   simMinute = 600,
   telemetrySource = null,
+  observedAtMs,
   selectedMachineId = 'AUTOCLAVE-1',
   trackedKitId = 'KIT-001',
 } = {}) {
@@ -372,7 +399,7 @@ export function buildIntegratedFactorySnapshot({
 
   return {
     provenance: INTEGRATED_OPS_PROVENANCE,
-    telemetry: normalizeTelemetryState(telemetrySource),
+    telemetry: normalizeTelemetryState(telemetrySource, observedAtMs),
     hall: CANONICAL_HALL_M,
     zones: CANONICAL_FACILITY_PLAN.departments,
     flowPaths,

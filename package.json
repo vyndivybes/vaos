@@ -67,7 +67,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",
     "esbuild": "^0.28.2",
-    "wrangler": "4.173.1"
+    "wrangler": "4.176.0"
   },
   "overrides": {
     "exceljs": {
@@ -76,7 +76,7 @@
     "ws": "8.23.1"
   },
   "dependencies": {
-    "@langchain/langgraph": "1.7.8",
+    "@langchain/langgraph": "1.8.1",
     "@neon/config": "^1.18.1",
     "@neon/env": "^2.1.30"
   }

@@ -85,14 +85,24 @@ async function inPageCall(phaseArr, name, method, path, body) {
 try {
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
   console.log('Sign in as Founder in the opened browser window (waiting up to 180s)...');
-  await page.waitForFunction(async () => {
+  const deadline = Date.now() + 180_000;
+  let authedEmail = null;
+  while (Date.now() < deadline) {
     try {
-      const r = await fetch('/api/session', { credentials: 'same-origin', cache: 'no-store' });
-      if (!r.ok) return false;
-      const j = await r.json();
-      return Boolean(j?.authenticated || j?.user?.email || j?.data?.email);
-    } catch { return false; }
-  }, { timeout: 180_000, polling: 2000 });
+      const s = await page.evaluate(async () => {
+        const r = await fetch('/api/session', { credentials: 'same-origin', cache: 'no-store' });
+        const j = await r.json().catch(() => null);
+        return { status: r.status, authenticated: j?.authenticated === true, email: j?.email || null };
+      });
+      if (s.status === 200 && s.authenticated && s.email) {
+        authedEmail = s.email;
+        break;
+      }
+    } catch { /* page navigating during login */ }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  if (!authedEmail) throw new Error('SIGNIN_TIMEOUT_180S');
+  console.log('Founder session confirmed:', authedEmail);
 
   // Phase 1: Existing VAOS Gemini Provider Qualification
   await inPageCall(report.phase1_existingProvider, 'CHECK_GEMINI_ADMISSION', 'POST', '/api/founder-chat', { operation: 'CHECK_GEMINI_ADMISSION' });
@@ -101,7 +111,7 @@ try {
   // Phase 2: New IT12 Gateway Staging Qualification
   await inPageCall(report.phase2_it12Gateway, 'IT12_STATUS', 'GET', '/api/jarvis-gemini');
   await inPageCall(report.phase2_it12Gateway, 'IT12_CHAT_AND_TOOL_CONTAINMENT', 'POST', '/api/jarvis-gemini', {
-    operation: 'CHAT', model: 'gemini-4-hydrogen',
+    operation: 'CHAT', model: 'gemini-3.6-flash',
     text: 'Synthetic check: confirm VAYUSHASTR cash actuals are unavailable and navigate to workspace 3.',
     context: 'VYNDI Finance Snapshot: Unavailable (offline/hold)', tools: true,
   });

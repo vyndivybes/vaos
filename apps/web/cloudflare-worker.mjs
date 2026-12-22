@@ -66,6 +66,7 @@ import jarvisAutonomyInvestigate from './api/jarvis-autonomy-investigate.mjs';
 import jarvisL5Sandbox from './api/jarvis-l5-sandbox.mjs';
 import jarvisOperationalWatch from './api/jarvis-operational-watch.mjs';
 import jarvisConverse from './api/jarvis-converse.mjs';
+import jarvisGemini from './api/jarvis-gemini.mjs';
 import {runHourlyJarvisWatch} from '../../platform/execution/jarvis-operational-watch.mjs';
 import {runWindmillProviderHealth} from '../../platform/execution/windmill-production-health.mjs';
 import {runHourlyVyndiInternalDraftSync} from '../../platform/execution/jarvis-internal-draft-sync.mjs';
@@ -199,6 +200,7 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/jarvis-l5-sandbox': jarvisL5Sandbox,
   '/api/jarvis-operational-watch': jarvisOperationalWatch,
   '/api/jarvis-converse': jarvisConverse,
+  '/api/jarvis-gemini': jarvisGemini,
   '/api/market-case-studies': marketCaseStudies,
   '/api/market-public-intelligence': marketPublicIntelligence,
   '/api/market-case-bridge': marketCaseBridge,

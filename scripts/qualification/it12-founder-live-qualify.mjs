@@ -43,7 +43,7 @@ if (!baseUrl) {
   report.reason = 'Set VAOS_STAGING_URL (e.g. https://vaos-it12-staging-vaos.<subdomain>.workers.dev) to launch the authenticated Founder browser-session qualification.';
   fs.writeFileSync(outPath, JSON.stringify(report, null, 2));
   console.log('IT12 FOUNDER LIVE QUALIFY: BLOCKED —', report.reason);
-  process.exit(0);
+  process.exit(1);
 }
 
 const { chromium } = require('playwright');
@@ -164,3 +164,5 @@ try {
 
 fs.writeFileSync(outPath, JSON.stringify(report, null, 2));
 console.log(`IT12 FOUNDER LIVE QUALIFY: ${report.status} (calls=${report.calls}, tokens=${report.totalTokens})`);
+
+process.exitCode = report.status === 'PASS' ? 0 : 1;

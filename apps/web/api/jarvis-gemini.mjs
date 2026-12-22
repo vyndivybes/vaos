@@ -13,6 +13,7 @@ import {
   inspectGeminiAdmission,
   resolveQuotaAdmission,
 } from '../lib/ai-model-gateway.mjs';
+import {createStagingDoQuotaStore} from '../lib/staging-quota-object.mjs';
 
 export const JARVIS_GEMINI_CONTROL='founder-secure-v1';
 const FOUNDER='shyamsundhar1982@gmail.com';
@@ -251,8 +252,11 @@ export function createJarvisGeminiHandler({
     activePrincipals.add(identity.principal);
 
     try{
-      // 4. Durable Quota Admission via existing resolveQuotaAdmission (fail-closed if store unavailable)
-      const quota=resolveQuota(req.env,{now});
+      // 4. Durable Quota Admission via existing resolveQuotaAdmission (uses isolated STAGING_QUOTA_DO on vaos-staging, fail-closed otherwise)
+      const quotaEnv=req.env?.STAGING_QUOTA_DO&&!req.env?.VAOS_AI_QUOTA_STORE
+        ?{...req.env,VAOS_AI_QUOTA_STORE:createStagingDoQuotaStore(req.env.STAGING_QUOTA_DO)}
+        :req.env;
+      const quota=resolveQuota(quotaEnv,{now});
       const units=OPERATION_UNITS[op]||1;
       try{
         const qRes=await quota.claim({

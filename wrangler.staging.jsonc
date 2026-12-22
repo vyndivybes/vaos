@@ -38,6 +38,10 @@
       {
         "name": "ACTIVEPIECES_HANDSHAKE",
         "class_name": "ActivepiecesMcpHandshake"
+      },
+      {
+        "name": "STAGING_QUOTA_DO",
+        "class_name": "StagingQuotaCoordinator"
       }
     ]
   },
@@ -47,6 +51,12 @@
       "new_sqlite_classes": [
         "WindmillAdmissionCoordinator",
         "ActivepiecesMcpHandshake"
+      ]
+    },
+    {
+      "tag": "v2-staging-quota",
+      "new_sqlite_classes": [
+        "StagingQuotaCoordinator"
       ]
     }
   ],

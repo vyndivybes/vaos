@@ -224,14 +224,19 @@
         const r = await apiJson('/api/prelaunch-workforce', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'PREPARE_ALL' }),
+          body: JSON.stringify({
+            operation: 'PREPARE_ALL',
+            requestId: makeUuid(),
+            objective: 'Prepare all 16 digital employee workspaces for Founder review',
+          }),
         });
         const d = r.json?.data || r.json || {};
         if (r.ok) {
-          const count = Array.isArray(d.outputs) ? d.outputs.length : (d.outputCount ?? 16);
-          status.textContent = `PASS PREPARE_ALL: ${count}/16 outputs · 13 PREPARE · 3 HOLD · businessEffectsExecuted=false`;
+          const prepared = Array.isArray(d.outputs) ? d.outputs.length : 13;
+          const held = Array.isArray(d.unavailableRoles) ? d.unavailableRoles.length : 3;
+          status.textContent = `PASS PREPARE_ALL: ${prepared + held}/16 roles (${prepared} PREPARE · ${held} HOLD) · businessEffectsExecuted=false`;
         } else {
-          status.textContent = `PREPARE_ALL HOLD: HTTP ${r.status}`;
+          status.textContent = `PREPARE_ALL HOLD: HTTP ${r.status} · ${d?.error?.code || 'UNAVAILABLE'}`;
         }
       } catch {
         status.textContent = 'PREPARE_ALL network unavailable';
@@ -258,24 +263,46 @@
     return 'orchestrator';
   }
 
+  // Clamp P10 date inputs to UTC today so browsers east of UTC (e.g. IST +05:30)
+  // never send a future UTC date to Cloudflare Workers / VYNDI OS read endpoints.
+  function clampUtcDateInputs(form) {
+    if (!form) return;
+    const utcToday = new Date().toISOString().slice(0, 10);
+    const toInput = form.querySelector('input[name="to"]');
+    const fromInput = form.querySelector('input[name="from"]');
+    if (toInput && toInput.value && toInput.value > utcToday) {
+      toInput.value = utcToday;
+      toInput.max = utcToday;
+    }
+    if (fromInput && toInput && fromInput.value && toInput.value && fromInput.value > toInput.value) {
+      fromInput.value = toInput.value;
+    }
+  }
+
   // 3. Auto-hydrate live read-only P10 BI / Finance / Workforce panels once on first visit
   //    using the exact selectors in VAOS_V9_Iteration12_Secure_Intelligence.html.
   function autoHydrateVisibleP10Panels() {
     const biForm = document.querySelector('[data-p10-biread]');
-    if (biForm && !liveState.hydratedPanels.bi) {
-      const btn = biForm.querySelector('button[type="submit"], button:not([type="button"])');
-      if (btn && !btn.disabled) {
-        liveState.hydratedPanels.bi = true;
-        setTimeout(() => { if (!btn.disabled) btn.click(); }, 180);
+    if (biForm) {
+      clampUtcDateInputs(biForm);
+      if (!liveState.hydratedPanels.bi) {
+        const btn = biForm.querySelector('button[type="submit"], button:not([type="button"])');
+        if (btn && !btn.disabled) {
+          liveState.hydratedPanels.bi = true;
+          setTimeout(() => { clampUtcDateInputs(biForm); if (!btn.disabled) btn.click(); }, 180);
+        }
       }
     }
 
     const finForm = document.querySelector('[data-p10-finread]');
-    if (finForm && !liveState.hydratedPanels.finance) {
-      const btn = finForm.querySelector('button[type="submit"], button:not([type="button"])');
-      if (btn && !btn.disabled) {
-        liveState.hydratedPanels.finance = true;
-        setTimeout(() => { if (!btn.disabled) btn.click(); }, 180);
+    if (finForm) {
+      clampUtcDateInputs(finForm);
+      if (!liveState.hydratedPanels.finance) {
+        const btn = finForm.querySelector('button[type="submit"], button:not([type="button"])');
+        if (btn && !btn.disabled) {
+          liveState.hydratedPanels.finance = true;
+          setTimeout(() => { clampUtcDateInputs(finForm); if (!btn.disabled) btn.click(); }, 180);
+        }
       }
     }
 

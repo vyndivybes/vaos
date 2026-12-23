@@ -12,7 +12,7 @@
   "services": [
     {
       "binding": "VYNDI",
-      "service": "vyndios",
+      "service": "vyndios-staging",
       "remote": true
     }
   ],

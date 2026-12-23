@@ -1,4 +1,4 @@
-import { createStagingDoQuotaStore } from './staging-quota-object.mjs';
+import { createStagingDoExecutionFence, createStagingDoQuotaStore } from './staging-quota-object.mjs';
 /**
  * Environment wiring for the P0-A unified AI model gateway.
  *
@@ -151,6 +151,9 @@ function resolveTelemetryRecorder(env) {
 }
 
 function resolveExecutionFence(env) {
+  if (env?.STAGING_QUOTA_DO) {
+    return createStagingDoExecutionFence(env.STAGING_QUOTA_DO, providerQuotaScope);
+  }
   if (typeof env?.SUPABASE_URL !== 'string' ||
       !env.SUPABASE_URL.trim() ||
       typeof env?.VAOS_DB_RPC_SECRET !== 'string' ||

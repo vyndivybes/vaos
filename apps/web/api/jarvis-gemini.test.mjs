@@ -146,7 +146,9 @@ test('LIVE_TOKEN accounts for session quota units and mints a single-use, model-
   assert.equal(claimedUnits,OPERATION_UNITS.LIVE_TOKEN);
   assert.equal(sent.u,'https://generativelanguage.googleapis.com/v1beta/auth_tokens');
   assert.equal(sent.b.uses,1);
-  assert.equal(sent.b.live_connect_constraints.model,`models/${MODELS.live}`);
+  assert.equal(sent.b.bidiGenerateContentSetup.model,`models/${MODELS.live}`);
+  assert.deepEqual(sent.b.bidiGenerateContentSetup.generationConfig.responseModalities,['AUDIO']);
+  assert.equal(sent.b.bidiGenerateContentSetup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName,'Kore');
   const d=JSON.parse(text).data;assert.equal(d.token,'auth_tokens/abc123');assert.equal(d.endpoint,'BidiGenerateContentConstrained');
 });
 

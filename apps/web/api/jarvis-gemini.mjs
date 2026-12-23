@@ -228,10 +228,11 @@ export function createJarvisGeminiHandler({
         return json(422,{error:'LIVE_TOKEN_INPUT_INVALID'});
       const t=now().getTime();
       url=`${BASE}/v1beta/auth_tokens`;
-      body={uses:1,expire_time:new Date(t+15*60_000).toISOString(),new_session_expire_time:new Date(t+60_000).toISOString(),
-        live_connect_constraints:{model:`models/${MODELS.live}`,config:{response_modalities:['AUDIO'],
-          system_instruction:{parts:[{text:SYSTEM_FENCE}]},
-          speech_config:{voice_config:{prebuilt_voice_config:{voice_name:b.voice||'Kore'}}}}}};
+      body={uses:1,expireTime:new Date(t+15*60_000).toISOString(),newSessionExpireTime:new Date(t+60_000).toISOString(),
+        bidiGenerateContentSetup:{model:`models/${MODELS.live}`,
+          systemInstruction:{parts:[{text:SYSTEM_FENCE}]},
+          generationConfig:{responseModalities:['AUDIO'],
+            speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:b.voice||'Kore'}}}}}};
     }else return json(422,{error:'OPERATION_INVALID'});
 
     // 2. P3-4B–E Signed Zero-Cost R2 Receipt & Credential SHA-256 Admission (Fail-Closed)
@@ -281,7 +282,7 @@ export function createJarvisGeminiHandler({
         if(typeof result?.name!=='string'||!result.name.startsWith('auth_tokens/'))throw Object.assign(new Error('GEMINI_RESPONSE_INVALID'),{status:502});
         return json(200,{data:{
           token:result.name,model:MODELS.live,uses:1,
-          expireTime:body.expire_time,newSessionExpireTime:body.new_session_expire_time,
+          expireTime:body.expireTime,newSessionExpireTime:body.newSessionExpireTime,
           endpoint:'BidiGenerateContentConstrained',quotaUnits:units,actionAuthorized:false,
         }});
       }

@@ -336,10 +336,25 @@
 
   const liveSessionState = {
     active: false,
+    activeWs: null,
     keepAliveTimer: null,
     wakeLock: null,
     reconnectAttempts: [],
     lastCloseCode: null,
+    sessionResumptionHandle: null,
+    vision: { source: null, stream: null, timer: null, videoEl: null, canvasEl: null },
+    prefs: {
+      nonBlockingTools: true,
+      affectiveDialog: true,
+      proactiveAudio: false,
+      googleSearch: true,
+      languageMode: 'multilingual',
+      enableVision: true,
+      vadSilenceMs: 650,
+      bargeIn: true,
+      extendedThinking: null,
+      liveMode: 'standard',
+    },
   };
 
   function getCurrentWorkspaceIndex() {
@@ -1063,7 +1078,173 @@
       };
     }
 
+    if (name === 'toggle_live_vision') {
+      const source = String(args.source || 'screen').trim().toLowerCase();
+      const enabled = args.enabled !== false;
+      if (!enabled) {
+        stopLiveVision();
+        return { ok: true, visionActive: false, source: null };
+      }
+      return await startLiveVision(source === 'camera' ? 'camera' : 'screen');
+    }
+
+    if (name === 'run_gemini_grounded_research') {
+      const mode = String(args.mode || 'google_search');
+      const query = String(args.query || '').trim();
+      if (!query) return { ok: false, error: 'QUERY_REQUIRED' };
+      if (mode === 'code_execution') {
+        const r = await callGeminiGateway('CODE_EXEC', { prompt: query, context: buildLiveSnapshotContext() });
+        return { ok: r.ok, status: r.status, mode, data: r.json?.data ?? r.json };
+      }
+      const grounding = {
+        googleSearch: mode === 'google_search',
+        urlContext: mode === 'url_context',
+        urls: Array.isArray(args.urls) ? args.urls.slice(0, 5) : undefined,
+        googleMaps: mode === 'google_maps',
+        fileSearchStoreNames: mode === 'file_search' ? ['fileSearchStores/vaos-default'] : undefined,
+        metadataFilter: typeof args.metadata_filter === 'string' ? args.metadata_filter : undefined,
+      };
+      const r = await callGeminiGateway('CHAT', {
+        model: 'gemini-4-hydrogen',
+        text: query,
+        context: buildLiveSnapshotContext(),
+        grounding,
+      });
+      return { ok: r.ok, status: r.status, mode, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_structured_extraction') {
+      const text = String(args.text || '').trim();
+      const preset = String(args.schema_preset || 'statutory_checklist');
+      if (!text) return { ok: false, error: 'TEXT_REQUIRED' };
+      const schema = {
+        type: 'object',
+        properties: {
+          preset: { type: 'string' },
+          summary: { type: 'string' },
+          items: { type: 'array', items: { type: 'object', properties: { label: { type: 'string' }, value: { type: 'string' }, status: { type: 'string' }, sourceSpan: { type: 'string' } }, required: ['label', 'value'] } },
+        },
+        required: ['preset', 'summary', 'items'],
+      };
+      const r = await callGeminiGateway('CHAT', {
+        model: 'gemini-4-hydrogen',
+        text: `Preset=${preset}. Extract structured JSON strictly from verified data:\n${text}`,
+        structuredOutput: { schema, stream: false },
+        logprobs: args.include_logprobs === true,
+      });
+      return { ok: r.ok, status: r.status, preset, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'manage_file_search_rag') {
+      const query = String(args.query || '').trim();
+      if (!query) return { ok: false, error: 'QUERY_REQUIRED' };
+      const stores = Array.isArray(args.store_names) && args.store_names.length ? args.store_names : ['fileSearchStores/vaos-default'];
+      const r = await callGeminiGateway('FILE_SEARCH', {
+        query,
+        fileSearchStoreNames: stores,
+        metadataFilter: typeof args.metadata_filter === 'string' ? args.metadata_filter : undefined,
+      });
+      return { ok: r.ok, status: r.status, stores, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_studio_media_generation') {
+      const modality = String(args.modality || 'imagen4');
+      const prompt = String(args.prompt || '').trim();
+      if (!prompt) return { ok: false, error: 'PROMPT_REQUIRED' };
+      const op = modality === 'veo31' ? 'VIDEO_GEN' : 'IMAGE_GEN';
+      const payload = op === 'VIDEO_GEN'
+        ? { prompt, aspectRatio: args.aspect_ratio || '16:9', withNativeAudio: true }
+        : { prompt, aspectRatio: args.aspect_ratio || '16:9', resolution: '2K' };
+      const r = await callGeminiGateway(op, payload);
+      return { ok: r.ok, status: r.status, modality, advisory: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_batch_or_embedding_job') {
+      const jobType = String(args.job_type || 'count_tokens');
+      const summary = String(args.payload_summary || '').trim();
+      if (!summary) return { ok: false, error: 'PAYLOAD_REQUIRED' };
+      if (jobType === 'count_tokens') {
+        const r = await callGeminiGateway('COUNT_TOKENS', { text: summary });
+        return { ok: r.ok, status: r.status, jobType, data: r.json?.data ?? r.json };
+      }
+      if (jobType === 'embed_single') {
+        const r = await callGeminiGateway('EMBED', { text: summary, taskType: 'RETRIEVAL_DOCUMENT', outputDimensionality: 768 });
+        return { ok: r.ok, status: r.status, jobType, data: r.json?.data ?? r.json };
+      }
+      const r = await callGeminiGateway('BATCH_SUBMIT', {
+        jobType: jobType === 'batch_embed' ? 'embed' : 'generate',
+        requests: [{ contents: [{ role: 'user', parts: [{ text: summary }] }] }],
+      });
+      return { ok: r.ok, status: r.status, jobType, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_adk_multi_agent_panel') {
+      const mode = String(args.mode || 'adk_panel');
+      const objective = String(args.objective || '').trim();
+      if (!objective) return { ok: false, error: 'OBJECTIVE_REQUIRED' };
+      const r = await callGeminiGateway('AGENT_ORCHESTRATE', {
+        mode,
+        objective,
+        context: buildLiveSnapshotContext(),
+      });
+      return { ok: r.ok, status: r.status, mode, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
     return { ok: false, error: 'TOOL_NOT_ALLOWLISTED' };
+  }
+
+  async function callGeminiGateway(operation, payload = {}) {
+    return apiJson('/api/jarvis-gemini', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ operation, ...payload }),
+    });
+  }
+
+  async function startLiveVision(source = 'screen') {
+    stopLiveVision();
+    if (!navigator.mediaDevices) return { ok: false, error: 'MEDIA_DEVICES_UNAVAILABLE' };
+    try {
+      const stream = source === 'camera'
+        ? await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 960 }, height: { ideal: 540 } }, audio: false })
+        : await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 2, max: 5 } }, audio: false });
+      const videoEl = document.createElement('video');
+      videoEl.srcObject = stream;
+      videoEl.muted = true;
+      await videoEl.play();
+      const canvasEl = document.createElement('canvas');
+      canvasEl.width = 768;
+      canvasEl.height = 432;
+      const ctx = canvasEl.getContext('2d');
+      const timer = setInterval(() => {
+        const ws = liveSessionState.activeWs;
+        if (!ws || ws.readyState !== 1 || videoEl.readyState < 2 || !ctx) return;
+        try {
+          ctx.drawImage(videoEl, 0, 0, canvasEl.width, canvasEl.height);
+          const dataUrl = canvasEl.toDataURL('image/jpeg', 0.72);
+          const b64 = dataUrl.split(',')[1];
+          if (b64) {
+            ws.send(JSON.stringify({ realtimeInput: { mediaChunks: [{ mimeType: 'image/jpeg', data: b64 }] } }));
+          }
+        } catch {}
+      }, 1000);
+      stream.getTracks().forEach((tr) => tr.addEventListener('ended', () => stopLiveVision()));
+      liveSessionState.vision = { source, stream, timer, videoEl, canvasEl };
+      const statusEl = document.getElementById('jwAudioStatus');
+      if (statusEl) statusEl.textContent = `👁 Gemini Live ${source === 'camera' ? 'Camera' : 'Screen'} Vision Active (1 FPS JPEG)`;
+      return { ok: true, visionActive: true, source, fps: 1, mimeType: 'image/jpeg' };
+    } catch (err) {
+      return { ok: false, visionActive: false, error: String(err?.message || err) };
+    }
+  }
+
+  function stopLiveVision() {
+    const v = liveSessionState.vision;
+    if (v.timer) clearInterval(v.timer);
+    if (v.stream) {
+      try { v.stream.getTracks().forEach((t) => t.stop()); } catch {}
+    }
+    liveSessionState.vision = { source: null, stream: null, timer: null, videoEl: null, canvasEl: null };
   }
 
   async function startLiveKeepAlive() {
@@ -1082,6 +1263,7 @@
   }
 
   function stopLiveKeepAlive() {
+    stopLiveVision();
     if (liveSessionState.keepAliveTimer) {
       clearInterval(liveSessionState.keepAliveTimer);
       liveSessionState.keepAliveTimer = null;
@@ -1096,7 +1278,7 @@
     if (window.__VAOS_V9_LIVE_BRIDGE_INSTALLED__) return;
     window.__VAOS_V9_LIVE_BRIDGE_INSTALLED__ = true;
 
-    // 4a. Enrich LIVE_TOKEN requests with live dashboard/workforce context & tool flag
+    // 4a. Enrich LIVE_TOKEN requests with live dashboard/workforce context, 30 tools, and active Live v2 prefs
     const nativeFetch = window.fetch.bind(window);
     window.fetch = async function patchedV9Fetch(input, init) {
       try {
@@ -1106,8 +1288,22 @@
           const parsed = JSON.parse(init.body);
           if (parsed && parsed.operation === 'LIVE_TOKEN') {
             const toolsEnabled = document.getElementById('gemUseTools')?.checked !== false;
+            const p = liveSessionState.prefs;
             parsed.tools = toolsEnabled;
             parsed.context = buildLiveSnapshotContext();
+            parsed.nonBlockingTools = p.nonBlockingTools;
+            parsed.affectiveDialog = p.affectiveDialog;
+            parsed.proactiveAudio = p.proactiveAudio;
+            parsed.googleSearch = p.googleSearch;
+            parsed.languageMode = p.languageMode;
+            parsed.enableVision = p.enableVision;
+            parsed.vadSilenceMs = p.vadSilenceMs;
+            parsed.bargeIn = p.bargeIn;
+            if (p.extendedThinking) parsed.extendedThinking = p.extendedThinking;
+            if (p.liveMode && p.liveMode !== 'standard') parsed.liveMode = p.liveMode;
+            if (liveSessionState.sessionResumptionHandle) {
+              parsed.sessionResumptionHandle = liveSessionState.sessionResumptionHandle;
+            }
             init = { ...init, body: JSON.stringify(parsed) };
           }
         }
@@ -1117,7 +1313,7 @@
       return nativeFetch(input, init);
     };
 
-    // 4b. Handle Gemini Live toolCall frames, idle-sleep keep-alive, and transient reconnect
+    // 4b. Handle Gemini Live toolCall frames, session resumption handles, 1 FPS vision, idle-sleep keep-alive, and transient reconnect
     const NativeWebSocket = window.WebSocket;
     function V9LiveWebSocket(url, protocols) {
       const ws = protocols !== undefined ? new NativeWebSocket(url, protocols) : new NativeWebSocket(url);
@@ -1131,11 +1327,13 @@
 
         ws.addEventListener('open', () => {
           liveSessionState.active = true;
+          liveSessionState.activeWs = ws;
           startLiveKeepAlive();
         });
 
         ws.addEventListener('close', (ev) => {
           liveSessionState.active = false;
+          if (liveSessionState.activeWs === ws) liveSessionState.activeWs = null;
           liveSessionState.lastCloseCode = ev?.code ?? null;
           stopLiveKeepAlive();
 
@@ -1165,6 +1363,9 @@
           }
           let msg;
           try { msg = JSON.parse(raw); } catch { return; }
+          if (msg?.sessionResumptionUpdate?.newHandle) {
+            liveSessionState.sessionResumptionHandle = String(msg.sessionResumptionUpdate.newHandle);
+          }
           const calls = msg?.toolCall?.functionCalls;
           if (!Array.isArray(calls) || calls.length === 0) return;
 
@@ -1186,7 +1387,7 @@
           if (ws.readyState === NativeWebSocket.OPEN) {
             ws.send(JSON.stringify({ toolResponse: { functionResponses } }));
             const statusEl = document.getElementById('jwAudioStatus');
-            if (statusEl) statusEl.textContent = '⚡ Gemini 4 Live Active (Autonomous Tools + Keep-Alive Ready)';
+            if (statusEl) statusEl.textContent = '⚡ Gemini 4 Live Active (30 Autonomous Tools · Vision · 49 Capabilities Ready)';
           }
         });
       }
@@ -1220,17 +1421,30 @@
     triggerInitialLiveHydration();
   }
 
-  // Expose minimal read-only diagnostic hook for Universal Verification Atlas
+  // Expose minimal read-only diagnostic hook + Gemini 49-capability client bridge
   window.__VAOS_V9_IT12_RUNTIME__ = Object.freeze({
     version: 'V9_IT12_SECURE_INTELLIGENCE',
     isStaging,
     vyndiUrl: VYNDI_URL,
+    gemini: Object.freeze({
+      call: callGeminiGateway,
+      startVision: startLiveVision,
+      stopVision: stopLiveVision,
+      getLivePrefs: () => ({ ...liveSessionState.prefs }),
+      setLivePrefs: (patch = {}) => {
+        if (patch && typeof patch === 'object') Object.assign(liveSessionState.prefs, patch);
+        return { ...liveSessionState.prefs };
+      },
+      getCapabilities: () => apiJson('/api/jarvis-gemini'),
+    }),
     getState: () => ({
       prelaunchLoaded: Boolean(liveState.prelaunch),
       employeeCount: liveState.prelaunch?.employees?.length ?? null,
       hydratedPanels: { ...liveState.hydratedPanels },
       exerciseResults: { ...liveState.exerciseResults },
       liveSessionActive: liveSessionState.active,
+      liveVisionSource: liveSessionState.vision.source,
+      hasResumptionHandle: Boolean(liveSessionState.sessionResumptionHandle),
       liveKeepAliveActive: Boolean(liveSessionState.keepAliveTimer),
       lastLiveCloseCode: liveSessionState.lastCloseCode,
       bootErrors: [...liveState.bootErrors],

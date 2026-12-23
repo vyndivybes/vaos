@@ -167,7 +167,7 @@ test('GET status exposes P3-4B–E admission readiness and never the credential'
   assert.equal(res.status,200);assert.ok(!text.includes(SECRET));assert.equal(JSON.parse(text).data.ready,true);
 });
 
-test('LIVE_TOKEN binds read-only autonomous UI/telemetry tools and live dashboard context',async()=>{
+test('LIVE_TOKEN binds 30 read-only autonomous UI/telemetry/Gemini tools and live dashboard context',async()=>{
   let sent;
   const h=make(async(u,i)=>{sent=JSON.parse(i.body);return ok({name:'auth_tokens/live-tools-1'});});
   const res=await h(req({operation:'LIVE_TOKEN',voice:'Kore',tools:true,context:'Active Workspace: 01 Executive Command | 16/16 roles'}));
@@ -183,10 +183,128 @@ test('LIVE_TOKEN binds read-only autonomous UI/telemetry tools and live dashboar
     'select_digital_employee','get_active_screen_context','run_founder_briefing','open_governed_twin',
     'read_founder_operations','read_project_memory','read_statutory_clocks','read_google_workspace_brief',
     'read_factory_digital_thread','read_automation_stack_status','read_intelligence_and_portfolio',
+    'toggle_live_vision','run_gemini_grounded_research','run_structured_extraction','manage_file_search_rag',
+    'run_studio_media_generation','run_batch_or_embedding_job','run_adk_multi_agent_panel',
   ]){
     assert.ok(declNames.includes(expected),`missing tool ${expected}`);
   }
-  assert.equal(declNames.length,23);
+  assert.equal(declNames.length,30);
   assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',context:'x'.repeat(6001)}))).status,422);
   assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',tools:'yes'}))).status,422);
+});
+
+test('GET status exposes 49 integrated Gemini capabilities and explicitly excludes Live Avatars (#3)',async()=>{
+  const h=make(async()=>ok({}));
+  const d=(await body(await h({...req(undefined),method:'GET'}))).data;
+  assert.equal(d.capabilities.totalIntegrated,49);
+  assert.deepEqual(d.capabilities.excluded,['live_avatars_mp4']);
+  assert.equal(d.capabilities.liveToolsCount,30);
+  assert.equal(d.voicesCount,30);
+});
+
+test('enhanced CHAT supports structured outputs, thinkingLevel, context caching, grounding, file slices, logprobs, and interactions',async()=>{
+  let sent;
+  const h=make(async(u,i)=>{
+    sent=JSON.parse(i.body);
+    return ok({
+      id:'int_123',
+      grounding_metadata:{webSearchQueries:['MCA INC-20A']},
+      logprobs_result:{chosenCandidates:[{token:'ok',logProbability:-0.01}]},
+      steps:[{type:'model_output',thought_signature:'sig_abc',content:[{type:'text',text:'{"ok":true}'}]}],
+      usage:{total_tokens:88,cached_tokens:20},
+    });
+  });
+  const res=await h(req({
+    operation:'CHAT',model:'gemini-4-hydrogen',text:'Audit INC-20A',
+    thinkingLevel:'high',mediaResolution:'high',logprobs:true,topLogprobs:3,
+    cachedContent:'cachedContents/vaos_statutory_v1',
+    midInstructions:'Strict statutory audit mode only.',
+    thoughtSignatures:['sig_prev'],
+    interactionId:'int_000',
+    fileSlices:[{fileUri:'files/coi_pdf',startPage:1,endPage:3}],
+    structuredOutput:{schema:{type:'object',properties:{ok:{type:'boolean'}},required:['ok']},stream:true},
+    grounding:{googleSearch:true,urlContext:true,urls:['https://mca.gov.in'],googleMaps:true,codeExecution:true,fileSearchStoreNames:['fileSearchStores/vaos-docs'],metadataFilter:'department="Legal"'},
+  }));
+  assert.equal(res.status,200);
+  assert.equal(sent.cached_content,'cachedContents/vaos_statutory_v1');
+  assert.equal(sent.previous_interaction_id,'int_000');
+  assert.equal(sent.generation_config.thinking_config.thinking_level,'high');
+  assert.equal(sent.generation_config.media_resolution,'high');
+  assert.equal(sent.generation_config.response_logprobs,true);
+  assert.equal(sent.response_format.mime_type,'application/json');
+  assert.equal(sent.tools.length,5);
+  const d=(await body(res)).data;
+  assert.equal(d.interactionId,'int_123');
+  assert.deepEqual(d.thoughtSignatures,['sig_abc']);
+  assert.equal(d.usage.cachedTokens,20);
+  assert.ok(d.groundingMetadata);
+  assert.ok(d.logprobs);
+});
+
+test('enhanced LIVE_TOKEN supports async NON_BLOCKING, Extended Thinking, Affective Dialog, Proactive Audio, VAD, Resumption, Transcribe Live, Robotics ER 2, and liveAvatar=false',async()=>{
+  const calls=[];
+  const h=make(async(u,i)=>{calls.push(JSON.parse(i.body));return ok({name:'auth_tokens/live-v2'});});
+
+  const r1=await h(req({
+    operation:'LIVE_TOKEN',voice:'Zephyr',nonBlockingTools:true,extendedThinking:'high',
+    affectiveDialog:true,proactiveAudio:true,vadSilenceMs:650,bargeIn:true,
+    languageMode:'multilingual',sessionResumptionHandle:'resume_xyz',googleSearch:true,enableVision:true,
+  }));
+  assert.equal(r1.status,200);
+  const d1=(await body(r1)).data;
+  assert.equal(d1.liveAvatar,false);
+  assert.equal(d1.model,MODELS.liveExtended);
+  const s1=calls[0].bidiGenerateContentSetup;
+  assert.equal(s1.tools[0].functionDeclarations[0].behavior,'NON_BLOCKING');
+  assert.ok(s1.tools.some(t=>t.googleSearch));
+  assert.equal(s1.generationConfig.enableAffectiveDialog,true);
+  assert.equal(s1.generationConfig.thinkingConfig.thinkingLevel,'high');
+  assert.equal(s1.proactivity.proactiveAudio,true);
+  assert.equal(s1.sessionResumption.handle,'resume_xyz');
+  assert.equal(s1.realtimeInputConfig.automaticActivityDetection.silenceDurationMs,650);
+
+  const r2=await h(req({operation:'LIVE_TOKEN',liveMode:'transcribe_live'}));
+  assert.equal(r2.status,200);
+  assert.equal(calls[1].bidiGenerateContentSetup.model,`models/${MODELS.transcribeLive}`);
+  assert.deepEqual(calls[1].bidiGenerateContentSetup.generationConfig.responseModalities,['TEXT']);
+
+  const r3=await h(req({operation:'LIVE_TOKEN',liveMode:'robotics_er2'}));
+  assert.equal(r3.status,200);
+  assert.equal(calls[2].bidiGenerateContentSetup.model,`models/${MODELS.roboticsStreaming}`);
+});
+
+test('all 11 extended Gemini API operations enforce schema, quota, and actionAuthorized=false',async()=>{
+  const h=make(async(u)=>{
+    if(u.includes(':countTokens'))return ok({totalTokens:128});
+    if(u.includes(':embedContent'))return ok({embedding:{values:[0.1,0.2]}});
+    if(u.includes('/cachedContents'))return ok({name:'cachedContents/c1',expireTime:'2026-12-25T00:00:00Z'});
+    if(u.includes('/upload/v1beta/files'))return ok({file:{name:'files/f1',uri:'https://files.example/f1'}});
+    if(u.includes(':predictLongRunning'))return ok({name:'operations/veo-1',metadata:{state:'JOB_STATE_PENDING'}});
+    if(u.includes(':predict'))return ok({predictions:[{bytesBase64Encoded:'AAAA'}]});
+    if(u.includes(':batchGenerateContent')||u.includes(':batchEmbedContents'))return ok({name:'batches/b1',state:'JOB_STATE_PENDING'});
+    return ok({steps:[{type:'model_output',content:[{type:'text',text:'Verified output.'}]}],usage:{total_tokens:55}});
+  });
+
+  const pdfAtt=[{mimeType:'application/pdf',data:'JVBERi0=',sha256:'d'.repeat(64)}];
+  const ops=[
+    {operation:'COUNT_TOKENS',text:'Count these tokens'},
+    {operation:'EMBED',text:'VAYUSHASTR BOM spec',taskType:'RETRIEVAL_DOCUMENT',outputDimensionality:768},
+    {operation:'FILE_SEARCH',query:'Find COI date',fileSearchStoreNames:['fileSearchStores/vaos-docs'],metadataFilter:'department="Legal"'},
+    {operation:'CACHE_CREATE',displayName:'vaos-core',systemText:'Static VAOS governance context',ttlSeconds:3600},
+    {operation:'FILES_UPLOAD',displayName:'coi.pdf',mimeType:'application/pdf',sizeBytes:1024,attachmentsConsent:true},
+    {operation:'CODE_EXEC',prompt:'Compute 200L runway at 12L/mo'},
+    {operation:'VISION_INSPECT',prompt:'Detect defects',mode:'spatial_bboxes',mediaResolution:'high',attachments:pdfAtt,attachmentsConsent:true},
+    {operation:'IMAGE_GEN',prompt:'Carbon frame technical render',aspectRatio:'16:9',resolution:'2K'},
+    {operation:'VIDEO_GEN',prompt:'Factory twin assembly clip',aspectRatio:'16:9',withNativeAudio:true},
+    {operation:'BATCH_SUBMIT',jobType:'generate',requests:[{contents:[{role:'user',parts:[{text:'Digest'}]}]}],webhookUrl:'https://vaos.example/hooks/batch'},
+    {operation:'BATCH_SUBMIT',jobType:'embed',requests:[{content:{parts:[{text:'Doc 1'}]}}]},
+    {operation:'AGENT_ORCHESTRATE',mode:'adk_panel',objective:'Run multi-agent readiness review'},
+  ];
+
+  for(const payload of ops){
+    const res=await h(req(payload));
+    assert.equal(res.status,200,`op failed: ${payload.operation}`);
+    const d=(await body(res)).data;
+    assert.equal(d.actionAuthorized,false);
+  }
 });

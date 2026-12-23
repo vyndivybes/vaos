@@ -284,6 +284,51 @@ function liveToolDeclarations(){
         required:['target'],
       },
     },
+    {
+      name:'read_founder_operations',
+      description:'Read live Founder Inbox, pending Approvals queue, Intents, Missions, Project Schedule, and Quality Register (read-only).',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          scope:{type:'STRING',enum:['all','inbox','approvals','missions','schedule','quality'],description:'Optional filter; defaults to all.'},
+        },
+      },
+    },
+    {
+      name:'read_project_memory',
+      description:'Read live JARVIS project memory and durable operational memory records (read-only).',
+      parameters:{type:'OBJECT',properties:{}},
+    },
+    {
+      name:'read_statutory_clocks',
+      description:'Compute exact live days elapsed and remaining for VAYUSHASTR Day-2 P0 statutory clocks (30-day Board/ADT-1, 60-day Share Certs/Registers, 180-day Bank/INC-20A) plus latest automated Founder Agent Report.',
+      parameters:{type:'OBJECT',properties:{}},
+    },
+    {
+      name:'read_google_workspace_brief',
+      description:'Read live Google Workspace integration status and morning brief, calendar events, mail, reminders, or Drive summary (read-only).',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          section:{type:'STRING',enum:['brief','events','mail','reminders','drive','status'],description:'Defaults to brief.'},
+        },
+      },
+    },
+    {
+      name:'read_factory_digital_thread',
+      description:'Read live Factory Digital Thread, VYNDI manufacturing snapshot, and commissioning readiness posture (read-only).',
+      parameters:{type:'OBJECT',properties:{}},
+    },
+    {
+      name:'read_automation_stack_status',
+      description:'Read live status of the entire VAOS automation stack: Windmill runtime, Activepieces MCP, Slack agent, Stirling PDF, Ontology health, and JARVIS Operational Watch (read-only).',
+      parameters:{type:'OBJECT',properties:{}},
+    },
+    {
+      name:'read_intelligence_and_portfolio',
+      description:'Read live VYNDI departmental report, finance scorecard, group portfolio, control plane, and auth cutover readiness (read-only).',
+      parameters:{type:'OBJECT',properties:{}},
+    },
   ];
 }
 
@@ -405,7 +450,7 @@ export function createJarvisGeminiHandler({
       const liveInstruction=[
         SYSTEM_FENCE,
         useTools
-          ?'LIVE_AUTONOMOUS_CAPABILITIES: You ARE live-connected inside VAOS V9 with full UI customization, navigation, screen-awareness, and live staging telemetry tools (all read-only/prepare-only, businessEffectsExecuted=false). Immediately call the matching tool whenever the Founder asks to: navigate workspaces (navigate_workspace), inspect the current screen/theme/KPIs (get_active_screen_context, read_dashboard_state), customize theme/night mode/lighting/typography/glass/cinema scene (adjust_ui_appearance, set_kpi_display_mode, focus_or_pin_kpi, open_kpi_provenance), control idle sleep (set_display_sleep), inspect or exercise digital employees (read_workforce_status, select_digital_employee, exercise_workforce_role), read VYNDI OS BI (read_enterprise_bi), run a 60-second executive briefing (run_founder_briefing), adjust finance sandbox or posture (update_finance_sandbox, set_lifecycle_posture), or open the Factory Twin, Product Twin, or VYNDI OS (open_governed_twin). Report exact returned facts and never claim you lack dashboard, screen, or UI control.'
+          ?'LIVE_AUTONOMOUS_CAPABILITIES: You ARE live-connected inside VAOS V9 with 23 autonomous UI, navigation, screen-awareness, operational, statutory, twin, and automation telemetry tools (all read-only/prepare-only, businessEffectsExecuted=false). Immediately call the matching tool whenever the Founder asks about: workspaces/UI/themes/night mode/KPIs/sleep (navigate_workspace, get_active_screen_context, read_dashboard_state, adjust_ui_appearance, set_kpi_display_mode, focus_or_pin_kpi, open_kpi_provenance, set_display_sleep), digital workforce (read_workforce_status, select_digital_employee, exercise_workforce_role), 60-second executive briefing (run_founder_briefing), statutory clocks & agent report (read_statutory_clocks), Founder inbox/approvals/missions/schedule/quality (read_founder_operations, read_project_memory), Google Workspace brief/calendar/mail/reminders (read_google_workspace_brief), Factory Digital Thread & Twins (open_governed_twin, read_factory_digital_thread), automation stack health (read_automation_stack_status), or VYNDI BI/departments/finance/portfolio (read_enterprise_bi, read_intelligence_and_portfolio, update_finance_sandbox, set_lifecycle_posture). Report exact returned facts cleanly and never fabricate or claim you lack live access.'
           :'',
         b.context?`LIVE_DASHBOARD_CONTEXT (read-only snapshot at session start):\n${b.context}`:'',
       ].filter(Boolean).join('\n\n');

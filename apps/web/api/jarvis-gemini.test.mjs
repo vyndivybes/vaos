@@ -181,10 +181,12 @@ test('LIVE_TOKEN binds read-only autonomous UI/telemetry tools and live dashboar
     'set_lifecycle_posture','update_finance_sandbox','set_kpi_display_mode','open_kpi_provenance',
     'adjust_ui_appearance','focus_or_pin_kpi','set_display_sleep',
     'select_digital_employee','get_active_screen_context','run_founder_briefing','open_governed_twin',
+    'read_founder_operations','read_project_memory','read_statutory_clocks','read_google_workspace_brief',
+    'read_factory_digital_thread','read_automation_stack_status','read_intelligence_and_portfolio',
   ]){
     assert.ok(declNames.includes(expected),`missing tool ${expected}`);
   }
-  assert.equal(declNames.length,16);
+  assert.equal(declNames.length,23);
   assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',context:'x'.repeat(6001)}))).status,422);
   assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',tools:'yes'}))).status,422);
 });

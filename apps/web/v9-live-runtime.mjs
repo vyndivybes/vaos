@@ -845,20 +845,25 @@
         if (wsBtn) wsBtn.click();
         await new Promise((r) => setTimeout(r, 250));
       }
-      const [workforce, enterpriseBi] = await Promise.all([
+      const [workforce, enterpriseBi, statutory, ops, automation] = await Promise.all([
         executeLiveTool('read_workforce_status', {}),
         executeLiveTool('read_enterprise_bi', {}),
+        executeLiveTool('read_statutory_clocks', {}),
+        executeLiveTool('read_founder_operations', { scope: 'approvals' }),
+        executeLiveTool('read_automation_stack_status', {}),
       ]);
       const screen = readDashboardSnapshot();
       return {
         ok: true,
         entity: 'VAYUSHASTR PRIVATE LIMITED (CIN U30921TZ2026PTC042049, COI 2026-12-16)',
-        statutoryP0: '1/10 Day-2 items recorded (COI); 30-day First Board Meeting & ADT-1; 60-day Share Certificates & CS Registers (MGT-1, MBP-1, SBO); 180-day Bank subscription deposit & INC-20A.',
+        statutory,
         seedPlan: '₹200.0 L (₹2.00 Cr) across 5 gates (G1 ₹15L, G2 ₹35L, G3 ₹35L, G4 ₹50L, G5 ₹65L); committed/disbursed actuals = null.',
         activeWorkspace: screen.activeWorkspace,
         visibleKpis: screen.visibleKpis.slice(0, 6),
         workforce,
         enterpriseBi,
+        approvalsAndInbox: ops,
+        automationStack: automation,
         businessEffectsExecuted: false,
       };
     }
@@ -901,6 +906,160 @@
         url: spec.href,
         workspace: WORKSPACE_LABELS[6],
         openedInNewTab: openedWindow,
+      };
+    }
+
+    async function safeProbe(path) {
+      try {
+        const r = await apiJson(path);
+        const payload = r.json?.data ?? r.json ?? null;
+        if (Array.isArray(payload)) {
+          return { ok: r.ok, status: r.status, count: payload.length, sample: payload.slice(0, 5) };
+        }
+        if (payload && typeof payload === 'object') {
+          const summary = {};
+          for (const k of ['status', 'state', 'ready', 'mode', 'connected', 'count', 'total', 'pending', 'phase', 'reason', 'error']) {
+            if (payload[k] !== undefined) summary[k] = payload[k];
+          }
+          for (const listKey of ['items', 'approvals', 'missions', 'intents', 'entries', 'records', 'events', 'messages', 'departments', 'tasks', 'milestones']) {
+            if (Array.isArray(payload[listKey])) {
+              summary[`${listKey}Count`] = payload[listKey].length;
+              summary[`${listKey}Sample`] = payload[listKey].slice(0, 4);
+            }
+          }
+          return { ok: r.ok, status: r.status, ...(Object.keys(summary).length ? summary : { keys: Object.keys(payload).slice(0, 12) }) };
+        }
+        return { ok: r.ok, status: r.status };
+      } catch (err) {
+        return { ok: false, status: 0, error: String(err?.message || err) };
+      }
+    }
+
+    if (name === 'read_founder_operations') {
+      const scope = String(args.scope || 'all').trim().toLowerCase();
+      const queries = [];
+      if (scope === 'all' || scope === 'inbox') queries.push(['inbox', '/api/founder-inbox']);
+      if (scope === 'all' || scope === 'approvals') {
+        queries.push(['approvals', '/api/approvals']);
+        queries.push(['intents', '/api/intents']);
+      }
+      if (scope === 'all' || scope === 'missions') queries.push(['missions', '/api/missions']);
+      if (scope === 'all' || scope === 'schedule') queries.push(['schedule', '/api/project-schedule']);
+      if (scope === 'all' || scope === 'quality') queries.push(['qualityRegister', '/api/quality-register']);
+
+      const results = await Promise.all(queries.map(async ([k, path]) => [k, await safeProbe(path)]));
+      return {
+        ok: true,
+        scope,
+        readOnly: true,
+        businessEffectsExecuted: false,
+        ...Object.fromEntries(results),
+      };
+    }
+
+    if (name === 'read_project_memory') {
+      const [projectMemory, durableMemory] = await Promise.all([
+        safeProbe('/api/jarvis-project-memory'),
+        safeProbe('/api/durable-memory'),
+      ]);
+      return { ok: true, readOnly: true, projectMemory, durableMemory };
+    }
+
+    if (name === 'read_statutory_clocks') {
+      const coiUtcMs = Date.UTC(2026, 11, 16); // 2026-12-16
+      const nowMs = Date.now();
+      const daysElapsed = Math.max(0, Math.floor((nowMs - coiUtcMs) / 86400000));
+      const mkWindow = (days, label, items) => {
+        const dueDate = new Date(coiUtcMs + days * 86400000).toISOString().slice(0, 10);
+        const daysRemaining = Math.max(0, days - daysElapsed);
+        return { windowDays: days, dueDate, daysRemaining, overdue: daysElapsed > days, label, items };
+      };
+      const agentReport = await safeProbe('/api/founder-agent-report');
+      return {
+        ok: true,
+        entity: 'VAYUSHASTR PRIVATE LIMITED',
+        cin: 'U30921TZ2026PTC042049',
+        coiDate: '2026-12-16',
+        todayUtc: new Date(nowMs).toISOString().slice(0, 10),
+        daysSinceIncorporation: daysElapsed,
+        day2Recorded: '1/10 (COI recorded)',
+        clocks: [
+          mkWindow(30, '30-Day Statutory Window', ['First Board Meeting minutes', 'First Auditor appointment (ADT-1 / CA consent)']),
+          mkWindow(60, '60-Day Statutory Window', ['Share Certificate issuance', 'CS Statutory Registers (MGT-1, MBP-1, SBO)']),
+          mkWindow(180, '180-Day Statutory Window', ['Bank account subscription deposit', 'INC-20A Commencement of Business filing']),
+        ],
+        latestFounderAgentReport: agentReport,
+      };
+    }
+
+    if (name === 'read_google_workspace_brief') {
+      const section = String(args.section || 'brief').trim().toLowerCase();
+      const status = await safeProbe('/api/google-workspace/status');
+      const allowedSections = ['brief', 'events', 'mail', 'reminders', 'drive'];
+      let detail = null;
+      if (section !== 'status' && allowedSections.includes(section)) {
+        detail = await safeProbe(`/api/google-workspace/${section}`);
+      }
+      return { ok: true, section, readOnly: true, status, detail };
+    }
+
+    if (name === 'read_factory_digital_thread') {
+      const [digitalThread, vyndiSnapshot, commissioning] = await Promise.all([
+        safeProbe('/api/factory-digital-thread'),
+        safeProbe('/api/factory-vyndi-snapshot'),
+        safeProbe('/api/commissioning'),
+      ]);
+      return {
+        ok: true,
+        readOnly: true,
+        businessEffectsExecuted: false,
+        digitalThread,
+        vyndiSnapshot,
+        commissioning,
+      };
+    }
+
+    if (name === 'read_automation_stack_status') {
+      const [windmill, activepieces, slack, stirling, ontology, operationalWatch] = await Promise.all([
+        safeProbe('/api/windmill-runtime-status'),
+        safeProbe('/api/activepieces-mcp/status'),
+        safeProbe('/api/slack-agent-status'),
+        safeProbe('/api/stirling-qualification/status'),
+        safeProbe('/api/ontology/health'),
+        safeProbe('/api/jarvis-operational-watch'),
+      ]);
+      return {
+        ok: true,
+        readOnly: true,
+        businessEffectsExecuted: false,
+        windmill,
+        activepieces,
+        slack,
+        stirling,
+        ontology,
+        operationalWatch,
+      };
+    }
+
+    if (name === 'read_intelligence_and_portfolio') {
+      const to = new Date().toISOString().slice(0, 10);
+      const fromDate = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+      const [departmentReport, financeScorecard, groupPortfolio, controlPlane, authCutover] = await Promise.all([
+        safeProbe(`/api/vyndi-department-report?from=${fromDate}&to=${to}`),
+        safeProbe(`/api/finance-scorecard?from=${fromDate}&to=${to}`),
+        safeProbe('/api/group-portfolio'),
+        safeProbe('/api/control-plane'),
+        safeProbe('/api/auth-cutover-readiness'),
+      ]);
+      return {
+        ok: true,
+        readOnly: true,
+        period: { from: fromDate, to },
+        departmentReport,
+        financeScorecard,
+        groupPortfolio,
+        controlPlane,
+        authCutover,
       };
     }
 

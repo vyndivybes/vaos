@@ -17,7 +17,7 @@
     }
   ],
   "vars": {
-    "SUPABASE_URL": "https://vaos-staging.invalid",
+    "SUPABASE_URL": "https://jjzycduoujbmiegqfiud.supabase.co",
     "VAOS_JARVIS_GEMINI_CONTROL": "founder-secure-v1",
     "VAOS_VOICE_CONTROL": "founder-readonly-browser-v1",
     "VAOS_FOUNDER_INBOX_CONTROL": "record-only-v1",
@@ -77,3 +77,4 @@
     "binding": "AI"
   }
 }
+

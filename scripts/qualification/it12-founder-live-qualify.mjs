@@ -149,7 +149,7 @@ try {
   }
 
   // Phase 3: VAOS / VYNDI OS Read-Only Connectivity
-  await inPageCall(report.phase3_vaosVyndiConnectivity, 'VAOS_ENTERPRISE_BI', 'GET', '/api/enterprise-bi');
+  await inPageCall(report.phase3_vaosVyndiConnectivity, 'VAOS_ENTERPRISE_BI', 'GET', '/api/enterprise-bi?employee=all&from=2026-12-01&to=2026-12-22&limit=10&offset=0');
   await inPageCall(report.phase3_vaosVyndiConnectivity, 'VAOS_WORKFORCE_ANALYTICS', 'GET', '/api/workforce-analytics');
 
   const all = [...report.phase1_existingProvider, ...report.phase2_it12Gateway, ...report.phase3_vaosVyndiConnectivity];

@@ -230,14 +230,16 @@ export function createJarvisGeminiHandler({
       url=`${BASE}/v1beta/auth_tokens`;
       body={uses:1,expire_time:new Date(t+15*60_000).toISOString(),new_session_expire_time:new Date(t+60_000).toISOString(),
         live_connect_constraints:{model:`models/${MODELS.live}`,config:{response_modalities:['AUDIO'],
-          system_instruction:SYSTEM_FENCE,
-          speech_config:{voice_config:{prebuilt_voice_config:{voice_name:b.voice||'Kore'}}},
-          input_audio_transcription:{},output_audio_transcription:{}}}};
+          system_instruction:{parts:[{text:SYSTEM_FENCE}]},
+          speech_config:{voice_config:{prebuilt_voice_config:{voice_name:b.voice||'Kore'}}}}}};
     }else return json(422,{error:'OPERATION_INVALID'});
 
     // 2. P3-4B–E Signed Zero-Cost R2 Receipt & Credential SHA-256 Admission (Fail-Closed)
     const isSpeech=op==='TTS';
-    const admission=await inspectAdmission({env:req.env,speech:isSpeech,now});
+    const admissionEnv=isSpeech&&!req.env?.VAOS_GEMINI_FREE_TTS_API_KEY&&req.env?.GEMINI_API_KEY
+      ?{...req.env,VAOS_GEMINI_FREE_TTS_API_KEY:req.env.GEMINI_API_KEY}
+      :req.env;
+    const admission=await inspectAdmission({env:admissionEnv,speech:isSpeech,now});
     if(!admission?.providerEvidenceReady){
       const reason=admission?.reason||'PROVIDER_EVIDENCE_UNVERIFIED';
       return json(503,{error:reason});
@@ -294,6 +296,12 @@ export function createJarvisGeminiHandler({
       if(op==='TTS'){
         if(!out.audio)throw Object.assign(new Error('GEMINI_RESPONSE_INVALID'),{status:502});
         return json(200,{data:{model:body.model,audio:out.audio,quotaUnits:units,actionAuthorized:false}});
+      }
+      if(op==='TRANSCRIBE'&&!out.text){
+        return json(200,{data:{
+          model:body.model,text:'',proposedTools:[],
+          usage:out.usage,quotaUnits:units,store:false,status:'NO_SPEECH_DETECTED',actionAuthorized:false,
+        }});
       }
       if(!out.text&&!out.calls.length)throw Object.assign(new Error('GEMINI_RESPONSE_INVALID'),{status:502});
       return json(200,{data:{

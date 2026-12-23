@@ -19,6 +19,7 @@
   "vars": {
     "SUPABASE_URL": "https://jjzycduoujbmiegqfiud.supabase.co",
     "VAOS_JARVIS_GEMINI_CONTROL": "founder-secure-v1",
+    "VAOS_V9_HOME_CONTROL": "founder-v9-it12-v1",
     "VAOS_VOICE_CONTROL": "founder-readonly-browser-v1",
     "VAOS_FOUNDER_INBOX_CONTROL": "record-only-v1",
     "VAOS_FOUNDER_AGENT_REPORT_CONTROL": "preview-only-v1",

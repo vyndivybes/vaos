@@ -893,7 +893,10 @@ export function createJarvisGeminiHandler({
 
     try{
       // 4. Durable Quota Admission via existing resolveQuotaAdmission (uses isolated STAGING_QUOTA_DO on vaos-staging, fail-closed otherwise)
-      const quota=resolveQuota(req.env,{now});
+      const stagingLimits=req.env?.STAGING_QUOTA_DO
+        ?{tenantDaily:2000,userDaily:1000,providerDaily:1500,operationDaily:1000}
+        :undefined;
+      const quota=resolveQuota(req.env,{now,...(stagingLimits?{limits:stagingLimits}:{})});
       const units=OPERATION_UNITS[op]||1;
       try{
         const qRes=await quota.claim({
@@ -904,7 +907,11 @@ export function createJarvisGeminiHandler({
           units,
         });
         if(qRes&&(qRes.admitted===false||qRes.allowed===false)){
-          return json(429,{error:qRes.code||'AI_QUOTA_EXHAUSTED'});
+          return json(429,{
+            error:qRes.code||'AI_QUOTA_EXHAUSTED',
+            ...(qRes.reason?{reason:qRes.reason}:{}),
+            ...(qRes.remaining!==undefined?{remaining:qRes.remaining}:{}),
+          });
         }
       }catch(qe){
         const qCode=qe?.code||qe?.message||'AI_QUOTA_UNAVAILABLE';

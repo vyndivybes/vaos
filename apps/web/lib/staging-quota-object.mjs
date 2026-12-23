@@ -9,7 +9,8 @@ const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-
 const SHA256 = /^[a-f0-9]{64}$/;
 const FENCE_SCOPES = new Set(['cloudflare-ai-account', 'google-gemini']);
 const FENCE_TTL_MS = 90_000;
-const LIMITS = {tenant:200,user:60,provider:150,operation:200};
+const LIMITS = {tenant:2000,user:1000,provider:1500,operation:1000};
+const MINUTE_BURST_LIMIT = 60;
 const validInt = n => Number.isSafeInteger(n) && n > 0;
 
 export class StagingQuotaCoordinator {
@@ -63,7 +64,7 @@ export class StagingQuotaCoordinator {
       const remaining=Object.fromEntries(Object.keys(LIMITS).map(k=>[k,Math.max(0,Math.min(LIMITS[k],b.limits[k+'Daily'])-used[k])]));
       const blocked=Object.keys(remaining).find(k=>remaining[k]<b.units);
       if(blocked) return {admitted:false,remaining,reason:blocked.toUpperCase()+'_LIMIT'};
-      if(sum('ts_ms >= ?',now-60000)+b.units>8) return {admitted:false,remaining,reason:'MINUTE_LIMIT'};
+      if(sum('ts_ms >= ?',now-60000)+b.units>MINUTE_BURST_LIMIT) return {admitted:false,remaining,reason:'MINUTE_LIMIT'};
       this.sql.exec('INSERT INTO quota_claims_v2(day_key,ts_ms,user_id,provider_id,operation,units) VALUES (?,?,?,?,?,?)',day,now,b.userId,b.providerId,b.operation,b.units);
       for(const k of Object.keys(remaining)) remaining[k]-=b.units;
       return {admitted:true,remaining};

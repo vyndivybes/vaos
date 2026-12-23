@@ -16,6 +16,7 @@
     exerciseResults: {},
     exerciseBusy: false,
     autoHydrated: false,
+    hydratedPanels: { bi: false, finance: false, work: false },
     bootErrors: [],
   };
 
@@ -32,55 +33,75 @@
     return { ok: res.ok, status: res.status, json };
   }
 
-  // 1. Hydrate live Specialist Apps links in Workspace 07 (Application Centre)
-  //    using qualified governed surfaces (VYNDI OS Staging, Factory Twin, Digital Twin).
+  function makeUuid() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    return '00000000-0000-4000-8000-' + Math.random().toString(16).slice(2, 14).padEnd(12, '0');
+  }
+
+  // 1. Wire live Specialist Apps launchers in Workspace 07 (Application Centre)
+  //    inside renderAppsViz() without altering the original V9 visual layout.
   function enhanceApplicationCentre() {
     const stage = document.getElementById('workspaceStage');
     if (!stage) return;
-    const cards = stage.querySelectorAll('.app-card, [data-app-id], article, .glass-surface');
-    cards.forEach((card) => {
-      const txt = card.textContent || '';
-      if (card.dataset.v9AppWired === '1') return;
+    const appSel = stage.querySelector('[data-appsel]');
+    if (!appSel) return;
+    const panel = appSel.closest('.viz-panel');
+    if (!panel) return;
+    const h3 = panel.querySelector('h3');
+    if (!h3) return;
+    const appName = (h3.textContent || '').trim();
+    if (panel.dataset.v9AppWiredName === appName) return;
 
-      if (txt.includes('VYNDI OS') && txt.includes('Authoritative Business Execution Platform')) {
-        const link = card.querySelector('a[href*="vyndios"]');
-        if (link) {
-          link.href = VYNDI_URL;
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-        }
-        const badge = card.querySelector('.prov-badge');
-        if (badge && badge.textContent.toLowerCase().includes('unverified')) {
-          badge.className = 'prov-badge verified';
-          badge.textContent = isStaging ? 'STAGING LIVE · 162/162' : 'LIVE AUTHORITY';
-        }
-        card.dataset.v9AppWired = '1';
-      } else if (txt.includes('Factory Twin') && txt.includes('Spatial Carbon Manufacturing Facility Twin')) {
-        injectAppLauncher(card, '/v8#factory/0', 'Open Governed Factory Twin ↗', 'GOVERNED V8 TWIN');
-        card.dataset.v9AppWired = '1';
-      } else if (txt.includes('Digital Twin') && txt.includes('Serialized Product & Structural Telemetry Twin')) {
-        injectAppLauncher(card, '/product-twin.html', 'Open Governed Product Twin ↗', 'GOVERNED TWIN');
-        card.dataset.v9AppWired = '1';
+    const badge = panel.querySelector('.prov-badge');
+    const actionBtn = panel.querySelector('#launchExternalApp, #inspectExtractionSpec');
+    const actionBar = actionBtn?.parentElement;
+    if (!actionBar) return;
+
+    // Remove any previous injected launcher link when switching tabs
+    actionBar.querySelectorAll('[data-v9-app-link]').forEach((el) => el.remove());
+
+    if (appName === 'VYNDI OS') {
+      if (badge) {
+        badge.className = 'prov-badge verified';
+        badge.textContent = isStaging ? 'STAGING LIVE · 162/162' : 'LIVE AUTHORITY';
       }
-    });
+      const launchBtn = panel.querySelector('#launchExternalApp');
+      if (launchBtn) launchBtn.style.display = 'none';
+      actionBar.prepend(createAppLink('vyndi', VYNDI_URL, isStaging ? 'Launch VYNDI OS Staging ↗' : 'Launch VYNDI OS Portal ↗', true));
+      panel.dataset.v9AppWiredName = appName;
+    } else if (appName === 'Factory Twin') {
+      if (badge) {
+        badge.className = 'prov-badge verified';
+        badge.textContent = 'GOVERNED V8 TWIN';
+      }
+      actionBar.prepend(createAppLink('factory-twin', '/v8#factory/0', 'Open Governed Factory Twin ↗', false));
+      panel.dataset.v9AppWiredName = appName;
+    } else if (appName === 'Digital Twin') {
+      if (badge) {
+        badge.className = 'prov-badge verified';
+        badge.textContent = 'GOVERNED PRODUCT TWIN';
+      }
+      actionBar.prepend(createAppLink('digital-twin', '/product-twin.html', 'Open Governed Product Twin ↗', false));
+      panel.dataset.v9AppWiredName = appName;
+    } else {
+      panel.dataset.v9AppWiredName = appName;
+    }
   }
 
-  function injectAppLauncher(card, href, label, badgeLabel) {
-    const badge = card.querySelector('.prov-badge');
-    if (badge) {
-      badge.className = 'prov-badge verified';
-      badge.textContent = badgeLabel;
+  function createAppLink(key, href, label, external) {
+    const a = document.createElement('a');
+    a.dataset.v9AppLink = key;
+    a.href = href;
+    a.className = 'btn-pill btn-primary';
+    a.style.textDecoration = 'none';
+    a.textContent = label;
+    if (external) {
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
     }
-    if (!card.querySelector(`a[href="${href}"]`)) {
-      const a = document.createElement('a');
-      a.href = href;
-      a.className = 'btn-pill btn-primary';
-      a.style.marginTop = '10px';
-      a.style.display = 'inline-flex';
-      a.textContent = label;
-      const footer = card.querySelector('.card-actions, .app-actions, footer') || card;
-      footer.appendChild(a);
-    }
+    return a;
   }
 
   // 2. Hydrate live 16-role Prelaunch Workforce status & interactive Exercise / Prepare All controls
@@ -121,14 +142,19 @@
     });
   }
 
+  function getActiveRoleId(detail) {
+    const roleSelect = document.querySelector('[data-p10-agent]');
+    if (roleSelect && roleSelect.value) return roleSelect.value;
+    const titleEl = detail?.querySelector('.p10-dept-title h3');
+    return detectRoleIdFromHeading(titleEl?.textContent || '') || 'orchestrator';
+  }
+
   function enhanceJarvisWorkforcePanel() {
     const detail = document.querySelector('.p10-agent-detail');
     if (!detail || detail.dataset.v9OrchWired === '1') return;
     detail.dataset.v9OrchWired = '1';
 
-    const titleEl = detail.querySelector('.p10-dept-title h3');
-    const roleSelect = document.querySelector('[data-p10-agent-select], select[name="agent"]');
-    const activeRoleId = roleSelect?.value || detectRoleIdFromHeading(titleEl?.textContent || '') || 'orchestrator';
+    const initialRoleId = getActiveRoleId(detail);
 
     const bar = document.createElement('div');
     bar.className = 'p10-controls';
@@ -149,34 +175,40 @@
     status.setAttribute('role', 'status');
     status.className = 'p10-note';
     status.style.margin = '0';
-    const prev = liveState.exerciseResults[activeRoleId];
+    const prev = liveState.exerciseResults[initialRoleId];
     const regCount = liveState.prelaunch?.employees?.length || 16;
     status.textContent = prev
-      ? `Last exercise (${activeRoleId}): ${prev.decision} · persisted=${prev.persisted} · businessEffectsExecuted=false`
+      ? `Last exercise (${initialRoleId}): ${prev.decision} · persisted=${prev.persisted} · businessEffectsExecuted=false`
       : `Live register: ${regCount}/16 roles (13 PREPARE · 3 HOLD · businessEffectsExecuted=false)`;
 
     btnEx.addEventListener('click', async () => {
       if (liveState.exerciseBusy) return;
+      const roleId = getActiveRoleId(detail);
       liveState.exerciseBusy = true;
       btnEx.disabled = true;
-      status.textContent = `Exercising ${activeRoleId} (read-only / prepare-only)…`;
+      status.textContent = `Exercising ${roleId} (read-only / prepare-only)…`;
       try {
         const r = await apiJson('/api/workforce-exercise', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ roleId: activeRoleId, mode: 'PREPARE' }),
+          body: JSON.stringify({
+            requestId: makeUuid(),
+            employeeId: roleId,
+            variant: 'corrected',
+          }),
         });
         const d = r.json?.data || r.json || {};
         if (r.ok) {
-          const decision = d.decision || d.gateDecision || d.posture || 'PREPARE';
+          const out0 = Array.isArray(d.outputs) ? d.outputs[0] : null;
+          const decision = out0?.decision || out0?.gateDecision || d.decision || d.gateDecision || 'PREPARE';
           const persisted = Boolean(d.persistenceVerified ?? d.persisted ?? true);
-          liveState.exerciseResults[activeRoleId] = { decision, persisted };
-          status.textContent = `PASS (${activeRoleId}): ${decision} · persisted=${persisted} · businessEffectsExecuted=false`;
+          liveState.exerciseResults[roleId] = { decision, persisted };
+          status.textContent = `PASS (${roleId}): ${decision} · persisted=${persisted} · businessEffectsExecuted=false`;
         } else {
-          status.textContent = `HOLD (${activeRoleId}): HTTP ${r.status} · ${d?.error?.code || 'UNAVAILABLE'}`;
+          status.textContent = `HOLD (${roleId}): HTTP ${r.status} · ${d?.error?.code || 'UNAVAILABLE'}`;
         }
       } catch {
-        status.textContent = `Network unavailable for ${activeRoleId}`;
+        status.textContent = `Network unavailable for ${roleId}`;
       } finally {
         liveState.exerciseBusy = false;
         btnEx.disabled = false;
@@ -226,18 +258,39 @@
     return 'orchestrator';
   }
 
-  // 3. Auto-trigger live read-only P10 BI/Finance/Workforce refresh once on initial boot
-  //    so authenticated Founder sees real staging data immediately on first view.
+  // 3. Auto-hydrate live read-only P10 BI / Finance / Workforce panels once on first visit
+  //    using the exact selectors in VAOS_V9_Iteration12_Secure_Intelligence.html.
+  function autoHydrateVisibleP10Panels() {
+    const biForm = document.querySelector('[data-p10-biread]');
+    if (biForm && !liveState.hydratedPanels.bi) {
+      const btn = biForm.querySelector('button[type="submit"], button:not([type="button"])');
+      if (btn && !btn.disabled) {
+        liveState.hydratedPanels.bi = true;
+        setTimeout(() => { if (!btn.disabled) btn.click(); }, 180);
+      }
+    }
+
+    const finForm = document.querySelector('[data-p10-finread]');
+    if (finForm && !liveState.hydratedPanels.finance) {
+      const btn = finForm.querySelector('button[type="submit"], button:not([type="button"])');
+      if (btn && !btn.disabled) {
+        liveState.hydratedPanels.finance = true;
+        setTimeout(() => { if (!btn.disabled) btn.click(); }, 180);
+      }
+    }
+
+    const workBtn = document.querySelector('[data-p10-workrefresh]');
+    if (workBtn && !liveState.hydratedPanels.work && !workBtn.disabled) {
+      liveState.hydratedPanels.work = true;
+      setTimeout(() => { if (!workBtn.disabled) workBtn.click(); }, 180);
+    }
+  }
+
   function triggerInitialLiveHydration() {
     if (liveState.autoHydrated) return;
     liveState.autoHydrated = true;
     loadPrelaunchRegister();
-
-    // If p10Refresh button exists when user navigates to Finance/Intel/JARVIS, or trigger directly via DOM
-    setTimeout(() => {
-      const refreshBtn = document.querySelector('[data-p10-read] button[type="submit"], [data-p10-finread] button[type="submit"], [data-p10-workread]');
-      if (refreshBtn && !refreshBtn.disabled) refreshBtn.click();
-    }, 350);
+    autoHydrateVisibleP10Panels();
   }
 
   // Observe workspace stage re-renders so enhancements persist across all 8 workspaces
@@ -248,6 +301,7 @@
       enhanceApplicationCentre();
       enhanceJarvisWorkforcePanel();
       updateLiveKpiBadges();
+      autoHydrateVisibleP10Panels();
     });
     obs.observe(stage, { childList: true, subtree: true });
     enhanceApplicationCentre();
@@ -263,6 +317,7 @@
     getState: () => ({
       prelaunchLoaded: Boolean(liveState.prelaunch),
       employeeCount: liveState.prelaunch?.employees?.length ?? null,
+      hydratedPanels: { ...liveState.hydratedPanels },
       exerciseResults: { ...liveState.exerciseResults },
       bootErrors: [...liveState.bootErrors],
     }),

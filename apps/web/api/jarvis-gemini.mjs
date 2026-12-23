@@ -179,20 +179,109 @@ function liveToolDeclarations(){
     },
     {
       name:'set_kpi_display_mode',
-      description:'Change the KPI display layout mode in the UI.',
+      description:'Change the KPI display layout mode in the UI (works even when Settings is closed). Supported modes: bento, grid, radial, hribbon, carousel, analytical, constellation, coverflow, orbit, deck, focus, fisheye, ticker.',
       parameters:{
         type:'OBJECT',
-        properties:{mode:{type:'STRING'}},
+        properties:{
+          mode:{type:'STRING',enum:['bento','grid','radial','hribbon','carousel','analytical','constellation','coverflow','orbit','deck','focus','fisheye','ticker']},
+          scope:{type:'STRING',enum:['global','workspace']},
+        },
         required:['mode'],
       },
     },
     {
       name:'open_kpi_provenance',
-      description:'Open the provenance drawer for a visible KPI card index (0..5) on the current workspace.',
+      description:'Open the provenance drawer for a visible KPI card index (0..11) on the current workspace.',
       parameters:{
         type:'OBJECT',
         properties:{kpi_index:{type:'INTEGER'}},
         required:['kpi_index'],
+      },
+    },
+    {
+      name:'adjust_ui_appearance',
+      description:'Customize VAOS V9 ASDE visual theme, lighting, glassmorphism, typography, cinema scene, performance mode, or apply quick presets (night_mode, boardroom_mode, focus_mode, default) or reset.',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          preset:{type:'STRING',enum:['night_mode','boardroom_mode','focus_mode','default'],description:'Quick appearance preset. Use night_mode for 4 AM / low-glare Obsidian Elite comfort.'},
+          theme:{type:'STRING',enum:['Titanium Executive','Pearl Precision','Obsidian Elite','Aerospace Command','Amethyst Intelligence','Champagne Luxury']},
+          scope:{type:'STRING',enum:['global','workspace']},
+          bgDim:{type:'NUMBER',description:'Background dim 0..90.'},
+          glassOpacity:{type:'NUMBER',description:'Glass opacity 0.2..0.95.'},
+          glassBlur:{type:'NUMBER',description:'Glass blur px 0..40.'},
+          glowEnabled:{type:'BOOLEAN'},
+          fontSize:{type:'NUMBER',description:'Base font size px 12..20.'},
+          textScale:{type:'NUMBER',description:'Text scale percent 85..125.'},
+          numeralSize:{type:'NUMBER',description:'KPI numeral size px 18..48.'},
+          panelGap:{type:'NUMBER',description:'Panel gap px 8..32.'},
+          cinemaScene:{type:'STRING',enum:['caustics','horizon','autoclave','synapse','still']},
+          bgMode:{type:'STRING',enum:['procedural','gradient','solid','media']},
+          perfMode:{type:'STRING',enum:['Cinematic','Precision','Performance','Reduced']},
+          reset:{type:'STRING',enum:['workspace','all']},
+        },
+      },
+    },
+    {
+      name:'focus_or_pin_kpi',
+      description:'Highlight, scroll into view, and focus a specific KPI card on the current workspace by index or label match.',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          kpi_index:{type:'INTEGER'},
+          label_match:{type:'STRING',description:'Case-insensitive substring of the KPI title/label.'},
+          open_provenance:{type:'BOOLEAN'},
+        },
+      },
+    },
+    {
+      name:'set_display_sleep',
+      description:'Configure or disable the VAOS V9 idle suspension timer (idle_timeout_sec=0 disables sleep) and immediately wake the display if suspended.',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          idle_timeout_sec:{type:'INTEGER',description:'0 disables idle sleep; positive integer sets idle timeout in seconds.'},
+          wake_now:{type:'BOOLEAN'},
+        },
+      },
+    },
+    {
+      name:'select_digital_employee',
+      description:'Open Workspace 06 (JARVIS Intelligence) and select one of the 16 canonical digital employees by ID or name, optionally running a read-only/prepare-only exercise.',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          employee_id:{type:'STRING',description:'Canonical role ID or name (e.g. orchestrator, finance, security, production, engineering-configuration, qa, release, commercial, procurement, inventory, maintenance, people, project, risk, knowledge, vibpe).'},
+          run_exercise:{type:'BOOLEAN'},
+        },
+        required:['employee_id'],
+      },
+    },
+    {
+      name:'get_active_screen_context',
+      description:'Inspect the exact live UI state currently on screen: active workspace, theme, ASDE appearance settings, KPI mode, visible KPIs, open drawers, selected digital employee, and idle-sleep/Wake Lock status.',
+      parameters:{type:'OBJECT',properties:{}},
+    },
+    {
+      name:'run_founder_briefing',
+      description:'Gather a synchronized 60-second executive Founder Briefing across live VAOS posture, Day-2 P0 statutory clocks, 16-role digital workforce status, and VYNDI OS staging Enterprise BI (read-only).',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          navigate_home:{type:'BOOLEAN',description:'Optional: navigate to Workspace 01 (Executive Command) while briefing.'},
+        },
+      },
+    },
+    {
+      name:'open_governed_twin',
+      description:'Open or inspect a governed digital twin or VYNDI OS portal from Workspace 07 (Application Centre): factory_twin, product_twin, or vyndi_os.',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          target:{type:'STRING',enum:['factory_twin','product_twin','vyndi_os']},
+          open_in_new_tab:{type:'BOOLEAN'},
+        },
+        required:['target'],
       },
     },
   ];
@@ -316,7 +405,7 @@ export function createJarvisGeminiHandler({
       const liveInstruction=[
         SYSTEM_FENCE,
         useTools
-          ?'LIVE_AUTONOMOUS_CAPABILITIES: You ARE live-connected inside VAOS V9 with read-only UI navigation and live staging telemetry tools. Whenever the Founder asks about the dashboard, current priorities, digital workforce status, Enterprise BI, or asks to go to the next/previous page or open a workspace/KPI, immediately call the appropriate tool (navigate_workspace, read_dashboard_state, read_workforce_status, exercise_workforce_role, read_enterprise_bi, set_lifecycle_posture, update_finance_sandbox, open_kpi_provenance) and report the exact returned facts. Never claim you lack dashboard, screen, or navigation access.'
+          ?'LIVE_AUTONOMOUS_CAPABILITIES: You ARE live-connected inside VAOS V9 with full UI customization, navigation, screen-awareness, and live staging telemetry tools (all read-only/prepare-only, businessEffectsExecuted=false). Immediately call the matching tool whenever the Founder asks to: navigate workspaces (navigate_workspace), inspect the current screen/theme/KPIs (get_active_screen_context, read_dashboard_state), customize theme/night mode/lighting/typography/glass/cinema scene (adjust_ui_appearance, set_kpi_display_mode, focus_or_pin_kpi, open_kpi_provenance), control idle sleep (set_display_sleep), inspect or exercise digital employees (read_workforce_status, select_digital_employee, exercise_workforce_role), read VYNDI OS BI (read_enterprise_bi), run a 60-second executive briefing (run_founder_briefing), adjust finance sandbox or posture (update_finance_sandbox, set_lifecycle_posture), or open the Factory Twin, Product Twin, or VYNDI OS (open_governed_twin). Report exact returned facts and never claim you lack dashboard, screen, or UI control.'
           :'',
         b.context?`LIVE_DASHBOARD_CONTEXT (read-only snapshot at session start):\n${b.context}`:'',
       ].filter(Boolean).join('\n\n');

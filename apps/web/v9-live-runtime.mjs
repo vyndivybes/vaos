@@ -334,6 +334,14 @@
     '08 — Enterprise Administration',
   ];
 
+  const liveSessionState = {
+    active: false,
+    keepAliveTimer: null,
+    wakeLock: null,
+    reconnectAttempts: [],
+    lastCloseCode: null,
+  };
+
   function getCurrentWorkspaceIndex() {
     const active = document.querySelector('#appleSideDock [data-ws].active');
     if (active) {
@@ -343,10 +351,51 @@
     return 0;
   }
 
+  function wakeDisplayIfIdle() {
+    window.dispatchEvent(new Event('keydown'));
+    if (document.body?.dataset?.idleSuspended === '1') {
+      const wakeBtn = document.getElementById('lifecycleAction');
+      if (wakeBtn) wakeBtn.click();
+    }
+  }
+
+  function getActiveAppearancePrefs() {
+    try {
+      const p = typeof window.getEffectivePrefs === 'function' ? window.getEffectivePrefs() : null;
+      if (p && typeof p === 'object') {
+        return {
+          theme: p.theme || document.getElementById('quickThemeSelect')?.value || 'Titanium Executive',
+          kpiMode: p.kpiMode || document.getElementById('quickKpiMode')?.value || 'bento',
+          bgDim: p.bgDim,
+          glassOpacity: p.glassOpacity,
+          glassBlur: p.glassBlur,
+          glowEnabled: p.glowEnabled,
+          fontSize: p.fontSize,
+          textScale: p.textScale,
+          numeralSize: p.numeralSize,
+          panelGap: p.panelGap,
+          cinemaScene: p.cinemaScene,
+          bgMode: p.bgMode,
+          perfMode: p.perfMode,
+          idleTimeoutSec: p.idleTimeoutSec,
+        };
+      }
+    } catch {}
+    return {
+      theme: document.getElementById('quickThemeSelect')?.value || 'Titanium Executive',
+      kpiMode: document.getElementById('quickKpiMode')?.value || 'bento',
+      idleTimeoutSec: 180,
+    };
+  }
+
   function readDashboardSnapshot() {
     const idx = getCurrentWorkspaceIndex();
     const stage = document.getElementById('workspaceStage');
-    const heading = stage?.querySelector('h1, h2, .ws-title')?.textContent?.trim() || WORKSPACE_LABELS[idx];
+    const heading = document.getElementById('wsHeading')?.textContent?.trim()
+      || stage?.querySelector('h1, h2, .ws-title')?.textContent?.trim()
+      || WORKSPACE_LABELS[idx];
+    const subtitle = document.getElementById('wsSubtitle')?.textContent?.trim() || '';
+    const posture = document.getElementById('topPostureReadout')?.textContent?.trim() || 'Pre-production';
     const kpis = [...(stage?.querySelectorAll('.kpi-card') || [])].slice(0, 12).map((card, i) => ({
       index: i,
       label: card.querySelector('.kpi-label, .kpi-title, h3, h4, small')?.textContent?.trim() || '',
@@ -354,10 +403,24 @@
       badge: card.querySelector('.prov-badge')?.textContent?.trim() || '',
     }));
     const employees = liveState.prelaunch?.employees || [];
+    const selectedEmployee = document.querySelector('[data-p10-agent]')?.value || null;
+    const openDrawer = Boolean(document.querySelector('#provDrawer.open, .drawer.open, .modal.open'));
+    const appearance = getActiveAppearancePrefs();
     return {
       activeWorkspaceIndex: idx,
       activeWorkspace: heading,
+      subtitle,
+      lifecyclePosture: posture,
       workspaces: WORKSPACE_LABELS,
+      appearance,
+      openDrawer,
+      selectedEmployee,
+      idleSleep: {
+        idleTimeoutSec: appearance.idleTimeoutSec ?? 180,
+        currentlySuspended: document.body?.dataset?.idleSuspended === '1',
+        liveKeepAliveActive: Boolean(liveSessionState.keepAliveTimer),
+        screenWakeLockActive: Boolean(liveSessionState.wakeLock),
+      },
       visibleKpis: kpis,
       digitalWorkforce: {
         totalRoles: employees.length || 16,
@@ -382,17 +445,86 @@
       'Entity: VAYUSHASTR PRIVATE LIMITED | CIN: U30921TZ2026PTC042049 | COI: 2026-12-16',
       'Day-2 Statutory Clocks (P0): 1/10 recorded (COI); 30-day First Board Meeting & First Auditor (ADT-1); 60-day Share Certificates & CS Registers (MGT-1, MBP-1, SBO); 180-day Bank subscription deposit & INC-20A.',
       'Seed Plan: ₹200.0 L (₹2.00 Cr) across 5 gates (G1 ₹15L, G2 ₹35L, G3 ₹35L, G4 ₹50L, G5 ₹65L); committed/disbursed actuals = null.',
-      `Active Workspace: [${snap.activeWorkspaceIndex}] ${snap.activeWorkspace}`,
+      `Active Workspace: [${snap.activeWorkspaceIndex}] ${snap.activeWorkspace} | Posture: ${snap.lifecyclePosture}`,
+      `Appearance: theme="${snap.appearance.theme}" | kpiMode="${snap.appearance.kpiMode}" | bgDim=${snap.appearance.bgDim ?? 'default'} | perfMode="${snap.appearance.perfMode || 'Cinematic'}" | idleTimeoutSec=${snap.idleSleep.idleTimeoutSec}`,
       `All 8 Workspaces: ${WORKSPACE_LABELS.map((w, i) => `${i}=${w}`).join(' | ')}`,
       kpiLines ? `Visible Dashboard KPIs:\n${kpiLines}` : 'Visible Dashboard KPIs: none rendered yet',
-      `Live Digital Workforce: ${snap.digitalWorkforce.totalRoles}/16 canonical roles (${snap.digitalWorkforce.operatingPhase}, businessEffectsExecuted=false). Roles: ${roleIds || '16 canonical roles'}`,
+      `Live Digital Workforce: ${snap.digitalWorkforce.totalRoles}/16 canonical roles (${snap.digitalWorkforce.operatingPhase}, businessEffectsExecuted=false). Selected: ${snap.selectedEmployee || 'none'}. Roles: ${roleIds || '16 canonical roles'}`,
     ];
     return lines.join('\n').slice(0, 5600);
+  }
+
+  const CANONICAL_ROLE_ALIASES = [
+    ['orchestrator', ['orchestrator', 'jarvis', 'command', 'chief']],
+    ['security', ['security', 'sec', 'cyber', 'infosec']],
+    ['finance', ['finance', 'cfo', 'treasury', 'accounts', 'seed']],
+    ['production', ['production', 'manufacturing', 'factory', 'shopfloor']],
+    ['engineering-configuration', ['engineering-configuration', 'engineering', 'cad', 'bom', 'config']],
+    ['qa', ['qa', 'quality', 'qms', 'inspection']],
+    ['release', ['release', 'deploy', 'rollout']],
+    ['commercial', ['commercial', 'sales', 'revenue', 'gtm']],
+    ['procurement', ['procurement', 'purchasing', 'supply', 'vendor']],
+    ['inventory', ['inventory', 'warehouse', 'stock', 'materials']],
+    ['maintenance', ['maintenance', 'asset', 'equipment']],
+    ['people', ['people', 'hr', 'talent', 'hiring']],
+    ['project', ['project', 'pmo', 'programme', 'program']],
+    ['risk', ['risk', 'compliance', 'governance', 'legal']],
+    ['knowledge', ['knowledge', 'docs', 'wiki', 'documentation']],
+    ['vibpe', ['vibpe', 'vib', 'battery', 'power']],
+  ];
+
+  function resolveCanonicalRoleId(raw) {
+    const q = String(raw || '').trim().toLowerCase();
+    if (!q) return 'orchestrator';
+    if (q === 'all') return 'all';
+    for (const [id, aliases] of CANONICAL_ROLE_ALIASES) {
+      if (id === q || aliases.some((a) => q.includes(a))) return id;
+    }
+    return q;
+  }
+
+  const APPEARANCE_PRESETS = {
+    night_mode: {
+      theme: 'Obsidian Elite',
+      bgDim: 78,
+      glassOpacity: 0.72,
+      glassBlur: 20,
+      glowEnabled: false,
+      cinemaScene: 'still',
+      perfMode: 'Precision',
+    },
+    boardroom_mode: {
+      theme: 'Titanium Executive',
+      bgDim: 40,
+      glassOpacity: 0.58,
+      glassBlur: 24,
+      glowEnabled: true,
+      textScale: 108,
+      numeralSize: 34,
+      perfMode: 'Cinematic',
+    },
+    focus_mode: {
+      theme: 'Aerospace Command',
+      bgDim: 68,
+      glassOpacity: 0.78,
+      glowEnabled: false,
+      cinemaScene: 'still',
+      perfMode: 'Performance',
+    },
+  };
+
+  function applyPrefSafely(scope, key, val) {
+    if (typeof window.setPrefValue === 'function') {
+      window.setPrefValue(scope, key, val);
+      return true;
+    }
+    return false;
   }
 
   async function executeLiveTool(name, args = {}) {
     const statusEl = document.getElementById('jwAudioStatus');
     if (statusEl) statusEl.textContent = `⚡ JARVIS Tool: ${name}(${JSON.stringify(args)})`;
+    wakeDisplayIfIdle();
 
     if (name === 'navigate_workspace') {
       const cur = getCurrentWorkspaceIndex();
@@ -412,7 +544,7 @@
       };
     }
 
-    if (name === 'read_dashboard_state') {
+    if (name === 'read_dashboard_state' || name === 'get_active_screen_context') {
       return { ok: true, ...readDashboardSnapshot() };
     }
 
@@ -437,7 +569,7 @@
     }
 
     if (name === 'exercise_workforce_role') {
-      const empId = String(args.employee_id || 'orchestrator').trim().toLowerCase();
+      const empId = resolveCanonicalRoleId(args.employee_id || 'orchestrator');
       if (empId === 'all') {
         const r = await apiJson('/api/prelaunch-workforce', {
           method: 'POST',
@@ -465,12 +597,46 @@
       });
       const d = r.json?.data || {};
       const out0 = Array.isArray(d.outputs) ? d.outputs[0] : null;
+      const decision = out0?.decision || out0?.gateDecision || d.decision || (r.ok ? 'PREPARE' : 'HOLD');
+      const persistenceVerified = Boolean(d.persistenceVerified ?? false);
+      if (r.ok) liveState.exerciseResults[empId] = { decision, persisted: persistenceVerified };
       return {
         ok: r.ok,
         status: r.status,
         employeeId: empId,
-        decision: out0?.decision || out0?.gateDecision || d.decision || (r.ok ? 'PREPARE' : 'HOLD'),
-        persistenceVerified: Boolean(d.persistenceVerified ?? false),
+        decision,
+        persistenceVerified,
+        businessEffectsExecuted: false,
+      };
+    }
+
+    if (name === 'select_digital_employee') {
+      const empId = resolveCanonicalRoleId(args.employee_id);
+      if (getCurrentWorkspaceIndex() !== 5) {
+        const wsBtn = document.querySelector('#appleSideDock [data-ws="5"]');
+        if (wsBtn) wsBtn.click();
+        await new Promise((r) => setTimeout(r, 300));
+      }
+      const sel = document.querySelector('[data-p10-agent]');
+      let selected = false;
+      if (sel) {
+        const opt = [...sel.options].find((o) => o.value.toLowerCase() === empId || o.textContent.toLowerCase().includes(empId));
+        if (opt) {
+          sel.value = opt.value;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          selected = true;
+        }
+      }
+      let exercise = null;
+      if (args.run_exercise === true) {
+        exercise = await executeLiveTool('exercise_workforce_role', { employee_id: empId });
+      }
+      return {
+        ok: selected || Boolean(exercise?.ok),
+        workspace: WORKSPACE_LABELS[5],
+        employeeId: empId,
+        selectedInUi: selected,
+        exercise,
         businessEffectsExecuted: false,
       };
     }
@@ -522,17 +688,131 @@
 
     if (name === 'set_kpi_display_mode') {
       const mode = String(args.mode || '').trim();
-      const sel = document.querySelector('select[data-pref="kpiMode"], #prefKpiMode');
-      if (sel) {
-        sel.value = mode;
-        sel.dispatchEvent(new Event('change', { bubbles: true }));
-        return { ok: true, mode };
+      const scope = args.scope === 'global' ? 'global' : 'workspace';
+      let applied = applyPrefSafely(scope, 'kpiMode', mode);
+      const quickSel = document.getElementById('quickKpiMode') || document.querySelector('select[data-pref="kpiMode"], #prefKpiMode');
+      if (quickSel) {
+        quickSel.value = mode;
+        if (!applied) {
+          quickSel.dispatchEvent(new Event('change', { bubbles: true }));
+          applied = true;
+        }
       }
-      return { ok: false, error: 'KPI_MODE_CONTROL_NOT_OPEN' };
+      if (applied) {
+        try { window.renderAll?.(true); } catch {}
+        return { ok: true, mode, scope, appearance: getActiveAppearancePrefs() };
+      }
+      return { ok: false, error: 'KPI_MODE_CONTROL_UNAVAILABLE' };
+    }
+
+    if (name === 'adjust_ui_appearance') {
+      if (args.reset === 'all' || args.preset === 'default') {
+        const btn = document.getElementById('btnResetAllDefaults');
+        if (btn) btn.click();
+        return { ok: true, action: 'reset_all', appearance: getActiveAppearancePrefs() };
+      }
+      if (args.reset === 'workspace') {
+        const btn = document.getElementById('btnRevertWorkspace');
+        if (btn) btn.click();
+        return { ok: true, action: 'reset_workspace', appearance: getActiveAppearancePrefs() };
+      }
+
+      const scope = args.scope === 'workspace' ? 'workspace' : 'global';
+      const merged = { ...(APPEARANCE_PRESETS[args.preset] || {}), ...args };
+      const numericBounds = {
+        bgDim: [0, 90],
+        glassOpacity: [0.2, 0.95],
+        glassBlur: [0, 40],
+        fontSize: [12, 20],
+        textScale: [85, 125],
+        numeralSize: [18, 48],
+        panelGap: [8, 32],
+      };
+      const applied = {};
+      const allowedKeys = [
+        'theme', 'bgDim', 'glassOpacity', 'glassBlur', 'glowEnabled',
+        'fontSize', 'textScale', 'numeralSize', 'panelGap',
+        'cinemaScene', 'bgMode', 'perfMode',
+      ];
+
+      for (const k of allowedKeys) {
+        if (merged[k] === undefined || merged[k] === null) continue;
+        let val = merged[k];
+        if (numericBounds[k]) {
+          const [min, max] = numericBounds[k];
+          val = Math.max(min, Math.min(max, Number(val)));
+          if (Number.isNaN(val)) continue;
+        }
+        if (applyPrefSafely(scope, k, val)) {
+          applied[k] = val;
+        } else if (k === 'theme') {
+          const sel = document.getElementById('quickThemeSelect');
+          if (sel) {
+            sel.value = String(val);
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+            applied.theme = String(val);
+          }
+        }
+      }
+
+      if (applied.theme) {
+        const sel = document.getElementById('quickThemeSelect');
+        if (sel) sel.value = String(applied.theme);
+      }
+      try {
+        if (typeof window.applyCssVariables === 'function' && typeof window.getEffectivePrefs === 'function') {
+          window.applyCssVariables(window.getEffectivePrefs());
+        }
+        window.renderAll?.(true);
+        window.kickAmbientCanvas?.();
+      } catch {}
+
+      return {
+        ok: Object.keys(applied).length > 0,
+        preset: args.preset || null,
+        scope,
+        applied,
+        appearance: getActiveAppearancePrefs(),
+      };
+    }
+
+    if (name === 'focus_or_pin_kpi') {
+      const cards = [...document.querySelectorAll('#workspaceStage .kpi-card')];
+      let card = null;
+      let matchedIndex = -1;
+      if (typeof args.label_match === 'string' && args.label_match.trim()) {
+        const q = args.label_match.trim().toLowerCase();
+        matchedIndex = cards.findIndex((c) => (c.textContent || '').toLowerCase().includes(q));
+        if (matchedIndex >= 0) card = cards[matchedIndex];
+      }
+      if (!card && args.kpi_index !== undefined) {
+        matchedIndex = Math.max(0, Math.min(cards.length - 1, Number(args.kpi_index) || 0));
+        card = cards[matchedIndex] || null;
+      }
+      if (!card) return { ok: false, error: 'KPI_NOT_FOUND' };
+
+      card.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+      const prevOutline = card.style.outline;
+      const prevShadow = card.style.boxShadow;
+      card.style.outline = '2px solid #d4af37';
+      card.style.boxShadow = '0 0 24px rgba(212, 175, 55, 0.45)';
+      setTimeout(() => {
+        card.style.outline = prevOutline;
+        card.style.boxShadow = prevShadow;
+      }, 6000);
+      if (args.open_provenance === true) card.click();
+
+      return {
+        ok: true,
+        focusedIndex: matchedIndex,
+        label: card.querySelector('.kpi-label, .kpi-title, h3, h4, small')?.textContent?.trim() || '',
+        value: card.querySelector('.kpi-val, .kpi-value, .metric-value, strong')?.textContent?.trim() || '',
+        provenanceOpened: Boolean(args.open_provenance),
+      };
     }
 
     if (name === 'open_kpi_provenance') {
-      const idx = Math.max(0, Math.min(5, Number(args.kpi_index) || 0));
+      const idx = Math.max(0, Math.min(11, Number(args.kpi_index) || 0));
       const cards = [...document.querySelectorAll('#workspaceStage .kpi-card')];
       const card = cards[idx];
       if (card) {
@@ -542,7 +822,115 @@
       return { ok: false, error: 'KPI_NOT_FOUND' };
     }
 
+    if (name === 'set_display_sleep') {
+      let idleTimeoutSec = getActiveAppearancePrefs().idleTimeoutSec ?? 180;
+      if (args.idle_timeout_sec !== undefined) {
+        const raw = Number(args.idle_timeout_sec);
+        idleTimeoutSec = raw <= 0 ? 0 : Math.max(30, Math.min(3600, Math.round(raw)));
+        applyPrefSafely('global', 'idleTimeoutSec', idleTimeoutSec);
+      }
+      if (args.wake_now !== false) wakeDisplayIfIdle();
+      return {
+        ok: true,
+        idleTimeoutSec,
+        sleepDisabled: idleTimeoutSec === 0,
+        liveKeepAliveActive: Boolean(liveSessionState.keepAliveTimer),
+        screenWakeLockActive: Boolean(liveSessionState.wakeLock),
+      };
+    }
+
+    if (name === 'run_founder_briefing') {
+      if (args.navigate_home === true && getCurrentWorkspaceIndex() !== 0) {
+        const wsBtn = document.querySelector('#appleSideDock [data-ws="0"]');
+        if (wsBtn) wsBtn.click();
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      const [workforce, enterpriseBi] = await Promise.all([
+        executeLiveTool('read_workforce_status', {}),
+        executeLiveTool('read_enterprise_bi', {}),
+      ]);
+      const screen = readDashboardSnapshot();
+      return {
+        ok: true,
+        entity: 'VAYUSHASTR PRIVATE LIMITED (CIN U30921TZ2026PTC042049, COI 2026-12-16)',
+        statutoryP0: '1/10 Day-2 items recorded (COI); 30-day First Board Meeting & ADT-1; 60-day Share Certificates & CS Registers (MGT-1, MBP-1, SBO); 180-day Bank subscription deposit & INC-20A.',
+        seedPlan: '₹200.0 L (₹2.00 Cr) across 5 gates (G1 ₹15L, G2 ₹35L, G3 ₹35L, G4 ₹50L, G5 ₹65L); committed/disbursed actuals = null.',
+        activeWorkspace: screen.activeWorkspace,
+        visibleKpis: screen.visibleKpis.slice(0, 6),
+        workforce,
+        enterpriseBi,
+        businessEffectsExecuted: false,
+      };
+    }
+
+    if (name === 'open_governed_twin') {
+      const target = String(args.target || '').trim().toLowerCase();
+      const map = {
+        factory_twin: { appName: 'Factory Twin', href: '/v8#factory/0', label: 'Governed Factory Digital Twin (V8)' },
+        product_twin: { appName: 'Digital Twin', href: '/product-twin.html', label: 'Governed Product Digital Twin' },
+        vyndi_os: { appName: 'VYNDI OS', href: VYNDI_URL, label: isStaging ? 'VYNDI OS Staging Portal' : 'VYNDI OS Portal' },
+      };
+      const spec = map[target];
+      if (!spec) return { ok: false, error: 'UNKNOWN_TWIN_TARGET' };
+
+      if (getCurrentWorkspaceIndex() !== 6) {
+        const wsBtn = document.querySelector('#appleSideDock [data-ws="6"]');
+        if (wsBtn) wsBtn.click();
+        await new Promise((r) => setTimeout(r, 280));
+      }
+      const appBtn = [...document.querySelectorAll('#workspaceStage [data-appsel]')].find(
+        (el) => (el.textContent || '').trim().toLowerCase().includes(spec.appName.toLowerCase()),
+      );
+      if (appBtn) {
+        appBtn.click();
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      enhanceApplicationCentre();
+
+      let openedWindow = false;
+      if (args.open_in_new_tab === true) {
+        try {
+          const w = window.open(spec.href, '_blank', 'noopener,noreferrer');
+          openedWindow = Boolean(w);
+        } catch {}
+      }
+      return {
+        ok: true,
+        target,
+        label: spec.label,
+        url: spec.href,
+        workspace: WORKSPACE_LABELS[6],
+        openedInNewTab: openedWindow,
+      };
+    }
+
     return { ok: false, error: 'TOOL_NOT_ALLOWLISTED' };
+  }
+
+  async function startLiveKeepAlive() {
+    wakeDisplayIfIdle();
+    if (liveSessionState.keepAliveTimer) clearInterval(liveSessionState.keepAliveTimer);
+    liveSessionState.keepAliveTimer = setInterval(() => {
+      if (liveSessionState.active) wakeDisplayIfIdle();
+    }, 45000);
+    try {
+      if (navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+        liveSessionState.wakeLock = await navigator.wakeLock.request('screen');
+      }
+    } catch {
+      liveSessionState.wakeLock = null;
+    }
+  }
+
+  function stopLiveKeepAlive() {
+    if (liveSessionState.keepAliveTimer) {
+      clearInterval(liveSessionState.keepAliveTimer);
+      liveSessionState.keepAliveTimer = null;
+    }
+    if (liveSessionState.wakeLock) {
+      try { liveSessionState.wakeLock.release(); } catch {}
+      liveSessionState.wakeLock = null;
+    }
   }
 
   function installLiveAutonomousBridge() {
@@ -570,11 +958,45 @@
       return nativeFetch(input, init);
     };
 
-    // 4b. Handle Gemini Live toolCall frames on BidiGenerateContentConstrained WebSocket
+    // 4b. Handle Gemini Live toolCall frames, idle-sleep keep-alive, and transient reconnect
     const NativeWebSocket = window.WebSocket;
     function V9LiveWebSocket(url, protocols) {
       const ws = protocols !== undefined ? new NativeWebSocket(url, protocols) : new NativeWebSocket(url);
       if (String(url).includes('BidiGenerateContent')) {
+        let intentionalClose = false;
+        const origClose = ws.close.bind(ws);
+        ws.close = function wrappedClose(code, reason) {
+          intentionalClose = true;
+          return origClose(code, reason);
+        };
+
+        ws.addEventListener('open', () => {
+          liveSessionState.active = true;
+          startLiveKeepAlive();
+        });
+
+        ws.addEventListener('close', (ev) => {
+          liveSessionState.active = false;
+          liveSessionState.lastCloseCode = ev?.code ?? null;
+          stopLiveKeepAlive();
+
+          const transientCodes = [1006, 1011, 1012, 1013];
+          if (!intentionalClose && transientCodes.includes(ev?.code)) {
+            const now = Date.now();
+            liveSessionState.reconnectAttempts = liveSessionState.reconnectAttempts.filter((t) => now - t < 60000);
+            if (liveSessionState.reconnectAttempts.length < 2) {
+              liveSessionState.reconnectAttempts.push(now);
+              const statusEl = document.getElementById('jwAudioStatus');
+              if (statusEl) statusEl.textContent = `⚡ Gemini 4 Live reconnecting after transient drop (code ${ev.code})…`;
+              setTimeout(() => {
+                if (!liveSessionState.active && typeof window.toggleGeminiLiveSession === 'function') {
+                  window.toggleGeminiLiveSession();
+                }
+              }, 1600);
+            }
+          }
+        });
+
         ws.addEventListener('message', async (ev) => {
           let raw;
           try {
@@ -605,7 +1027,7 @@
           if (ws.readyState === NativeWebSocket.OPEN) {
             ws.send(JSON.stringify({ toolResponse: { functionResponses } }));
             const statusEl = document.getElementById('jwAudioStatus');
-            if (statusEl) statusEl.textContent = '⚡ Gemini 4 Live Active (Autonomous Tools Ready)';
+            if (statusEl) statusEl.textContent = '⚡ Gemini 4 Live Active (Autonomous Tools + Keep-Alive Ready)';
           }
         });
       }
@@ -649,6 +1071,9 @@
       employeeCount: liveState.prelaunch?.employees?.length ?? null,
       hydratedPanels: { ...liveState.hydratedPanels },
       exerciseResults: { ...liveState.exerciseResults },
+      liveSessionActive: liveSessionState.active,
+      liveKeepAliveActive: Boolean(liveSessionState.keepAliveTimer),
+      lastLiveCloseCode: liveSessionState.lastCloseCode,
       bootErrors: [...liveState.bootErrors],
     }),
   });

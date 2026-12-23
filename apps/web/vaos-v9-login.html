@@ -135,7 +135,6 @@
     /* Appear -> Grow -> Dissipate Manifesto Typography */
     .perspective-stage {
       perspective: 1200px;
-      transform-style: preserve-3d;
     }
 
     .manifesto-word {
@@ -155,6 +154,8 @@
     /* Frosted Obsidian Glass Login Sheet */
     .luxury-glass {
       position: relative;
+      z-index: 30;
+      pointer-events: auto;
       background: linear-gradient(160deg, rgba(10, 12, 18, 0.72) 0%, rgba(4, 6, 10, 0.86) 100%);
       backdrop-filter: blur(26px) saturate(118%);
       -webkit-backdrop-filter: blur(26px) saturate(118%);
@@ -162,11 +163,22 @@
       box-shadow:
         0 32px 80px rgba(0, 0, 0, 0.82),
         0 1px 0 rgba(254, 243, 199, 0.14) inset;
-      transform-style: preserve-3d;
       transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.5s ease;
     }
 
+    input, textarea, select {
+      user-select: text;
+      -webkit-user-select: text;
+      pointer-events: auto;
+    }
+
     .min-input {
+      position: relative;
+      z-index: 2;
+      cursor: text;
+      user-select: text;
+      -webkit-user-select: text;
+      pointer-events: auto;
       background: transparent;
       border: none;
       border-bottom: 1px solid rgba(255, 255, 255, 0.18);
@@ -228,6 +240,8 @@
       visibility: hidden;
     }
     .view-visible {
+      position: relative;
+      z-index: 20;
       opacity: 1;
       transform: translate3d(0, 0, 0) scale(1);
       pointer-events: auto;
@@ -378,12 +392,12 @@
               </div>
 
               <!-- SIGN IN -->
-              <form id="signin-form" class="space-y-6" novalidate>
+              <form id="signin-form" action="/api/login" method="post" class="space-y-6" novalidate>
                 <div>
                   <label for="email-input" class="mb-2 block text-[10px] font-normal uppercase tracking-[0.24em] text-slate-400">
                     Identity
                   </label>
-                  <input id="email-input" type="email" autocomplete="username" placeholder="operator@vayushastr.in"
+                  <input id="email-input" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="operator@vayushastr.in"
                     class="min-input w-full py-2.5 text-sm font-light tracking-wide" />
                 </div>
 
@@ -397,7 +411,7 @@
                     </button>
                   </div>
                   <div class="relative">
-                    <input id="password-input" type="password" autocomplete="current-password" placeholder="••••••••••••"
+                    <input id="password-input" name="password" type="password" autocomplete="current-password" required placeholder="••••••••••••"
                       class="min-input w-full py-2.5 pr-9 text-sm font-light tracking-widest" />
                     <button id="toggle-pw-btn" type="button" aria-label="Toggle passkey visibility"
                       class="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-white">
@@ -963,8 +977,7 @@
             const data = await res.json();
             if (data && data.authenticated === true) {
               activeVaosSession = data;
-              const span = els.enterPortalBtn.querySelector('span');
-              if (span) span.textContent = 'Enter VAOS V9';
+              if (els.enterPortalBtn) els.enterPortalBtn.textContent = 'Enter VAOS V9';
               const statusEl = $('vaos-auth-status');
               if (statusEl) statusEl.textContent = 'Session Active';
             }
@@ -1114,7 +1127,9 @@
       els.backToLoginBtn.addEventListener('click', () => setView('login'));
 
       window.addEventListener('keydown', (e) => {
-        if (state.view === 'welcome' && e.key === 'Enter' && document.activeElement.tagName !== 'BUTTON') {
+        const activeTag = document.activeElement?.tagName;
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag) || document.activeElement?.isContentEditable) return;
+        if (state.view === 'welcome' && e.key === 'Enter' && activeTag !== 'BUTTON') {
           setView('login');
         } else if (e.key === 'ArrowRight') {
           setPhase(state.phaseIndex + 1);
@@ -1186,17 +1201,25 @@
         }
 
         if (state.view === 'login' && window.innerWidth >= 768) {
-          const rect = els.loginCard.getBoundingClientRect();
-          const dx = Math.max(-1, Math.min(1, (e.clientX - (rect.left + rect.width / 2)) / 360));
-          const dy = Math.max(-1, Math.min(1, (e.clientY - (rect.top + rect.height / 2)) / 360));
-          els.loginCard.style.transform = `rotateY(${dx * 5.5}deg) rotateX(${-dy * 5.5}deg)`;
+          const interactingWithCard = els.loginCard.matches(':hover') || els.loginCard.contains(document.activeElement);
+          if (interactingWithCard) {
+            els.loginCard.style.transform = 'none';
+          } else {
+            const rect = els.loginCard.getBoundingClientRect();
+            const dx = Math.max(-1, Math.min(1, (e.clientX - (rect.left + rect.width / 2)) / 360));
+            const dy = Math.max(-1, Math.min(1, (e.clientY - (rect.top + rect.height / 2)) / 360));
+            els.loginCard.style.transform = `rotateY(${dx * 5.5}deg) rotateX(${-dy * 5.5}deg)`;
+          }
         }
       });
+
+      els.loginCard.addEventListener('pointerenter', () => { els.loginCard.style.transform = 'none'; });
+      els.loginCard.addEventListener('focusin', () => { els.loginCard.style.transform = 'none'; });
 
       window.addEventListener('pointerup', () => { drag.active = false; });
       window.addEventListener('pointerleave', () => {
         drag.active = false;
-        els.loginCard.style.transform = 'rotateY(0deg) rotateX(0deg)';
+        els.loginCard.style.transform = 'none';
       });
 
       // =====================================================

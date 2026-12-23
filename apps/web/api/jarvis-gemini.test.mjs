@@ -176,9 +176,15 @@ test('LIVE_TOKEN binds read-only autonomous UI/telemetry tools and live dashboar
   assert.match(setup.systemInstruction.parts[0].text,/LIVE_DASHBOARD_CONTEXT/);
   assert.match(setup.systemInstruction.parts[0].text,/01 Executive Command/);
   const declNames=setup.tools[0].functionDeclarations.map(d=>d.name);
-  for(const expected of ['navigate_workspace','read_dashboard_state','read_workforce_status','exercise_workforce_role','read_enterprise_bi']){
+  for(const expected of [
+    'navigate_workspace','read_dashboard_state','read_workforce_status','exercise_workforce_role','read_enterprise_bi',
+    'set_lifecycle_posture','update_finance_sandbox','set_kpi_display_mode','open_kpi_provenance',
+    'adjust_ui_appearance','focus_or_pin_kpi','set_display_sleep',
+    'select_digital_employee','get_active_screen_context','run_founder_briefing','open_governed_twin',
+  ]){
     assert.ok(declNames.includes(expected),`missing tool ${expected}`);
   }
+  assert.equal(declNames.length,16);
   assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',context:'x'.repeat(6001)}))).status,422);
   assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',tools:'yes'}))).status,422);
 });

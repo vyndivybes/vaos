@@ -20,7 +20,7 @@ test('on-disk apps/web/vaos-v9-it12.html matches authoritative IT12 SHA-256 verb
   assert.equal(hash, ORIGINAL_SHA256);
 });
 
-test('on-disk apps/web/vaos-v9-login.html is present, wired to real /api/login -> /v9, and has no demo bypass', () => {
+test('on-disk apps/web/vaos-v9-login.html is present, wired to real /api/login -> /v9, properly input-rigged, and has no demo bypass', () => {
   const filePath = path.resolve(import.meta.dirname, '..', 'vaos-v9-login.html');
   const html = fs.readFileSync(filePath, 'utf8');
   assert.match(html, /fetch\('\/api\/login'/);
@@ -28,6 +28,14 @@ test('on-disk apps/web/vaos-v9-login.html is present, wired to real /api/login -
   assert.match(html, /window\.location\.assign\(destinationUrl\)/);
   assert.doesNotMatch(html, /demo-fill-btn/);
   assert.doesNotMatch(html, /UNBOUND-2026/);
+  // Input rigging & focus/selection/keydown safety
+  assert.doesNotMatch(html, /transform-style:\s*preserve-3d/);
+  assert.match(html, /user-select:\s*text/);
+  assert.match(html, /<form id="signin-form" action="\/api\/login" method="post"/);
+  assert.match(html, /<input id="email-input" name="email" type="email"/);
+  assert.match(html, /<input id="password-input" name="password" type="password"/);
+  assert.match(html, /\['INPUT', 'TEXTAREA', 'SELECT'\]\.includes\(activeTag\)/);
+  assert.match(html, /els\.loginCard\.matches\(':hover'\)/);
 });
 
 test('classifyV9Route routes /v9 always and /workspace & /login when V9 control is active', () => {

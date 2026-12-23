@@ -320,6 +320,309 @@
     autoHydrateVisibleP10Panels();
   }
 
+  // 4. Gemini 4 Live Autonomous UI & Telemetry Tool Bridge
+  //    Enriches LIVE_TOKEN with live dashboard/workforce context + tools, and
+  //    handles BidiGenerateContent toolCall frames over WebSocket in real time.
+  const WORKSPACE_LABELS = [
+    '01 — Executive Command',
+    '02 — Corporate Office',
+    '03 — Strategy & Programme Office',
+    '04 — Finance & Investment Centre',
+    '05 — Enterprise Intelligence',
+    '06 — JARVIS Intelligence',
+    '07 — Application Centre',
+    '08 — Enterprise Administration',
+  ];
+
+  function getCurrentWorkspaceIndex() {
+    const active = document.querySelector('#appleSideDock [data-ws].active');
+    if (active) {
+      const n = Number(active.getAttribute('data-ws'));
+      if (Number.isInteger(n) && n >= 0 && n <= 7) return n;
+    }
+    return 0;
+  }
+
+  function readDashboardSnapshot() {
+    const idx = getCurrentWorkspaceIndex();
+    const stage = document.getElementById('workspaceStage');
+    const heading = stage?.querySelector('h1, h2, .ws-title')?.textContent?.trim() || WORKSPACE_LABELS[idx];
+    const kpis = [...(stage?.querySelectorAll('.kpi-card') || [])].slice(0, 12).map((card, i) => ({
+      index: i,
+      label: card.querySelector('.kpi-label, .kpi-title, h3, h4, small')?.textContent?.trim() || '',
+      value: card.querySelector('.kpi-val, .kpi-value, .metric-value, strong')?.textContent?.trim() || '',
+      badge: card.querySelector('.prov-badge')?.textContent?.trim() || '',
+    }));
+    const employees = liveState.prelaunch?.employees || [];
+    return {
+      activeWorkspaceIndex: idx,
+      activeWorkspace: heading,
+      workspaces: WORKSPACE_LABELS,
+      visibleKpis: kpis,
+      digitalWorkforce: {
+        totalRoles: employees.length || 16,
+        operatingPhase: liveState.prelaunch?.operatingPhase || 'PRELAUNCH',
+        roles: employees.map((e) => ({
+          id: e.id || e.roleId || e.employeeId,
+          name: e.name || e.title || e.id,
+          roleFloorMet: Boolean(e.roleFloorMet ?? true),
+        })),
+      },
+    };
+  }
+
+  function buildLiveSnapshotContext() {
+    const snap = readDashboardSnapshot();
+    const kpiLines = snap.visibleKpis
+      .filter((k) => k.label || k.value)
+      .map((k) => `  - [${k.index}] ${k.label}: ${k.value}${k.badge ? ` (${k.badge})` : ''}`)
+      .join('\n');
+    const roleIds = snap.digitalWorkforce.roles.map((r) => r.id).filter(Boolean).join(', ');
+    const lines = [
+      'Entity: VAYUSHASTR PRIVATE LIMITED | CIN: U30921TZ2026PTC042049 | COI: 2026-12-16',
+      'Day-2 Statutory Clocks (P0): 1/10 recorded (COI); 30-day First Board Meeting & First Auditor (ADT-1); 60-day Share Certificates & CS Registers (MGT-1, MBP-1, SBO); 180-day Bank subscription deposit & INC-20A.',
+      'Seed Plan: ₹200.0 L (₹2.00 Cr) across 5 gates (G1 ₹15L, G2 ₹35L, G3 ₹35L, G4 ₹50L, G5 ₹65L); committed/disbursed actuals = null.',
+      `Active Workspace: [${snap.activeWorkspaceIndex}] ${snap.activeWorkspace}`,
+      `All 8 Workspaces: ${WORKSPACE_LABELS.map((w, i) => `${i}=${w}`).join(' | ')}`,
+      kpiLines ? `Visible Dashboard KPIs:\n${kpiLines}` : 'Visible Dashboard KPIs: none rendered yet',
+      `Live Digital Workforce: ${snap.digitalWorkforce.totalRoles}/16 canonical roles (${snap.digitalWorkforce.operatingPhase}, businessEffectsExecuted=false). Roles: ${roleIds || '16 canonical roles'}`,
+    ];
+    return lines.join('\n').slice(0, 5600);
+  }
+
+  async function executeLiveTool(name, args = {}) {
+    const statusEl = document.getElementById('jwAudioStatus');
+    if (statusEl) statusEl.textContent = `⚡ JARVIS Tool: ${name}(${JSON.stringify(args)})`;
+
+    if (name === 'navigate_workspace') {
+      const cur = getCurrentWorkspaceIndex();
+      let target = cur;
+      if (args.direction === 'next') target = (cur + 1) % 8;
+      else if (args.direction === 'previous') target = (cur + 7) % 8;
+      else if (args.workspace_index !== undefined) target = Math.max(0, Math.min(7, Number(args.workspace_index) || 0));
+      const btn = document.querySelector(`#appleSideDock [data-ws="${target}"]`);
+      if (btn) btn.click();
+      await new Promise((r) => setTimeout(r, 260));
+      const snap = readDashboardSnapshot();
+      return {
+        ok: true,
+        navigatedTo: target,
+        workspace: snap.activeWorkspace,
+        visibleKpis: snap.visibleKpis.slice(0, 6),
+      };
+    }
+
+    if (name === 'read_dashboard_state') {
+      return { ok: true, ...readDashboardSnapshot() };
+    }
+
+    if (name === 'read_workforce_status') {
+      const [preRes, anaRes] = await Promise.all([
+        apiJson('/api/prelaunch-workforce'),
+        apiJson('/api/workforce-analytics'),
+      ]);
+      const pre = preRes.json?.data || null;
+      if (pre) liveState.prelaunch = pre;
+      const employees = pre?.employees || [];
+      return {
+        ok: Boolean(preRes.ok),
+        operatingPhase: pre?.operatingPhase || 'PRELAUNCH',
+        employeeCount: employees.length || 16,
+        readyRoles: employees.filter((e) => e.roleFloorMet).map((e) => e.id),
+        heldRoles: employees.filter((e) => !e.roleFloorMet).map((e) => e.id),
+        observations: pre?.observations || {},
+        analyticsAvailable: Boolean(anaRes.ok),
+        businessEffectsExecuted: false,
+      };
+    }
+
+    if (name === 'exercise_workforce_role') {
+      const empId = String(args.employee_id || 'orchestrator').trim().toLowerCase();
+      if (empId === 'all') {
+        const r = await apiJson('/api/prelaunch-workforce', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            operation: 'PREPARE_ALL',
+            requestId: makeUuid(),
+            objective: 'Founder voice-requested PREPARE_ALL across all 16 digital employees',
+          }),
+        });
+        const d = r.json?.data || {};
+        return {
+          ok: r.ok,
+          status: r.status,
+          operation: 'PREPARE_ALL',
+          preparedCount: Array.isArray(d.outputs) ? d.outputs.length : 0,
+          heldRoles: d.unavailableRoles || [],
+          businessEffectsExecuted: false,
+        };
+      }
+      const r = await apiJson('/api/workforce-exercise', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId: makeUuid(), employeeId: empId, variant: 'corrected' }),
+      });
+      const d = r.json?.data || {};
+      const out0 = Array.isArray(d.outputs) ? d.outputs[0] : null;
+      return {
+        ok: r.ok,
+        status: r.status,
+        employeeId: empId,
+        decision: out0?.decision || out0?.gateDecision || d.decision || (r.ok ? 'PREPARE' : 'HOLD'),
+        persistenceVerified: Boolean(d.persistenceVerified ?? false),
+        businessEffectsExecuted: false,
+      };
+    }
+
+    if (name === 'read_enterprise_bi') {
+      const to = new Date().toISOString().slice(0, 10);
+      const fromDate = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+      const r = await apiJson(`/api/enterprise-bi?from=${fromDate}&to=${to}&employee=all&limit=1`);
+      const d = r.json?.data || {};
+      const depts = Array.isArray(d.departments) ? d.departments : [];
+      return {
+        ok: r.ok,
+        status: r.status,
+        period: { from: fromDate, to },
+        departmentCount: depts.length,
+        observedDepartments: depts.filter((x) => x.status === 'OBSERVED').length,
+        readOnly: true,
+      };
+    }
+
+    if (name === 'set_lifecycle_posture') {
+      const posture = String(args.posture || '').trim();
+      const btn = [...document.querySelectorAll('button, [data-lifecycle]')].find(
+        (el) => (el.textContent || '').trim().toLowerCase() === posture.toLowerCase(),
+      );
+      if (btn) btn.click();
+      return { ok: Boolean(btn), posture };
+    }
+
+    if (name === 'update_finance_sandbox') {
+      if (getCurrentWorkspaceIndex() !== 3) {
+        const wsBtn = document.querySelector('#appleSideDock [data-ws="3"]');
+        if (wsBtn) wsBtn.click();
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      const updated = {};
+      for (const [k, v] of Object.entries(args || {})) {
+        if (typeof v !== 'number') continue;
+        const inp = document.querySelector(`input[name="${k}"], #${k}, [data-sandbox="${k}"]`);
+        if (inp) {
+          inp.value = String(v);
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+          updated[k] = v;
+        }
+      }
+      return { ok: true, workspace: '04 — Finance & Investment Centre', updated };
+    }
+
+    if (name === 'set_kpi_display_mode') {
+      const mode = String(args.mode || '').trim();
+      const sel = document.querySelector('select[data-pref="kpiMode"], #prefKpiMode');
+      if (sel) {
+        sel.value = mode;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        return { ok: true, mode };
+      }
+      return { ok: false, error: 'KPI_MODE_CONTROL_NOT_OPEN' };
+    }
+
+    if (name === 'open_kpi_provenance') {
+      const idx = Math.max(0, Math.min(5, Number(args.kpi_index) || 0));
+      const cards = [...document.querySelectorAll('#workspaceStage .kpi-card')];
+      const card = cards[idx];
+      if (card) {
+        card.click();
+        return { ok: true, openedIndex: idx, label: card.querySelector('.kpi-label, .kpi-title, h3, small')?.textContent?.trim() || '' };
+      }
+      return { ok: false, error: 'KPI_NOT_FOUND' };
+    }
+
+    return { ok: false, error: 'TOOL_NOT_ALLOWLISTED' };
+  }
+
+  function installLiveAutonomousBridge() {
+    if (window.__VAOS_V9_LIVE_BRIDGE_INSTALLED__) return;
+    window.__VAOS_V9_LIVE_BRIDGE_INSTALLED__ = true;
+
+    // 4a. Enrich LIVE_TOKEN requests with live dashboard/workforce context & tool flag
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = async function patchedV9Fetch(input, init) {
+      try {
+        const url = typeof input === 'string' ? input : input?.url || '';
+        const method = (init?.method || (typeof input !== 'string' ? input?.method : 'GET') || 'GET').toUpperCase();
+        if (method === 'POST' && url.includes('/api/jarvis-gemini') && typeof init?.body === 'string') {
+          const parsed = JSON.parse(init.body);
+          if (parsed && parsed.operation === 'LIVE_TOKEN') {
+            const toolsEnabled = document.getElementById('gemUseTools')?.checked !== false;
+            parsed.tools = toolsEnabled;
+            parsed.context = buildLiveSnapshotContext();
+            init = { ...init, body: JSON.stringify(parsed) };
+          }
+        }
+      } catch {
+        // Fall through to native fetch unchanged
+      }
+      return nativeFetch(input, init);
+    };
+
+    // 4b. Handle Gemini Live toolCall frames on BidiGenerateContentConstrained WebSocket
+    const NativeWebSocket = window.WebSocket;
+    function V9LiveWebSocket(url, protocols) {
+      const ws = protocols !== undefined ? new NativeWebSocket(url, protocols) : new NativeWebSocket(url);
+      if (String(url).includes('BidiGenerateContent')) {
+        ws.addEventListener('message', async (ev) => {
+          let raw;
+          try {
+            raw = typeof ev.data === 'string' ? ev.data : await ev.data.text();
+          } catch {
+            return;
+          }
+          let msg;
+          try { msg = JSON.parse(raw); } catch { return; }
+          const calls = msg?.toolCall?.functionCalls;
+          if (!Array.isArray(calls) || calls.length === 0) return;
+
+          const functionResponses = [];
+          for (const fc of calls) {
+            let result;
+            try {
+              result = await executeLiveTool(fc.name, fc.args || {});
+            } catch (err) {
+              result = { ok: false, error: String(err?.message || err) };
+            }
+            functionResponses.push({
+              id: fc.id,
+              name: fc.name,
+              response: { result },
+            });
+          }
+
+          if (ws.readyState === NativeWebSocket.OPEN) {
+            ws.send(JSON.stringify({ toolResponse: { functionResponses } }));
+            const statusEl = document.getElementById('jwAudioStatus');
+            if (statusEl) statusEl.textContent = '⚡ Gemini 4 Live Active (Autonomous Tools Ready)';
+          }
+        });
+      }
+      return ws;
+    }
+    V9LiveWebSocket.prototype = NativeWebSocket.prototype;
+    Object.assign(V9LiveWebSocket, {
+      CONNECTING: NativeWebSocket.CONNECTING,
+      OPEN: NativeWebSocket.OPEN,
+      CLOSING: NativeWebSocket.CLOSING,
+      CLOSED: NativeWebSocket.CLOSED,
+    });
+    window.WebSocket = V9LiveWebSocket;
+  }
+
+  installLiveAutonomousBridge();
+
   // Observe workspace stage re-renders so enhancements persist across all 8 workspaces
   function bootObserver() {
     const stage = document.getElementById('workspaceStage');

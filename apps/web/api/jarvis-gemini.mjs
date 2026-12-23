@@ -116,6 +116,88 @@ function uiToolDeclarations(){
   ];
 }
 
+function liveToolDeclarations(){
+  return [
+    {
+      name:'navigate_workspace',
+      description:'Navigate the VAOS V9 screen to a specific workspace (0=Executive Command, 1=Corporate Office, 2=Strategy & Programme, 3=Finance & Investment, 4=Enterprise Intelligence, 5=JARVIS Intelligence, 6=Application Centre, 7=Enterprise Administration) or move to the next/previous page.',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          workspace_index:{type:'INTEGER',description:'Target workspace index 0..7.'},
+          direction:{type:'STRING',enum:['next','previous'],description:'Optional relative page move when user says next page or previous page.'},
+        },
+      },
+    },
+    {
+      name:'read_dashboard_state',
+      description:'Read the live active VAOS V9 workspace, visible KPI cards, statutory clocks, and dashboard summary currently on screen.',
+      parameters:{type:'OBJECT',properties:{}},
+    },
+    {
+      name:'read_workforce_status',
+      description:'Read the live 16-role digital workforce register and workforce analytics from VAOS staging (read-only).',
+      parameters:{type:'OBJECT',properties:{}},
+    },
+    {
+      name:'exercise_workforce_role',
+      description:'Run a read-only/prepare-only workforce exercise for a specific digital employee role ID (e.g. orchestrator, finance, security) or "all" for PREPARE_ALL across all 16 roles. Never executes business writes.',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          employee_id:{type:'STRING',description:'Role ID such as orchestrator, finance, production, security, or "all".'},
+        },
+        required:['employee_id'],
+      },
+    },
+    {
+      name:'read_enterprise_bi',
+      description:'Read live Enterprise and Departmental BI aggregates from VYNDI OS staging (read-only, UTC-bounded).',
+      parameters:{type:'OBJECT',properties:{}},
+    },
+    {
+      name:'set_lifecycle_posture',
+      description:'Change the VAOS UI lifecycle posture label.',
+      parameters:{
+        type:'OBJECT',
+        properties:{posture:{type:'STRING',enum:['Startup','Pre-production','Production','Growth','Enterprise']}},
+        required:['posture'],
+      },
+    },
+    {
+      name:'update_finance_sandbox',
+      description:'Adjust the isolated Finance planning sandbox sliders (never actuals).',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          preCr:{type:'NUMBER'},
+          raiseCr:{type:'NUMBER'},
+          esopPct:{type:'NUMBER'},
+          simBurnL:{type:'NUMBER'},
+        },
+      },
+    },
+    {
+      name:'set_kpi_display_mode',
+      description:'Change the KPI display layout mode in the UI.',
+      parameters:{
+        type:'OBJECT',
+        properties:{mode:{type:'STRING'}},
+        required:['mode'],
+      },
+    },
+    {
+      name:'open_kpi_provenance',
+      description:'Open the provenance drawer for a visible KPI card index (0..5) on the current workspace.',
+      parameters:{
+        type:'OBJECT',
+        properties:{kpi_index:{type:'INTEGER'}},
+        required:['kpi_index'],
+      },
+    },
+  ];
+}
+
 function extract(result){
   let text='';let audio=null;const calls=[];
   for(const st of result?.steps||[]){
@@ -224,13 +306,27 @@ export function createJarvisGeminiHandler({
         input:[{type:'user_input',content:[{type:'text',text:b.text,annotations:[{type:'speech_metadata',style:'calm, crisp executive briefing'}]}]}],
         response_format:{type:'audio'},generation_config:{speech_config:[{voice:b.voice||'Kore'}]}};
     }else if(op==='LIVE_TOKEN'){
-      if(!exactKeys(b,['operation','voice'],['operation'])||(b.voice!==undefined&&!VOICES.includes(b.voice)))
+      if(!exactKeys(b,['operation','voice','context','tools'],['operation'])
+        ||(b.voice!==undefined&&!VOICES.includes(b.voice))
+        ||(b.context!==undefined&&(typeof b.context!=='string'||b.context.length>6000))
+        ||(b.tools!==undefined&&typeof b.tools!=='boolean'))
         return json(422,{error:'LIVE_TOKEN_INPUT_INVALID'});
       const t=now().getTime();
+      const useTools=b.tools!==false;
+      const liveInstruction=[
+        SYSTEM_FENCE,
+        useTools
+          ?'LIVE_AUTONOMOUS_CAPABILITIES: You ARE live-connected inside VAOS V9 with read-only UI navigation and live staging telemetry tools. Whenever the Founder asks about the dashboard, current priorities, digital workforce status, Enterprise BI, or asks to go to the next/previous page or open a workspace/KPI, immediately call the appropriate tool (navigate_workspace, read_dashboard_state, read_workforce_status, exercise_workforce_role, read_enterprise_bi, set_lifecycle_posture, update_finance_sandbox, open_kpi_provenance) and report the exact returned facts. Never claim you lack dashboard, screen, or navigation access.'
+          :'',
+        b.context?`LIVE_DASHBOARD_CONTEXT (read-only snapshot at session start):\n${b.context}`:'',
+      ].filter(Boolean).join('\n\n');
       url=`${BASE}/v1beta/auth_tokens`;
       body={uses:1,expireTime:new Date(t+15*60_000).toISOString(),newSessionExpireTime:new Date(t+60_000).toISOString(),
         bidiGenerateContentSetup:{model:`models/${MODELS.live}`,
-          systemInstruction:{parts:[{text:SYSTEM_FENCE}]},
+          systemInstruction:{parts:[{text:liveInstruction}]},
+          ...(useTools?{tools:[{functionDeclarations:liveToolDeclarations()}]}:{}),
+          inputAudioTranscription:{},
+          outputAudioTranscription:{},
           generationConfig:{responseModalities:['AUDIO'],
             speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:b.voice||'Kore'}}}}}};
     }else return json(422,{error:'OPERATION_INVALID'});

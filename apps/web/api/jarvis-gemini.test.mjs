@@ -166,3 +166,19 @@ test('GET status exposes P3-4B–E admission readiness and never the credential'
   const res=await h({...req(undefined),method:'GET'});const text=await res.text();
   assert.equal(res.status,200);assert.ok(!text.includes(SECRET));assert.equal(JSON.parse(text).data.ready,true);
 });
+
+test('LIVE_TOKEN binds read-only autonomous UI/telemetry tools and live dashboard context',async()=>{
+  let sent;
+  const h=make(async(u,i)=>{sent=JSON.parse(i.body);return ok({name:'auth_tokens/live-tools-1'});});
+  const res=await h(req({operation:'LIVE_TOKEN',voice:'Kore',tools:true,context:'Active Workspace: 01 Executive Command | 16/16 roles'}));
+  assert.equal(res.status,200);
+  const setup=sent.bidiGenerateContentSetup;
+  assert.match(setup.systemInstruction.parts[0].text,/LIVE_DASHBOARD_CONTEXT/);
+  assert.match(setup.systemInstruction.parts[0].text,/01 Executive Command/);
+  const declNames=setup.tools[0].functionDeclarations.map(d=>d.name);
+  for(const expected of ['navigate_workspace','read_dashboard_state','read_workforce_status','exercise_workforce_role','read_enterprise_bi']){
+    assert.ok(declNames.includes(expected),`missing tool ${expected}`);
+  }
+  assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',context:'x'.repeat(6001)}))).status,422);
+  assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',tools:'yes'}))).status,422);
+});

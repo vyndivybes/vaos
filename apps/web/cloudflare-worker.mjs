@@ -128,6 +128,7 @@ import enterpriseMemory, { runScheduledEnterpriseBriefings } from './api/enterpr
 import workforceIntelligence from './api/workforce-intelligence.mjs';
 import workforceOrchestration from './api/workforce-orchestration.mjs';
 import decisionIntelligence from './api/decision-intelligence.mjs';
+import legacyReconciliation from './api/legacy-reconciliation.mjs';
 
 export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/login': login,
@@ -221,6 +222,7 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/workforce-intelligence': workforceIntelligence,
   '/api/workforce-orchestration': workforceOrchestration,
   '/api/decision-intelligence': decisionIntelligence,
+  '/api/legacy-reconciliation': legacyReconciliation,
   '/api/intelligence-academy': intelligenceAcademy,
   '/api/agent-exchange': agentExchange,
   '/api/ag-ui/agent-exchange': agUiExchange,

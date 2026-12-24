@@ -173,6 +173,12 @@
     btnAll.className = 'btn-pill';
     btnAll.textContent = 'Prepare All 16 Roles';
 
+    const btnPerf = document.createElement('button');
+    btnPerf.type = 'button';
+    btnPerf.className = 'btn-pill';
+    btnPerf.dataset.v9It14DashboardBtn = '1';
+    btnPerf.textContent = 'Employee Dashboard';
+
     const status = document.createElement('span');
     status.setAttribute('role', 'status');
     status.className = 'p10-note';
@@ -248,7 +254,29 @@
       }
     });
 
-    bar.append(btnEx, btnAll, status);
+    btnPerf.addEventListener('click', async () => {
+      const roleId = getActiveRoleId(detail);
+      btnPerf.disabled = true;
+      status.textContent = `Loading IT14 performance dashboard for ${roleId}…`;
+      try {
+        const r = await apiJson(`/api/workforce-intelligence?view=dashboard&employeeId=${encodeURIComponent(roleId)}`);
+        const d = r.json?.data;
+        if (r.ok && d) {
+          const m = d.metrics || {};
+          const cert = d.certification?.status || 'PENDING_INDEPENDENT_VERIFICATION';
+          const exam = m.latestPracticalExamScore !== null && m.latestPracticalExamScore !== undefined ? `${m.latestPracticalExamScore}/100` : 'NOT_RUN';
+          status.textContent = `IT14 (${roleId}): ${d.competencyMatrix?.actionCount || 0} actions · ${d.departmentSops?.sopDocuments?.length || 0} SOPs · Exam=${exam} · Tasks=${m.tasksVerified || 0}/${m.tasksAssigned || 0} · Cert=${cert}`;
+        } else {
+          status.textContent = `IT14 dashboard unavailable (${roleId}): HTTP ${r.status}`;
+        }
+      } catch {
+        status.textContent = `Network unavailable for ${roleId} dashboard`;
+      } finally {
+        btnPerf.disabled = false;
+      }
+    });
+
+    bar.append(btnEx, btnAll, btnPerf, status);
     detail.appendChild(bar);
   }
 
@@ -381,13 +409,14 @@
     wakeLock: null,
     reconnectAttempts: [],
     lastCloseCode: null,
+    lastCloseReason: '',
     sessionResumptionHandle: null,
     vision: { source: null, stream: null, timer: null, videoEl: null, canvasEl: null },
     prefs: {
       nonBlockingTools: true,
-      affectiveDialog: true,
+      affectiveDialog: false,
       proactiveAudio: false,
-      googleSearch: true,
+      googleSearch: false,
       languageMode: 'multilingual',
       enableVision: true,
       vadSilenceMs: 650,
@@ -1308,6 +1337,82 @@
       return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, cadence, data: r.json?.data ?? r.json };
     }
 
+    if (name === 'read_workforce_audit') {
+      const r = await apiJson('/api/workforce-intelligence?view=audit');
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_employee_competency_and_sops') {
+      const empId = encodeURIComponent(String(args.employee_id || 'orchestrator').trim());
+      const [comp, sops] = await Promise.all([
+        apiJson(`/api/workforce-intelligence?view=competencies&employeeId=${empId}`),
+        apiJson(`/api/workforce-intelligence?view=sops&employeeId=${empId}`),
+      ]);
+      return { ok: comp.ok && sops.ok, status: comp.ok ? sops.status : comp.status, readOnly: true, businessEffectsExecuted: false, competencyMatrix: comp.json?.data?.matrix ?? null, departmentSops: sops.json?.data?.sop ?? null };
+    }
+
+    if (name === 'manage_workforce_task') {
+      const mode = String(args.mode || 'list').toLowerCase();
+      if (mode === 'create') {
+        const r = await apiJson('/api/workforce-intelligence', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            operation: 'CREATE_TASK',
+            employeeId: args.employee_id,
+            actionType: args.action_type,
+            title: args.title,
+            objective: args.objective,
+          }),
+        });
+        return { ok: r.ok, status: r.status, recordOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+      }
+      if (mode === 'update') {
+        const r = await apiJson('/api/workforce-intelligence', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            operation: 'UPDATE_TASK',
+            taskId: args.task_id,
+            status: args.status,
+            deliverableRef: args.deliverable_ref,
+          }),
+        });
+        return { ok: r.ok, status: r.status, recordOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+      }
+      const empParam = args.employee_id ? `&employeeId=${encodeURIComponent(String(args.employee_id))}` : '';
+      const r = await apiJson(`/api/workforce-intelligence?view=tasks${empParam}`);
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_employee_performance_dashboard') {
+      const empId = encodeURIComponent(String(args.employee_id || 'orchestrator').trim());
+      const r = await apiJson(`/api/workforce-intelligence?view=dashboard&employeeId=${empId}`);
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_workforce_exam_or_certification') {
+      const mode = String(args.mode || 'certification_summary').toLowerCase();
+      if (mode === 'run_exam') {
+        const r = await apiJson('/api/workforce-intelligence', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ operation: 'RUN_PRACTICAL_EXAM', employeeId: args.employee_id }),
+        });
+        return { ok: r.ok, status: r.status, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+      }
+      if (mode === 'run_all_exams') {
+        const r = await apiJson('/api/workforce-intelligence', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ operation: 'RUN_ALL_PRACTICAL_EXAMS' }),
+        });
+        return { ok: r.ok, status: r.status, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+      }
+      const r = await apiJson('/api/workforce-intelligence?view=certification');
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
     return { ok: false, error: 'TOOL_NOT_ALLOWLISTED' };
   }
 
@@ -1427,7 +1532,8 @@
           } else if (parsed && parsed.operation === 'CHAT' && typeof parsed.text === 'string' && parsed.text.trim()) {
             if (!parsed.context) parsed.context = buildLiveSnapshotContext();
             chatPromptToPersist = parsed.text.trim();
-            init = { ...init, body: JSON.stringify(parsed) };
+            const extendedSignal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(45000) : init?.signal;
+            init = { ...init, body: JSON.stringify(parsed), ...(extendedSignal ? { signal: extendedSignal } : {}) };
           }
         }
       } catch {
@@ -1470,9 +1576,18 @@
           liveSessionState.active = false;
           if (liveSessionState.activeWs === ws) liveSessionState.activeWs = null;
           liveSessionState.lastCloseCode = ev?.code ?? null;
+          liveSessionState.lastCloseReason = ev?.reason || '';
+          if (ev?.code && ev.code !== 1000) {
+            console.warn('[VAOS Live] WebSocket closed', { code: ev.code, reason: ev.reason || '' });
+            const statusEl = document.getElementById('jwAudioStatus');
+            if (statusEl && ev.reason) statusEl.textContent = `Gemini 4 Live closed (code ${ev.code}: ${ev.reason})`;
+          }
           stopLiveKeepAlive();
 
           const transientCodes = [1006, 1011, 1012, 1013];
+          if (ev?.code === 1011 || (ev?.code && ev.code !== 1000)) {
+            liveSessionState.sessionResumptionHandle = null;
+          }
           if (!intentionalClose && transientCodes.includes(ev?.code)) {
             const now = Date.now();
             liveSessionState.reconnectAttempts = liveSessionState.reconnectAttempts.filter((t) => now - t < 60000);
@@ -1652,7 +1767,7 @@
 
   // Expose minimal read-only diagnostic hook + Gemini 49-capability client bridge
   window.__VAOS_V9_IT12_RUNTIME__ = Object.freeze({
-    version: 'V9_IT13_ENTERPRISE_MEMORY_CONTEXT',
+    version: 'V9_IT14_DIGITAL_WORKFORCE_INTELLIGENCE',
     isStaging,
     vyndiUrl: VYNDI_URL,
     signOut: () => performV9SignOut(document.getElementById('v9SignOutBtn')),
@@ -1665,6 +1780,20 @@
       correctDecision: (payload) => apiJson('/api/enterprise-memory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'CORRECT_DECISION', ...payload }) }),
       indexDocument: (payload) => apiJson('/api/enterprise-memory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'INDEX_DOCUMENT', ...payload }) }),
       deleteMemory: (kind, id) => apiJson('/api/enterprise-memory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'DELETE_MEMORY', kind, id }) }),
+    }),
+    workforceIntelligence: Object.freeze({
+      getAudit: () => apiJson('/api/workforce-intelligence?view=audit'),
+      getCompetencies: (employeeId) => apiJson(employeeId ? `/api/workforce-intelligence?view=competencies&employeeId=${encodeURIComponent(employeeId)}` : '/api/workforce-intelligence?view=competencies'),
+      getSops: (employeeId) => apiJson(employeeId ? `/api/workforce-intelligence?view=sops&employeeId=${encodeURIComponent(employeeId)}` : '/api/workforce-intelligence?view=sops'),
+      listTasks: (employeeId) => apiJson(employeeId ? `/api/workforce-intelligence?view=tasks&employeeId=${encodeURIComponent(employeeId)}` : '/api/workforce-intelligence?view=tasks'),
+      createTask: (payload) => apiJson('/api/workforce-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'CREATE_TASK', ...payload }) }),
+      updateTask: (payload) => apiJson('/api/workforce-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'UPDATE_TASK', ...payload }) }),
+      deleteTask: (taskId) => apiJson('/api/workforce-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'DELETE_TASK', taskId }) }),
+      runPracticalExam: (employeeId) => apiJson('/api/workforce-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'RUN_PRACTICAL_EXAM', employeeId }) }),
+      runAllPracticalExams: () => apiJson('/api/workforce-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'RUN_ALL_PRACTICAL_EXAMS' }) }),
+      certifyWorkforce: (verifierId = 'vaos-independent-verifier-v1') => apiJson('/api/workforce-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'CERTIFY_WORKFORCE', verifierId }) }),
+      getDashboard: (employeeId) => apiJson(`/api/workforce-intelligence?view=dashboard&employeeId=${encodeURIComponent(employeeId)}`),
+      getCertification: () => apiJson('/api/workforce-intelligence?view=certification'),
     }),
     gemini: Object.freeze({
       call: callGeminiGateway,

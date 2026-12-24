@@ -1010,6 +1010,7 @@ export function createJarvisGeminiHandler({
           generationConfig:{
             temperature:0.2,
             maxOutputTokens:LIMITS.maxOutputTokens,
+            thinkingConfig:{thinkingLevel:'minimal'},
             ...(b.structuredOutput?{responseMimeType:'application/json'}:{}),
           },
         };

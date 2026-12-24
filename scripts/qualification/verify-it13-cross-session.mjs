@@ -185,11 +185,19 @@ async function run() {
       });
       const newDecId = corrected?.json?.data?.decision?.id || null;
 
-      // Item #6 / G8: Governed deletion cleanup
+      // Item #6 / G8: Governed deletion cleanup (including auto-persisted Session-2 CHAT turns for this marker)
+      await new Promise((r) => setTimeout(r, 800));
       const delNewDec = newDecId ? await em.deleteMemory('decision', newDecId) : null;
       const delOldDec = decId ? await em.deleteMemory('decision', decId) : null;
       const delConv = convId ? await em.deleteMemory('conversation', convId) : null;
       const delDoc = docId ? await em.deleteMemory('document', docId) : null;
+      const residual = await em.search(m, 20);
+      const autoPersistedIds = (residual?.json?.data?.hits || [])
+        .filter((h) => h.category === 'conversation' && h.record?.id)
+        .map((h) => h.record.id);
+      for (const rid of autoPersistedIds) {
+        await em.deleteMemory('conversation', rid);
+      }
       const afterSearch = await em.search(m, 10);
 
       const wfRuns = daily?.json?.data?.briefing?.digitalEmployeeAccomplishments?.runs || [];

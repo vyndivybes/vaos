@@ -9,13 +9,14 @@ const MARKER = `IT17-LIVE-${Date.now()}`;
 
 async function waitForFounderV9(page, label) {
   await page.goto(`${BASE_URL}/v9`, { waitUntil: 'domcontentloaded' });
-  const initialUrl = page.url();
-  console.log(`[${label}] Unauthenticated /v9 -> ${initialUrl}`);
-  if (initialUrl.includes('/login')) {
-    console.log(`[${label}] Sign in as Founder in the browser window (waiting up to 180s)...`);
-    await page.waitForFunction(() => window.location.pathname === '/v9', null, { timeout: 180_000 });
-  }
-  await page.waitForFunction(() => Boolean(window.__VAOS_V9_IT12_RUNTIME__?.engineeringTwin), null, { timeout: 60_000 });
+  console.log(`[${label}] Unauthenticated /v9 -> ${page.url()}`);
+  console.log(`[${label}] Sign in as Founder in the browser window (waiting up to 180s)...`);
+  await page.waitForFunction(
+    () => Boolean(window.__VAOS_V9_IT12_RUNTIME__?.engineeringTwin),
+    null,
+    { timeout: 180_000 },
+  );
+  await page.waitForTimeout(1200);
 }
 
 async function run() {

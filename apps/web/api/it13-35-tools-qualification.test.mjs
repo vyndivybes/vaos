@@ -53,6 +53,11 @@ const EXPECTED_35_TOOLS = [
   'inspect_mission_status_and_approvals',
   'verify_or_recover_mission_task',
   'read_orchestration_optimization',
+  'read_enterprise_kpi_indices',
+  'run_financial_and_scenario_forecast',
+  'evaluate_strategic_decision',
+  'read_risk_and_early_warnings',
+  'read_investor_and_feasibility_readiness',
 ];
 
 async function getDeclaredTools() {
@@ -80,16 +85,16 @@ async function getDeclaredTools() {
   return sent.bidiGenerateContentSetup.tools[0].functionDeclarations;
 }
 
-test('IT13/IT14/IT15: 1-to-1 parity between all 45 declared Live tools and v9-live-runtime.mjs handlers + governance containment', async () => {
+test('IT13-IT16: 1-to-1 parity between all 50 declared Live tools and v9-live-runtime.mjs handlers + governance containment', async () => {
   const decls = await getDeclaredTools();
   const declNames = decls.map((d) => d.name);
-  assert.equal(declNames.length, 45, 'Expected exactly 45 declared Live tools');
-  assert.deepEqual([...declNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Declared tools must match canonical 45-tool registry');
+  assert.equal(declNames.length, 50, 'Expected exactly 50 declared Live tools');
+  assert.deepEqual([...declNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Declared tools must match canonical 50-tool registry');
 
   const runtimeSrc = fs.readFileSync(path.resolve('apps/web/v9-live-runtime.mjs'), 'utf8');
   const handlerNames = [...runtimeSrc.matchAll(/name\s*===\s*'([a-z0-9_]+)'/g)].map((m) => m[1]);
-  assert.equal(handlerNames.length, 45, 'Expected exactly 45 tool handlers in v9-live-runtime.mjs');
-  assert.deepEqual([...handlerNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Runtime handlers must match declared 45 tools 1-to-1');
+  assert.equal(handlerNames.length, 50, 'Expected exactly 50 tool handlers in v9-live-runtime.mjs');
+  assert.deepEqual([...handlerNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Runtime handlers must match declared 50 tools 1-to-1');
 
   // Verify fail-closed fallback for non-allowlisted tools
   assert.match(runtimeSrc, /return\s*\{\s*ok:\s*false,\s*error:\s*'TOOL_NOT_ALLOWLISTED'\s*\}/);

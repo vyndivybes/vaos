@@ -95,6 +95,7 @@ import legacyReconciliation from './api/legacy-reconciliation.mjs';
 import v9ConsolidatedIntelligence from './api/v9-consolidated-intelligence.mjs';
 import engineeringTwin from './api/engineering-twin.mjs';
 import operationalCommissioning from './api/operational-commissioning.mjs';
+import federatedEngineeringOs from './api/federated-engineering-os.mjs';
 
 export const DEFAULT_API_HANDLERS = Object.freeze({
   // Canonical V9 Core, Auth/SSO & Governance
@@ -121,6 +122,7 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/v9-consolidated-intelligence': v9ConsolidatedIntelligence,
   '/api/engineering-twin': engineeringTwin,
   '/api/operational-commissioning': operationalCommissioning,
+  '/api/federated-engineering-os': federatedEngineeringOs,
   '/api/missions': missions,
   '/api/prelaunch-workforce': prelaunchWorkforce,
   '/api/prelaunch-recovery': prelaunchRecovery,

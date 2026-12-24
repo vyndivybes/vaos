@@ -167,7 +167,7 @@ test('GET status exposes P3-4B–E admission readiness and never the credential'
   assert.equal(res.status,200);assert.ok(!text.includes(SECRET));assert.equal(JSON.parse(text).data.ready,true);
 });
 
-test('LIVE_TOKEN binds 30 read-only autonomous UI/telemetry/Gemini tools and live dashboard context',async()=>{
+test('LIVE_TOKEN binds 35 read-only autonomous UI/telemetry/Gemini/IT13-memory tools and live dashboard context',async()=>{
   let sent;
   const h=make(async(u,i)=>{sent=JSON.parse(i.body);return ok({name:'auth_tokens/live-tools-1'});});
   const res=await h(req({operation:'LIVE_TOKEN',voice:'Kore',tools:true,context:'Active Workspace: 01 Executive Command | 16/16 roles'}));
@@ -185,20 +185,22 @@ test('LIVE_TOKEN binds 30 read-only autonomous UI/telemetry/Gemini tools and liv
     'read_factory_digital_thread','read_automation_stack_status','read_intelligence_and_portfolio',
     'toggle_live_vision','run_gemini_grounded_research','run_structured_extraction','manage_file_search_rag',
     'run_studio_media_generation','run_batch_or_embedding_job','run_adk_multi_agent_panel',
+    'recall_enterprise_memory','record_founder_decision','delete_enterprise_memory','read_workforce_accomplishments','run_management_briefing',
   ]){
     assert.ok(declNames.includes(expected),`missing tool ${expected}`);
   }
-  assert.equal(declNames.length,30);
+  assert.equal(declNames.length,35);
   assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',context:'x'.repeat(6001)}))).status,422);
   assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',tools:'yes'}))).status,422);
 });
 
-test('GET status exposes 49 integrated Gemini capabilities and explicitly excludes Live Avatars (#3)',async()=>{
+test('GET status exposes 49 integrated Gemini capabilities, 35 Live tools (IT13 memory), and excludes Live Avatars (#3)',async()=>{
   const h=make(async()=>ok({}));
   const d=(await body(await h({...req(undefined),method:'GET'}))).data;
   assert.equal(d.capabilities.totalIntegrated,49);
   assert.deepEqual(d.capabilities.excluded,['live_avatars_mp4']);
-  assert.equal(d.capabilities.liveToolsCount,30);
+  assert.equal(d.capabilities.liveToolsCount,35);
+  assert.equal(d.capabilities.enterpriseMemoryIT13,true);
   assert.equal(d.voicesCount,30);
 });
 

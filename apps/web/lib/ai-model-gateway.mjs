@@ -1,3 +1,4 @@
+import { createStagingDoExecutionFence, createStagingDoQuotaStore } from './staging-quota-object.mjs';
 /**
  * Environment wiring for the P0-A unified AI model gateway.
  *
@@ -69,6 +70,9 @@ function unavailableQuotaStore() {
 export function resolveQuotaAdmission(env, { now = () => new Date(), limits = undefined } = {}) {
   if (env?.VAOS_AI_QUOTA_STORE && typeof env.VAOS_AI_QUOTA_STORE.claim === 'function') {
     return createAiQuotaAdmission({ store: env.VAOS_AI_QUOTA_STORE, now, ...(limits ? { limits } : {}) });
+  }
+  if (env?.STAGING_QUOTA_DO) {
+    return createAiQuotaAdmission({ store: createStagingDoQuotaStore(env.STAGING_QUOTA_DO), now, ...(limits ? { limits } : {}) });
   }
   if (typeof env?.SUPABASE_URL === 'string' && env.SUPABASE_URL.trim()
       && typeof env?.VAOS_DB_RPC_SECRET === 'string' && env.VAOS_DB_RPC_SECRET.trim()) {
@@ -147,6 +151,9 @@ function resolveTelemetryRecorder(env) {
 }
 
 function resolveExecutionFence(env) {
+  if (env?.STAGING_QUOTA_DO) {
+    return createStagingDoExecutionFence(env.STAGING_QUOTA_DO, providerQuotaScope);
+  }
   if (typeof env?.SUPABASE_URL !== 'string' ||
       !env.SUPABASE_URL.trim() ||
       typeof env?.VAOS_DB_RPC_SECRET !== 'string' ||

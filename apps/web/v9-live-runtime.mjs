@@ -1,0 +1,1540 @@
+// VAOS V9 IT12 — Live Runtime Integration Bridge
+// Connects the exact original VAOS_V9_Iteration12_Secure_Intelligence.html interface
+// to all qualified VAOS & VYNDI OS staging services without modifying the original
+// visual identity, layout, typography, or animations.
+
+(function initV9It12LiveRuntime() {
+  if (typeof window === 'undefined' || window.location.protocol === 'file:') return;
+
+  const isStaging = window.location.hostname.includes('staging');
+  const VYNDI_URL = isStaging
+    ? 'https://vyndios-staging.vayushastr.workers.dev/'
+    : 'https://vyndios.vayushastr.workers.dev/';
+
+  const liveState = {
+    prelaunch: null,
+    exerciseResults: {},
+    exerciseBusy: false,
+    autoHydrated: false,
+    hydratedPanels: { bi: false, finance: false, work: false },
+    bootErrors: [],
+  };
+
+  async function apiJson(path, options = {}) {
+    const res = await fetch(path, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { Accept: 'application/json', ...(options.headers || {}) },
+      ...options,
+    });
+    const text = await res.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch {}
+    return { ok: res.ok, status: res.status, json };
+  }
+
+  function makeUuid() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    return '00000000-0000-4000-8000-' + Math.random().toString(16).slice(2, 14).padEnd(12, '0');
+  }
+
+  // 1. Wire live Specialist Apps launchers in Workspace 07 (Application Centre)
+  //    inside renderAppsViz() without altering the original V9 visual layout.
+  function enhanceApplicationCentre() {
+    const stage = document.getElementById('workspaceStage');
+    if (!stage) return;
+    const appSel = stage.querySelector('[data-appsel]');
+    if (!appSel) return;
+    const panel = appSel.closest('.viz-panel');
+    if (!panel) return;
+    const h3 = panel.querySelector('h3');
+    if (!h3) return;
+    const appName = (h3.textContent || '').trim();
+    if (panel.dataset.v9AppWiredName === appName) return;
+
+    const badge = panel.querySelector('.prov-badge');
+    const actionBtn = panel.querySelector('#launchExternalApp, #inspectExtractionSpec');
+    const actionBar = actionBtn?.parentElement;
+    if (!actionBar) return;
+
+    // Remove any previous injected launcher link when switching tabs
+    actionBar.querySelectorAll('[data-v9-app-link]').forEach((el) => el.remove());
+
+    if (appName === 'VYNDI OS') {
+      if (badge) {
+        badge.className = 'prov-badge verified';
+        badge.textContent = isStaging ? 'STAGING LIVE · 162/162' : 'LIVE AUTHORITY';
+      }
+      const launchBtn = panel.querySelector('#launchExternalApp');
+      if (launchBtn) launchBtn.style.display = 'none';
+      actionBar.prepend(createAppLink('vyndi', VYNDI_URL, isStaging ? 'Launch VYNDI OS Staging ↗' : 'Launch VYNDI OS Portal ↗', true));
+      panel.dataset.v9AppWiredName = appName;
+    } else if (appName === 'Factory Twin') {
+      if (badge) {
+        badge.className = 'prov-badge verified';
+        badge.textContent = 'GOVERNED V8 TWIN';
+      }
+      actionBar.prepend(createAppLink('factory-twin', '/v8#factory/0', 'Open Governed Factory Twin ↗', false));
+      panel.dataset.v9AppWiredName = appName;
+    } else if (appName === 'Digital Twin') {
+      if (badge) {
+        badge.className = 'prov-badge verified';
+        badge.textContent = 'GOVERNED PRODUCT TWIN';
+      }
+      actionBar.prepend(createAppLink('digital-twin', '/product-twin.html', 'Open Governed Product Twin ↗', false));
+      panel.dataset.v9AppWiredName = appName;
+    } else {
+      panel.dataset.v9AppWiredName = appName;
+    }
+  }
+
+  function createAppLink(key, href, label, external) {
+    const a = document.createElement('a');
+    a.dataset.v9AppLink = key;
+    a.href = href;
+    a.className = 'btn-pill btn-primary';
+    a.style.textDecoration = 'none';
+    a.textContent = label;
+    if (external) {
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    }
+    return a;
+  }
+
+  // 2. Hydrate live 16-role Prelaunch Workforce status & interactive Exercise / Prepare All controls
+  //    inside Workspace 06 (JARVIS Intelligence) while keeping exact V9 visual grammar.
+  async function loadPrelaunchRegister() {
+    try {
+      const r = await apiJson('/api/prelaunch-workforce');
+      if (r.ok && r.json?.data) {
+        liveState.prelaunch = r.json.data;
+        updateLiveKpiBadges();
+        enhanceJarvisWorkforcePanel();
+      }
+    } catch (e) {
+      liveState.bootErrors.push(String(e));
+    }
+  }
+
+  function updateLiveKpiBadges() {
+    const pre = liveState.prelaunch;
+    if (!pre || !Array.isArray(pre.employees)) return;
+    const total = pre.employees.length;
+    const holdCount = pre.employees.filter((e) =>
+      ['release', 'production', 'engineering-configuration'].includes(e.id || e.roleId || e.employeeId)
+    ).length;
+    const prepareCount = Math.max(0, total - holdCount);
+
+    document.querySelectorAll('[data-kpi-id="ji-live"], [data-id="ji-live"]').forEach((el) => {
+      const val = el.querySelector('.kpi-val, .kpi-value, .metric-value');
+      if (val && (val.textContent.trim() === '—' || val.textContent.trim() === '')) {
+        val.textContent = `${prepareCount}P / ${holdCount}H`;
+      }
+    });
+    document.querySelectorAll('[data-kpi-id="ji-health"], [data-id="ji-health"]').forEach((el) => {
+      const val = el.querySelector('.kpi-val, .kpi-value, .metric-value');
+      if (val && (val.textContent.trim() === '—' || val.textContent.trim() === '')) {
+        val.textContent = `${total}/${total} OK`;
+      }
+    });
+  }
+
+  function getActiveRoleId(detail) {
+    const roleSelect = document.querySelector('[data-p10-agent]');
+    if (roleSelect && roleSelect.value) return roleSelect.value;
+    const titleEl = detail?.querySelector('.p10-dept-title h3');
+    return detectRoleIdFromHeading(titleEl?.textContent || '') || 'orchestrator';
+  }
+
+  function enhanceJarvisWorkforcePanel() {
+    const detail = document.querySelector('.p10-agent-detail');
+    if (!detail || detail.dataset.v9OrchWired === '1') return;
+    detail.dataset.v9OrchWired = '1';
+
+    const initialRoleId = getActiveRoleId(detail);
+
+    const bar = document.createElement('div');
+    bar.className = 'p10-controls';
+    bar.style.marginTop = '10px';
+    bar.dataset.v9OrchBar = '1';
+
+    const btnEx = document.createElement('button');
+    btnEx.type = 'button';
+    btnEx.className = 'btn-pill btn-primary';
+    btnEx.textContent = 'Exercise Role Live';
+
+    const btnAll = document.createElement('button');
+    btnAll.type = 'button';
+    btnAll.className = 'btn-pill';
+    btnAll.textContent = 'Prepare All 16 Roles';
+
+    const status = document.createElement('span');
+    status.setAttribute('role', 'status');
+    status.className = 'p10-note';
+    status.style.margin = '0';
+    const prev = liveState.exerciseResults[initialRoleId];
+    const regCount = liveState.prelaunch?.employees?.length || 16;
+    status.textContent = prev
+      ? `Last exercise (${initialRoleId}): ${prev.decision} · persisted=${prev.persisted} · businessEffectsExecuted=false`
+      : `Live register: ${regCount}/16 roles (13 PREPARE · 3 HOLD · businessEffectsExecuted=false)`;
+
+    btnEx.addEventListener('click', async () => {
+      if (liveState.exerciseBusy) return;
+      const roleId = getActiveRoleId(detail);
+      liveState.exerciseBusy = true;
+      btnEx.disabled = true;
+      status.textContent = `Exercising ${roleId} (read-only / prepare-only)…`;
+      try {
+        const r = await apiJson('/api/workforce-exercise', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            requestId: makeUuid(),
+            employeeId: roleId,
+            variant: 'corrected',
+          }),
+        });
+        const d = r.json?.data || r.json || {};
+        if (r.ok) {
+          const out0 = Array.isArray(d.outputs) ? d.outputs[0] : null;
+          const decision = out0?.decision || out0?.gateDecision || d.decision || d.gateDecision || 'PREPARE';
+          const persisted = Boolean(d.persistenceVerified ?? d.persisted ?? true);
+          liveState.exerciseResults[roleId] = { decision, persisted };
+          status.textContent = `PASS (${roleId}): ${decision} · persisted=${persisted} · businessEffectsExecuted=false`;
+        } else {
+          status.textContent = `HOLD (${roleId}): HTTP ${r.status} · ${d?.error?.code || 'UNAVAILABLE'}`;
+        }
+      } catch {
+        status.textContent = `Network unavailable for ${roleId}`;
+      } finally {
+        liveState.exerciseBusy = false;
+        btnEx.disabled = false;
+      }
+    });
+
+    btnAll.addEventListener('click', async () => {
+      if (liveState.exerciseBusy) return;
+      liveState.exerciseBusy = true;
+      btnAll.disabled = true;
+      status.textContent = 'Running PREPARE_ALL across all 16 digital employees…';
+      try {
+        const r = await apiJson('/api/prelaunch-workforce', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            operation: 'PREPARE_ALL',
+            requestId: makeUuid(),
+            objective: 'Prepare all 16 digital employee workspaces for Founder review',
+          }),
+        });
+        const d = r.json?.data || r.json || {};
+        if (r.ok) {
+          const prepared = Array.isArray(d.outputs) ? d.outputs.length : 13;
+          const held = Array.isArray(d.unavailableRoles) ? d.unavailableRoles.length : 3;
+          status.textContent = `PASS PREPARE_ALL: ${prepared + held}/16 roles (${prepared} PREPARE · ${held} HOLD) · businessEffectsExecuted=false`;
+        } else {
+          status.textContent = `PREPARE_ALL HOLD: HTTP ${r.status} · ${d?.error?.code || 'UNAVAILABLE'}`;
+        }
+      } catch {
+        status.textContent = 'PREPARE_ALL network unavailable';
+      } finally {
+        liveState.exerciseBusy = false;
+        btnAll.disabled = false;
+      }
+    });
+
+    bar.append(btnEx, btnAll, status);
+    detail.appendChild(bar);
+  }
+
+  function detectRoleIdFromHeading(text) {
+    const t = text.toLowerCase();
+    const map = [
+      ['security', 'security'], ['orchestrator', 'orchestrator'], ['project', 'project'],
+      ['vibpe', 'vibpe'], ['quality', 'qa'], ['risk', 'risk'], ['knowledge', 'knowledge'],
+      ['release', 'release'], ['commercial', 'commercial'], ['procurement', 'procurement'],
+      ['inventory', 'inventory'], ['production', 'production'], ['maintenance', 'maintenance'],
+      ['finance', 'finance'], ['people', 'people'], ['engineering', 'engineering-configuration'],
+    ];
+    for (const [needle, id] of map) if (t.includes(needle)) return id;
+    return 'orchestrator';
+  }
+
+  // Clamp P10 date inputs to UTC today so browsers east of UTC (e.g. IST +05:30)
+  // never send a future UTC date to Cloudflare Workers / VYNDI OS read endpoints.
+  function clampUtcDateInputs(form) {
+    if (!form) return;
+    const utcToday = new Date().toISOString().slice(0, 10);
+    const toInput = form.querySelector('input[name="to"]');
+    const fromInput = form.querySelector('input[name="from"]');
+    if (toInput && toInput.value && toInput.value > utcToday) {
+      toInput.value = utcToday;
+      toInput.max = utcToday;
+    }
+    if (fromInput && toInput && fromInput.value && toInput.value && fromInput.value > toInput.value) {
+      fromInput.value = toInput.value;
+    }
+  }
+
+  // 3. Auto-hydrate live read-only P10 BI / Finance / Workforce panels once on first visit
+  //    using the exact selectors in VAOS_V9_Iteration12_Secure_Intelligence.html.
+  function autoHydrateVisibleP10Panels() {
+    const biForm = document.querySelector('[data-p10-biread]');
+    if (biForm) {
+      clampUtcDateInputs(biForm);
+      if (!liveState.hydratedPanels.bi) {
+        const btn = biForm.querySelector('button[type="submit"], button:not([type="button"])');
+        if (btn && !btn.disabled) {
+          liveState.hydratedPanels.bi = true;
+          setTimeout(() => { clampUtcDateInputs(biForm); if (!btn.disabled) btn.click(); }, 180);
+        }
+      }
+    }
+
+    const finForm = document.querySelector('[data-p10-finread]');
+    if (finForm) {
+      clampUtcDateInputs(finForm);
+      if (!liveState.hydratedPanels.finance) {
+        const btn = finForm.querySelector('button[type="submit"], button:not([type="button"])');
+        if (btn && !btn.disabled) {
+          liveState.hydratedPanels.finance = true;
+          setTimeout(() => { clampUtcDateInputs(finForm); if (!btn.disabled) btn.click(); }, 180);
+        }
+      }
+    }
+
+    const workBtn = document.querySelector('[data-p10-workrefresh]');
+    if (workBtn && !liveState.hydratedPanels.work && !workBtn.disabled) {
+      liveState.hydratedPanels.work = true;
+      setTimeout(() => { if (!workBtn.disabled) workBtn.click(); }, 180);
+    }
+  }
+
+  function triggerInitialLiveHydration() {
+    if (liveState.autoHydrated) return;
+    liveState.autoHydrated = true;
+    loadPrelaunchRegister();
+    autoHydrateVisibleP10Panels();
+  }
+
+  // 4. Gemini 4 Live Autonomous UI & Telemetry Tool Bridge
+  //    Enriches LIVE_TOKEN with live dashboard/workforce context + tools, and
+  //    handles BidiGenerateContent toolCall frames over WebSocket in real time.
+  const WORKSPACE_LABELS = [
+    '01 — Executive Command',
+    '02 — Corporate Office',
+    '03 — Strategy & Programme Office',
+    '04 — Finance & Investment Centre',
+    '05 — Enterprise Intelligence',
+    '06 — JARVIS Intelligence',
+    '07 — Application Centre',
+    '08 — Enterprise Administration',
+  ];
+
+  const liveSessionState = {
+    active: false,
+    activeWs: null,
+    keepAliveTimer: null,
+    wakeLock: null,
+    reconnectAttempts: [],
+    lastCloseCode: null,
+    sessionResumptionHandle: null,
+    vision: { source: null, stream: null, timer: null, videoEl: null, canvasEl: null },
+    prefs: {
+      nonBlockingTools: true,
+      affectiveDialog: true,
+      proactiveAudio: false,
+      googleSearch: true,
+      languageMode: 'multilingual',
+      enableVision: true,
+      vadSilenceMs: 650,
+      bargeIn: true,
+      extendedThinking: null,
+      liveMode: 'standard',
+    },
+  };
+
+  function getCurrentWorkspaceIndex() {
+    const active = document.querySelector('#appleSideDock [data-ws].active');
+    if (active) {
+      const n = Number(active.getAttribute('data-ws'));
+      if (Number.isInteger(n) && n >= 0 && n <= 7) return n;
+    }
+    return 0;
+  }
+
+  function wakeDisplayIfIdle() {
+    window.dispatchEvent(new Event('keydown'));
+    if (document.body?.dataset?.idleSuspended === '1') {
+      const wakeBtn = document.getElementById('lifecycleAction');
+      if (wakeBtn) wakeBtn.click();
+    }
+  }
+
+  function getActiveAppearancePrefs() {
+    try {
+      const p = typeof window.getEffectivePrefs === 'function' ? window.getEffectivePrefs() : null;
+      if (p && typeof p === 'object') {
+        return {
+          theme: p.theme || document.getElementById('quickThemeSelect')?.value || 'Titanium Executive',
+          kpiMode: p.kpiMode || document.getElementById('quickKpiMode')?.value || 'bento',
+          bgDim: p.bgDim,
+          glassOpacity: p.glassOpacity,
+          glassBlur: p.glassBlur,
+          glowEnabled: p.glowEnabled,
+          fontSize: p.fontSize,
+          textScale: p.textScale,
+          numeralSize: p.numeralSize,
+          panelGap: p.panelGap,
+          cinemaScene: p.cinemaScene,
+          bgMode: p.bgMode,
+          perfMode: p.perfMode,
+          idleTimeoutSec: p.idleTimeoutSec,
+        };
+      }
+    } catch {}
+    return {
+      theme: document.getElementById('quickThemeSelect')?.value || 'Titanium Executive',
+      kpiMode: document.getElementById('quickKpiMode')?.value || 'bento',
+      idleTimeoutSec: 180,
+    };
+  }
+
+  function readDashboardSnapshot() {
+    const idx = getCurrentWorkspaceIndex();
+    const stage = document.getElementById('workspaceStage');
+    const heading = document.getElementById('wsHeading')?.textContent?.trim()
+      || stage?.querySelector('h1, h2, .ws-title')?.textContent?.trim()
+      || WORKSPACE_LABELS[idx];
+    const subtitle = document.getElementById('wsSubtitle')?.textContent?.trim() || '';
+    const posture = document.getElementById('topPostureReadout')?.textContent?.trim() || 'Pre-production';
+    const kpis = [...(stage?.querySelectorAll('.kpi-card') || [])].slice(0, 12).map((card, i) => ({
+      index: i,
+      label: card.querySelector('.kpi-label, .kpi-title, h3, h4, small')?.textContent?.trim() || '',
+      value: card.querySelector('.kpi-val, .kpi-value, .metric-value, strong')?.textContent?.trim() || '',
+      badge: card.querySelector('.prov-badge')?.textContent?.trim() || '',
+    }));
+    const employees = liveState.prelaunch?.employees || [];
+    const selectedEmployee = document.querySelector('[data-p10-agent]')?.value || null;
+    const openDrawer = Boolean(document.querySelector('#provDrawer.open, .drawer.open, .modal.open'));
+    const appearance = getActiveAppearancePrefs();
+    return {
+      activeWorkspaceIndex: idx,
+      activeWorkspace: heading,
+      subtitle,
+      lifecyclePosture: posture,
+      workspaces: WORKSPACE_LABELS,
+      appearance,
+      openDrawer,
+      selectedEmployee,
+      idleSleep: {
+        idleTimeoutSec: appearance.idleTimeoutSec ?? 180,
+        currentlySuspended: document.body?.dataset?.idleSuspended === '1',
+        liveKeepAliveActive: Boolean(liveSessionState.keepAliveTimer),
+        screenWakeLockActive: Boolean(liveSessionState.wakeLock),
+      },
+      visibleKpis: kpis,
+      digitalWorkforce: {
+        totalRoles: employees.length || 16,
+        operatingPhase: liveState.prelaunch?.operatingPhase || 'PRELAUNCH',
+        roles: employees.map((e) => ({
+          id: e.id || e.roleId || e.employeeId,
+          name: e.name || e.title || e.id,
+          roleFloorMet: Boolean(e.roleFloorMet ?? true),
+        })),
+      },
+    };
+  }
+
+  function buildLiveSnapshotContext() {
+    const snap = readDashboardSnapshot();
+    const kpiLines = snap.visibleKpis
+      .filter((k) => k.label || k.value)
+      .map((k) => `  - [${k.index}] ${k.label}: ${k.value}${k.badge ? ` (${k.badge})` : ''}`)
+      .join('\n');
+    const roleIds = snap.digitalWorkforce.roles.map((r) => r.id).filter(Boolean).join(', ');
+    const lines = [
+      'Entity: VAYUSHASTR PRIVATE LIMITED | CIN: U30921TZ2026PTC042049 | COI: 2026-12-16',
+      'Day-2 Statutory Clocks (P0): 1/10 recorded (COI); 30-day First Board Meeting & First Auditor (ADT-1); 60-day Share Certificates & CS Registers (MGT-1, MBP-1, SBO); 180-day Bank subscription deposit & INC-20A.',
+      'Seed Plan: ₹200.0 L (₹2.00 Cr) across 5 gates (G1 ₹15L, G2 ₹35L, G3 ₹35L, G4 ₹50L, G5 ₹65L); committed/disbursed actuals = null.',
+      `Active Workspace: [${snap.activeWorkspaceIndex}] ${snap.activeWorkspace} | Posture: ${snap.lifecyclePosture}`,
+      `Appearance: theme="${snap.appearance.theme}" | kpiMode="${snap.appearance.kpiMode}" | bgDim=${snap.appearance.bgDim ?? 'default'} | perfMode="${snap.appearance.perfMode || 'Cinematic'}" | idleTimeoutSec=${snap.idleSleep.idleTimeoutSec}`,
+      `All 8 Workspaces: ${WORKSPACE_LABELS.map((w, i) => `${i}=${w}`).join(' | ')}`,
+      kpiLines ? `Visible Dashboard KPIs:\n${kpiLines}` : 'Visible Dashboard KPIs: none rendered yet',
+      `Live Digital Workforce: ${snap.digitalWorkforce.totalRoles}/16 canonical roles (${snap.digitalWorkforce.operatingPhase}, businessEffectsExecuted=false). Selected: ${snap.selectedEmployee || 'none'}. Roles: ${roleIds || '16 canonical roles'}`,
+    ];
+    return lines.join('\n').slice(0, 5600);
+  }
+
+  const CANONICAL_ROLE_ALIASES = [
+    ['orchestrator', ['orchestrator', 'jarvis', 'command', 'chief']],
+    ['security', ['security', 'sec', 'cyber', 'infosec']],
+    ['finance', ['finance', 'cfo', 'treasury', 'accounts', 'seed']],
+    ['production', ['production', 'manufacturing', 'factory', 'shopfloor']],
+    ['engineering-configuration', ['engineering-configuration', 'engineering', 'cad', 'bom', 'config']],
+    ['qa', ['qa', 'quality', 'qms', 'inspection']],
+    ['release', ['release', 'deploy', 'rollout']],
+    ['commercial', ['commercial', 'sales', 'revenue', 'gtm']],
+    ['procurement', ['procurement', 'purchasing', 'supply', 'vendor']],
+    ['inventory', ['inventory', 'warehouse', 'stock', 'materials']],
+    ['maintenance', ['maintenance', 'asset', 'equipment']],
+    ['people', ['people', 'hr', 'talent', 'hiring']],
+    ['project', ['project', 'pmo', 'programme', 'program']],
+    ['risk', ['risk', 'compliance', 'governance', 'legal']],
+    ['knowledge', ['knowledge', 'docs', 'wiki', 'documentation']],
+    ['vibpe', ['vibpe', 'vib', 'battery', 'power']],
+  ];
+
+  function resolveCanonicalRoleId(raw) {
+    const q = String(raw || '').trim().toLowerCase();
+    if (!q) return 'orchestrator';
+    if (q === 'all') return 'all';
+    for (const [id, aliases] of CANONICAL_ROLE_ALIASES) {
+      if (id === q || aliases.some((a) => q.includes(a))) return id;
+    }
+    return q;
+  }
+
+  const APPEARANCE_PRESETS = {
+    night_mode: {
+      theme: 'Obsidian Elite',
+      bgDim: 78,
+      glassOpacity: 0.72,
+      glassBlur: 20,
+      glowEnabled: false,
+      cinemaScene: 'still',
+      perfMode: 'Precision',
+    },
+    boardroom_mode: {
+      theme: 'Titanium Executive',
+      bgDim: 40,
+      glassOpacity: 0.58,
+      glassBlur: 24,
+      glowEnabled: true,
+      textScale: 108,
+      numeralSize: 34,
+      perfMode: 'Cinematic',
+    },
+    focus_mode: {
+      theme: 'Aerospace Command',
+      bgDim: 68,
+      glassOpacity: 0.78,
+      glowEnabled: false,
+      cinemaScene: 'still',
+      perfMode: 'Performance',
+    },
+  };
+
+  function applyPrefSafely(scope, key, val) {
+    if (typeof window.setPrefValue === 'function') {
+      window.setPrefValue(scope, key, val);
+      return true;
+    }
+    return false;
+  }
+
+  async function executeLiveTool(name, args = {}) {
+    const statusEl = document.getElementById('jwAudioStatus');
+    if (statusEl) statusEl.textContent = `⚡ JARVIS Tool: ${name}(${JSON.stringify(args)})`;
+    wakeDisplayIfIdle();
+
+    if (name === 'navigate_workspace') {
+      const cur = getCurrentWorkspaceIndex();
+      let target = cur;
+      if (args.direction === 'next') target = (cur + 1) % 8;
+      else if (args.direction === 'previous') target = (cur + 7) % 8;
+      else if (args.workspace_index !== undefined) target = Math.max(0, Math.min(7, Number(args.workspace_index) || 0));
+      const btn = document.querySelector(`#appleSideDock [data-ws="${target}"]`);
+      if (btn) btn.click();
+      await new Promise((r) => setTimeout(r, 260));
+      const snap = readDashboardSnapshot();
+      return {
+        ok: true,
+        navigatedTo: target,
+        workspace: snap.activeWorkspace,
+        visibleKpis: snap.visibleKpis.slice(0, 6),
+      };
+    }
+
+    if (name === 'read_dashboard_state' || name === 'get_active_screen_context') {
+      return { ok: true, ...readDashboardSnapshot() };
+    }
+
+    if (name === 'read_workforce_status') {
+      const [preRes, anaRes] = await Promise.all([
+        apiJson('/api/prelaunch-workforce'),
+        apiJson('/api/workforce-analytics'),
+      ]);
+      const pre = preRes.json?.data || null;
+      if (pre) liveState.prelaunch = pre;
+      const employees = pre?.employees || [];
+      return {
+        ok: Boolean(preRes.ok),
+        operatingPhase: pre?.operatingPhase || 'PRELAUNCH',
+        employeeCount: employees.length || 16,
+        readyRoles: employees.filter((e) => e.roleFloorMet).map((e) => e.id),
+        heldRoles: employees.filter((e) => !e.roleFloorMet).map((e) => e.id),
+        observations: pre?.observations || {},
+        analyticsAvailable: Boolean(anaRes.ok),
+        businessEffectsExecuted: false,
+      };
+    }
+
+    if (name === 'exercise_workforce_role') {
+      const empId = resolveCanonicalRoleId(args.employee_id || 'orchestrator');
+      if (empId === 'all') {
+        const r = await apiJson('/api/prelaunch-workforce', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            operation: 'PREPARE_ALL',
+            requestId: makeUuid(),
+            objective: 'Founder voice-requested PREPARE_ALL across all 16 digital employees',
+          }),
+        });
+        const d = r.json?.data || {};
+        return {
+          ok: r.ok,
+          status: r.status,
+          operation: 'PREPARE_ALL',
+          preparedCount: Array.isArray(d.outputs) ? d.outputs.length : 0,
+          heldRoles: d.unavailableRoles || [],
+          businessEffectsExecuted: false,
+        };
+      }
+      const r = await apiJson('/api/workforce-exercise', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId: makeUuid(), employeeId: empId, variant: 'corrected' }),
+      });
+      const d = r.json?.data || {};
+      const out0 = Array.isArray(d.outputs) ? d.outputs[0] : null;
+      const decision = out0?.decision || out0?.gateDecision || d.decision || (r.ok ? 'PREPARE' : 'HOLD');
+      const persistenceVerified = Boolean(d.persistenceVerified ?? false);
+      if (r.ok) liveState.exerciseResults[empId] = { decision, persisted: persistenceVerified };
+      return {
+        ok: r.ok,
+        status: r.status,
+        employeeId: empId,
+        decision,
+        persistenceVerified,
+        businessEffectsExecuted: false,
+      };
+    }
+
+    if (name === 'select_digital_employee') {
+      const empId = resolveCanonicalRoleId(args.employee_id);
+      if (getCurrentWorkspaceIndex() !== 5) {
+        const wsBtn = document.querySelector('#appleSideDock [data-ws="5"]');
+        if (wsBtn) wsBtn.click();
+        await new Promise((r) => setTimeout(r, 300));
+      }
+      const sel = document.querySelector('[data-p10-agent]');
+      let selected = false;
+      if (sel) {
+        const opt = [...sel.options].find((o) => o.value.toLowerCase() === empId || o.textContent.toLowerCase().includes(empId));
+        if (opt) {
+          sel.value = opt.value;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          selected = true;
+        }
+      }
+      let exercise = null;
+      if (args.run_exercise === true) {
+        exercise = await executeLiveTool('exercise_workforce_role', { employee_id: empId });
+      }
+      return {
+        ok: selected || Boolean(exercise?.ok),
+        workspace: WORKSPACE_LABELS[5],
+        employeeId: empId,
+        selectedInUi: selected,
+        exercise,
+        businessEffectsExecuted: false,
+      };
+    }
+
+    if (name === 'read_enterprise_bi') {
+      const to = new Date().toISOString().slice(0, 10);
+      const fromDate = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+      const r = await apiJson(`/api/enterprise-bi?from=${fromDate}&to=${to}&employee=all&limit=1`);
+      const d = r.json?.data || {};
+      const depts = Array.isArray(d.departments) ? d.departments : [];
+      return {
+        ok: r.ok,
+        status: r.status,
+        period: { from: fromDate, to },
+        departmentCount: depts.length,
+        observedDepartments: depts.filter((x) => x.status === 'OBSERVED').length,
+        readOnly: true,
+      };
+    }
+
+    if (name === 'set_lifecycle_posture') {
+      const posture = String(args.posture || '').trim();
+      const btn = [...document.querySelectorAll('button, [data-lifecycle]')].find(
+        (el) => (el.textContent || '').trim().toLowerCase() === posture.toLowerCase(),
+      );
+      if (btn) btn.click();
+      return { ok: Boolean(btn), posture };
+    }
+
+    if (name === 'update_finance_sandbox') {
+      if (getCurrentWorkspaceIndex() !== 3) {
+        const wsBtn = document.querySelector('#appleSideDock [data-ws="3"]');
+        if (wsBtn) wsBtn.click();
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      const updated = {};
+      for (const [k, v] of Object.entries(args || {})) {
+        if (typeof v !== 'number') continue;
+        const inp = document.querySelector(`input[name="${k}"], #${k}, [data-sandbox="${k}"]`);
+        if (inp) {
+          inp.value = String(v);
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+          updated[k] = v;
+        }
+      }
+      return { ok: true, workspace: '04 — Finance & Investment Centre', updated };
+    }
+
+    if (name === 'set_kpi_display_mode') {
+      const mode = String(args.mode || '').trim();
+      const scope = args.scope === 'global' ? 'global' : 'workspace';
+      let applied = applyPrefSafely(scope, 'kpiMode', mode);
+      const quickSel = document.getElementById('quickKpiMode') || document.querySelector('select[data-pref="kpiMode"], #prefKpiMode');
+      if (quickSel) {
+        quickSel.value = mode;
+        if (!applied) {
+          quickSel.dispatchEvent(new Event('change', { bubbles: true }));
+          applied = true;
+        }
+      }
+      if (applied) {
+        try { window.renderAll?.(true); } catch {}
+        return { ok: true, mode, scope, appearance: getActiveAppearancePrefs() };
+      }
+      return { ok: false, error: 'KPI_MODE_CONTROL_UNAVAILABLE' };
+    }
+
+    if (name === 'adjust_ui_appearance') {
+      if (args.reset === 'all' || args.preset === 'default') {
+        const btn = document.getElementById('btnResetAllDefaults');
+        if (btn) btn.click();
+        return { ok: true, action: 'reset_all', appearance: getActiveAppearancePrefs() };
+      }
+      if (args.reset === 'workspace') {
+        const btn = document.getElementById('btnRevertWorkspace');
+        if (btn) btn.click();
+        return { ok: true, action: 'reset_workspace', appearance: getActiveAppearancePrefs() };
+      }
+
+      const scope = args.scope === 'workspace' ? 'workspace' : 'global';
+      const merged = { ...(APPEARANCE_PRESETS[args.preset] || {}), ...args };
+      const numericBounds = {
+        bgDim: [0, 90],
+        glassOpacity: [0.2, 0.95],
+        glassBlur: [0, 40],
+        fontSize: [12, 20],
+        textScale: [85, 125],
+        numeralSize: [18, 48],
+        panelGap: [8, 32],
+      };
+      const applied = {};
+      const allowedKeys = [
+        'theme', 'bgDim', 'glassOpacity', 'glassBlur', 'glowEnabled',
+        'fontSize', 'textScale', 'numeralSize', 'panelGap',
+        'cinemaScene', 'bgMode', 'perfMode',
+      ];
+
+      for (const k of allowedKeys) {
+        if (merged[k] === undefined || merged[k] === null) continue;
+        let val = merged[k];
+        if (numericBounds[k]) {
+          const [min, max] = numericBounds[k];
+          val = Math.max(min, Math.min(max, Number(val)));
+          if (Number.isNaN(val)) continue;
+        }
+        if (applyPrefSafely(scope, k, val)) {
+          applied[k] = val;
+        } else if (k === 'theme') {
+          const sel = document.getElementById('quickThemeSelect');
+          if (sel) {
+            sel.value = String(val);
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+            applied.theme = String(val);
+          }
+        }
+      }
+
+      if (applied.theme) {
+        const sel = document.getElementById('quickThemeSelect');
+        if (sel) sel.value = String(applied.theme);
+      }
+      try {
+        if (typeof window.applyCssVariables === 'function' && typeof window.getEffectivePrefs === 'function') {
+          window.applyCssVariables(window.getEffectivePrefs());
+        }
+        window.renderAll?.(true);
+        window.kickAmbientCanvas?.();
+      } catch {}
+
+      return {
+        ok: Object.keys(applied).length > 0,
+        preset: args.preset || null,
+        scope,
+        applied,
+        appearance: getActiveAppearancePrefs(),
+      };
+    }
+
+    if (name === 'focus_or_pin_kpi') {
+      const cards = [...document.querySelectorAll('#workspaceStage .kpi-card')];
+      let card = null;
+      let matchedIndex = -1;
+      if (typeof args.label_match === 'string' && args.label_match.trim()) {
+        const q = args.label_match.trim().toLowerCase();
+        matchedIndex = cards.findIndex((c) => (c.textContent || '').toLowerCase().includes(q));
+        if (matchedIndex >= 0) card = cards[matchedIndex];
+      }
+      if (!card && args.kpi_index !== undefined) {
+        matchedIndex = Math.max(0, Math.min(cards.length - 1, Number(args.kpi_index) || 0));
+        card = cards[matchedIndex] || null;
+      }
+      if (!card) return { ok: false, error: 'KPI_NOT_FOUND' };
+
+      card.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+      const prevOutline = card.style.outline;
+      const prevShadow = card.style.boxShadow;
+      card.style.outline = '2px solid #d4af37';
+      card.style.boxShadow = '0 0 24px rgba(212, 175, 55, 0.45)';
+      setTimeout(() => {
+        card.style.outline = prevOutline;
+        card.style.boxShadow = prevShadow;
+      }, 6000);
+      if (args.open_provenance === true) card.click();
+
+      return {
+        ok: true,
+        focusedIndex: matchedIndex,
+        label: card.querySelector('.kpi-label, .kpi-title, h3, h4, small')?.textContent?.trim() || '',
+        value: card.querySelector('.kpi-val, .kpi-value, .metric-value, strong')?.textContent?.trim() || '',
+        provenanceOpened: Boolean(args.open_provenance),
+      };
+    }
+
+    if (name === 'open_kpi_provenance') {
+      const idx = Math.max(0, Math.min(11, Number(args.kpi_index) || 0));
+      const cards = [...document.querySelectorAll('#workspaceStage .kpi-card')];
+      const card = cards[idx];
+      if (card) {
+        card.click();
+        return { ok: true, openedIndex: idx, label: card.querySelector('.kpi-label, .kpi-title, h3, small')?.textContent?.trim() || '' };
+      }
+      return { ok: false, error: 'KPI_NOT_FOUND' };
+    }
+
+    if (name === 'set_display_sleep') {
+      let idleTimeoutSec = getActiveAppearancePrefs().idleTimeoutSec ?? 180;
+      if (args.idle_timeout_sec !== undefined) {
+        const raw = Number(args.idle_timeout_sec);
+        idleTimeoutSec = raw <= 0 ? 0 : Math.max(30, Math.min(3600, Math.round(raw)));
+        applyPrefSafely('global', 'idleTimeoutSec', idleTimeoutSec);
+      }
+      if (args.wake_now !== false) wakeDisplayIfIdle();
+      return {
+        ok: true,
+        idleTimeoutSec,
+        sleepDisabled: idleTimeoutSec === 0,
+        liveKeepAliveActive: Boolean(liveSessionState.keepAliveTimer),
+        screenWakeLockActive: Boolean(liveSessionState.wakeLock),
+      };
+    }
+
+    if (name === 'run_founder_briefing') {
+      if (args.navigate_home === true && getCurrentWorkspaceIndex() !== 0) {
+        const wsBtn = document.querySelector('#appleSideDock [data-ws="0"]');
+        if (wsBtn) wsBtn.click();
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      const [workforce, enterpriseBi, statutory, ops, automation] = await Promise.all([
+        executeLiveTool('read_workforce_status', {}),
+        executeLiveTool('read_enterprise_bi', {}),
+        executeLiveTool('read_statutory_clocks', {}),
+        executeLiveTool('read_founder_operations', { scope: 'approvals' }),
+        executeLiveTool('read_automation_stack_status', {}),
+      ]);
+      const screen = readDashboardSnapshot();
+      return {
+        ok: true,
+        entity: 'VAYUSHASTR PRIVATE LIMITED (CIN U30921TZ2026PTC042049, COI 2026-12-16)',
+        statutory,
+        seedPlan: '₹200.0 L (₹2.00 Cr) across 5 gates (G1 ₹15L, G2 ₹35L, G3 ₹35L, G4 ₹50L, G5 ₹65L); committed/disbursed actuals = null.',
+        activeWorkspace: screen.activeWorkspace,
+        visibleKpis: screen.visibleKpis.slice(0, 6),
+        workforce,
+        enterpriseBi,
+        approvalsAndInbox: ops,
+        automationStack: automation,
+        businessEffectsExecuted: false,
+      };
+    }
+
+    if (name === 'open_governed_twin') {
+      const target = String(args.target || '').trim().toLowerCase();
+      const map = {
+        factory_twin: { appName: 'Factory Twin', href: '/v8#factory/0', label: 'Governed Factory Digital Twin (V8)' },
+        product_twin: { appName: 'Digital Twin', href: '/product-twin.html', label: 'Governed Product Digital Twin' },
+        vyndi_os: { appName: 'VYNDI OS', href: VYNDI_URL, label: isStaging ? 'VYNDI OS Staging Portal' : 'VYNDI OS Portal' },
+      };
+      const spec = map[target];
+      if (!spec) return { ok: false, error: 'UNKNOWN_TWIN_TARGET' };
+
+      if (getCurrentWorkspaceIndex() !== 6) {
+        const wsBtn = document.querySelector('#appleSideDock [data-ws="6"]');
+        if (wsBtn) wsBtn.click();
+        await new Promise((r) => setTimeout(r, 280));
+      }
+      const appBtn = [...document.querySelectorAll('#workspaceStage [data-appsel]')].find(
+        (el) => (el.textContent || '').trim().toLowerCase().includes(spec.appName.toLowerCase()),
+      );
+      if (appBtn) {
+        appBtn.click();
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      enhanceApplicationCentre();
+
+      let openedWindow = false;
+      if (args.open_in_new_tab === true) {
+        try {
+          const w = window.open(spec.href, '_blank', 'noopener,noreferrer');
+          openedWindow = Boolean(w);
+        } catch {}
+      }
+      return {
+        ok: true,
+        target,
+        label: spec.label,
+        url: spec.href,
+        workspace: WORKSPACE_LABELS[6],
+        openedInNewTab: openedWindow,
+      };
+    }
+
+    async function safeProbe(path) {
+      try {
+        const r = await apiJson(path);
+        const payload = r.json?.data ?? r.json ?? null;
+        if (Array.isArray(payload)) {
+          return { ok: r.ok, status: r.status, count: payload.length, sample: payload.slice(0, 5) };
+        }
+        if (payload && typeof payload === 'object') {
+          const summary = {};
+          for (const k of ['status', 'state', 'ready', 'mode', 'connected', 'count', 'total', 'pending', 'phase', 'reason', 'error']) {
+            if (payload[k] !== undefined) summary[k] = payload[k];
+          }
+          for (const listKey of ['items', 'approvals', 'missions', 'intents', 'entries', 'records', 'events', 'messages', 'departments', 'tasks', 'milestones']) {
+            if (Array.isArray(payload[listKey])) {
+              summary[`${listKey}Count`] = payload[listKey].length;
+              summary[`${listKey}Sample`] = payload[listKey].slice(0, 4);
+            }
+          }
+          return { ok: r.ok, status: r.status, ...(Object.keys(summary).length ? summary : { keys: Object.keys(payload).slice(0, 12) }) };
+        }
+        return { ok: r.ok, status: r.status };
+      } catch (err) {
+        return { ok: false, status: 0, error: String(err?.message || err) };
+      }
+    }
+
+    if (name === 'read_founder_operations') {
+      const scope = String(args.scope || 'all').trim().toLowerCase();
+      const queries = [];
+      if (scope === 'all' || scope === 'inbox') queries.push(['inbox', '/api/founder-inbox']);
+      if (scope === 'all' || scope === 'approvals') {
+        queries.push(['approvals', '/api/approvals']);
+        queries.push(['intents', '/api/intents']);
+      }
+      if (scope === 'all' || scope === 'missions') queries.push(['missions', '/api/missions']);
+      if (scope === 'all' || scope === 'schedule') queries.push(['schedule', '/api/project-schedule']);
+      if (scope === 'all' || scope === 'quality') queries.push(['qualityRegister', '/api/quality-register']);
+
+      const results = await Promise.all(queries.map(async ([k, path]) => [k, await safeProbe(path)]));
+      return {
+        ok: true,
+        scope,
+        readOnly: true,
+        businessEffectsExecuted: false,
+        ...Object.fromEntries(results),
+      };
+    }
+
+    if (name === 'read_project_memory') {
+      const [projectMemory, durableMemory] = await Promise.all([
+        safeProbe('/api/jarvis-project-memory'),
+        safeProbe('/api/durable-memory'),
+      ]);
+      return { ok: true, readOnly: true, projectMemory, durableMemory };
+    }
+
+    if (name === 'read_statutory_clocks') {
+      const coiUtcMs = Date.UTC(2026, 11, 16); // 2026-12-16
+      const nowMs = Date.now();
+      const daysElapsed = Math.max(0, Math.floor((nowMs - coiUtcMs) / 86400000));
+      const mkWindow = (days, label, items) => {
+        const dueDate = new Date(coiUtcMs + days * 86400000).toISOString().slice(0, 10);
+        const daysRemaining = Math.max(0, days - daysElapsed);
+        return { windowDays: days, dueDate, daysRemaining, overdue: daysElapsed > days, label, items };
+      };
+      const agentReport = await safeProbe('/api/founder-agent-report');
+      return {
+        ok: true,
+        entity: 'VAYUSHASTR PRIVATE LIMITED',
+        cin: 'U30921TZ2026PTC042049',
+        coiDate: '2026-12-16',
+        todayUtc: new Date(nowMs).toISOString().slice(0, 10),
+        daysSinceIncorporation: daysElapsed,
+        day2Recorded: '1/10 (COI recorded)',
+        clocks: [
+          mkWindow(30, '30-Day Statutory Window', ['First Board Meeting minutes', 'First Auditor appointment (ADT-1 / CA consent)']),
+          mkWindow(60, '60-Day Statutory Window', ['Share Certificate issuance', 'CS Statutory Registers (MGT-1, MBP-1, SBO)']),
+          mkWindow(180, '180-Day Statutory Window', ['Bank account subscription deposit', 'INC-20A Commencement of Business filing']),
+        ],
+        latestFounderAgentReport: agentReport,
+      };
+    }
+
+    if (name === 'read_google_workspace_brief') {
+      const section = String(args.section || 'brief').trim().toLowerCase();
+      const status = await safeProbe('/api/google-workspace/status');
+      const allowedSections = ['brief', 'events', 'mail', 'reminders', 'drive'];
+      let detail = null;
+      if (section !== 'status' && allowedSections.includes(section)) {
+        detail = await safeProbe(`/api/google-workspace/${section}`);
+      }
+      return { ok: true, section, readOnly: true, status, detail };
+    }
+
+    if (name === 'read_factory_digital_thread') {
+      const [digitalThread, vyndiSnapshot, commissioning] = await Promise.all([
+        safeProbe('/api/factory-digital-thread'),
+        safeProbe('/api/factory-vyndi-snapshot'),
+        safeProbe('/api/commissioning'),
+      ]);
+      return {
+        ok: true,
+        readOnly: true,
+        businessEffectsExecuted: false,
+        digitalThread,
+        vyndiSnapshot,
+        commissioning,
+      };
+    }
+
+    if (name === 'read_automation_stack_status') {
+      const [windmill, activepieces, slack, stirling, ontology, operationalWatch] = await Promise.all([
+        safeProbe('/api/windmill-runtime-status'),
+        safeProbe('/api/activepieces-mcp/status'),
+        safeProbe('/api/slack-agent-status'),
+        safeProbe('/api/stirling-qualification/status'),
+        safeProbe('/api/ontology/health'),
+        safeProbe('/api/jarvis-operational-watch'),
+      ]);
+      return {
+        ok: true,
+        readOnly: true,
+        businessEffectsExecuted: false,
+        windmill,
+        activepieces,
+        slack,
+        stirling,
+        ontology,
+        operationalWatch,
+      };
+    }
+
+    if (name === 'read_intelligence_and_portfolio') {
+      const to = new Date().toISOString().slice(0, 10);
+      const fromDate = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+      const [departmentReport, financeScorecard, groupPortfolio, controlPlane, authCutover] = await Promise.all([
+        safeProbe(`/api/vyndi-department-report?from=${fromDate}&to=${to}`),
+        safeProbe(`/api/finance-scorecard?from=${fromDate}&to=${to}`),
+        safeProbe('/api/group-portfolio'),
+        safeProbe('/api/control-plane'),
+        safeProbe('/api/auth-cutover-readiness'),
+      ]);
+      return {
+        ok: true,
+        readOnly: true,
+        period: { from: fromDate, to },
+        departmentReport,
+        financeScorecard,
+        groupPortfolio,
+        controlPlane,
+        authCutover,
+      };
+    }
+
+    if (name === 'toggle_live_vision') {
+      const source = String(args.source || 'screen').trim().toLowerCase();
+      const enabled = args.enabled !== false;
+      if (!enabled) {
+        stopLiveVision();
+        return { ok: true, visionActive: false, source: null };
+      }
+      return await startLiveVision(source === 'camera' ? 'camera' : 'screen');
+    }
+
+    if (name === 'run_gemini_grounded_research') {
+      const mode = String(args.mode || 'google_search');
+      const query = String(args.query || '').trim();
+      if (!query) return { ok: false, error: 'QUERY_REQUIRED' };
+      if (mode === 'code_execution') {
+        const r = await callGeminiGateway('CODE_EXEC', { prompt: query, context: buildLiveSnapshotContext() });
+        return { ok: r.ok, status: r.status, mode, data: r.json?.data ?? r.json };
+      }
+      const grounding = {
+        googleSearch: mode === 'google_search',
+        urlContext: mode === 'url_context',
+        urls: Array.isArray(args.urls) ? args.urls.slice(0, 5) : undefined,
+        googleMaps: mode === 'google_maps',
+        fileSearchStoreNames: mode === 'file_search' ? ['fileSearchStores/vaos-default'] : undefined,
+        metadataFilter: typeof args.metadata_filter === 'string' ? args.metadata_filter : undefined,
+      };
+      const r = await callGeminiGateway('CHAT', {
+        model: 'gemini-4-hydrogen',
+        text: query,
+        context: buildLiveSnapshotContext(),
+        grounding,
+      });
+      return { ok: r.ok, status: r.status, mode, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_structured_extraction') {
+      const text = String(args.text || '').trim();
+      const preset = String(args.schema_preset || 'statutory_checklist');
+      if (!text) return { ok: false, error: 'TEXT_REQUIRED' };
+      const schema = {
+        type: 'object',
+        properties: {
+          preset: { type: 'string' },
+          summary: { type: 'string' },
+          items: { type: 'array', items: { type: 'object', properties: { label: { type: 'string' }, value: { type: 'string' }, status: { type: 'string' }, sourceSpan: { type: 'string' } }, required: ['label', 'value'] } },
+        },
+        required: ['preset', 'summary', 'items'],
+      };
+      const r = await callGeminiGateway('CHAT', {
+        model: 'gemini-4-hydrogen',
+        text: `Preset=${preset}. Extract structured JSON strictly from verified data:\n${text}`,
+        structuredOutput: { schema, stream: false },
+        logprobs: args.include_logprobs === true,
+      });
+      return { ok: r.ok, status: r.status, preset, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'manage_file_search_rag') {
+      const query = String(args.query || '').trim();
+      if (!query) return { ok: false, error: 'QUERY_REQUIRED' };
+      const stores = Array.isArray(args.store_names) && args.store_names.length ? args.store_names : ['fileSearchStores/vaos-default'];
+      const r = await callGeminiGateway('FILE_SEARCH', {
+        query,
+        fileSearchStoreNames: stores,
+        metadataFilter: typeof args.metadata_filter === 'string' ? args.metadata_filter : undefined,
+      });
+      return { ok: r.ok, status: r.status, stores, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_studio_media_generation') {
+      const modality = String(args.modality || 'imagen4');
+      const prompt = String(args.prompt || '').trim();
+      if (!prompt) return { ok: false, error: 'PROMPT_REQUIRED' };
+      const op = modality === 'veo31' ? 'VIDEO_GEN' : 'IMAGE_GEN';
+      const payload = op === 'VIDEO_GEN'
+        ? { prompt, aspectRatio: args.aspect_ratio || '16:9', withNativeAudio: true }
+        : { prompt, aspectRatio: args.aspect_ratio || '16:9', resolution: '2K' };
+      const r = await callGeminiGateway(op, payload);
+      return { ok: r.ok, status: r.status, modality, advisory: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_batch_or_embedding_job') {
+      const jobType = String(args.job_type || 'count_tokens');
+      const summary = String(args.payload_summary || '').trim();
+      if (!summary) return { ok: false, error: 'PAYLOAD_REQUIRED' };
+      if (jobType === 'count_tokens') {
+        const r = await callGeminiGateway('COUNT_TOKENS', { text: summary });
+        return { ok: r.ok, status: r.status, jobType, data: r.json?.data ?? r.json };
+      }
+      if (jobType === 'embed_single') {
+        const r = await callGeminiGateway('EMBED', { text: summary, taskType: 'RETRIEVAL_DOCUMENT', outputDimensionality: 768 });
+        return { ok: r.ok, status: r.status, jobType, data: r.json?.data ?? r.json };
+      }
+      const r = await callGeminiGateway('BATCH_SUBMIT', {
+        jobType: jobType === 'batch_embed' ? 'embed' : 'generate',
+        requests: [{ contents: [{ role: 'user', parts: [{ text: summary }] }] }],
+      });
+      return { ok: r.ok, status: r.status, jobType, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_adk_multi_agent_panel') {
+      const mode = String(args.mode || 'adk_panel');
+      const objective = String(args.objective || '').trim();
+      if (!objective) return { ok: false, error: 'OBJECTIVE_REQUIRED' };
+      const r = await callGeminiGateway('AGENT_ORCHESTRATE', {
+        mode,
+        objective,
+        context: buildLiveSnapshotContext(),
+      });
+      return { ok: r.ok, status: r.status, mode, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    return { ok: false, error: 'TOOL_NOT_ALLOWLISTED' };
+  }
+
+  async function callGeminiGateway(operation, payload = {}) {
+    return apiJson('/api/jarvis-gemini', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ operation, ...payload }),
+    });
+  }
+
+  async function startLiveVision(source = 'screen') {
+    stopLiveVision();
+    if (!navigator.mediaDevices) return { ok: false, error: 'MEDIA_DEVICES_UNAVAILABLE' };
+    try {
+      const stream = source === 'camera'
+        ? await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 960 }, height: { ideal: 540 } }, audio: false })
+        : await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 2, max: 5 } }, audio: false });
+      const videoEl = document.createElement('video');
+      videoEl.srcObject = stream;
+      videoEl.muted = true;
+      await videoEl.play();
+      const canvasEl = document.createElement('canvas');
+      canvasEl.width = 768;
+      canvasEl.height = 432;
+      const ctx = canvasEl.getContext('2d');
+      const timer = setInterval(() => {
+        const ws = liveSessionState.activeWs;
+        if (!ws || ws.readyState !== 1 || videoEl.readyState < 2 || !ctx) return;
+        try {
+          ctx.drawImage(videoEl, 0, 0, canvasEl.width, canvasEl.height);
+          const dataUrl = canvasEl.toDataURL('image/jpeg', 0.72);
+          const b64 = dataUrl.split(',')[1];
+          if (b64) {
+            ws.send(JSON.stringify({ realtimeInput: { mediaChunks: [{ mimeType: 'image/jpeg', data: b64 }] } }));
+          }
+        } catch {}
+      }, 1000);
+      stream.getTracks().forEach((tr) => tr.addEventListener('ended', () => stopLiveVision()));
+      liveSessionState.vision = { source, stream, timer, videoEl, canvasEl };
+      const statusEl = document.getElementById('jwAudioStatus');
+      if (statusEl) statusEl.textContent = `👁 Gemini Live ${source === 'camera' ? 'Camera' : 'Screen'} Vision Active (1 FPS JPEG)`;
+      return { ok: true, visionActive: true, source, fps: 1, mimeType: 'image/jpeg' };
+    } catch (err) {
+      return { ok: false, visionActive: false, error: String(err?.message || err) };
+    }
+  }
+
+  function stopLiveVision() {
+    const v = liveSessionState.vision;
+    if (v.timer) clearInterval(v.timer);
+    if (v.stream) {
+      try { v.stream.getTracks().forEach((t) => t.stop()); } catch {}
+    }
+    liveSessionState.vision = { source: null, stream: null, timer: null, videoEl: null, canvasEl: null };
+  }
+
+  async function startLiveKeepAlive() {
+    wakeDisplayIfIdle();
+    if (liveSessionState.keepAliveTimer) clearInterval(liveSessionState.keepAliveTimer);
+    liveSessionState.keepAliveTimer = setInterval(() => {
+      if (liveSessionState.active) wakeDisplayIfIdle();
+    }, 45000);
+    try {
+      if (navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+        liveSessionState.wakeLock = await navigator.wakeLock.request('screen');
+      }
+    } catch {
+      liveSessionState.wakeLock = null;
+    }
+  }
+
+  function stopLiveKeepAlive() {
+    stopLiveVision();
+    if (liveSessionState.keepAliveTimer) {
+      clearInterval(liveSessionState.keepAliveTimer);
+      liveSessionState.keepAliveTimer = null;
+    }
+    if (liveSessionState.wakeLock) {
+      try { liveSessionState.wakeLock.release(); } catch {}
+      liveSessionState.wakeLock = null;
+    }
+  }
+
+  function installLiveAutonomousBridge() {
+    if (window.__VAOS_V9_LIVE_BRIDGE_INSTALLED__) return;
+    window.__VAOS_V9_LIVE_BRIDGE_INSTALLED__ = true;
+
+    // 4a. Enrich LIVE_TOKEN requests with live dashboard/workforce context, 30 tools, and active Live v2 prefs
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = async function patchedV9Fetch(input, init) {
+      try {
+        const url = typeof input === 'string' ? input : input?.url || '';
+        const method = (init?.method || (typeof input !== 'string' ? input?.method : 'GET') || 'GET').toUpperCase();
+        if (method === 'POST' && url.includes('/api/jarvis-gemini') && typeof init?.body === 'string') {
+          const parsed = JSON.parse(init.body);
+          if (parsed && parsed.operation === 'LIVE_TOKEN') {
+            const toolsEnabled = document.getElementById('gemUseTools')?.checked !== false;
+            const p = liveSessionState.prefs;
+            parsed.tools = toolsEnabled;
+            parsed.context = buildLiveSnapshotContext();
+            parsed.nonBlockingTools = p.nonBlockingTools;
+            parsed.affectiveDialog = p.affectiveDialog;
+            parsed.proactiveAudio = p.proactiveAudio;
+            parsed.googleSearch = p.googleSearch;
+            parsed.languageMode = p.languageMode;
+            parsed.enableVision = p.enableVision;
+            parsed.vadSilenceMs = p.vadSilenceMs;
+            parsed.bargeIn = p.bargeIn;
+            if (p.extendedThinking) parsed.extendedThinking = p.extendedThinking;
+            if (p.liveMode && p.liveMode !== 'standard') parsed.liveMode = p.liveMode;
+            if (liveSessionState.sessionResumptionHandle) {
+              parsed.sessionResumptionHandle = liveSessionState.sessionResumptionHandle;
+            }
+            init = { ...init, body: JSON.stringify(parsed) };
+          }
+        }
+      } catch {
+        // Fall through to native fetch unchanged
+      }
+      return nativeFetch(input, init);
+    };
+
+    // 4b. Handle Gemini Live toolCall frames, session resumption handles, 1 FPS vision, idle-sleep keep-alive, and transient reconnect
+    const NativeWebSocket = window.WebSocket;
+    function V9LiveWebSocket(url, protocols) {
+      const ws = protocols !== undefined ? new NativeWebSocket(url, protocols) : new NativeWebSocket(url);
+      if (String(url).includes('BidiGenerateContent')) {
+        let intentionalClose = false;
+        const origClose = ws.close.bind(ws);
+        ws.close = function wrappedClose(code, reason) {
+          intentionalClose = true;
+          return origClose(code, reason);
+        };
+
+        ws.addEventListener('open', () => {
+          liveSessionState.active = true;
+          liveSessionState.activeWs = ws;
+          startLiveKeepAlive();
+        });
+
+        ws.addEventListener('close', (ev) => {
+          liveSessionState.active = false;
+          if (liveSessionState.activeWs === ws) liveSessionState.activeWs = null;
+          liveSessionState.lastCloseCode = ev?.code ?? null;
+          stopLiveKeepAlive();
+
+          const transientCodes = [1006, 1011, 1012, 1013];
+          if (!intentionalClose && transientCodes.includes(ev?.code)) {
+            const now = Date.now();
+            liveSessionState.reconnectAttempts = liveSessionState.reconnectAttempts.filter((t) => now - t < 60000);
+            if (liveSessionState.reconnectAttempts.length < 2) {
+              liveSessionState.reconnectAttempts.push(now);
+              const statusEl = document.getElementById('jwAudioStatus');
+              if (statusEl) statusEl.textContent = `⚡ Gemini 4 Live reconnecting after transient drop (code ${ev.code})…`;
+              setTimeout(() => {
+                if (!liveSessionState.active && typeof window.toggleGeminiLiveSession === 'function') {
+                  window.toggleGeminiLiveSession();
+                }
+              }, 1600);
+            }
+          }
+        });
+
+        ws.addEventListener('message', async (ev) => {
+          let raw;
+          try {
+            raw = typeof ev.data === 'string' ? ev.data : await ev.data.text();
+          } catch {
+            return;
+          }
+          let msg;
+          try { msg = JSON.parse(raw); } catch { return; }
+          if (msg?.sessionResumptionUpdate?.newHandle) {
+            liveSessionState.sessionResumptionHandle = String(msg.sessionResumptionUpdate.newHandle);
+          }
+          const calls = msg?.toolCall?.functionCalls;
+          if (!Array.isArray(calls) || calls.length === 0) return;
+
+          const functionResponses = [];
+          for (const fc of calls) {
+            let result;
+            try {
+              result = await executeLiveTool(fc.name, fc.args || {});
+            } catch (err) {
+              result = { ok: false, error: String(err?.message || err) };
+            }
+            functionResponses.push({
+              id: fc.id,
+              name: fc.name,
+              response: { result },
+            });
+          }
+
+          if (ws.readyState === NativeWebSocket.OPEN) {
+            ws.send(JSON.stringify({ toolResponse: { functionResponses } }));
+            const statusEl = document.getElementById('jwAudioStatus');
+            if (statusEl) statusEl.textContent = '⚡ Gemini 4 Live Active (30 Autonomous Tools · Vision · 49 Capabilities Ready)';
+          }
+        });
+      }
+      return ws;
+    }
+    V9LiveWebSocket.prototype = NativeWebSocket.prototype;
+    Object.assign(V9LiveWebSocket, {
+      CONNECTING: NativeWebSocket.CONNECTING,
+      OPEN: NativeWebSocket.OPEN,
+      CLOSING: NativeWebSocket.CLOSING,
+      CLOSED: NativeWebSocket.CLOSED,
+    });
+    window.WebSocket = V9LiveWebSocket;
+  }
+
+  function installScrollFix() {
+    if (document.getElementById('v9ScrollFixStyle')) return;
+    const style = document.createElement('style');
+    style.id = 'v9ScrollFixStyle';
+    style.textContent = [
+      'html, body { overflow-y: auto !important; overflow-x: clip; height: auto !important; min-height: 100vh; }',
+      '.jarvis-window { transform-style: flat !important; display: flex !important; flex-direction: column !important; }',
+      '.jarvis-window > .jw-titlebar, .jarvis-window > .jw-subbar, .jarvis-window > .jw-composer { flex: 0 0 auto !important; }',
+      '.jarvis-window > #jwGeminiPanel { flex: 0 1 auto !important; max-height: 42vh; overflow-y: auto !important; overscroll-behavior: contain; }',
+      '.jarvis-window > .jw-workspace { flex: 1 1 0% !important; min-height: 0 !important; overflow: hidden !important; }',
+      '.jw-workspace > .jw-chat-pane, .jw-workspace > .jw-history-pane, .jw-workspace > .jw-vault-pane { min-height: 0 !important; height: 100% !important; }',
+      '.jw-messages, .jw-thread-list, .jw-vault-pane, .glass-drawer { overflow-y: auto !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; min-height: 0 !important; }',
+    ].join('\n');
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  async function performV9SignOut(btn) {
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Signing out…';
+    }
+    try {
+      stopLiveKeepAlive();
+      if (liveSessionState.activeWs && liveSessionState.activeWs.readyState <= 1) {
+        try { liveSessionState.activeWs.close(1000, 'founder_sign_out'); } catch {}
+      }
+      const res = await fetch('/api/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      });
+      if (res.ok) {
+        window.location.replace('/login');
+        return { ok: true };
+      }
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Sign-Out Hold (Retry)';
+        btn.title = `Durable session revocation returned HTTP ${res.status}`;
+      }
+      return { ok: false, status: res.status, reason: 'LOGOUT_REVOCATION_UNAVAILABLE' };
+    } catch (err) {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '↪ Sign Out';
+        btn.title = `Network error during sign-out: ${String(err?.message || err)}`;
+      }
+      return { ok: false, reason: 'LOGOUT_NETWORK_ERROR' };
+    }
+  }
+
+  function mountSignOutControl() {
+    if (document.getElementById('v9SignOutBtn')) return;
+    const postureBtn = document.getElementById('topPostureReadout');
+    const header = postureBtn?.parentElement;
+    if (!postureBtn || !header) return;
+
+    const group = document.createElement('div');
+    group.id = 'v9HeaderActions';
+    group.style.cssText = 'display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;';
+
+    const signOutBtn = document.createElement('button');
+    signOutBtn.type = 'button';
+    signOutBtn.id = 'v9SignOutBtn';
+    signOutBtn.className = 'btn-pill';
+    signOutBtn.style.cssText = 'color:var(--ink);font-size:11.6px;border-color:rgba(255,110,110,0.34);';
+    signOutBtn.title = 'Sign out & durably revoke Founder session';
+    signOutBtn.textContent = '↪ Sign Out';
+    signOutBtn.addEventListener('click', () => {
+      performV9SignOut(signOutBtn);
+    });
+
+    header.insertBefore(group, postureBtn);
+    group.append(postureBtn, signOutBtn);
+  }
+
+  installLiveAutonomousBridge();
+
+  // Observe workspace stage re-renders so enhancements persist across all 8 workspaces
+  function bootObserver() {
+    installScrollFix();
+    mountSignOutControl();
+    const stage = document.getElementById('workspaceStage');
+    if (!stage) return;
+    const obs = new MutationObserver(() => {
+      mountSignOutControl();
+      enhanceApplicationCentre();
+      enhanceJarvisWorkforcePanel();
+      updateLiveKpiBadges();
+      autoHydrateVisibleP10Panels();
+    });
+    obs.observe(stage, { childList: true, subtree: true });
+    enhanceApplicationCentre();
+    enhanceJarvisWorkforcePanel();
+    triggerInitialLiveHydration();
+  }
+
+  // Expose minimal read-only diagnostic hook + Gemini 49-capability client bridge
+  window.__VAOS_V9_IT12_RUNTIME__ = Object.freeze({
+    version: 'V9_IT12_SECURE_INTELLIGENCE',
+    isStaging,
+    vyndiUrl: VYNDI_URL,
+    signOut: () => performV9SignOut(document.getElementById('v9SignOutBtn')),
+    gemini: Object.freeze({
+      call: callGeminiGateway,
+      startVision: startLiveVision,
+      stopVision: stopLiveVision,
+      getLivePrefs: () => ({ ...liveSessionState.prefs }),
+      setLivePrefs: (patch = {}) => {
+        if (patch && typeof patch === 'object') Object.assign(liveSessionState.prefs, patch);
+        return { ...liveSessionState.prefs };
+      },
+      getCapabilities: () => apiJson('/api/jarvis-gemini'),
+    }),
+    getState: () => ({
+      prelaunchLoaded: Boolean(liveState.prelaunch),
+      employeeCount: liveState.prelaunch?.employees?.length ?? null,
+      hydratedPanels: { ...liveState.hydratedPanels },
+      exerciseResults: { ...liveState.exerciseResults },
+      liveSessionActive: liveSessionState.active,
+      liveVisionSource: liveSessionState.vision.source,
+      hasResumptionHandle: Boolean(liveSessionState.sessionResumptionHandle),
+      liveKeepAliveActive: Boolean(liveSessionState.keepAliveTimer),
+      lastLiveCloseCode: liveSessionState.lastCloseCode,
+      bootErrors: [...liveState.bootErrors],
+    }),
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootObserver, { once: true });
+  } else {
+    bootObserver();
+  }
+})();

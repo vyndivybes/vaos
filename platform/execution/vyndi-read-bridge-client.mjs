@@ -88,6 +88,7 @@ export function createVyndiReadBridgeClient({
             ? {
               employeeId: job.payload?.employeeId ?? 'all',
               ...(job.payload?.primaryOnly===true?{primaryOnly:true}:{}),
+              ...(job.payload?.executiveOnly===true?{executiveOnly:true}:{}),
               ...(job.payload?.crm===true?{crm:true}:{}),
               from: job.payload?.from,
               to: job.payload?.to,

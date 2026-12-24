@@ -50,7 +50,7 @@ export function createTenantsHandler({
     platform.registerTenant({
       tenantId: 'vaos-founder',
       slug: 'vayu-shastr',
-      companyName: 'Vayu Shastr Composites',
+      companyName: 'VAYUSHASTR PRIVATE LIMITED',
       adminEmail: FOUNDER,
       branding: { primaryColor: '#80e7f5', surfaceColor: '#07111f', displayName: 'Vayu Shastr' },
     });

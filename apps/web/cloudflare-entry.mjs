@@ -4,3 +4,4 @@ export { default } from './cloudflare-worker.mjs';
 export { WindmillAdmissionCoordinator } from '../../platform/execution/windmill-admission-object.mjs';
 
 export { ActivepiecesMcpHandshake } from '../../integrations/activepieces/mcp-handshake-object.mjs';
+export { StagingQuotaCoordinator } from './lib/staging-quota-object.mjs';

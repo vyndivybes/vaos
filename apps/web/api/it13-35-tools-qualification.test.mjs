@@ -59,6 +59,7 @@ const EXPECTED_35_TOOLS = [
   'read_risk_and_early_warnings',
   'read_investor_and_feasibility_readiness',
   'read_legacy_reconciliation_plan',
+  'read_consolidated_qualification_and_governance',
 ];
 
 async function getDeclaredTools() {
@@ -86,16 +87,16 @@ async function getDeclaredTools() {
   return sent.bidiGenerateContentSetup.tools[0].functionDeclarations;
 }
 
-test('IT13-IT16A: 1-to-1 parity between all 51 declared Live tools and v9-live-runtime.mjs handlers + governance containment', async () => {
+test('IT13-IT16B: 1-to-1 parity between all 52 declared Live tools and v9-live-runtime.mjs handlers + governance containment', async () => {
   const decls = await getDeclaredTools();
   const declNames = decls.map((d) => d.name);
-  assert.equal(declNames.length, 51, 'Expected exactly 51 declared Live tools');
-  assert.deepEqual([...declNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Declared tools must match canonical 51-tool registry');
+  assert.equal(declNames.length, 52, 'Expected exactly 52 declared Live tools');
+  assert.deepEqual([...declNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Declared tools must match canonical 52-tool registry');
 
   const runtimeSrc = fs.readFileSync(path.resolve('apps/web/v9-live-runtime.mjs'), 'utf8');
   const handlerNames = [...runtimeSrc.matchAll(/name\s*===\s*'([a-z0-9_]+)'/g)].map((m) => m[1]);
-  assert.equal(handlerNames.length, 51, 'Expected exactly 51 tool handlers in v9-live-runtime.mjs');
-  assert.deepEqual([...handlerNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Runtime handlers must match declared 51 tools 1-to-1');
+  assert.equal(handlerNames.length, 52, 'Expected exactly 52 tool handlers in v9-live-runtime.mjs');
+  assert.deepEqual([...handlerNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Runtime handlers must match declared 52 tools 1-to-1');
 
   // Verify fail-closed fallback for non-allowlisted tools
   assert.match(runtimeSrc, /return\s*\{\s*ok:\s*false,\s*error:\s*'TOOL_NOT_ALLOWLISTED'\s*\}/);

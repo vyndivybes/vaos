@@ -207,19 +207,24 @@ async function run() {
       const gemCap = await rt.gemini.getCapabilities();
       const capData = gemCap.json?.data?.capabilities || {};
 
-      // Live JARVIS CHAT recall of IT16 indices & decision dossier
-      const chatRes = await fetch('/api/jarvis-gemini', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          operation: 'CHAT',
-          model: 'gemini-3.6-flash',
-          text: `Report the live VAOS V9 IT16 Enterprise Decision Intelligence status: composite index, MRI, IRI, FVI, and whether R56 scenario and decision dossier persisted across sessions.`,
-          context: `LIVE_IT16_DECISION_SUMMARY: compositeIndex=${dashData.compositeEnterpriseIndex}, SI=${dashData.indices?.scalabilityIndex?.score}, IRI=${dashData.indices?.investmentReadinessIndex?.score}, MRI=${dashData.indices?.manufacturingReadinessIndex?.score}, FVI=${dashData.indices?.financialViabilityIndex?.score}, recalledScenario=${recalledScenario}, recalledDecision=${recalledDecision}, fabricatedRecords=0, businessEffectsExecuted=false`,
-        }),
-      });
-      const chatJson = await chatRes.json().catch(() => null);
+      // Live JARVIS CHAT recall of IT16 indices & decision dossier (1 bounded retry on transient 504)
+      let chatRes, chatJson = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        chatRes = await fetch('/api/jarvis-gemini', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            operation: 'CHAT',
+            model: 'gemini-3.6-flash',
+            text: `Report the live VAOS V9 IT16 Enterprise Decision Intelligence status: composite index, MRI, IRI, FVI, and whether R56 scenario and decision dossier persisted across sessions.`,
+            context: `LIVE_IT16_DECISION_SUMMARY: compositeIndex=${dashData.compositeEnterpriseIndex}, SI=${dashData.indices?.scalabilityIndex?.score}, IRI=${dashData.indices?.investmentReadinessIndex?.score}, MRI=${dashData.indices?.manufacturingReadinessIndex?.score}, FVI=${dashData.indices?.financialViabilityIndex?.score}, recalledScenario=${recalledScenario}, recalledDecision=${recalledDecision}, fabricatedRecords=0, businessEffectsExecuted=false`,
+          }),
+        });
+        chatJson = await chatRes.json().catch(() => null);
+        if (chatRes.status !== 504) break;
+        await new Promise((r) => setTimeout(r, 1000));
+      }
       const chatText = chatJson?.data?.text || '';
 
       // Clean marker teardown
@@ -233,6 +238,7 @@ async function run() {
         geminiLiveToolsCount: capData.liveToolsCount || 0,
         decisionIntelligenceIT16Flag: Boolean(capData.decisionIntelligenceIT16),
         liveChatStatus: chatRes.status,
+        liveChatError: chatJson?.error || null,
         liveChatModel: chatJson?.data?.model || null,
         liveChatSnippet: chatText.slice(0, 320),
         liveChatRecalledDecision: /composite|index|MRI|IRI|FVI|persist/i.test(chatText),

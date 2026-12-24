@@ -75,6 +75,7 @@ export function classifyWorkerRoute(routePath) {
     '/api/legacy-reconciliation',
     '/api/v9-consolidated-intelligence',
     '/api/engineering-twin',
+    '/api/operational-commissioning',
     '/api/prelaunch-workforce',
     '/api/prelaunch-recovery',
     '/api/workforce-analytics',

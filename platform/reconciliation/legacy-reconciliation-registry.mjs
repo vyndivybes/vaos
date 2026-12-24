@@ -76,6 +76,7 @@ export function classifyWorkerRoute(routePath) {
     '/api/v9-consolidated-intelligence',
     '/api/engineering-twin',
     '/api/operational-commissioning',
+    '/api/federated-engineering-os',
     '/api/prelaunch-workforce',
     '/api/prelaunch-recovery',
     '/api/workforce-analytics',

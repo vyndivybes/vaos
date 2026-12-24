@@ -68,6 +68,9 @@ const EXPECTED_35_TOOLS = [
   'read_operational_commissioning_status',
   'read_release_gates_and_rollback_playbook',
   'run_commissioning_readiness_drill',
+  'read_federated_engineering_os',
+  'record_veloxis_studio_handoff',
+  'run_federated_vyndi_sync',
 ];
 
 async function getDeclaredTools() {
@@ -95,16 +98,16 @@ async function getDeclaredTools() {
   return sent.bidiGenerateContentSetup.tools[0].functionDeclarations;
 }
 
-test('IT13-IT18: 1-to-1 parity between all 60 declared Live tools and v9-live-runtime.mjs handlers + governance containment', async () => {
+test('IT13-IT18A: 1-to-1 parity between all 63 declared Live tools and v9-live-runtime.mjs handlers + governance containment', async () => {
   const decls = await getDeclaredTools();
   const declNames = decls.map((d) => d.name);
-  assert.equal(declNames.length, 60, 'Expected exactly 60 declared Live tools');
-  assert.deepEqual([...declNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Declared tools must match canonical 60-tool registry');
+  assert.equal(declNames.length, 63, 'Expected exactly 63 declared Live tools');
+  assert.deepEqual([...declNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Declared tools must match canonical 63-tool registry');
 
   const runtimeSrc = fs.readFileSync(path.resolve('apps/web/v9-live-runtime.mjs'), 'utf8');
   const handlerNames = [...runtimeSrc.matchAll(/name\s*===\s*'([a-z0-9_]+)'/g)].map((m) => m[1]);
-  assert.equal(handlerNames.length, 60, 'Expected exactly 60 tool handlers in v9-live-runtime.mjs');
-  assert.deepEqual([...handlerNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Runtime handlers must match declared 60 tools 1-to-1');
+  assert.equal(handlerNames.length, 63, 'Expected exactly 63 tool handlers in v9-live-runtime.mjs');
+  assert.deepEqual([...handlerNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Runtime handlers must match declared 63 tools 1-to-1');
 
   // Verify fail-closed fallback for non-allowlisted tools
   assert.match(runtimeSrc, /return\s*\{\s*ok:\s*false,\s*error:\s*'TOOL_NOT_ALLOWLISTED'\s*\}/);

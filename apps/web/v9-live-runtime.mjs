@@ -1697,6 +1697,37 @@
       return { ok: r.ok, status: r.status, readOnly: false, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
     }
 
+    if (name === 'read_federated_engineering_os') {
+      const v = ['summary', 'vedm', 'veloxis', 'vyndi', 'domains', 'handoffs'].includes(args?.view) ? args.view : 'summary';
+      const r = await apiJson(`/api/federated-engineering-os?view=${encodeURIComponent(v)}`);
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'record_veloxis_studio_handoff') {
+      const r = await apiJson('/api/federated-engineering-os', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'record_veloxis_handoff',
+          studioView: args?.studioView || 'cad',
+          componentSlot: args?.componentSlot || 'frame',
+          vedmRef: args?.vedmRef || 'V28-BASELINE-READ-ONLY',
+          title: args?.title || 'Veloxis Design Studio Handoff',
+          notes: args?.notes || '',
+        }),
+      });
+      return { ok: r.ok, status: r.status, readOnly: false, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_federated_vyndi_sync') {
+      const r = await apiJson('/api/federated-engineering-os', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'run_federated_sync', scope: args?.scope || 'VEDM_VELOXIS_VYNDI', marker: args?.marker || '' }),
+      });
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
     return { ok: false, error: 'TOOL_NOT_ALLOWLISTED' };
   }
 
@@ -2042,8 +2073,59 @@
     commBtn.textContent = '✓ Commissioning';
     commBtn.addEventListener('click', () => { openOperationalCommissioningDrawer(); });
 
+    const fedBtn = document.createElement('button');
+    fedBtn.type = 'button';
+    fedBtn.id = 'v9FederatedEngBtn';
+    fedBtn.className = 'btn-pill';
+    fedBtn.style.cssText = 'color:var(--ink);font-size:11.6px;border-color:rgba(167,139,250,0.45);';
+    fedBtn.title = 'Open Native V9 IT18A VEDM · Veloxis Design Studio · VYNDI OS Hub';
+    fedBtn.textContent = '◈ VEDM·Veloxis·VYNDI';
+    fedBtn.addEventListener('click', () => { openFederatedEngineeringDrawer(); });
+
     header.insertBefore(group, postureBtn);
-    group.append(twinBtn, commBtn, postureBtn, signOutBtn);
+    group.append(fedBtn, twinBtn, commBtn, postureBtn, signOutBtn);
+  }
+
+  async function openFederatedEngineeringDrawer() {
+    let modal = document.getElementById('v9FederatedEngModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'v9FederatedEngModal';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:9992;background:rgba(6,10,18,0.8);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;';
+      modal.innerHTML = `<div style="background:#0d1424;border:1px solid rgba(167,139,250,0.36);border-radius:14px;max-width:960px;width:100%;max-height:88vh;overflow-y:auto;padding:20px;color:#e6edf7;font-family:system-ui,sans-serif;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+          <div><div style="font-size:11px;letter-spacing:.1em;color:#c4b5fd;text-transform:uppercase;">VAOS V9 IT18A · LIVE FEDERATED ENGINEERING &amp; OPERATIONS HUB</div><h3 style="margin:4px 0 0;font-size:18px;">VEDM · Veloxis Design Studio · VYNDI OS (Factory Twin: IN_PROGRESS)</h3></div>
+          <button type="button" id="v9FedCloseBtn" class="btn-pill" style="font-size:12px;">✕ Close</button>
+        </div>
+        <div id="v9FedDrawerBody" style="font-size:13px;line-height:1.5;">Loading live VEDM, Veloxis Design Studio &amp; VYNDI OS telemetry…</div>
+      </div>`;
+      document.body.appendChild(modal);
+      modal.querySelector('#v9FedCloseBtn')?.addEventListener('click', () => { modal.style.display = 'none'; });
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+    } else {
+      modal.style.display = 'flex';
+    }
+    const bodyEl = modal.querySelector('#v9FedDrawerBody');
+    const res = await apiJson('/api/federated-engineering-os?view=summary');
+    if (!res.ok || !res.json?.data) {
+      if (bodyEl) bodyEl.textContent = `Federated Engineering OS unavailable (HTTP ${res.status})`;
+      return;
+    }
+    const d = res.json.data;
+    const s = d.systems || {};
+    const studioLinks = (s.veloxisDesignStudio?.views || []).slice(0, 6)
+      .map((v) => `<a href="${v.url}" target="_blank" rel="noopener" style="color:#c4b5fd;margin-right:10px;text-decoration:underline;">${v.label}</a>`).join('');
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:14px;">
+          <div style="padding:10px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;"><strong>1. VEDM Engineering Authority</strong><br/>Status: <strong>${s.vedm?.status}</strong><br/>VYNDI VEDM Graph: ${s.vedm?.vyndiVedmGraphStatus} (${s.vedm?.vyndiVedmNodeCount} nodes / ${s.vedm?.vyndiVedmEdgeCount} edges)<br/>GitHub Live: ${s.vedm?.githubLiveCheck?.status}</div>
+          <div style="padding:10px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;"><strong>2. Veloxis Design Studio</strong><br/>Status: <strong>${s.veloxisDesignStudio?.status}</strong><br/>Views: ${s.veloxisDesignStudio?.viewCount} · STEP Slots: ${s.veloxisDesignStudio?.componentSlotCount}<br/>V28 CAD Protected: <strong>${s.veloxisDesignStudio?.v28BaselineProtected}</strong></div>
+          <div style="padding:10px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;"><strong>3. VYNDI OS Signed Bridge</strong><br/>Status: <strong>${s.vyndiOs?.status}</strong><br/>Observed Domains: ${s.vyndiOs?.observedCount}/${s.vyndiOs?.totalDomains}<br/>Protocol: <code>${s.vyndiOs?.bridgeProtocol}</code></div>
+        </div>
+        <div style="padding:10px;border:1px solid rgba(251,191,36,0.3);border-radius:10px;margin-bottom:12px;background:rgba(251,191,36,0.06);"><strong>Factory Twin Status:</strong> ${s.factoryTwin?.status} (Non-Blocking) — ${s.factoryTwin?.note}</div>
+        <div style="margin-bottom:10px;"><strong>Open Veloxis Design Studio:</strong> ${studioLinks}</div>
+        <div style="font-size:12px;color:#9eb3cc;">Persistence: ${d.persistence?.backend} · Handoffs: ${d.persistence?.handoffsCount} · Sync Runs: ${d.persistence?.syncRunsCount} · fabricatedRecords: ${d.governance?.fabricatedRecords} · productionWriteAuthorized: ${d.governance?.productionWriteAuthorized}</div>`;
+    }
   }
 
   async function openOperationalCommissioningDrawer() {
@@ -2144,7 +2226,15 @@
 
   // Expose minimal read-only diagnostic hook + Gemini 49-capability client bridge
   window.__VAOS_V9_IT12_RUNTIME__ = Object.freeze({
-    version: 'V9_IT18_ENTERPRISE_OPERATIONAL_COMMISSIONING',
+    version: 'V9_IT18A_VEDM_VELOXIS_VYNDI_FEDERATION',
+    federatedEngineeringOs: Object.freeze({
+      getSummary: () => apiJson('/api/federated-engineering-os?view=summary'),
+      getView: (view) => apiJson(`/api/federated-engineering-os?view=${encodeURIComponent(view)}`),
+      recordHandoff: (payload) => apiJson('/api/federated-engineering-os', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'record_veloxis_handoff', ...payload }) }),
+      runSync: (payload) => apiJson('/api/federated-engineering-os', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'run_federated_sync', ...payload }) }),
+      deleteMarker: (marker) => apiJson(`/api/federated-engineering-os?marker=${encodeURIComponent(marker)}`, { method: 'DELETE' }),
+      openDrawer: () => openFederatedEngineeringDrawer(),
+    }),
     operationalCommissioning: Object.freeze({
       getSummary: () => apiJson('/api/operational-commissioning?view=summary'),
       getView: (view) => apiJson(`/api/operational-commissioning?view=${encodeURIComponent(view)}`),

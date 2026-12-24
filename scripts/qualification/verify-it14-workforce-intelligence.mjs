@@ -135,6 +135,7 @@ async function run() {
       const geminiCaps = await rt.gemini.getCapabilities();
 
       const liveChat = await rt.gemini.call('CHAT', {
+        model: 'gemini-3.6-flash',
         text: `Summarize the IT14 Digital Workforce Intelligence status for finance and confirm whether task ${m} is verified with quality score 100 and how many digital employees are certified.`,
         context: JSON.stringify({
           financeDashboard: {

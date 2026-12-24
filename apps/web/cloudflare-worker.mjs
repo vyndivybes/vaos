@@ -15,7 +15,6 @@ import {classifyV8Route,serveV8Home} from './lib/v8-home.mjs';
 import {classifyV9Route,serveV9Home} from './lib/v9-home.mjs';
 import factoryDigitalThread from './api/factory-digital-thread.mjs';
 import factoryVyndiSnapshot from './api/factory-vyndi-snapshot.mjs';
-import factoryTelemetryIngest from './api/factory-telemetry-ingest.mjs';
 import factoryDppSign from './api/factory-dpp-sign.mjs';
 import authCutoverReadiness from './api/auth-cutover-readiness.mjs';
 import logout from './api/logout.mjs';
@@ -23,82 +22,49 @@ import controlPlane from './api/control-plane.mjs';
 import intents from './api/intents.mjs';
 import qualityRegister from './api/quality-register.mjs';
 import approvals from './api/approvals.mjs';
-import executions from './api/executions.mjs';
 import commissioning from './api/commissioning.mjs';
 import activepiecesMcp from './api/activepieces-mcp.mjs';
-import difyLiveQualification from './api/dify-live-qualification.mjs';
-import difyLiveReconciliation from './api/dify-live-reconciliation.mjs';
-import difyExactVerification from './api/dify-exact-verification.mjs';
 import {runStirlingLiveQualification} from '../../platform/execution/stirling-live-qualification.mjs';
 import stirlingQualification from './api/stirling-qualification.mjs';
 import missions from './api/missions.mjs';
 import projectSchedule from './api/project-schedule.mjs';
 import windmillRuntimeStatus from './api/windmill-runtime-status.mjs';
 import windmillScopedRun from './api/windmill-scoped-run.mjs';
-import windmillLiveDoQualification from './api/windmill-live-do-qualification.mjs';
-import slackQualification from './api/slack-qualification.mjs';
 import slackAgentStatus from './api/slack-agent-status.mjs';
-import zapierWebhook from './api/zapier-webhook.mjs';
-import langgraph from './api/langgraph.mjs';
 import workforceAnalytics from './api/workforce-analytics.mjs';
 import vyndiDepartmentReport from './api/vyndi-department-report.mjs';
 import financeScorecard from './api/finance-scorecard.mjs';
 import enterpriseBi from './api/enterprise-bi.mjs';
-import dashboards from './api/dashboards.mjs';
 import founderInbox from './api/founder-inbox.mjs';
 import founderAgentReport from './api/founder-agent-report.mjs';
-import founderChat from './api/founder-chat.mjs';
-import designGuidance from './api/design-guidance.mjs';
-import jarvisMultimodal from './api/jarvis-multimodal.mjs';
 import jarvisProjectMemory from './api/jarvis-project-memory.mjs';
 import prelaunchWorkforce from './api/prelaunch-workforce.mjs';
 import prelaunchRecovery from './api/prelaunch-recovery.mjs';
 import workforceExercise from './api/workforce-exercise.mjs';
-import founderConversation from './api/founder-conversation.mjs';
-import voiceCapabilities from './api/voice-capabilities.mjs';
-import voiceSpeech from './api/voice-speech.mjs';
-import voiceDiscover from './api/voice-discover.mjs';
-import voiceCommercial from './api/voice-commercial.mjs';
-import voiceInsight from './api/voice-insight.mjs';
 import sparkBridge from './api/spark-bridge.mjs';
-import businessAdvisor from './api/business-advisor.mjs';
-import jarvisDataAgent from './api/jarvis-data-agent.mjs';
 import jarvisAutonomyInvestigate from './api/jarvis-autonomy-investigate.mjs';
 import jarvisL5Sandbox from './api/jarvis-l5-sandbox.mjs';
 import jarvisOperationalWatch from './api/jarvis-operational-watch.mjs';
-import jarvisConverse from './api/jarvis-converse.mjs';
 import jarvisGemini from './api/jarvis-gemini.mjs';
 import {runHourlyJarvisWatch} from '../../platform/execution/jarvis-operational-watch.mjs';
 import {runWindmillProviderHealth} from '../../platform/execution/windmill-production-health.mjs';
 import {runHourlyVyndiInternalDraftSync} from '../../platform/execution/jarvis-internal-draft-sync.mjs';
 import {runJarvisL5Sandbox} from '../../intelligence/jarvis-l5-sandbox.mjs';
-import marketCaseStudies from './api/market-case-studies.mjs';
-import marketPublicIntelligence from './api/market-public-intelligence.mjs';
 import {runScheduledMarketMonitor} from '../../intelligence/market-monitoring.mjs';
-import marketCaseBridge from './api/market-case-bridge.mjs';
-import adaptiveIntelligence from './api/adaptive-intelligence.mjs';
 import jarvisAuthorityGraph from './api/jarvis-authority-graph.mjs';
 import jarvisSourceAudit from './api/jarvis-source-audit.mjs';
 import jarvisG3Readiness from './api/jarvis-g3-readiness.mjs';
-import jarvisCoordination from './api/jarvis-coordination.mjs';
-import jarvisLearningReview from './api/jarvis-learning-review.mjs';
 import academyEvidence from './api/academy-evidence.mjs';
 import durableMemory from './api/durable-memory.mjs';
 import intelligenceAcademy from './api/intelligence-academy.mjs';
 import { runAcademyStagingCycle } from '../../intelligence/academy/evolution-staging.mjs';
-import agentExchange from './api/agent-exchange.mjs';
 import agUiExchange from './api/ag-ui-exchange.mjs';
 import {runScheduledAgentExchange} from '../../platform/execution/jarvis-agent-exchange.mjs';
 import engineeringKnowledge from './api/engineering-knowledge.mjs';
 import groupPortfolio from './api/group-portfolio.mjs';
-import voiceEvidenceAi from './api/voice-evidence-ai.mjs';
-import federatedKnowledge from './api/federated-knowledge.mjs';
-import neuralKnowledge from './api/neural-knowledge.mjs';
-import universeRepositories from './api/universe-repositories.mjs';
 import historicalKnowledgeIndex from './api/historical-knowledge-index.mjs';
 import historicalKnowledgeSearch from './api/historical-knowledge-search.mjs';
 import ontologySourceStatus from './api/ontology-source-status.mjs';
-import ontologyIngestCanary from './api/ontology-ingest-canary.mjs';
 import ontologyHealth from './api/ontology-health.mjs';
 import jarvisA01 from './api/jarvis-a01.mjs';
 import founderMdIdentity from './api/founder-md-identity.mjs';
@@ -111,7 +77,6 @@ import jarvisA06A10Drill from './api/jarvis-a06-a10-drill.mjs';
 import jarvisA01Evidence from './api/jarvis-a01-evidence.mjs';
 import nvidiaOntologyReadiness from './api/nvidia-ontology-readiness.mjs';
 import {runScheduledOntologyRefresh,ONTOLOGY_REFRESH_CRON} from './lib/ontology-scheduled-refresh.mjs';
-import voiceAiFocus from './api/voice-ai-focus.mjs';
 import { getEightAgentOperatingService } from './lib/operating-provider.mjs';
 import { runScheduledMissionSweep, runDailyWorkforceMission, runDailyQaRecovery } from '../../platform/execution/mission-scheduler.mjs';
 import { runA01MissionTick, A01_MISSION_CRON } from '../../platform/execution/jarvis-a01-mission-tick.mjs';
@@ -119,9 +84,7 @@ import { readMissionDepartment } from './lib/mission-department-reader.mjs';
 import { invokeCloudflareHandler } from './lib/cloudflare-adapter.mjs';
 import {runSlackFounderAgent} from '../../platform/execution/slack-founder-agent.mjs';
 import {handleSlackEvent} from './api/slack-events.mjs';
-import skillRegistry from './api/skill-registry.mjs';
 import enterpriseOntology from './api/enterprise-ontology.mjs';
-import decisionQueue from './api/decision-queue.mjs';
 import tenantsApi from './api/tenants.mjs';
 import v8DocumentVersions from './api/v8-document-versions.mjs';
 import enterpriseMemory, { runScheduledEnterpriseBriefings } from './api/enterprise-memory.mjs';
@@ -129,50 +92,48 @@ import workforceIntelligence from './api/workforce-intelligence.mjs';
 import workforceOrchestration from './api/workforce-orchestration.mjs';
 import decisionIntelligence from './api/decision-intelligence.mjs';
 import legacyReconciliation from './api/legacy-reconciliation.mjs';
+import v9ConsolidatedIntelligence from './api/v9-consolidated-intelligence.mjs';
 
 export const DEFAULT_API_HANDLERS = Object.freeze({
+  // Canonical V9 Core, Auth/SSO & Governance
   '/api/login': login,
-  '/api/session': session,
-  '/api/factory-digital-thread': factoryDigitalThread,
-  '/api/factory-vyndi-snapshot': factoryVyndiSnapshot,
-  '/api/factory-telemetry-ingest': factoryTelemetryIngest,
-  '/api/factory-dpp-sign': factoryDppSign,
-  '/api/auth-cutover-readiness': authCutoverReadiness,
   '/api/logout': logout,
+  '/api/session': session,
+  '/api/founder-md-identity': founderMdIdentity,
+  '/api/founder-sso-start': founderSsoStart,
+  '/api/founder-sso-callback': founderSsoCallback,
+  '/api/founder-sso-provider-health': founderSsoProviderHealth,
+  '/api/auth-cutover-readiness': authCutoverReadiness,
+  '/api/tenants': tenantsApi,
   '/api/control-plane': controlPlane,
-  '/api/intents': intents,
-  '/api/quality-register': qualityRegister,
-  '/api/approvals': approvals,
-  '/api/executions': executions,
   '/api/commissioning': commissioning,
-  '/api/activepieces-mcp': activepiecesMcp,
-  '/api/dify-live-qualification': difyLiveQualification,
-  '/api/dify-live-reconciliation': difyLiveReconciliation,
-  '/api/dify-exact-verification': difyExactVerification,
-  '/api/stirling-qualification/status': stirlingQualification,
-  '/api/activepieces-mcp/start': activepiecesMcp,
-  '/api/activepieces-mcp/enroll/start': activepiecesMcp,
-  '/api/activepieces-mcp/verify': activepiecesMcp,
-  '/api/activepieces-mcp/callback': activepiecesMcp,
-  '/api/activepieces-mcp/status': activepiecesMcp,
-  '/api/activepieces-mcp/synthetic-evidence': activepiecesMcp,
-  '/api/activepieces-mcp/synthetic-diagnostic': activepiecesMcp,
-  '/api/activepieces-mcp/synthetic-reconciliation': activepiecesMcp,
-  '/api/activepieces-mcp/synthetic-preflight': activepiecesMcp,
-  '/api/activepieces-mcp/synthetic-repair': activepiecesMcp,
-  '/api/activepieces-mcp/code-recovery': activepiecesMcp,
-  '/api/activepieces-mcp/discovery-health': activepiecesMcp,
-    '/api/missions': missions,
-    '/api/prelaunch-workforce': prelaunchWorkforce,
-    '/api/prelaunch-recovery': prelaunchRecovery,
-    '/api/workforce-exercise': workforceExercise,
+  // IT12-IT16B JARVIS, Memory, Digital Workforce, Orchestration, Decision & Consolidation
+  '/api/jarvis-gemini': jarvisGemini,
+  '/api/enterprise-memory': enterpriseMemory,
+  '/api/durable-memory': durableMemory,
+  '/api/jarvis-project-memory': jarvisProjectMemory,
+  '/api/workforce-intelligence': workforceIntelligence,
+  '/api/workforce-orchestration': workforceOrchestration,
+  '/api/decision-intelligence': decisionIntelligence,
+  '/api/legacy-reconciliation': legacyReconciliation,
+  '/api/v9-consolidated-intelligence': v9ConsolidatedIntelligence,
+  '/api/missions': missions,
+  '/api/prelaunch-workforce': prelaunchWorkforce,
+  '/api/prelaunch-recovery': prelaunchRecovery,
+  '/api/workforce-analytics': workforceAnalytics,
+  '/api/workforce-exercise': workforceExercise,
+  '/api/approvals': approvals,
+  '/api/intents': intents,
+  // VYNDI OS & Enterprise BI
+  '/api/enterprise-bi': enterpriseBi,
+  '/api/vyndi-department-report': vyndiDepartmentReport,
+  '/api/finance-scorecard': financeScorecard,
+  '/api/group-portfolio': groupPortfolio,
   '/api/project-schedule': projectSchedule,
-  '/api/windmill-runtime-status': windmillRuntimeStatus,
-  '/api/windmill-scoped-run': windmillScopedRun,
-  '/api/windmill-live-do-qualification': windmillLiveDoQualification,
-  '/api/slack-qualification': slackQualification,
-  '/api/slack-agent-status': slackAgentStatus,
-  '/api/zapier-webhook': zapierWebhook,
+  '/api/quality-register': qualityRegister,
+  '/api/founder-inbox': founderInbox,
+  '/api/founder-agent-report': founderAgentReport,
+  // Primary Retained External Connectors (Zero Duplicates)
   '/api/google-workspace/status': googleWorkspace,
   '/api/google-workspace/start': googleWorkspace,
   '/api/google-workspace/callback': googleWorkspace,
@@ -181,91 +142,58 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/google-workspace/mail': googleWorkspace,
   '/api/google-workspace/drive': googleWorkspace,
   '/api/google-workspace/reminders': googleWorkspace,
-  '/api/langgraph': langgraph,
-  '/api/workforce-analytics': workforceAnalytics,
-  '/api/vyndi-department-report': vyndiDepartmentReport,
-  '/api/finance-scorecard': financeScorecard,
-  '/api/enterprise-bi': enterpriseBi,
-  '/api/dashboards': dashboards,
-  '/api/founder-inbox': founderInbox,
-  '/api/founder-agent-report': founderAgentReport,
-  '/api/founder-chat': founderChat,
-  '/api/design-guidance': designGuidance,
-  '/api/jarvis-multimodal': jarvisMultimodal,
-  '/api/jarvis-project-memory': jarvisProjectMemory,
-  '/api/founder-conversation': founderConversation,
-  '/api/voice-capabilities': voiceCapabilities,
-  '/api/voice-speech': voiceSpeech,
-  '/api/voice-discover': voiceDiscover,
-  '/api/voice-commercial': voiceCommercial,
-  '/api/voice-insight': voiceInsight,
-  '/api/spark-bridge': sparkBridge,
-  '/api/business-advisor': businessAdvisor,
-  '/api/jarvis-data-agent': jarvisDataAgent,
-  '/api/jarvis-autonomy-investigate': jarvisAutonomyInvestigate,
-  '/api/jarvis-l5-sandbox': jarvisL5Sandbox,
-  '/api/jarvis-operational-watch': jarvisOperationalWatch,
-  '/api/jarvis-converse': jarvisConverse,
-  '/api/jarvis-gemini': jarvisGemini,
-  '/api/market-case-studies': marketCaseStudies,
-  '/api/market-public-intelligence': marketPublicIntelligence,
-  '/api/market-case-bridge': marketCaseBridge,
-  '/api/adaptive-intelligence': adaptiveIntelligence,
-  '/api/jarvis-authority-graph': jarvisAuthorityGraph,
-  '/api/jarvis-source-audit': jarvisSourceAudit,
-  '/api/jarvis-g3-readiness': jarvisG3Readiness,
-  '/api/jarvis-coordination': jarvisCoordination,
-  '/api/jarvis-learning-review': jarvisLearningReview,
-  '/api/academy-evidence': academyEvidence,
-  '/api/durable-memory': durableMemory,
-  '/api/enterprise-memory': enterpriseMemory,
-  '/api/workforce-intelligence': workforceIntelligence,
-  '/api/workforce-orchestration': workforceOrchestration,
-  '/api/decision-intelligence': decisionIntelligence,
-  '/api/legacy-reconciliation': legacyReconciliation,
+  '/api/activepieces-mcp': activepiecesMcp,
+  '/api/activepieces-mcp/start': activepiecesMcp,
+  '/api/activepieces-mcp/enroll/start': activepiecesMcp,
+  '/api/activepieces-mcp/callback': activepiecesMcp,
+  '/api/activepieces-mcp/status': activepiecesMcp,
+  '/api/activepieces-mcp/code-recovery': activepiecesMcp,
+  '/api/activepieces-mcp/discovery-health': activepiecesMcp,
+  '/api/windmill-runtime-status': windmillRuntimeStatus,
+  '/api/windmill-scoped-run': windmillScopedRun,
+  '/api/slack-agent-status': slackAgentStatus,
+  '/api/stirling-qualification/status': stirlingQualification,
+  // 8 Best-in-Class Retained Qualification, Governance & Ontology Modules
   '/api/intelligence-academy': intelligenceAcademy,
-  '/api/agent-exchange': agentExchange,
-  '/api/ag-ui/agent-exchange': agUiExchange,
-  '/api/engineering-knowledge': engineeringKnowledge,
-  '/api/group-portfolio': groupPortfolio,
-  '/api/voice-evidence-ai': voiceEvidenceAi,
-  '/api/federated-knowledge': federatedKnowledge,
-  '/api/neural-knowledge': neuralKnowledge,
-  '/api/universe-repositories': universeRepositories,
+  '/api/academy-evidence': academyEvidence,
+  '/api/jarvis-a01': jarvisA01,
+  '/api/jarvis-a01-evidence': jarvisA01Evidence,
+  '/api/jarvis-a03-evidence': jarvisA03Evidence,
+  '/api/jarvis-a03-read-canary': jarvisA03ReadCanary,
+  '/api/jarvis-a06-a10-drill': jarvisA06A10Drill,
+  '/api/jarvis-g3-readiness': jarvisG3Readiness,
+  '/api/jarvis-authority-graph': jarvisAuthorityGraph,
+  '/api/jarvis-operational-watch': jarvisOperationalWatch,
+  '/api/jarvis-source-audit': jarvisSourceAudit,
+  '/api/jarvis-l5-sandbox': jarvisL5Sandbox,
+  '/api/jarvis-autonomy-investigate': jarvisAutonomyInvestigate,
   '/api/historical-knowledge-index': historicalKnowledgeIndex,
   '/api/historical-knowledge-search': historicalKnowledgeSearch,
-  '/api/ontology/source-status': ontologySourceStatus,
-  '/api/ontology/ingest-canary': ontologyIngestCanary,
   '/api/ontology/health': ontologyHealth,
-  '/api/jarvis-a01': jarvisA01,
-  '/api/founder-md-identity': founderMdIdentity,
-  '/api/founder-sso-start': founderSsoStart,
-  '/api/founder-sso-callback': founderSsoCallback,
-  '/api/founder-sso-provider-health': founderSsoProviderHealth,
-  '/api/jarvis-a03-read-canary': jarvisA03ReadCanary,
-  '/api/jarvis-a03-evidence': jarvisA03Evidence,
-  '/api/jarvis-a06-a10-drill': jarvisA06A10Drill,
-  '/api/jarvis-a01-evidence': jarvisA01Evidence,
-  '/api/nvidia/ontology/readiness': nvidiaOntologyReadiness,
-  '/api/voice-ai-focus': voiceAiFocus,
-  '/api/skill-registry': skillRegistry,
+  '/api/ontology/source-status': ontologySourceStatus,
   '/api/enterprise-ontology': enterpriseOntology,
-  '/api/decision-queue': decisionQueue,
-  '/api/tenants': tenantsApi,
+  '/api/nvidia/ontology/readiness': nvidiaOntologyReadiness,
+  '/api/spark-bridge': sparkBridge,
+  '/api/ag-ui/agent-exchange': agUiExchange,
+  // IT17 Read-Only Engineering, VEDM & Digital Product Passport Feeds (V28 CAD Protected)
+  '/api/engineering-knowledge': engineeringKnowledge,
+  '/api/factory-dpp-sign': factoryDppSign,
+  '/api/factory-digital-thread': factoryDigitalThread,
+  '/api/factory-vyndi-snapshot': factoryVyndiSnapshot,
   '/api/v8/document-versions': v8DocumentVersions,
 });
 
-
+// IT16B: All legacy V3 & legacy V8 Factory/Spatial/Visual routes now redirect cleanly to V9
 const LEGACY_V8_REDIRECTS = new Map([
-  ['/v3', '/v8'],
-  ['/v3/', '/v8'],
-  ['/v3/index.html', '/v8'],
-  ['/visual-command', '/v8#tool/visual-intelligence'],
-  ['/visual-command.html', '/v8#tool/visual-intelligence'],
-  ['/spatial-command', '/v8#factory/6'],
-  ['/spatial-command.html', '/v8#factory/6'],
-  ['/factory-twin', '/v8#tool/factory-native'],
-  ['/factory-twin.html', '/v8#tool/factory-native'],
+  ['/v3', '/v9'],
+  ['/v3/', '/v9'],
+  ['/v3/index.html', '/v9'],
+  ['/visual-command', '/v9'],
+  ['/visual-command.html', '/v9'],
+  ['/spatial-command', '/v9'],
+  ['/spatial-command.html', '/v9'],
+  ['/factory-twin', '/v9'],
+  ['/factory-twin.html', '/v9'],
 ]);
 
 function loginRedirect(request) {

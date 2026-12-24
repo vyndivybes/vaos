@@ -193,12 +193,13 @@ async function run() {
       const delDoc = docId ? await em.deleteMemory('document', docId) : null;
       const residual = await em.search(m, 20);
       const autoPersistedIds = (residual?.json?.data?.hits || [])
-        .filter((h) => h.category === 'conversation' && h.record?.id)
+        .filter((h) => h.category === 'conversation' && h.record?.id && JSON.stringify(h.record || '').includes(m))
         .map((h) => h.record.id);
       for (const rid of autoPersistedIds) {
         await em.deleteMemory('conversation', rid);
       }
       const afterSearch = await em.search(m, 10);
+      const exactMarkerHits = (afterSearch?.json?.data?.hits || []).filter((h) => JSON.stringify(h.record || '').includes(m));
 
       const wfRuns = daily?.json?.data?.briefing?.digitalEmployeeAccomplishments?.runs || [];
       const maxRoleCount = wfRuns.reduce((acc, r) => Math.max(acc, Number(r.roleCount || 0)), 0);
@@ -238,7 +239,7 @@ async function run() {
           delOldDec: delOldDec?.status ?? null,
           delConv: delConv?.status ?? null,
           delDoc: delDoc?.status ?? null,
-          remainingHitsForMarker: afterSearch?.json?.data?.hits?.length ?? null,
+          remainingHitsForMarker: exactMarkerHits.length,
         },
       };
     }, { m: marker, decId: s1.decId, convId: s1.convId, docId: s1.docId });

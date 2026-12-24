@@ -101,7 +101,7 @@ export const OPERATION_UNITS=Object.freeze({
 });
 
 export const LIMITS=Object.freeze({
-  maxOutputTokens:800,
+  maxOutputTokens:2048,
   maxTextChars:4000, maxHistoryTurns:8, maxHistoryChars:6000,
   maxAttachments:3, maxAttachmentBytes:3*1024*1024, maxTtsChars:600,
   timeoutMs:{
@@ -692,7 +692,7 @@ export function createJarvisGeminiHandler({
       const genCfg={
         max_output_tokens:LIMITS.maxOutputTokens,
         temperature:0.2,
-        ...(b.thinkingLevel?{thinking_config:{thinking_level:b.thinkingLevel}}:{}),
+        thinking_config:{thinking_level:b.thinkingLevel||'minimal'},
         ...(b.mediaResolution?{media_resolution:b.mediaResolution}:{}),
         ...(b.logprobs===true?{response_logprobs:true,logprobs:Math.max(1,Math.min(5,Number(b.topLogprobs)||3))}:{}),
       };

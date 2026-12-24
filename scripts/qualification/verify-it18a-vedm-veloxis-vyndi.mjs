@@ -186,6 +186,7 @@ async function main() {
         vyndiStatus: d.systems?.vyndiOs?.status,
         vyndiObservedCount: d.systems?.vyndiOs?.observedCount,
         vyndiTotalDomains: d.systems?.vyndiOs?.totalDomains,
+        vyndiDomainStatuses: Object.fromEntries(Object.entries(d.systems?.vyndiOs?.domains || {}).map(([k, v]) => [k, { status: v.status, recordCount: v.recordCount, reason: v.reason }])), 
         vedmStatus: d.systems?.vedm?.status,
         vedmGraphNodes: d.systems?.vedm?.vyndiVedmNodeCount,
         v28Solids: d.systems?.vedm?.v28Baseline?.masterStep?.solids,
@@ -239,7 +240,9 @@ async function main() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           operation: 'CHAT',
-          prompt: 'Confirm in 2 short sentences that VAOS V9 IT18A integrates VEDM, Veloxis Design Studio, and VYNDI OS (read-only) while Factory Twin remains in progress.',
+          model: 'gemini-3.6-flash',
+          context: 'VAOS_V9_IT18A: VEDM (31 nodes via VYNDI OS signed bridge + V28 52-solid CAD baseline), Veloxis Design Studio (11 views, 12 STEP slots), VYNDI OS (read-only signed bridge), Factory Twin IN_PROGRESS (non-blocking).',
+          text: 'Confirm in 2 short sentences that VAOS V9 IT18A integrates VEDM, Veloxis Design Studio, and VYNDI OS (read-only) while Factory Twin remains in progress.',
         }),
       });
       const chatText = chatRes.json?.data?.text || '';

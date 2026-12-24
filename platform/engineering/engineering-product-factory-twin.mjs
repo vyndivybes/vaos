@@ -499,7 +499,7 @@ function createEmptyState() {
 }
 
 export async function loadEngineeringTwinState(env) {
-  const bucket = env?.VAOS_MEMORY_BUCKET;
+  const bucket = env?.VAOS_ARTIFACTS || env?.VAOS_MEMORY_BUCKET;
   if (bucket && typeof bucket.get === 'function') {
     try {
       const obj = await bucket.get(IT17_R2_KEY);
@@ -531,7 +531,7 @@ export async function loadEngineeringTwinState(env) {
 async function saveEngineeringTwinState(env, state) {
   state.updatedAt = new Date().toISOString();
   const payload = JSON.stringify(state);
-  const bucket = env?.VAOS_MEMORY_BUCKET;
+  const bucket = env?.VAOS_ARTIFACTS || env?.VAOS_MEMORY_BUCKET;
   if (bucket && typeof bucket.put === 'function') {
     await bucket.put(IT17_R2_KEY, payload, { httpMetadata: { contentType: 'application/json' } });
     await bucket.put(IT17_R2_BACKUP_KEY, payload, { httpMetadata: { contentType: 'application/json' } });

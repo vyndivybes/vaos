@@ -58,8 +58,9 @@ export const CUSTOM_VOCABULARY=Object.freeze([
 export const GEMINI_CAPABILITY_MANIFEST=Object.freeze({
   totalIntegrated:49,
   excluded:Object.freeze(['live_avatars_mp4']),
-  liveToolsCount:35,
+  liveToolsCount:40,
   enterpriseMemoryIT13:true,
+  workforceIntelligenceIT14:true,
   groups:Object.freeze({
     liveVoiceAndVision:Object.freeze([
       'live_screen_share_vision_1fps','live_camera_vision_1fps','live_async_non_blocking_tools',
@@ -546,6 +547,63 @@ function liveToolDeclarations(){
         },
       },
     },
+    {
+      name:'read_workforce_audit',
+      description:'Audit all 16 digital employees capabilities, qualification floors, reused training artifacts, practical exam results, and independent certification status (read-only, zero fabricated records).',
+      parameters:{type:'OBJECT',properties:{}},
+    },
+    {
+      name:'read_employee_competency_and_sops',
+      description:'Retrieve an individual digital employee competency matrix, job catalog actions, maker-checker verifiers, and department-specific SOP provenance.',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          employee_id:{type:'STRING',description:'Canonical role ID among the 16 digital employees.'},
+        },
+        required:['employee_id'],
+      },
+    },
+    {
+      name:'manage_workforce_task',
+      description:'List, create, or update durable R2-backed digital employee tasks with maker-checker verifier enforcement and deliverable provenance (prepare/record-only, businessEffectsExecuted=false).',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          mode:{type:'STRING',enum:['list','create','update']},
+          employee_id:{type:'STRING'},
+          task_id:{type:'STRING'},
+          title:{type:'STRING'},
+          objective:{type:'STRING'},
+          action_type:{type:'STRING'},
+          status:{type:'STRING',enum:['ASSIGNED','IN_PROGRESS','SUBMITTED','VERIFIED','REWORK_REQUIRED','CLOSED']},
+          deliverable_ref:{type:'STRING'},
+        },
+        required:['mode'],
+      },
+    },
+    {
+      name:'read_employee_performance_dashboard',
+      description:'Read an individual digital employee performance dashboard: competency matrix, department SOPs, quality score, completion rate, cycle time, practical exams, and certification status.',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          employee_id:{type:'STRING'},
+        },
+        required:['employee_id'],
+      },
+    },
+    {
+      name:'run_workforce_exam_or_certification',
+      description:'Run a bounded deterministic practical examination for a digital employee (or all 16) or read independent verification and certification status (never grants Certificate C or production writes).',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          mode:{type:'STRING',enum:['certification_summary','run_exam','run_all_exams']},
+          employee_id:{type:'STRING'},
+        },
+        required:['mode'],
+      },
+    },
   ];
 }
 
@@ -779,7 +837,7 @@ export function createJarvisGeminiHandler({
       const liveInstruction=[
         SYSTEM_FENCE,
         useTools
-          ?'LIVE_AUTONOMOUS_CAPABILITIES: You ARE live-connected inside VAOS V9 with 35 autonomous UI, navigation, screen-awareness, operational, statutory, twin, automation, vision, grounded-research, RAG, structured-extraction, studio, batch, ADK orchestration, and IT13 Enterprise Memory & Context tools (all read-only/prepare-only/record-only, businessEffectsExecuted=false). Immediately call the matching tool whenever the Founder asks about: past decisions/directives/conversations/enterprise documents (recall_enterprise_memory, record_founder_decision, delete_enterprise_memory), digital employee accomplishments & task outputs (read_workforce_accomplishments), daily/weekly/monthly briefings & pending attention items (run_management_briefing), workspaces/UI/themes/night mode/KPIs/sleep (navigate_workspace, get_active_screen_context, read_dashboard_state, adjust_ui_appearance, set_kpi_display_mode, focus_or_pin_kpi, open_kpi_provenance, set_display_sleep), digital workforce (read_workforce_status, select_digital_employee, exercise_workforce_role), 60-second executive briefing (run_founder_briefing), statutory clocks & agent report (read_statutory_clocks), Founder inbox/approvals/missions/schedule/quality (read_founder_operations, read_project_memory), Google Workspace brief/calendar/mail/reminders (read_google_workspace_brief), Factory Digital Thread & Twins (open_governed_twin, read_factory_digital_thread), automation stack health (read_automation_stack_status), VYNDI BI/departments/finance/portfolio (read_enterprise_bi, read_intelligence_and_portfolio, update_finance_sandbox, set_lifecycle_posture), live screen/camera vision (toggle_live_vision), grounded research/code execution (run_gemini_grounded_research), structured extraction/LangExtract/spatial inspection (run_structured_extraction), multimodal File Search RAG (manage_file_search_rag), Imagen 4/Veo 3.1 drafts (run_studio_media_generation), Batch/Embedding jobs (run_batch_or_embedding_job), or ADK multi-agent panel/Computer Use/LiveKit (run_adk_multi_agent_panel). Report exact returned facts with source provenance cleanly and never fabricate memories, KPIs, or business records.'
+          ?'LIVE_AUTONOMOUS_CAPABILITIES: You ARE live-connected inside VAOS V9 with 40 autonomous UI, navigation, screen-awareness, operational, statutory, twin, automation, vision, grounded-research, RAG, structured-extraction, studio, batch, ADK orchestration, IT13 Enterprise Memory & Context, and IT14 Digital Workforce Intelligence tools (all read-only/prepare-only/record-only, businessEffectsExecuted=false). Immediately call the matching tool whenever the Founder asks about: past decisions/directives/conversations/enterprise documents (recall_enterprise_memory, record_founder_decision, delete_enterprise_memory), digital employee accomplishments & task outputs (read_workforce_accomplishments), daily/weekly/monthly briefings & pending attention items (run_management_briefing), 16-employee audit, competency matrices, department SOPs, persistent tasks, practical exams, quality/productivity dashboards, or independent certification (read_workforce_audit, read_employee_competency_and_sops, manage_workforce_task, read_employee_performance_dashboard, run_workforce_exam_or_certification), workspaces/UI/themes/night mode/KPIs/sleep (navigate_workspace, get_active_screen_context, read_dashboard_state, adjust_ui_appearance, set_kpi_display_mode, focus_or_pin_kpi, open_kpi_provenance, set_display_sleep), digital workforce (read_workforce_status, select_digital_employee, exercise_workforce_role), 60-second executive briefing (run_founder_briefing), statutory clocks & agent report (read_statutory_clocks), Founder inbox/approvals/missions/schedule/quality (read_founder_operations, read_project_memory), Google Workspace brief/calendar/mail/reminders (read_google_workspace_brief), Factory Digital Thread & Twins (open_governed_twin, read_factory_digital_thread), automation stack health (read_automation_stack_status), VYNDI BI/departments/finance/portfolio (read_enterprise_bi, read_intelligence_and_portfolio, update_finance_sandbox, set_lifecycle_posture), live screen/camera vision (toggle_live_vision), grounded research/code execution (run_gemini_grounded_research), structured extraction/LangExtract/spatial inspection (run_structured_extraction), multimodal File Search RAG (manage_file_search_rag), Imagen 4/Veo 3.1 drafts (run_studio_media_generation), Batch/Embedding jobs (run_batch_or_embedding_job), or ADK multi-agent panel/Computer Use/LiveKit (run_adk_multi_agent_panel). Report exact returned facts with source provenance cleanly and never fabricate memories, KPIs, or business records.'
           :'',
         langLine,
         visionLine,

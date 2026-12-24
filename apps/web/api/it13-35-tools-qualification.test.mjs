@@ -43,6 +43,11 @@ const EXPECTED_35_TOOLS = [
   'delete_enterprise_memory',
   'read_workforce_accomplishments',
   'run_management_briefing',
+  'read_workforce_audit',
+  'read_employee_competency_and_sops',
+  'manage_workforce_task',
+  'read_employee_performance_dashboard',
+  'run_workforce_exam_or_certification',
 ];
 
 async function getDeclaredTools() {
@@ -70,16 +75,16 @@ async function getDeclaredTools() {
   return sent.bidiGenerateContentSetup.tools[0].functionDeclarations;
 }
 
-test('IT13 Item #4: 1-to-1 parity between all 35 declared Live tools and v9-live-runtime.mjs handlers + governance containment', async () => {
+test('IT13/IT14: 1-to-1 parity between all 40 declared Live tools and v9-live-runtime.mjs handlers + governance containment', async () => {
   const decls = await getDeclaredTools();
   const declNames = decls.map((d) => d.name);
-  assert.equal(declNames.length, 35, 'Expected exactly 35 declared Live tools');
-  assert.deepEqual([...declNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Declared tools must match canonical 35-tool registry');
+  assert.equal(declNames.length, 40, 'Expected exactly 40 declared Live tools');
+  assert.deepEqual([...declNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Declared tools must match canonical 40-tool registry');
 
   const runtimeSrc = fs.readFileSync(path.resolve('apps/web/v9-live-runtime.mjs'), 'utf8');
   const handlerNames = [...runtimeSrc.matchAll(/name\s*===\s*'([a-z0-9_]+)'/g)].map((m) => m[1]);
-  assert.equal(handlerNames.length, 35, 'Expected exactly 35 tool handlers in v9-live-runtime.mjs');
-  assert.deepEqual([...handlerNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Runtime handlers must match declared 35 tools 1-to-1');
+  assert.equal(handlerNames.length, 40, 'Expected exactly 40 tool handlers in v9-live-runtime.mjs');
+  assert.deepEqual([...handlerNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Runtime handlers must match declared 40 tools 1-to-1');
 
   // Verify fail-closed fallback for non-allowlisted tools
   assert.match(runtimeSrc, /return\s*\{\s*ok:\s*false,\s*error:\s*'TOOL_NOT_ALLOWLISTED'\s*\}/);
@@ -113,6 +118,10 @@ test('IT13 Item #4: Runtime parameter validation and governance enforcement acro
   assert.deepEqual(byName.get('run_studio_media_generation').parameters.required, ['modality', 'prompt']);
   assert.deepEqual(byName.get('run_batch_or_embedding_job').parameters.required, ['job_type', 'payload_summary']);
   assert.deepEqual(byName.get('run_adk_multi_agent_panel').parameters.required, ['mode', 'objective']);
+  assert.deepEqual(byName.get('read_employee_competency_and_sops').parameters.required, ['employee_id']);
+  assert.deepEqual(byName.get('manage_workforce_task').parameters.required, ['mode']);
+  assert.deepEqual(byName.get('read_employee_performance_dashboard').parameters.required, ['employee_id']);
+  assert.deepEqual(byName.get('run_workforce_exam_or_certification').parameters.required, ['mode']);
 
   // Verify unauthorized/non-founder access is blocked at the gateway before any Live tool token is issued
   const unauthHandler = createJarvisGeminiHandler({ getSession: () => null });

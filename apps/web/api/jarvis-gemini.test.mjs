@@ -310,3 +310,22 @@ test('all 11 extended Gemini API operations enforce schema, quota, and actionAut
     assert.equal(d.actionAuthorized,false);
   }
 });
+
+test('CHAT falls back to qualified IT12 gemini-3.6-flash:generateContent when /v1beta/interactions returns 404',async()=>{
+  const seenUrls=[];
+  const h=make(async(u)=>{
+    seenUrls.push(u);
+    if(u.endsWith('/v1beta/interactions'))return new Response(JSON.stringify({error:{code:404,message:'not found'}}),{status:404});
+    return ok({
+      candidates:[{content:{parts:[{text:'Recalled persisted decision ADT-1 before 15 January 2027.'}]},finishReason:'STOP'}],
+      usageMetadata:{promptTokenCount:12,candidatesTokenCount:10,totalTokenCount:22},
+    });
+  });
+  const res=await h(req({operation:'CHAT',model:'gemini-4-hydrogen',text:'What did we decide?'}));
+  assert.equal(res.status,200);
+  const d=(await body(res)).data;
+  assert.equal(d.model,'gemini-3.6-flash');
+  assert.match(d.text,/ADT-1/);
+  assert.equal(seenUrls.length,2);
+  assert.match(seenUrls[1],/\/v1beta\/models\/gemini-3\.6-flash:generateContent$/);
+});

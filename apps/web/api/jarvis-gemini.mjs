@@ -582,12 +582,19 @@ function extract(result){
     if(st?.type==='function_call'&&UI_TOOLS.includes(st.name))
       calls.push({id:String(st.id||st.call_id||''),name:st.name,arguments:st.arguments&&typeof st.arguments==='object'?st.arguments:{}});
   }
-  const u=result?.usage||{};
+  if(!text&&Array.isArray(result?.candidates)){
+    const cand=result.candidates[0];
+    for(const p of cand?.content?.parts||[]){
+      if(!p?.thought&&typeof p?.text==='string')text+=(text?' ':'')+p.text;
+      if(p?.thoughtSignature)thoughtSignatures.push(String(p.thoughtSignature));
+    }
+  }
+  const u=result?.usage||result?.usageMetadata||{};
   const usage={
-    inputTokens:u.total_input_tokens??u.input_tokens??null,
-    outputTokens:u.total_output_tokens??u.output_tokens??null,
-    cachedTokens:u.cached_content_token_count??u.cached_tokens??null,
-    totalTokens:Number.isSafeInteger(u.total_tokens)?u.total_tokens:null,
+    inputTokens:u.total_input_tokens??u.input_tokens??u.promptTokenCount??null,
+    outputTokens:u.total_output_tokens??u.output_tokens??u.candidatesTokenCount??null,
+    cachedTokens:u.cached_content_token_count??u.cached_tokens??u.cachedContentTokenCount??null,
+    totalTokens:Number.isSafeInteger(u.total_tokens)?u.total_tokens:(Number.isSafeInteger(u.totalTokenCount)?u.totalTokenCount:null),
   };
   return {
     text:text.trim(),
@@ -985,7 +992,30 @@ export function createJarvisGeminiHandler({
       // 5. Sentinel Gateway hook available for telemetry/diagnostics (reuses existing infrastructure)
       void createGateway;
 
-      const result=await callProvider({fetcher,url,key,body,timeoutMs,signal:req.signal});
+      let result;
+      try{
+        result=await callProvider({fetcher,url,key,body,timeoutMs,signal:req.signal});
+      }catch(providerErr){
+        // Qualified IT12 fallback: if /v1beta/interactions rejects CHAT with 400/404, reuse the qualified
+        // gemini-3.6-flash generateContent endpoint (apps/web/lib/gemini-reasoning.mjs) with zero unverified models.
+        const isInteractionsReject=op==='CHAT'&&url.endsWith('/v1beta/interactions')&&/^GEMINI_HTTP_40[04]$/.test(String(providerErr?.message||''));
+        if(!isInteractionsReject)throw providerErr;
+        const fallbackModel='gemini-3.6-flash';
+        const fallbackUrl=`${BASE}/v1beta/models/${fallbackModel}:generateContent`;
+        const gcContents=(b.history??[]).map(t=>({role:t.role==='model'?'model':'user',parts:[{text:t.text}]}));
+        gcContents.push({role:'user',parts:[{text:`VERIFIED_CONTEXT (read-only, may be partial):\n${b.context||'UNAVAILABLE'}\n\nFOUNDER_QUESTION:\n${b.text}`}]});
+        const fallbackBody={
+          systemInstruction:{parts:[{text:SYSTEM_FENCE}]},
+          contents:gcContents,
+          generationConfig:{
+            temperature:0.2,
+            maxOutputTokens:LIMITS.maxOutputTokens,
+            ...(b.structuredOutput?{responseMimeType:'application/json'}:{}),
+          },
+        };
+        result=await callProvider({fetcher,url:fallbackUrl,key,body:fallbackBody,timeoutMs,signal:req.signal});
+        body={...body,model:fallbackModel};
+      }
       if(op==='LIVE_TOKEN'){
         if(typeof result?.name!=='string'||!result.name.startsWith('auth_tokens/'))throw Object.assign(new Error('GEMINI_RESPONSE_INVALID'),{status:502});
         return json(200,{data:{

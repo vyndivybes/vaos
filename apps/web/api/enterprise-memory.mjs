@@ -1,15 +1,19 @@
 /**
  * VAOS V9 IT13 — Enterprise Memory & Context API (/api/enterprise-memory)
- * Founder-only, same-origin, R2-backed (VAOS_ARTIFACTS) + STAGING_QUOTA_DO workforce readback.
+ * Founder-only, same-origin, R2-backed (VAOS_ARTIFACTS) + STAGING_QUOTA_DO workforce readback
+ * (reusing exact canonical DO instance via createStagingDoPrelaunchStore).
  * Covers G2 (Conversations), G3 (Decisions & Directives w/ supersession), G4 (Documents w/ provenance),
- * G5 (Digital Employee Operational Memory), G7 (Daily/Weekly/Monthly Briefings), G8 (Deletion & Security).
+ * G5 (Digital Employee Operational Memory), G7 (Daily/Weekly/Monthly Briefings + Scheduled Snapshots),
+ * G8 (Deletion, Concurrency, Recovery & Security).
  */
 import { parseCookies, SESSION_COOKIE, verifySessionToken } from '../lib/auth.mjs';
 import { apiError } from '../lib/api-contracts.mjs';
+import { createStagingDoPrelaunchStore } from '../lib/staging-quota-object.mjs';
 import {
   IT13_MEMORY_SCHEMA,
   IT13_ENTITY,
   IT13_CIN,
+  IT13_RETENTION_POLICY,
   createEnterpriseContextEngine,
 } from '../../../platform/memory/enterprise-context-engine.mjs';
 
@@ -19,18 +23,30 @@ async function readStagingWorkforceRuns(env) {
   const ns = env?.STAGING_QUOTA_DO;
   if (!ns || typeof ns.idFromName !== 'function' || typeof ns.get !== 'function') return [];
   try {
-    const stub = ns.get(ns.idFromName('vaos-founder'));
-    const res = await stub.fetch('https://staging-quota.internal/prelaunch-output', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ actorEmail: FOUNDER }),
-    });
-    if (!res.ok) return [];
-    const parsed = await res.json();
+    const store = createStagingDoPrelaunchStore(ns);
+    const parsed = await store.prelaunchOutput({ actorEmail: FOUNDER });
     return Array.isArray(parsed?.runs) ? parsed.runs : [];
   } catch {
     return [];
   }
+}
+
+export async function runScheduledEnterpriseBriefings({ env, now = () => new Date(), cadences } = {}) {
+  const engine = createEnterpriseContextEngine({ bucket: env?.VAOS_ARTIFACTS || null, now });
+  const workforceRuns = await readStagingWorkforceRuns(env || {});
+  const targetCadences = Array.isArray(cadences) && cadences.length
+    ? cadences
+    : ['daily', 'weekly', 'monthly'];
+  const receipts = await engine.persistScheduledBriefings({ workforceRuns, cadences: targetCadences });
+  return {
+    schemaVersion: IT13_MEMORY_SCHEMA,
+    entity: IT13_ENTITY,
+    backend: engine.backend,
+    workforceRunsCount: workforceRuns.length,
+    receipts,
+    actionAuthorized: false,
+    businessEffectsExecuted: false,
+  };
 }
 
 export function createEnterpriseMemoryHandler({
@@ -120,14 +136,31 @@ export function createEnterpriseMemoryHandler({
           });
         }
 
+        if (view === 'scheduled_briefings') {
+          const snapshots = await engine.readScheduledBriefings();
+          return res.status(200).json({
+            data: {
+              schemaVersion: IT13_MEMORY_SCHEMA,
+              backend: engine.backend,
+              snapshots,
+              actionAuthorized: false,
+              businessEffectsExecuted: false,
+            },
+          });
+        }
+
         if (view === 'briefing') {
           const cadence = (url.searchParams.get('cadence') || 'daily').toLowerCase();
-          const workforceRuns = await readWorkforceRuns(req.env || {});
+          const [workforceRuns, scheduledSnapshots] = await Promise.all([
+            readWorkforceRuns(req.env || {}),
+            engine.readScheduledBriefings(),
+          ]);
           const briefing = await engine.buildBriefing({ cadence, workforceRuns });
           return res.status(200).json({
             data: {
               backend: engine.backend,
               briefing,
+              scheduledSnapshot: scheduledSnapshots?.[cadence] || null,
               actionAuthorized: false,
               businessEffectsExecuted: false,
             },
@@ -148,6 +181,7 @@ export function createEnterpriseMemoryHandler({
             entity: IT13_ENTITY,
             cin: IT13_CIN,
             backend: engine.backend,
+            retentionPolicy: IT13_RETENTION_POLICY,
             counts: {
               activeDecisions: decisions.length,
               recentConversations: conversations.length,
@@ -196,12 +230,31 @@ export function createEnterpriseMemoryHandler({
         const out = await engine.deleteMemory(b);
         return res.status(200).json({ data: { ...out, actionAuthorized: false, businessEffectsExecuted: false } });
       }
+      if (op === 'REFRESH_SCHEDULED_BRIEFINGS') {
+        const workforceRuns = await readWorkforceRuns(req.env || {});
+        const receipts = await engine.persistScheduledBriefings({
+          workforceRuns,
+          cadences: Array.isArray(b.cadences) ? b.cadences : ['daily', 'weekly', 'monthly'],
+        });
+        return res.status(200).json({
+          data: {
+            backend: engine.backend,
+            workforceRunsCount: workforceRuns.length,
+            receipts,
+            actionAuthorized: false,
+            businessEffectsExecuted: false,
+          },
+        });
+      }
 
       return res.status(422).json(apiError('MEMORY_OPERATION_INVALID', 'Unsupported memory operation'));
     } catch (err) {
       const code = String(err?.code || 'MEMORY_REQUEST_INVALID');
-      if (code === 'MEMORY_READBACK_FAILED' || code === 'MEMORY_STORAGE_CORRUPT') {
+      if (code === 'MEMORY_READBACK_FAILED' || code === 'MEMORY_STORAGE_CORRUPT' || code === 'MEMORY_CONCURRENCY_CONFLICT') {
         return res.status(503).json(apiError(code, 'Durable enterprise memory storage verification failed'));
+      }
+      if (code === 'MEMORY_TENANT_ISOLATION_VIOLATION') {
+        return res.status(403).json(apiError(code, 'Enterprise tenant isolation violation'));
       }
       if (code === 'MEMORY_NOT_FOUND' || code === 'MEMORY_SUPERSEDE_TARGET_NOT_FOUND') {
         return res.status(404).json(apiError(code, err.message));

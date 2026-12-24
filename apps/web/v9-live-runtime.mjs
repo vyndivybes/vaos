@@ -1160,7 +1160,7 @@
         metadataFilter: typeof args.metadata_filter === 'string' ? args.metadata_filter : undefined,
       };
       const r = await callGeminiGateway('CHAT', {
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-3.6-flash',
         text: query,
         context: buildLiveSnapshotContext(),
         grounding,
@@ -1182,7 +1182,7 @@
         required: ['preset', 'summary', 'items'],
       };
       const r = await callGeminiGateway('CHAT', {
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-3.6-flash',
         text: `Preset=${preset}. Extract structured JSON strictly from verified data:\n${text}`,
         structuredOutput: { schema, stream: false },
         logprobs: args.include_logprobs === true,

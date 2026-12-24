@@ -124,7 +124,7 @@ import enterpriseOntology from './api/enterprise-ontology.mjs';
 import decisionQueue from './api/decision-queue.mjs';
 import tenantsApi from './api/tenants.mjs';
 import v8DocumentVersions from './api/v8-document-versions.mjs';
-import enterpriseMemory from './api/enterprise-memory.mjs';
+import enterpriseMemory, { runScheduledEnterpriseBriefings } from './api/enterprise-memory.mjs';
 
 export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/login': login,
@@ -439,6 +439,8 @@ const logicalWorker = {
           externalWriteAuthorized: false,
           physicalOtAuthorized: false,
         }));
+        const briefRes = await runScheduledEnterpriseBriefings({ env });
+        console.log('VAOS_IT13_SCHEDULED_BRIEFINGS', JSON.stringify(briefRes));
       })().catch(() => console.warn('VAOS_EVOLUTION_CYCLE_HOLD'));
       if (ctx?.waitUntil) ctx.waitUntil(evoTask);
     }

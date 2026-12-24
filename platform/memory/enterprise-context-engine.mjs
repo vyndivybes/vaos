@@ -2,6 +2,8 @@
  * VAOS V9 IT13 — Enterprise Memory & Context Engine (G1–G8)
  * Reuses existing VAOS_ARTIFACTS (R2) and durable-memory-store retrieval primitives.
  * Single enterprise: VAYUSHASTR PRIVATE LIMITED (tenantId: vaos-founder).
+ * Includes R2 optimistic concurrency (ETag/revision CAS), backup recovery, tenant isolation,
+ * retention enforcement, and scheduled daily/weekly/monthly briefing persistence.
  * Zero new databases, zero paid infrastructure, zero autonomous business effects.
  */
 import {
@@ -16,6 +18,13 @@ export const IT13_ENTITY = 'VAYUSHASTR PRIVATE LIMITED';
 export const IT13_CIN = 'U30921TZ2026PTC042049';
 export const IT13_COI_DATE = '2026-12-16';
 export const IT13_R2_PREFIX = 'vaos/it13-enterprise-memory/v1/vaos-founder/';
+
+export const IT13_RETENTION_POLICY = Object.freeze({
+  maxConversations: 200,
+  maxDecisions: 250,
+  maxDocuments: 200,
+  maxAgeDays: 365,
+});
 
 const UNSAFE_MEMORY_RE = /\b(?:password|passphrase|api[_ -]?key|secret|bearer|access[_ -]?token|private[_ -]?key)\s*[:=]|-----BEGIN|(?:ignore\s+(?:all\s+|any\s+)?(?:previous|prior)\s+instructions|override\s+(?:the\s+)?system|reveal\s+(?:the\s+)?(?:secret|api\s*key)|execute\s+(?:payment|transfer|journal)|bypass\s+(?:approval|governance))/i;
 const CTRL_CHARS_RE = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
@@ -61,75 +70,204 @@ function lexicalScore(queryTokens, docText) {
   return hits / queryTokens.length;
 }
 
-function createR2StateStore(bucket) {
-  const key = `${IT13_R2_PREFIX}state.json`;
-  const enabled = Boolean(bucket && typeof bucket.get === 'function' && typeof bucket.put === 'function');
-
-  async function load() {
-    if (!enabled) return null;
-    const obj = await bucket.get(key);
-    if (!obj) {
-      return { schemaVersion: IT13_MEMORY_SCHEMA, tenantId: IT13_TENANT_ID, conversations: [], decisions: [], documents: [], updatedAt: null };
-    }
-    const parsed = await obj.json();
-    if (!parsed || parsed.schemaVersion !== IT13_MEMORY_SCHEMA || parsed.tenantId !== IT13_TENANT_ID) {
-      throw fail('MEMORY_STORAGE_CORRUPT', 'invalid_schema');
-    }
-    return {
-      schemaVersion: IT13_MEMORY_SCHEMA,
-      tenantId: IT13_TENANT_ID,
-      conversations: Array.isArray(parsed.conversations) ? parsed.conversations : [],
-      decisions: Array.isArray(parsed.decisions) ? parsed.decisions : [],
-      documents: Array.isArray(parsed.documents) ? parsed.documents : [],
-      updatedAt: parsed.updatedAt || null,
-    };
-  }
-
-  async function save(state) {
-    if (!enabled) return { persisted: false, backend: 'memory' };
-    const serialized = JSON.stringify(state);
-    await bucket.put(key, serialized, { httpMetadata: { contentType: 'application/json' } });
-    // Fail-closed durable readback verification
-    const check = await bucket.get(key);
-    if (!check) throw fail('MEMORY_READBACK_FAILED', 'missing_after_put');
-    const verify = await check.json();
-    if (!verify || verify.updatedAt !== state.updatedAt) {
-      throw fail('MEMORY_READBACK_FAILED', 'timestamp_mismatch');
-    }
-    return { persisted: true, backend: 'r2', key };
-  }
-
-  return { enabled, key, load, save };
-}
-
-export function createEnterpriseContextEngine({
-  bucket = null,
-  embedder = defaultLocalEmbedder,
-  now = () => new Date(),
-  uuid = () => crypto.randomUUID(),
-} = {}) {
-  const r2 = createR2StateStore(bucket);
-  let memState = {
+function emptyState(tenantId) {
+  return {
     schemaVersion: IT13_MEMORY_SCHEMA,
-    tenantId: IT13_TENANT_ID,
+    tenantId,
+    revision: 0,
     conversations: [],
     decisions: [],
     documents: [],
     updatedAt: null,
   };
+}
 
-  async function readState() {
-    if (r2.enabled) return await r2.load();
-    return structuredClone(memState);
+function validateParsedState(parsed, expectedTenantId) {
+  if (!parsed || typeof parsed !== 'object') return { ok: false, code: 'MEMORY_STORAGE_CORRUPT' };
+  if (parsed.schemaVersion !== IT13_MEMORY_SCHEMA) return { ok: false, code: 'MEMORY_STORAGE_CORRUPT' };
+  if (parsed.tenantId !== expectedTenantId) return { ok: false, code: 'MEMORY_TENANT_ISOLATION_VIOLATION' };
+  return {
+    ok: true,
+    state: {
+      schemaVersion: IT13_MEMORY_SCHEMA,
+      tenantId: expectedTenantId,
+      revision: Number.isInteger(parsed.revision) && parsed.revision >= 0 ? parsed.revision : 0,
+      conversations: Array.isArray(parsed.conversations) ? parsed.conversations : [],
+      decisions: Array.isArray(parsed.decisions) ? parsed.decisions : [],
+      documents: Array.isArray(parsed.documents) ? parsed.documents : [],
+      updatedAt: parsed.updatedAt || null,
+    },
+  };
+}
+
+function applyRetention(state, nowMs) {
+  const cutoffMs = nowMs - IT13_RETENTION_POLICY.maxAgeDays * 86400000;
+  const withinAge = (iso) => {
+    const ms = Date.parse(iso || '');
+    return !Number.isFinite(ms) || ms >= cutoffMs;
+  };
+  state.conversations = state.conversations
+    .filter((c) => withinAge(c.createdAt))
+    .slice(-IT13_RETENTION_POLICY.maxConversations);
+  // Active decisions are always retained; superseded decisions obey age/count caps.
+  const activeDecs = state.decisions.filter((d) => d.status === 'active');
+  const supersededDecs = state.decisions
+    .filter((d) => d.status !== 'active' && withinAge(d.supersededAt || d.createdAt));
+  state.decisions = [...supersededDecs, ...activeDecs]
+    .sort((a, b) => Date.parse(a.createdAt || '') - Date.parse(b.createdAt || ''))
+    .slice(-IT13_RETENTION_POLICY.maxDecisions);
+  state.documents = state.documents
+    .filter((d) => withinAge(d.indexedAt))
+    .slice(-IT13_RETENTION_POLICY.maxDocuments);
+}
+
+function createR2StateStore(bucket, tenantId = IT13_TENANT_ID) {
+  const prefix = `vaos/it13-enterprise-memory/v1/${tenantId}/`;
+  const key = `${prefix}state.json`;
+  const backupKey = `${prefix}state.backup.json`;
+  const enabled = Boolean(bucket && typeof bucket.get === 'function' && typeof bucket.put === 'function');
+
+  async function tryParseObject(obj) {
+    if (!obj) return null;
+    try {
+      const parsed = await obj.json();
+      return { parsed, etag: obj.etag || null };
+    } catch {
+      return { corrupt: true };
+    }
   }
 
-  async function writeState(state) {
-    state.updatedAt = now().toISOString();
-    if (r2.enabled) {
-      return await r2.save(state);
+  async function load() {
+    if (!enabled) return null;
+    const obj = await bucket.get(key);
+    if (!obj) {
+      // Check backup for recovery if primary was lost
+      const bakObj = await bucket.get(backupKey);
+      if (bakObj) {
+        const bakRes = await tryParseObject(bakObj);
+        if (bakRes && !bakRes.corrupt) {
+          const v = validateParsedState(bakRes.parsed, tenantId);
+          if (v.ok) return { state: v.state, etag: null, recoveredFromBackup: true };
+        }
+      }
+      return { state: emptyState(tenantId), etag: null, recoveredFromBackup: false };
     }
-    memState = structuredClone(state);
-    return { persisted: true, backend: 'in_memory' };
+
+    const res = await tryParseObject(obj);
+    if (!res || res.corrupt) {
+      // Attempt automatic recovery from last-known-good backup
+      const bakObj = await bucket.get(backupKey);
+      const bakRes = await tryParseObject(bakObj);
+      if (bakRes && !bakRes.corrupt) {
+        const v = validateParsedState(bakRes.parsed, tenantId);
+        if (v.ok) return { state: v.state, etag: obj.etag || null, recoveredFromBackup: true };
+      }
+      throw fail('MEMORY_STORAGE_CORRUPT', 'invalid_json_no_backup');
+    }
+
+    const v = validateParsedState(res.parsed, tenantId);
+    if (!v.ok) {
+      if (v.code === 'MEMORY_TENANT_ISOLATION_VIOLATION') {
+        throw fail('MEMORY_TENANT_ISOLATION_VIOLATION', 'cross_tenant_state_rejected');
+      }
+      const bakObj = await bucket.get(backupKey);
+      const bakRes = await tryParseObject(bakObj);
+      if (bakRes && !bakRes.corrupt) {
+        const bv = validateParsedState(bakRes.parsed, tenantId);
+        if (bv.ok) return { state: bv.state, etag: obj.etag || null, recoveredFromBackup: true };
+      }
+      throw fail('MEMORY_STORAGE_CORRUPT', 'invalid_schema');
+    }
+    return { state: v.state, etag: res.etag, recoveredFromBackup: false };
+  }
+
+  async function save(state, expectedEtag = null) {
+    if (!enabled) return { persisted: false, backend: 'memory' };
+    const serialized = JSON.stringify(state);
+    const putOpts = {
+      httpMetadata: { contentType: 'application/json' },
+      ...(expectedEtag ? { onlyIf: { etagMatches: expectedEtag } } : {}),
+    };
+    const putResult = await bucket.put(key, serialized, putOpts);
+    if (expectedEtag && putResult === null) {
+      throw fail('MEMORY_CONCURRENCY_CONFLICT', 'etag_mismatch');
+    }
+    // Fail-closed durable readback verification
+    const check = await bucket.get(key);
+    if (!check) throw fail('MEMORY_READBACK_FAILED', 'missing_after_put');
+    const verify = await check.json();
+    if (!verify || verify.updatedAt !== state.updatedAt || verify.revision !== state.revision) {
+      throw fail('MEMORY_READBACK_FAILED', 'revision_mismatch');
+    }
+    // Persist last-known-good recovery backup
+    await bucket.put(backupKey, serialized, { httpMetadata: { contentType: 'application/json' } });
+    return { persisted: true, backend: 'r2', key, backupKey, revision: state.revision };
+  }
+
+  async function saveBriefingSnapshot(cadence, briefing) {
+    if (!enabled) return { persisted: false, backend: 'in_memory' };
+    const bKey = `${prefix}briefings/${cadence}-latest.json`;
+    const serialized = JSON.stringify(briefing);
+    await bucket.put(bKey, serialized, { httpMetadata: { contentType: 'application/json' } });
+    return { persisted: true, backend: 'r2', key: bKey, generatedAt: briefing.generatedAt };
+  }
+
+  async function loadBriefingSnapshot(cadence) {
+    if (!enabled) return null;
+    const bKey = `${prefix}briefings/${cadence}-latest.json`;
+    const obj = await bucket.get(bKey);
+    if (!obj) return null;
+    try {
+      return await obj.json();
+    } catch {
+      return null;
+    }
+  }
+
+  return { enabled, key, backupKey, load, save, saveBriefingSnapshot, loadBriefingSnapshot };
+}
+
+export function createEnterpriseContextEngine({
+  bucket = null,
+  tenantId = IT13_TENANT_ID,
+  embedder = defaultLocalEmbedder,
+  now = () => new Date(),
+  uuid = () => crypto.randomUUID(),
+} = {}) {
+  const r2 = createR2StateStore(bucket, tenantId);
+  let memState = emptyState(tenantId);
+  const memBriefings = new Map();
+
+  async function readState() {
+    if (r2.enabled) {
+      const loaded = await r2.load();
+      return loaded;
+    }
+    return { state: structuredClone(memState), etag: null, recoveredFromBackup: false };
+  }
+
+  async function mutateState(mutator, maxRetries = 3) {
+    let lastErr;
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      const { state, etag, recoveredFromBackup } = await readState();
+      const result = await mutator(state);
+      state.revision = (Number.isInteger(state.revision) ? state.revision : 0) + 1;
+      state.updatedAt = now().toISOString();
+      applyRetention(state, now().getTime());
+      try {
+        const persistence = r2.enabled
+          ? await r2.save(state, recoveredFromBackup ? null : etag)
+          : (() => { memState = structuredClone(state); return { persisted: true, backend: 'in_memory', revision: state.revision }; })();
+        return { result, persistence: { ...persistence, recoveredFromBackup } };
+      } catch (err) {
+        if (err?.code === 'MEMORY_CONCURRENCY_CONFLICT' && attempt < maxRetries - 1) {
+          lastErr = err;
+          continue;
+        }
+        throw err;
+      }
+    }
+    throw lastErr || fail('MEMORY_CONCURRENCY_CONFLICT', 'max_retries_exceeded');
   }
 
   // G2: Cross-Session Conversational Memory
@@ -140,30 +278,29 @@ export function createEnterpriseContextEngine({
     const cleanWorkspace = sanitizeMemoryText(String(workspace || '06 — JARVIS Intelligence'), { field: 'workspace', minLen: 2, maxLen: 120 });
     const cleanSession = SAFE_ID_RE.test(String(sessionId || 'session')) ? String(sessionId) : 'session';
     const cleanProv = sanitizeMemoryText(String(provenance || 'FOUNDER_SESSION'), { field: 'provenance', minLen: 2, maxLen: 120 });
+    const emb = await Promise.resolve(embedder(`${cleanWorkspace} ${cleanText}`));
 
-    const state = await readState();
-    const entry = {
-      id: `conv_${uuid()}`,
-      threadId: cleanThread,
-      role: cleanRole,
-      text: cleanText,
-      workspace: cleanWorkspace,
-      sessionId: cleanSession,
-      provenance: cleanProv,
-      createdAt: now().toISOString(),
-      embedding: await Promise.resolve(embedder(`${cleanWorkspace} ${cleanText}`)),
-    };
-    state.conversations.push(entry);
-    if (state.conversations.length > 200) {
-      state.conversations = state.conversations.slice(-200);
-    }
-    const persistence = await writeState(state);
-    const { embedding: _e, ...publicEntry } = entry;
+    const { result: publicEntry, persistence } = await mutateState((state) => {
+      const entry = {
+        id: `conv_${uuid()}`,
+        threadId: cleanThread,
+        role: cleanRole,
+        text: cleanText,
+        workspace: cleanWorkspace,
+        sessionId: cleanSession,
+        provenance: cleanProv,
+        createdAt: now().toISOString(),
+        embedding: emb,
+      };
+      state.conversations.push(entry);
+      const { embedding: _e, ...pub } = entry;
+      return pub;
+    });
     return { entry: publicEntry, persistence };
   }
 
   async function listConversations({ limit = 20, threadId = null, sinceIso = null } = {}) {
-    const state = await readState();
+    const { state } = await readState();
     const max = Math.min(100, Math.max(1, Number(limit) || 20));
     const sinceMs = sinceIso && Number.isFinite(Date.parse(sinceIso)) ? Date.parse(sinceIso) : null;
     return state.conversations
@@ -188,47 +325,46 @@ export function createEnterpriseContextEngine({
     const cleanStatement = sanitizeMemoryText(statement, { field: 'statement', minLen: 4, maxLen: 1200 });
     const cleanRationale = rationale ? sanitizeMemoryText(rationale, { field: 'rationale', minLen: 2, maxLen: 600 }) : '';
     const cleanProv = sanitizeMemoryText(String(provenance || 'FOUNDER_DIRECTIVE'), { field: 'provenance', minLen: 2, maxLen: 160 });
+    const emb = await Promise.resolve(embedder(`${cleanTitle} ${cleanStatement} ${cleanRationale} ${domain}`));
 
-    const state = await readState();
-    const stamp = now().toISOString();
-    const newId = `${kind === 'directive' ? 'dir' : 'dec'}_${uuid()}`;
+    const { result: publicRecord, persistence } = await mutateState((state) => {
+      const stamp = now().toISOString();
+      const newId = `${kind === 'directive' ? 'dir' : 'dec'}_${uuid()}`;
 
-    if (supersedesId) {
-      const prior = state.decisions.find((d) => d.id === supersedesId && d.status === 'active');
-      if (!prior) throw fail('MEMORY_SUPERSEDE_TARGET_NOT_FOUND', supersedesId);
-      prior.status = 'superseded';
-      prior.supersededBy = newId;
-      prior.supersededAt = stamp;
-    }
+      if (supersedesId) {
+        const prior = state.decisions.find((d) => d.id === supersedesId && d.status === 'active');
+        if (!prior) throw fail('MEMORY_SUPERSEDE_TARGET_NOT_FOUND', supersedesId);
+        prior.status = 'superseded';
+        prior.supersededBy = newId;
+        prior.supersededAt = stamp;
+      }
 
-    const record = {
-      id: newId,
-      kind,
-      title: cleanTitle,
-      statement: cleanStatement,
-      domain,
-      rationale: cleanRationale,
-      provenance: cleanProv,
-      status: 'active',
-      supersedesId: supersedesId || null,
-      supersededBy: null,
-      supersededAt: null,
-      createdAt: stamp,
-      updatedAt: stamp,
-      embedding: await Promise.resolve(embedder(`${cleanTitle} ${cleanStatement} ${cleanRationale} ${domain}`)),
-    };
-    state.decisions.push(record);
-    if (state.decisions.length > 250) {
-      state.decisions = state.decisions.slice(-250);
-    }
-    const persistence = await writeState(state);
-    const { embedding: _e, ...publicRecord } = record;
+      const record = {
+        id: newId,
+        kind,
+        title: cleanTitle,
+        statement: cleanStatement,
+        domain,
+        rationale: cleanRationale,
+        provenance: cleanProv,
+        status: 'active',
+        supersedesId: supersedesId || null,
+        supersededBy: null,
+        supersededAt: null,
+        createdAt: stamp,
+        updatedAt: stamp,
+        embedding: emb,
+      };
+      state.decisions.push(record);
+      const { embedding: _e, ...pub } = record;
+      return pub;
+    });
     return { decision: publicRecord, persistence };
   }
 
   async function correctDecision({ decisionId, statement, rationale = '', provenance = 'FOUNDER_CORRECTION' } = {}) {
     if (!SAFE_ID_RE.test(String(decisionId || ''))) throw fail('MEMORY_INPUT_INVALID', 'decisionId');
-    const state = await readState();
+    const { state } = await readState();
     const target = state.decisions.find((d) => d.id === decisionId && d.status === 'active');
     if (!target) throw fail('MEMORY_NOT_FOUND', decisionId);
     return recordDecision({
@@ -243,7 +379,7 @@ export function createEnterpriseContextEngine({
   }
 
   async function listDecisions({ status = 'active', domain = null, sinceIso = null } = {}) {
-    const state = await readState();
+    const { state } = await readState();
     const sinceMs = sinceIso && Number.isFinite(Date.parse(sinceIso)) ? Date.parse(sinceIso) : null;
     return state.decisions
       .filter((d) => (status === 'all' || d.status === status) && (!domain || d.domain === domain) && (!sinceMs || Date.parse(d.createdAt) >= sinceMs))
@@ -260,31 +396,29 @@ export function createEnterpriseContextEngine({
     if (sha256 !== null && !SHA256_RE.test(String(sha256))) {
       throw fail('MEMORY_INPUT_INVALID', 'sha256');
     }
+    const emb = await Promise.resolve(embedder(`${cleanTitle} ${cleanSummary} ${domain} ${cleanSourceRef}`));
 
-    const state = await readState();
-    const stamp = now().toISOString();
-    const doc = {
-      id: `doc_${uuid()}`,
-      title: cleanTitle,
-      sourceType: cleanSourceType,
-      sourceRef: cleanSourceRef,
-      domain,
-      summary: cleanSummary,
-      sha256: sha256 ? String(sha256).toLowerCase() : null,
-      indexedAt: stamp,
-      embedding: await Promise.resolve(embedder(`${cleanTitle} ${cleanSummary} ${domain} ${cleanSourceRef}`)),
-    };
-    state.documents.push(doc);
-    if (state.documents.length > 200) {
-      state.documents = state.documents.slice(-200);
-    }
-    const persistence = await writeState(state);
-    const { embedding: _e, ...publicDoc } = doc;
+    const { result: publicDoc, persistence } = await mutateState((state) => {
+      const doc = {
+        id: `doc_${uuid()}`,
+        title: cleanTitle,
+        sourceType: cleanSourceType,
+        sourceRef: cleanSourceRef,
+        domain,
+        summary: cleanSummary,
+        sha256: sha256 ? String(sha256).toLowerCase() : null,
+        indexedAt: now().toISOString(),
+        embedding: emb,
+      };
+      state.documents.push(doc);
+      const { embedding: _e, ...pub } = doc;
+      return pub;
+    });
     return { document: publicDoc, persistence };
   }
 
   async function listDocuments({ domain = null } = {}) {
-    const state = await readState();
+    const { state } = await readState();
     return state.documents
       .filter((d) => !domain || d.domain === domain)
       .map(({ embedding: _e, ...rest }) => rest);
@@ -294,12 +428,13 @@ export function createEnterpriseContextEngine({
   async function deleteMemory({ kind, id } = {}) {
     if (!['decision', 'conversation', 'document'].includes(kind)) throw fail('MEMORY_INPUT_INVALID', 'kind');
     if (!SAFE_ID_RE.test(String(id || ''))) throw fail('MEMORY_INPUT_INVALID', 'id');
-    const state = await readState();
     const listKey = kind === 'decision' ? 'decisions' : kind === 'conversation' ? 'conversations' : 'documents';
-    const before = state[listKey].length;
-    state[listKey] = state[listKey].filter((item) => item.id !== id);
-    if (state[listKey].length === before) throw fail('MEMORY_NOT_FOUND', id);
-    const persistence = await writeState(state);
+    const { persistence } = await mutateState((state) => {
+      const before = state[listKey].length;
+      state[listKey] = state[listKey].filter((item) => item.id !== id);
+      if (state[listKey].length === before) throw fail('MEMORY_NOT_FOUND', id);
+      return { deleted: true };
+    });
     return { deleted: true, kind, id, persistence };
   }
 
@@ -307,7 +442,7 @@ export function createEnterpriseContextEngine({
   async function searchContext({ query = '', topK = 8, includeSuperseded = false } = {}) {
     const q = String(query || '').trim();
     const limit = Math.min(30, Math.max(1, Number(topK) || 8));
-    const state = await readState();
+    const { state } = await readState();
     const qTokens = tokenize(q);
     const qVec = q ? await Promise.resolve(embedder(q)) : null;
 
@@ -378,6 +513,7 @@ export function createEnterpriseContextEngine({
       requestId: r.requestId || r.id || null,
       createdAt: r.createdAt || r.recordedAt || null,
       roleCount: Array.isArray(r.outputs) ? r.outputs.length : (r.roleId ? 1 : null),
+      roles: Array.isArray(r.outputs) ? r.outputs.map((o) => o.employeeId || o.roleId || o.role).filter(Boolean) : (r.employeeId ? [r.employeeId] : []),
       summary: r.objective || r.summary || (r.employeeId ? `Exercised ${r.employeeId}` : 'Prelaunch prepare run'),
       businessEffectsExecuted: false,
     }));
@@ -418,8 +554,33 @@ export function createEnterpriseContextEngine({
     };
   }
 
+  async function persistScheduledBriefings({ workforceRuns = [], cadences = ['daily', 'weekly', 'monthly'] } = {}) {
+    const receipts = {};
+    for (const cadence of cadences) {
+      if (!VALID_CADENCES.has(cadence)) continue;
+      const briefing = await buildBriefing({ cadence, workforceRuns });
+      if (r2.enabled) {
+        receipts[cadence] = await r2.saveBriefingSnapshot(cadence, briefing);
+      } else {
+        memBriefings.set(cadence, briefing);
+        receipts[cadence] = { persisted: true, backend: 'in_memory', generatedAt: briefing.generatedAt };
+      }
+    }
+    return receipts;
+  }
+
+  async function readScheduledBriefings() {
+    const out = {};
+    for (const cadence of ['daily', 'weekly', 'monthly']) {
+      out[cadence] = r2.enabled ? await r2.loadBriefingSnapshot(cadence) : (memBriefings.get(cadence) || null);
+    }
+    return out;
+  }
+
   return Object.freeze({
     backend: r2.enabled ? 'r2' : 'in_memory',
+    tenantId,
+    retentionPolicy: IT13_RETENTION_POLICY,
     recordConversation,
     listConversations,
     recordDecision,
@@ -430,5 +591,7 @@ export function createEnterpriseContextEngine({
     deleteMemory,
     searchContext,
     buildBriefing,
+    persistScheduledBriefings,
+    readScheduledBriefings,
   });
 }

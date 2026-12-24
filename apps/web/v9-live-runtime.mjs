@@ -1629,6 +1629,54 @@
       return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
     }
 
+    if (name === 'read_engineering_twin_summary') {
+      const r = await apiJson('/api/engineering-twin?view=summary');
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_product_twin_and_cad_baseline') {
+      const v = ['baseline', 'cad', 'product', 'vedm', 'plm'].includes(args?.view) ? args.view : 'product';
+      const r = await apiJson(`/api/engineering-twin?view=${encodeURIComponent(v)}`);
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_factory_twin_and_bom') {
+      const v = ['factory', 'bom', 'thread', 'dpp', 'intelligence'].includes(args?.view) ? args.view : 'factory';
+      const r = await apiJson(`/api/engineering-twin?view=${encodeURIComponent(v)}`);
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_manufacturing_process_simulation') {
+      const r = await apiJson('/api/engineering-twin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'run_process_simulation',
+          scenario: args?.scenario,
+          workingDays: args?.workingDays,
+          shiftHours: args?.shiftHours,
+          layupThicknessMm: args?.layupThicknessMm,
+        }),
+      });
+      return { ok: r.ok, status: r.status, readOnly: false, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_composite_laminate_analysis') {
+      const r = await apiJson('/api/engineering-twin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'run_composite_analysis',
+          Nx: args?.Nx,
+          Ny: args?.Ny,
+          Nxy: args?.Nxy,
+          Mx: args?.Mx,
+          My: args?.My,
+        }),
+      });
+      return { ok: r.ok, status: r.status, readOnly: false, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
     return { ok: false, error: 'TOOL_NOT_ALLOWLISTED' };
   }
 
@@ -1956,8 +2004,55 @@
       performV9SignOut(signOutBtn);
     });
 
+    const twinBtn = document.createElement('button');
+    twinBtn.type = 'button';
+    twinBtn.id = 'v9EngineeringTwinBtn';
+    twinBtn.className = 'btn-pill';
+    twinBtn.style.cssText = 'color:var(--ink);font-size:11.6px;border-color:rgba(99,212,255,0.38);';
+    twinBtn.title = 'Open Native V9 IT17 Engineering, Product & Factory Digital Twin Inspector';
+    twinBtn.textContent = '⚙ Product & Factory Twin';
+    twinBtn.addEventListener('click', () => { openEngineeringTwinDrawer(); });
+
     header.insertBefore(group, postureBtn);
-    group.append(postureBtn, signOutBtn);
+    group.append(twinBtn, postureBtn, signOutBtn);
+  }
+
+  async function openEngineeringTwinDrawer() {
+    let modal = document.getElementById('v9EngineeringTwinModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'v9EngineeringTwinModal';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(6,10,18,0.78);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;';
+      modal.innerHTML = `<div style="background:#0d1424;border:1px solid rgba(99,212,255,0.3);border-radius:14px;max-width:920px;width:100%;max-height:86vh;overflow-y:auto;padding:20px;color:#e6edf7;font-family:system-ui,sans-serif;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+          <div><div style="font-size:11px;letter-spacing:.1em;color:#63d4ff;text-transform:uppercase;">VAOS V9 IT17 · NATIVE DIGITAL TWIN</div><h3 style="margin:4px 0 0;font-size:18px;">VYNDI Altitude R56 — Engineering, Product & Factory Twin</h3></div>
+          <button type="button" id="v9TwinCloseBtn" class="btn-pill" style="font-size:12px;">✕ Close</button>
+        </div>
+        <div id="v9TwinDrawerBody" style="font-size:13px;line-height:1.5;">Loading live IT17 Engineering & Factory Twin summary…</div>
+      </div>`;
+      document.body.appendChild(modal);
+      modal.querySelector('#v9TwinCloseBtn')?.addEventListener('click', () => { modal.style.display = 'none'; });
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+    } else {
+      modal.style.display = 'flex';
+    }
+    const bodyEl = modal.querySelector('#v9TwinDrawerBody');
+    const res = await apiJson('/api/engineering-twin?view=summary');
+    if (!res.ok || !res.json?.data) {
+      if (bodyEl) bodyEl.textContent = `Engineering Twin unavailable (HTTP ${res.status})`;
+      return;
+    }
+    const d = res.json.data;
+    const intel = d.intelligence || {};
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:14px;">
+          <div style="padding:10px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;"><strong>WP01/WP02 V28 CAD (Read-Only)</strong><br/>${d.baseline?.configuration}<br/>Solids: ${d.baseline?.masterStep?.solids} closed · Faces: ${d.baseline?.masterStep?.faces}<br/>STEP SHA: <code>${String(d.baseline?.masterStep?.sha256 || '').slice(0, 14)}…</code></div>
+          <div style="padding:10px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;"><strong>WP07 Factory Twin (44m × 28m)</strong><br/>${d.factoryTwin?.departmentsCount} Departments · ${d.factoryTwin?.stagesCount} Stages<br/>GLB 3D Assets: ${d.cad3d?.glbAssetsCount} · Status: ${d.factoryTwin?.status}</div>
+          <div style="padding:10px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;"><strong>WP08/WP09 Simulation Screening</strong><br/>DES Nominal: ${intel.factorySimulationSnapshot?.completedSaleableBicycles}/${intel.factorySimulationSnapshot?.targetSaleable} bikes<br/>Cure α: ${intel.factorySimulationSnapshot?.cureFinalDegreeOfCure} · Tg: ${intel.factorySimulationSnapshot?.cureFinalTgC}°C<br/>FEA RF: ${intel.compositeStructuralMargin?.feaWorstP99ReserveFactor} · CLT RF: ${intel.compositeStructuralMargin?.cltReserveFactor}</div>
+        </div>
+        <div style="font-size:12px;color:#9eb3cc;">Governance: <strong>V28 CAD Read-Only Protected</strong> · <strong>fabricatedRecords: 0</strong> · <strong>productionWriteAuthorized: false</strong> · <strong>iso4210Certified: false</strong> · Native 3D Viewer: <a href="/product-twin.html" target="_blank" rel="noopener" style="color:#63d4ff;">Open Product Reference Viewer</a></div>`;
+    }
   }
 
   installLiveAutonomousBridge();
@@ -1983,7 +2078,16 @@
 
   // Expose minimal read-only diagnostic hook + Gemini 49-capability client bridge
   window.__VAOS_V9_IT12_RUNTIME__ = Object.freeze({
-    version: 'V9_IT16B_NATIVE_MIGRATION_CLOSURE',
+    version: 'V9_IT17_ENGINEERING_PRODUCT_FACTORY_TWIN',
+    engineeringTwin: Object.freeze({
+      getSummary: () => apiJson('/api/engineering-twin?view=summary'),
+      getView: (view) => apiJson(`/api/engineering-twin?view=${encodeURIComponent(view)}`),
+      runProcessSimulation: (payload) => apiJson('/api/engineering-twin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'run_process_simulation', ...payload }) }),
+      runCompositeAnalysis: (payload) => apiJson('/api/engineering-twin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'run_composite_analysis', ...payload }) }),
+      proposeEco: (payload) => apiJson('/api/engineering-twin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'propose_eco', ...payload }) }),
+      deleteMarker: (marker) => apiJson(`/api/engineering-twin?marker=${encodeURIComponent(marker)}`, { method: 'DELETE' }),
+      openDrawer: () => openEngineeringTwinDrawer(),
+    }),
     consolidatedIntelligence: Object.freeze({
       getSummary: () => apiJson('/api/v9-consolidated-intelligence'),
     }),

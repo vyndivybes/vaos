@@ -60,6 +60,11 @@ const EXPECTED_35_TOOLS = [
   'read_investor_and_feasibility_readiness',
   'read_legacy_reconciliation_plan',
   'read_consolidated_qualification_and_governance',
+  'read_engineering_twin_summary',
+  'read_product_twin_and_cad_baseline',
+  'read_factory_twin_and_bom',
+  'run_manufacturing_process_simulation',
+  'run_composite_laminate_analysis',
 ];
 
 async function getDeclaredTools() {
@@ -87,16 +92,16 @@ async function getDeclaredTools() {
   return sent.bidiGenerateContentSetup.tools[0].functionDeclarations;
 }
 
-test('IT13-IT16B: 1-to-1 parity between all 52 declared Live tools and v9-live-runtime.mjs handlers + governance containment', async () => {
+test('IT13-IT17: 1-to-1 parity between all 57 declared Live tools and v9-live-runtime.mjs handlers + governance containment', async () => {
   const decls = await getDeclaredTools();
   const declNames = decls.map((d) => d.name);
-  assert.equal(declNames.length, 52, 'Expected exactly 52 declared Live tools');
-  assert.deepEqual([...declNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Declared tools must match canonical 52-tool registry');
+  assert.equal(declNames.length, 57, 'Expected exactly 57 declared Live tools');
+  assert.deepEqual([...declNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Declared tools must match canonical 57-tool registry');
 
   const runtimeSrc = fs.readFileSync(path.resolve('apps/web/v9-live-runtime.mjs'), 'utf8');
   const handlerNames = [...runtimeSrc.matchAll(/name\s*===\s*'([a-z0-9_]+)'/g)].map((m) => m[1]);
-  assert.equal(handlerNames.length, 52, 'Expected exactly 52 tool handlers in v9-live-runtime.mjs');
-  assert.deepEqual([...handlerNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Runtime handlers must match declared 52 tools 1-to-1');
+  assert.equal(handlerNames.length, 57, 'Expected exactly 57 tool handlers in v9-live-runtime.mjs');
+  assert.deepEqual([...handlerNames].sort(), [...EXPECTED_35_TOOLS].sort(), 'Runtime handlers must match declared 57 tools 1-to-1');
 
   // Verify fail-closed fallback for non-allowlisted tools
   assert.match(runtimeSrc, /return\s*\{\s*ok:\s*false,\s*error:\s*'TOOL_NOT_ALLOWLISTED'\s*\}/);

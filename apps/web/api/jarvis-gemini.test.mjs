@@ -190,26 +190,29 @@ test('LIVE_TOKEN binds 35 read-only autonomous UI/telemetry/Gemini/IT13-memory t
     'decompose_enterprise_mission','manage_enterprise_mission','inspect_mission_status_and_approvals','verify_or_recover_mission_task','read_orchestration_optimization',
     'read_enterprise_kpi_indices','run_financial_and_scenario_forecast','evaluate_strategic_decision','read_risk_and_early_warnings','read_investor_and_feasibility_readiness',
     'read_legacy_reconciliation_plan','read_consolidated_qualification_and_governance',
+    'read_engineering_twin_summary','read_product_twin_and_cad_baseline','read_factory_twin_and_bom',
+    'run_manufacturing_process_simulation','run_composite_laminate_analysis',
   ]){
     assert.ok(declNames.includes(expected),`missing tool ${expected}`);
   }
-  assert.equal(declNames.length,52);
+  assert.equal(declNames.length,57);
   assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',context:'x'.repeat(6001)}))).status,422);
   assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',tools:'yes'}))).status,422);
 });
 
-test('GET status exposes 49 integrated Gemini capabilities, 52 Live tools (IT13-IT16B), and excludes Live Avatars (#3)',async()=>{
+test('GET status exposes 49 integrated Gemini capabilities, 57 Live tools (IT13-IT17), and excludes Live Avatars (#3)',async()=>{
   const h=make(async()=>ok({}));
   const d=(await body(await h({...req(undefined),method:'GET'}))).data;
   assert.equal(d.capabilities.totalIntegrated,49);
   assert.deepEqual(d.capabilities.excluded,['live_avatars_mp4']);
-  assert.equal(d.capabilities.liveToolsCount,52);
+  assert.equal(d.capabilities.liveToolsCount,57);
   assert.equal(d.capabilities.enterpriseMemoryIT13,true);
   assert.equal(d.capabilities.workforceIntelligenceIT14,true);
   assert.equal(d.capabilities.workforceOrchestrationIT15,true);
   assert.equal(d.capabilities.decisionIntelligenceIT16,true);
   assert.equal(d.capabilities.legacyReconciliationIT16A,true);
   assert.equal(d.capabilities.nativeMigrationClosureIT16B,true);
+  assert.equal(d.capabilities.engineeringTwinIT17,true);
   assert.equal(d.voicesCount,30);
 });
 

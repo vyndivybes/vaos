@@ -13,6 +13,8 @@
 
   const liveState = {
     prelaunch: null,
+    enterpriseMemory: null,
+    sessionId: null,
     exerciseResults: {},
     exerciseBusy: false,
     autoHydrated: false,
@@ -313,10 +315,48 @@
     }
   }
 
+  async function loadEnterpriseMemorySummary() {
+    try {
+      const res = await apiJson('/api/enterprise-memory?view=summary');
+      if (res.ok && res.json?.data) {
+        liveState.enterpriseMemory = res.json.data;
+      }
+    } catch (err) {
+      liveState.bootErrors.push(`enterprise-memory: ${String(err?.message || err)}`);
+    }
+  }
+
+  async function persistConversationTurn(role, text, channel = 'jarvis-chat') {
+    const clean = String(text || '').trim();
+    if (clean.length < 2) return null;
+    if (!liveState.sessionId) liveState.sessionId = makeUuid();
+    const normalizedRole = role === 'jarvis' ? 'jarvis' : 'user';
+    try {
+      const r = await apiJson('/api/enterprise-memory', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          operation: 'RECORD_CONVERSATION',
+          sessionId: liveState.sessionId,
+          role: normalizedRole,
+          text: clean.slice(0, 1450),
+          provenance: `FOUNDER_${String(channel || 'jarvis-chat').toUpperCase().replace(/[^A-Z0-9_]/g, '_')}`,
+          workspace: WORKSPACE_LABELS[getCurrentWorkspaceIndex()] || '01 — Executive Command',
+        }),
+      });
+      if (r.ok) loadEnterpriseMemorySummary();
+      return r;
+    } catch {
+      return null;
+    }
+  }
+
   function triggerInitialLiveHydration() {
     if (liveState.autoHydrated) return;
     liveState.autoHydrated = true;
+    if (!liveState.sessionId) liveState.sessionId = makeUuid();
     loadPrelaunchRegister();
+    loadEnterpriseMemorySummary();
     autoHydrateVisibleP10Panels();
   }
 
@@ -466,6 +506,21 @@
       kpiLines ? `Visible Dashboard KPIs:\n${kpiLines}` : 'Visible Dashboard KPIs: none rendered yet',
       `Live Digital Workforce: ${snap.digitalWorkforce.totalRoles}/16 canonical roles (${snap.digitalWorkforce.operatingPhase}, businessEffectsExecuted=false). Selected: ${snap.selectedEmployee || 'none'}. Roles: ${roleIds || '16 canonical roles'}`,
     ];
+    const em = liveState.enterpriseMemory;
+    if (em) {
+      const decs = Array.isArray(em.activeDecisions) ? em.activeDecisions.slice(0, 5) : [];
+      if (decs.length) {
+        lines.push(`Persisted Active Founder Decisions (${decs.length}):\n` + decs.map((d) => `  - [${d.id}] (${d.kind}/${d.domain}) ${d.title}: ${d.statement} [recorded ${d.createdAt}]`).join('\n'));
+      }
+      const convs = Array.isArray(em.recentConversations) ? em.recentConversations.slice(-4) : [];
+      if (convs.length) {
+        lines.push(`Recent Cross-Session Continuity (${convs.length} turns):\n` + convs.map((c) => `  - [${c.createdAt}] (${c.role}/${c.provenance || 'session'}) ${String(c.text || '').slice(0, 160)}`).join('\n'));
+      }
+      const workRuns = Array.isArray(em.workforceAccomplishments?.runs) ? em.workforceAccomplishments.runs.slice(0, 4) : [];
+      if (workRuns.length) {
+        lines.push(`Persisted Digital Employee Accomplishments (${workRuns.length}):\n` + workRuns.map((w) => `  - [${w.createdAt || 'recorded'}] roles=${w.roleCount ?? 1}: ${w.summary || 'prepared'}`).join('\n'));
+      }
+    }
     return lines.join('\n').slice(0, 5600);
   }
 
@@ -1105,7 +1160,7 @@
         metadataFilter: typeof args.metadata_filter === 'string' ? args.metadata_filter : undefined,
       };
       const r = await callGeminiGateway('CHAT', {
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-3.6-flash',
         text: query,
         context: buildLiveSnapshotContext(),
         grounding,
@@ -1127,7 +1182,7 @@
         required: ['preset', 'summary', 'items'],
       };
       const r = await callGeminiGateway('CHAT', {
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-3.6-flash',
         text: `Preset=${preset}. Extract structured JSON strictly from verified data:\n${text}`,
         structuredOutput: { schema, stream: false },
         logprobs: args.include_logprobs === true,
@@ -1188,6 +1243,69 @@
         context: buildLiveSnapshotContext(),
       });
       return { ok: r.ok, status: r.status, mode, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'recall_enterprise_memory') {
+      const q = encodeURIComponent(String(args.query || '').trim());
+      const topK = Number.isFinite(Number(args.limit)) ? Math.max(1, Math.min(20, Number(args.limit))) : 8;
+      const r = await apiJson(`/api/enterprise-memory?view=search&q=${q}&topK=${topK}`);
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'record_founder_decision') {
+      const supersedesId = typeof args.supersedes_id === 'string' && args.supersedes_id.trim() ? args.supersedes_id.trim() : null;
+      const validDomains = ['corporate_p0', 'equity', 'seed_capital', 'finance', 'engineering', 'factory_twin', 'workforce', 'vyndi_os', 'operations', 'strategy', 'general'];
+      const domain = validDomains.includes(String(args.domain || '').toLowerCase()) ? String(args.domain).toLowerCase() : 'general';
+      const body = supersedesId
+        ? {
+            operation: 'CORRECT_DECISION',
+            decisionId: supersedesId,
+            statement: args.statement,
+            rationale: args.correction_reason || 'Founder directive update via JARVIS Live',
+            provenance: 'FOUNDER_LIVE_CORRECTION',
+          }
+        : {
+            operation: 'RECORD_DECISION',
+            title: args.title || String(args.statement || '').slice(0, 72),
+            statement: args.statement,
+            kind: args.kind === 'directive' ? 'directive' : 'decision',
+            domain,
+            provenance: 'FOUNDER_LIVE_DIRECTIVE',
+          };
+      const r = await apiJson('/api/enterprise-memory', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (r.ok) loadEnterpriseMemorySummary();
+      return { ok: r.ok, status: r.status, recordOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'delete_enterprise_memory') {
+      const r = await apiJson('/api/enterprise-memory', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          operation: 'DELETE_MEMORY',
+          kind: args.kind,
+          id: args.id,
+        }),
+      });
+      if (r.ok) loadEnterpriseMemorySummary();
+      return { ok: r.ok, status: r.status, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_workforce_accomplishments') {
+      const r = await apiJson('/api/enterprise-memory?view=summary');
+      const runs = r.json?.data?.workforceAccomplishments?.runs || [];
+      const lim = Number.isFinite(Number(args.limit)) ? Math.max(1, Math.min(25, Number(args.limit))) : 10;
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, count: runs.length, accomplishments: runs.slice(0, lim) };
+    }
+
+    if (name === 'run_management_briefing') {
+      const cadence = ['daily', 'weekly', 'monthly'].includes(String(args.cadence || '').toLowerCase()) ? String(args.cadence).toLowerCase() : 'daily';
+      const r = await apiJson(`/api/enterprise-memory?view=briefing&cadence=${cadence}`);
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, cadence, data: r.json?.data ?? r.json };
     }
 
     return { ok: false, error: 'TOOL_NOT_ALLOWLISTED' };
@@ -1281,6 +1399,7 @@
     // 4a. Enrich LIVE_TOKEN requests with live dashboard/workforce context, 30 tools, and active Live v2 prefs
     const nativeFetch = window.fetch.bind(window);
     window.fetch = async function patchedV9Fetch(input, init) {
+      let chatPromptToPersist = null;
       try {
         const url = typeof input === 'string' ? input : input?.url || '';
         const method = (init?.method || (typeof input !== 'string' ? input?.method : 'GET') || 'GET').toUpperCase();
@@ -1305,12 +1424,28 @@
               parsed.sessionResumptionHandle = liveSessionState.sessionResumptionHandle;
             }
             init = { ...init, body: JSON.stringify(parsed) };
+          } else if (parsed && parsed.operation === 'CHAT' && typeof parsed.text === 'string' && parsed.text.trim()) {
+            if (!parsed.context) parsed.context = buildLiveSnapshotContext();
+            chatPromptToPersist = parsed.text.trim();
+            init = { ...init, body: JSON.stringify(parsed) };
           }
         }
       } catch {
         // Fall through to native fetch unchanged
       }
-      return nativeFetch(input, init);
+      const response = await nativeFetch(input, init);
+      if (chatPromptToPersist && response.ok) {
+        try {
+          const cloned = response.clone();
+          cloned.json().then((payload) => {
+            const replyText = payload?.data?.text || payload?.text || '';
+            persistConversationTurn('founder', chatPromptToPersist, 'jarvis-chat').then(() => {
+              if (replyText) persistConversationTurn('jarvis', replyText, 'jarvis-chat');
+            });
+          }).catch(() => {});
+        } catch {}
+      }
+      return response;
     };
 
     // 4b. Handle Gemini Live toolCall frames, session resumption handles, 1 FPS vision, idle-sleep keep-alive, and transient reconnect
@@ -1366,6 +1501,20 @@
           if (msg?.sessionResumptionUpdate?.newHandle) {
             liveSessionState.sessionResumptionHandle = String(msg.sessionResumptionUpdate.newHandle);
           }
+          if (msg?.serverContent?.inputTranscription?.text) {
+            liveSessionState._inTranscript = (liveSessionState._inTranscript || '') + String(msg.serverContent.inputTranscription.text);
+          }
+          if (msg?.serverContent?.outputTranscription?.text) {
+            liveSessionState._outTranscript = (liveSessionState._outTranscript || '') + String(msg.serverContent.outputTranscription.text);
+          }
+          if (msg?.serverContent?.turnComplete) {
+            const uText = (liveSessionState._inTranscript || '').trim();
+            const aText = (liveSessionState._outTranscript || '').trim();
+            liveSessionState._inTranscript = '';
+            liveSessionState._outTranscript = '';
+            if (uText) persistConversationTurn('founder', uText, 'gemini-live');
+            if (aText) persistConversationTurn('jarvis', aText, 'gemini-live');
+          }
           const calls = msg?.toolCall?.functionCalls;
           if (!Array.isArray(calls) || calls.length === 0) return;
 
@@ -1387,7 +1536,7 @@
           if (ws.readyState === NativeWebSocket.OPEN) {
             ws.send(JSON.stringify({ toolResponse: { functionResponses } }));
             const statusEl = document.getElementById('jwAudioStatus');
-            if (statusEl) statusEl.textContent = '⚡ Gemini 4 Live Active (30 Autonomous Tools · Vision · 49 Capabilities Ready)';
+            if (statusEl) statusEl.textContent = '⚡ Gemini 4 Live Active (35 Autonomous Tools · Enterprise Memory · Vision Ready)';
           }
         });
       }
@@ -1503,10 +1652,20 @@
 
   // Expose minimal read-only diagnostic hook + Gemini 49-capability client bridge
   window.__VAOS_V9_IT12_RUNTIME__ = Object.freeze({
-    version: 'V9_IT12_SECURE_INTELLIGENCE',
+    version: 'V9_IT13_ENTERPRISE_MEMORY_CONTEXT',
     isStaging,
     vyndiUrl: VYNDI_URL,
     signOut: () => performV9SignOut(document.getElementById('v9SignOutBtn')),
+    enterpriseMemory: Object.freeze({
+      getSummary: () => apiJson('/api/enterprise-memory?view=summary'),
+      search: (q, topK = 8) => apiJson(`/api/enterprise-memory?view=search&q=${encodeURIComponent(String(q || ''))}&topK=${topK}`),
+      getBriefing: (cadence = 'daily') => apiJson(`/api/enterprise-memory?view=briefing&cadence=${encodeURIComponent(cadence)}`),
+      recordConversation: (role, text, channel = 'jarvis-chat') => persistConversationTurn(role, text, channel),
+      recordDecision: (payload) => apiJson('/api/enterprise-memory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'RECORD_DECISION', ...payload }) }),
+      correctDecision: (payload) => apiJson('/api/enterprise-memory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'CORRECT_DECISION', ...payload }) }),
+      indexDocument: (payload) => apiJson('/api/enterprise-memory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'INDEX_DOCUMENT', ...payload }) }),
+      deleteMemory: (kind, id) => apiJson('/api/enterprise-memory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'DELETE_MEMORY', kind, id }) }),
+    }),
     gemini: Object.freeze({
       call: callGeminiGateway,
       startVision: startLiveVision,
@@ -1520,6 +1679,8 @@
     }),
     getState: () => ({
       prelaunchLoaded: Boolean(liveState.prelaunch),
+      enterpriseMemoryLoaded: Boolean(liveState.enterpriseMemory),
+      sessionId: liveState.sessionId,
       employeeCount: liveState.prelaunch?.employees?.length ?? null,
       hydratedPanels: { ...liveState.hydratedPanels },
       exerciseResults: { ...liveState.exerciseResults },

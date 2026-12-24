@@ -58,7 +58,8 @@ export const CUSTOM_VOCABULARY=Object.freeze([
 export const GEMINI_CAPABILITY_MANIFEST=Object.freeze({
   totalIntegrated:49,
   excluded:Object.freeze(['live_avatars_mp4']),
-  liveToolsCount:30,
+  liveToolsCount:35,
+  enterpriseMemoryIT13:true,
   groups:Object.freeze({
     liveVoiceAndVision:Object.freeze([
       'live_screen_share_vision_1fps','live_camera_vision_1fps','live_async_non_blocking_tools',
@@ -100,7 +101,7 @@ export const OPERATION_UNITS=Object.freeze({
 });
 
 export const LIMITS=Object.freeze({
-  maxOutputTokens:800,
+  maxOutputTokens:2048,
   maxTextChars:4000, maxHistoryTurns:8, maxHistoryChars:6000,
   maxAttachments:3, maxAttachmentBytes:3*1024*1024, maxTtsChars:600,
   timeoutMs:{
@@ -483,6 +484,68 @@ function liveToolDeclarations(){
         required:['mode','objective'],
       },
     },
+    {
+      name:'recall_enterprise_memory',
+      description:'Search and recall persisted cross-session Founder conversations, active decisions and directives, indexed enterprise documents with provenance, and workforce accomplishments for VAYUSHASTR PRIVATE LIMITED.',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          query:{type:'STRING',description:'Topic, decision, document, or question to recall from durable enterprise memory.'},
+          category:{type:'STRING',enum:['all','decisions','conversations','documents']},
+          limit:{type:'INTEGER'},
+        },
+        required:['query'],
+      },
+    },
+    {
+      name:'record_founder_decision',
+      description:'Record a governed Founder decision or directive into durable enterprise memory, or supersede/correct an existing decision by ID (record-only, businessEffectsExecuted=false).',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          title:{type:'STRING'},
+          statement:{type:'STRING'},
+          kind:{type:'STRING',enum:['decision','directive']},
+          domain:{type:'STRING'},
+          supersedes_id:{type:'STRING',description:'Optional existing decision ID to supersede or correct.'},
+          correction_reason:{type:'STRING'},
+        },
+        required:['statement'],
+      },
+    },
+    {
+      name:'delete_enterprise_memory',
+      description:'Delete a specific persisted enterprise memory record (conversation, decision, or document) by ID with fail-closed verification.',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          kind:{type:'STRING',enum:['conversation','decision','document']},
+          id:{type:'STRING'},
+          reason:{type:'STRING'},
+        },
+        required:['kind','id'],
+      },
+    },
+    {
+      name:'read_workforce_accomplishments',
+      description:'Read actual persisted digital employee task history, outputs, and accomplishments from VAOS staging storage (read-only, zero fabricated data).',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          limit:{type:'INTEGER'},
+        },
+      },
+    },
+    {
+      name:'run_management_briefing',
+      description:'Generate a grounded daily, weekly, or monthly VAYUSHASTR management briefing combining persisted Founder decisions, digital employee accomplishments, statutory risk alerts, and pending actions with source provenance.',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          cadence:{type:'STRING',enum:['daily','weekly','monthly']},
+        },
+      },
+    },
   ];
 }
 
@@ -519,12 +582,19 @@ function extract(result){
     if(st?.type==='function_call'&&UI_TOOLS.includes(st.name))
       calls.push({id:String(st.id||st.call_id||''),name:st.name,arguments:st.arguments&&typeof st.arguments==='object'?st.arguments:{}});
   }
-  const u=result?.usage||{};
+  if(!text&&Array.isArray(result?.candidates)){
+    const cand=result.candidates[0];
+    for(const p of cand?.content?.parts||[]){
+      if(!p?.thought&&typeof p?.text==='string')text+=(text?' ':'')+p.text;
+      if(p?.thoughtSignature)thoughtSignatures.push(String(p.thoughtSignature));
+    }
+  }
+  const u=result?.usage||result?.usageMetadata||{};
   const usage={
-    inputTokens:u.total_input_tokens??u.input_tokens??null,
-    outputTokens:u.total_output_tokens??u.output_tokens??null,
-    cachedTokens:u.cached_content_token_count??u.cached_tokens??null,
-    totalTokens:Number.isSafeInteger(u.total_tokens)?u.total_tokens:null,
+    inputTokens:u.total_input_tokens??u.input_tokens??u.promptTokenCount??null,
+    outputTokens:u.total_output_tokens??u.output_tokens??u.candidatesTokenCount??null,
+    cachedTokens:u.cached_content_token_count??u.cached_tokens??u.cachedContentTokenCount??null,
+    totalTokens:Number.isSafeInteger(u.total_tokens)?u.total_tokens:(Number.isSafeInteger(u.totalTokenCount)?u.totalTokenCount:null),
   };
   return {
     text:text.trim(),
@@ -622,7 +692,7 @@ export function createJarvisGeminiHandler({
       const genCfg={
         max_output_tokens:LIMITS.maxOutputTokens,
         temperature:0.2,
-        ...(b.thinkingLevel?{thinking_config:{thinking_level:b.thinkingLevel}}:{}),
+        thinking_config:{thinking_level:b.thinkingLevel||'minimal'},
         ...(b.mediaResolution?{media_resolution:b.mediaResolution}:{}),
         ...(b.logprobs===true?{response_logprobs:true,logprobs:Math.max(1,Math.min(5,Number(b.topLogprobs)||3))}:{}),
       };
@@ -709,7 +779,7 @@ export function createJarvisGeminiHandler({
       const liveInstruction=[
         SYSTEM_FENCE,
         useTools
-          ?'LIVE_AUTONOMOUS_CAPABILITIES: You ARE live-connected inside VAOS V9 with 30 autonomous UI, navigation, screen-awareness, operational, statutory, twin, automation, vision, grounded-research, RAG, structured-extraction, studio, batch, and ADK orchestration tools (all read-only/prepare-only, businessEffectsExecuted=false). Immediately call the matching tool whenever the Founder asks about: workspaces/UI/themes/night mode/KPIs/sleep (navigate_workspace, get_active_screen_context, read_dashboard_state, adjust_ui_appearance, set_kpi_display_mode, focus_or_pin_kpi, open_kpi_provenance, set_display_sleep), digital workforce (read_workforce_status, select_digital_employee, exercise_workforce_role), 60-second executive briefing (run_founder_briefing), statutory clocks & agent report (read_statutory_clocks), Founder inbox/approvals/missions/schedule/quality (read_founder_operations, read_project_memory), Google Workspace brief/calendar/mail/reminders (read_google_workspace_brief), Factory Digital Thread & Twins (open_governed_twin, read_factory_digital_thread), automation stack health (read_automation_stack_status), VYNDI BI/departments/finance/portfolio (read_enterprise_bi, read_intelligence_and_portfolio, update_finance_sandbox, set_lifecycle_posture), live screen/camera vision (toggle_live_vision), grounded research/code execution (run_gemini_grounded_research), structured extraction/LangExtract/spatial inspection (run_structured_extraction), multimodal File Search RAG (manage_file_search_rag), Imagen 4/Veo 3.1 drafts (run_studio_media_generation), Batch/Embedding jobs (run_batch_or_embedding_job), or ADK multi-agent panel/Computer Use/LiveKit (run_adk_multi_agent_panel). Report exact returned facts cleanly and never fabricate or claim you lack live access.'
+          ?'LIVE_AUTONOMOUS_CAPABILITIES: You ARE live-connected inside VAOS V9 with 35 autonomous UI, navigation, screen-awareness, operational, statutory, twin, automation, vision, grounded-research, RAG, structured-extraction, studio, batch, ADK orchestration, and IT13 Enterprise Memory & Context tools (all read-only/prepare-only/record-only, businessEffectsExecuted=false). Immediately call the matching tool whenever the Founder asks about: past decisions/directives/conversations/enterprise documents (recall_enterprise_memory, record_founder_decision, delete_enterprise_memory), digital employee accomplishments & task outputs (read_workforce_accomplishments), daily/weekly/monthly briefings & pending attention items (run_management_briefing), workspaces/UI/themes/night mode/KPIs/sleep (navigate_workspace, get_active_screen_context, read_dashboard_state, adjust_ui_appearance, set_kpi_display_mode, focus_or_pin_kpi, open_kpi_provenance, set_display_sleep), digital workforce (read_workforce_status, select_digital_employee, exercise_workforce_role), 60-second executive briefing (run_founder_briefing), statutory clocks & agent report (read_statutory_clocks), Founder inbox/approvals/missions/schedule/quality (read_founder_operations, read_project_memory), Google Workspace brief/calendar/mail/reminders (read_google_workspace_brief), Factory Digital Thread & Twins (open_governed_twin, read_factory_digital_thread), automation stack health (read_automation_stack_status), VYNDI BI/departments/finance/portfolio (read_enterprise_bi, read_intelligence_and_portfolio, update_finance_sandbox, set_lifecycle_posture), live screen/camera vision (toggle_live_vision), grounded research/code execution (run_gemini_grounded_research), structured extraction/LangExtract/spatial inspection (run_structured_extraction), multimodal File Search RAG (manage_file_search_rag), Imagen 4/Veo 3.1 drafts (run_studio_media_generation), Batch/Embedding jobs (run_batch_or_embedding_job), or ADK multi-agent panel/Computer Use/LiveKit (run_adk_multi_agent_panel). Report exact returned facts with source provenance cleanly and never fabricate memories, KPIs, or business records.'
           :'',
         langLine,
         visionLine,
@@ -922,7 +992,31 @@ export function createJarvisGeminiHandler({
       // 5. Sentinel Gateway hook available for telemetry/diagnostics (reuses existing infrastructure)
       void createGateway;
 
-      const result=await callProvider({fetcher,url,key,body,timeoutMs,signal:req.signal});
+      let result;
+      try{
+        result=await callProvider({fetcher,url,key,body,timeoutMs,signal:req.signal});
+      }catch(providerErr){
+        // Qualified IT12 fallback: if /v1beta/interactions rejects CHAT with 400/404, reuse the qualified
+        // gemini-3.6-flash generateContent endpoint (apps/web/lib/gemini-reasoning.mjs) with zero unverified models.
+        const isInteractionsReject=op==='CHAT'&&url.endsWith('/v1beta/interactions')&&/^GEMINI_HTTP_40[04]$/.test(String(providerErr?.message||''));
+        if(!isInteractionsReject)throw providerErr;
+        const fallbackModel='gemini-3.6-flash';
+        const fallbackUrl=`${BASE}/v1beta/models/${fallbackModel}:generateContent`;
+        const gcContents=(b.history??[]).map(t=>({role:t.role==='model'?'model':'user',parts:[{text:t.text}]}));
+        gcContents.push({role:'user',parts:[{text:`VERIFIED_CONTEXT (read-only, may be partial):\n${b.context||'UNAVAILABLE'}\n\nFOUNDER_QUESTION:\n${b.text}`}]});
+        const fallbackBody={
+          systemInstruction:{parts:[{text:SYSTEM_FENCE}]},
+          contents:gcContents,
+          generationConfig:{
+            temperature:0.2,
+            maxOutputTokens:LIMITS.maxOutputTokens,
+            thinkingConfig:{thinkingLevel:'minimal'},
+            ...(b.structuredOutput?{responseMimeType:'application/json'}:{}),
+          },
+        };
+        result=await callProvider({fetcher,url:fallbackUrl,key,body:fallbackBody,timeoutMs,signal:req.signal});
+        body={...body,model:fallbackModel};
+      }
       if(op==='LIVE_TOKEN'){
         if(typeof result?.name!=='string'||!result.name.startsWith('auth_tokens/'))throw Object.assign(new Error('GEMINI_RESPONSE_INVALID'),{status:502});
         return json(200,{data:{

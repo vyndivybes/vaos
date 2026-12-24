@@ -415,7 +415,7 @@
       nonBlockingTools: true,
       affectiveDialog: true,
       proactiveAudio: false,
-      googleSearch: true,
+      googleSearch: false,
       languageMode: 'multilingual',
       enableVision: true,
       vadSilenceMs: 650,
@@ -1531,7 +1531,8 @@
           } else if (parsed && parsed.operation === 'CHAT' && typeof parsed.text === 'string' && parsed.text.trim()) {
             if (!parsed.context) parsed.context = buildLiveSnapshotContext();
             chatPromptToPersist = parsed.text.trim();
-            init = { ...init, body: JSON.stringify(parsed) };
+            const extendedSignal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(45000) : init?.signal;
+            init = { ...init, body: JSON.stringify(parsed), ...(extendedSignal ? { signal: extendedSignal } : {}) };
           }
         }
       } catch {
@@ -1577,6 +1578,9 @@
           stopLiveKeepAlive();
 
           const transientCodes = [1006, 1011, 1012, 1013];
+          if (ev?.code === 1011 || (ev?.code && ev.code !== 1000)) {
+            liveSessionState.sessionResumptionHandle = null;
+          }
           if (!intentionalClose && transientCodes.includes(ev?.code)) {
             const now = Date.now();
             liveSessionState.reconnectAttempts = liveSessionState.reconnectAttempts.filter((t) => now - t < 60000);

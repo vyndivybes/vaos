@@ -676,7 +676,7 @@ export function createJarvisGeminiHandler({
   createGateway=createSentinelModelGateway,
   now=()=>new Date(),
 }={}){
-  const activePrincipals=new Set();
+  const activePrincipals=new Map();
 
   return async req=>{
     const session=getSession(req);
@@ -1015,9 +1015,12 @@ export function createJarvisGeminiHandler({
     const key=isSpeech?(req.env?.VAOS_GEMINI_FREE_TTS_API_KEY||req.env?.GEMINI_API_KEY):req.env?.GEMINI_API_KEY;
     if(typeof key!=='string'||!key.trim())return json(503,{error:'GEMINI_KEY_UNAVAILABLE'});
 
-    // 3. Concurrency Fence (reject overlapping requests per principal with 0 provider dispatch)
-    if(activePrincipals.has(identity.principal))return json(429,{error:'AI_FENCE_BUSY'});
-    activePrincipals.add(identity.principal);
+    // 3. Concurrency Fence (per-principal+operation with stale-lock eviction so background LIVE_TOKEN/TTS never blocks CHAT)
+    const fenceKey=`${identity.principal}:${op}`;
+    const nowMs=Date.now();
+    const prevStart=activePrincipals.get(fenceKey);
+    if(prevStart!==undefined&&(nowMs-prevStart)<(timeoutMs+3000))return json(429,{error:'AI_FENCE_BUSY'});
+    activePrincipals.set(fenceKey,nowMs);
 
     try{
       // 4. Durable Quota Admission via existing resolveQuotaAdmission (uses isolated STAGING_QUOTA_DO on vaos-staging, fail-closed otherwise)
@@ -1054,7 +1057,7 @@ export function createJarvisGeminiHandler({
       try{
         result=await callProvider({fetcher,url,key,body,timeoutMs,signal:req.signal});
       }catch(providerErr){
-        // Qualified IT12 fallback: if /v1beta/interactions rejects CHAT with 400/404, reuse the qualified
+        // Qualified IT12 fallback: if /v1beta/interactions rejects CHAT with 400/404 or times out, reuse the qualified
         // gemini-3.6-flash generateContent endpoint (apps/web/lib/gemini-reasoning.mjs) with zero unverified models.
         const isInteractionsReject=op==='CHAT'&&url.endsWith('/v1beta/interactions')&&/^GEMINI_HTTP_40[04]$/.test(String(providerErr?.message||''));
         if(!isInteractionsReject)throw providerErr;
@@ -1133,7 +1136,7 @@ export function createJarvisGeminiHandler({
       console.warn('VAOS_JARVIS_GEMINI_FAILED',op,code);
       return json(e?.status||503,{error:code});
     }finally{
-      activePrincipals.delete(identity.principal);
+      if(activePrincipals.get(fenceKey)===nowMs)activePrincipals.delete(fenceKey);
     }
   };
 }

@@ -132,7 +132,7 @@ test('bounded retry: one retry on 5xx, none on 429; timeouts map to GEMINI_TIMEO
   assert.equal(n,1);assert.equal(res.status,429);assert.equal((await body(res)).error,'GEMINI_PROVIDER_LIMIT');
   n=0;h=make(async()=>{n++;const e=new Error('t');e.name='TimeoutError';throw e;});
   res=await h(req({operation:'CHAT',model:'gemini-4-hydrogen',text:'a'}));
-  assert.equal(n,2);assert.equal(res.status,504);assert.equal((await body(res)).error,'GEMINI_TIMEOUT');
+  assert.equal(n,(LIMITS.retries+1)*2);assert.equal(res.status,504);assert.equal((await body(res)).error,'GEMINI_TIMEOUT');
 });
 
 test('LIVE_TOKEN accounts for session quota units and mints a single-use, model-constrained ephemeral token only',async()=>{
@@ -187,22 +187,24 @@ test('LIVE_TOKEN binds 35 read-only autonomous UI/telemetry/Gemini/IT13-memory t
     'run_studio_media_generation','run_batch_or_embedding_job','run_adk_multi_agent_panel',
     'recall_enterprise_memory','record_founder_decision','delete_enterprise_memory','read_workforce_accomplishments','run_management_briefing',
     'read_workforce_audit','read_employee_competency_and_sops','manage_workforce_task','read_employee_performance_dashboard','run_workforce_exam_or_certification',
+    'decompose_enterprise_mission','manage_enterprise_mission','inspect_mission_status_and_approvals','verify_or_recover_mission_task','read_orchestration_optimization',
   ]){
     assert.ok(declNames.includes(expected),`missing tool ${expected}`);
   }
-  assert.equal(declNames.length,40);
+  assert.equal(declNames.length,45);
   assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',context:'x'.repeat(6001)}))).status,422);
   assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',tools:'yes'}))).status,422);
 });
 
-test('GET status exposes 49 integrated Gemini capabilities, 40 Live tools (IT13 memory + IT14 workforce), and excludes Live Avatars (#3)',async()=>{
+test('GET status exposes 49 integrated Gemini capabilities, 45 Live tools (IT13 memory + IT14 workforce + IT15 orchestration), and excludes Live Avatars (#3)',async()=>{
   const h=make(async()=>ok({}));
   const d=(await body(await h({...req(undefined),method:'GET'}))).data;
   assert.equal(d.capabilities.totalIntegrated,49);
   assert.deepEqual(d.capabilities.excluded,['live_avatars_mp4']);
-  assert.equal(d.capabilities.liveToolsCount,40);
+  assert.equal(d.capabilities.liveToolsCount,45);
   assert.equal(d.capabilities.enterpriseMemoryIT13,true);
   assert.equal(d.capabilities.workforceIntelligenceIT14,true);
+  assert.equal(d.capabilities.workforceOrchestrationIT15,true);
   assert.equal(d.voicesCount,30);
 });
 

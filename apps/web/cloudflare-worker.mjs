@@ -126,6 +126,7 @@ import tenantsApi from './api/tenants.mjs';
 import v8DocumentVersions from './api/v8-document-versions.mjs';
 import enterpriseMemory, { runScheduledEnterpriseBriefings } from './api/enterprise-memory.mjs';
 import workforceIntelligence from './api/workforce-intelligence.mjs';
+import workforceOrchestration from './api/workforce-orchestration.mjs';
 
 export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/login': login,
@@ -217,6 +218,7 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/durable-memory': durableMemory,
   '/api/enterprise-memory': enterpriseMemory,
   '/api/workforce-intelligence': workforceIntelligence,
+  '/api/workforce-orchestration': workforceOrchestration,
   '/api/intelligence-academy': intelligenceAcademy,
   '/api/agent-exchange': agentExchange,
   '/api/ag-ui/agent-exchange': agUiExchange,

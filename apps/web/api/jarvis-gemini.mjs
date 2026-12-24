@@ -58,9 +58,10 @@ export const CUSTOM_VOCABULARY=Object.freeze([
 export const GEMINI_CAPABILITY_MANIFEST=Object.freeze({
   totalIntegrated:49,
   excluded:Object.freeze(['live_avatars_mp4']),
-  liveToolsCount:40,
+  liveToolsCount:45,
   enterpriseMemoryIT13:true,
   workforceIntelligenceIT14:true,
+  workforceOrchestrationIT15:true,
   groups:Object.freeze({
     liveVoiceAndVision:Object.freeze([
       'live_screen_share_vision_1fps','live_camera_vision_1fps','live_async_non_blocking_tools',
@@ -604,6 +605,69 @@ function liveToolDeclarations(){
         required:['mode'],
       },
     },
+    {
+      name:'decompose_enterprise_mission',
+      description:'Decompose a natural-language Founder directive or representative mission code (MISSION_A..MISSION_F) into a structured cross-department enterprise mission plan with competencies, dependencies, approval gates, and missing-info disclosure (zero fabricated records).',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          instruction:{type:'STRING'},
+          mission_code:{type:'STRING',enum:['MISSION_A','MISSION_B','MISSION_C','MISSION_D','MISSION_E','MISSION_F']},
+          priority:{type:'STRING',enum:['LOW','NORMAL','HIGH','CRITICAL']},
+        },
+      },
+    },
+    {
+      name:'manage_enterprise_mission',
+      description:'Create, execute, pause, resume, or cancel a governed R2-backed enterprise mission across the 16 digital employees with dependency enforcement, maker-checker verification, and Founder approval gates (businessEffectsExecuted=false).',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          action:{type:'STRING',enum:['create_mission','execute_mission','pause_mission','resume_mission','cancel_mission','run_qualification_suite']},
+          mission_id:{type:'STRING'},
+          mission_code:{type:'STRING',enum:['MISSION_A','MISSION_B','MISSION_C','MISSION_D','MISSION_E','MISSION_F']},
+          instruction:{type:'STRING'},
+          idempotency_key:{type:'STRING'},
+          reason:{type:'STRING'},
+        },
+        required:['action'],
+      },
+    },
+    {
+      name:'inspect_mission_status_and_approvals',
+      description:'Inspect active enterprise missions, task progress, dependencies, blocked tasks, Founder approval queue, or record a Founder approval gate decision (PREPARE-only, zero autonomous business effects).',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          mode:{type:'STRING',enum:['summary','missions','mission','approvals','decide_approval']},
+          mission_id:{type:'STRING'},
+          approval_id:{type:'STRING'},
+          decision:{type:'STRING',enum:['APPROVED_PREPARE_ONLY','REJECTED','HOLD']},
+          notes:{type:'STRING'},
+        },
+        required:['mode'],
+      },
+    },
+    {
+      name:'verify_or_recover_mission_task',
+      description:'Run independent maker-checker verification on a mission deliverable (blocking self-verification) or recover a failed mission task via qualified alternate employee reassignment and checkpoint resume.',
+      parameters:{
+        type:'OBJECT',
+        properties:{
+          mode:{type:'STRING',enum:['verify_deliverable','recover_task']},
+          mission_id:{type:'STRING'},
+          task_id:{type:'STRING'},
+          checker_id:{type:'STRING'},
+          reassign_to:{type:'STRING'},
+        },
+        required:['mode','mission_id','task_id'],
+      },
+    },
+    {
+      name:'read_orchestration_optimization',
+      description:'Read real computed workforce orchestration metrics: task completion time, employee utilization across all 16 roles, queue depth, first-pass acceptance, rework rate, token/R2 consumption, and cost per mission (zero fabricated KPIs).',
+      parameters:{type:'OBJECT',properties:{}},
+    },
   ];
 }
 
@@ -837,7 +901,7 @@ export function createJarvisGeminiHandler({
       const liveInstruction=[
         SYSTEM_FENCE,
         useTools
-          ?'LIVE_AUTONOMOUS_CAPABILITIES: You ARE live-connected inside VAOS V9 with 40 autonomous UI, navigation, screen-awareness, operational, statutory, twin, automation, vision, grounded-research, RAG, structured-extraction, studio, batch, ADK orchestration, IT13 Enterprise Memory & Context, and IT14 Digital Workforce Intelligence tools (all read-only/prepare-only/record-only, businessEffectsExecuted=false). Immediately call the matching tool whenever the Founder asks about: past decisions/directives/conversations/enterprise documents (recall_enterprise_memory, record_founder_decision, delete_enterprise_memory), digital employee accomplishments & task outputs (read_workforce_accomplishments), daily/weekly/monthly briefings & pending attention items (run_management_briefing), 16-employee audit, competency matrices, department SOPs, persistent tasks, practical exams, quality/productivity dashboards, or independent certification (read_workforce_audit, read_employee_competency_and_sops, manage_workforce_task, read_employee_performance_dashboard, run_workforce_exam_or_certification), workspaces/UI/themes/night mode/KPIs/sleep (navigate_workspace, get_active_screen_context, read_dashboard_state, adjust_ui_appearance, set_kpi_display_mode, focus_or_pin_kpi, open_kpi_provenance, set_display_sleep), digital workforce (read_workforce_status, select_digital_employee, exercise_workforce_role), 60-second executive briefing (run_founder_briefing), statutory clocks & agent report (read_statutory_clocks), Founder inbox/approvals/missions/schedule/quality (read_founder_operations, read_project_memory), Google Workspace brief/calendar/mail/reminders (read_google_workspace_brief), Factory Digital Thread & Twins (open_governed_twin, read_factory_digital_thread), automation stack health (read_automation_stack_status), VYNDI BI/departments/finance/portfolio (read_enterprise_bi, read_intelligence_and_portfolio, update_finance_sandbox, set_lifecycle_posture), live screen/camera vision (toggle_live_vision), grounded research/code execution (run_gemini_grounded_research), structured extraction/LangExtract/spatial inspection (run_structured_extraction), multimodal File Search RAG (manage_file_search_rag), Imagen 4/Veo 3.1 drafts (run_studio_media_generation), Batch/Embedding jobs (run_batch_or_embedding_job), or ADK multi-agent panel/Computer Use/LiveKit (run_adk_multi_agent_panel). Report exact returned facts with source provenance cleanly and never fabricate memories, KPIs, or business records.'
+          ?'LIVE_AUTONOMOUS_CAPABILITIES: You ARE live-connected inside VAOS V9 with 45 autonomous UI, navigation, screen-awareness, operational, statutory, twin, automation, vision, grounded-research, RAG, structured-extraction, studio, batch, ADK orchestration, IT13 Enterprise Memory & Context, IT14 Digital Workforce Intelligence, and IT15 Enterprise Workforce Orchestration tools (all read-only/prepare-only/record-only, businessEffectsExecuted=false). Immediately call the matching tool whenever the Founder asks about: enterprise missions, decomposing Founder directives, initiating/pausing/resuming/cancelling governed missions, checking mission progress/approvals/dependencies, maker-checker verification, failure recovery/reassignment, or workforce optimization telemetry (decompose_enterprise_mission, manage_enterprise_mission, inspect_mission_status_and_approvals, verify_or_recover_mission_task, read_orchestration_optimization), past decisions/directives/conversations/enterprise documents (recall_enterprise_memory, record_founder_decision, delete_enterprise_memory), digital employee accomplishments & task outputs (read_workforce_accomplishments), daily/weekly/monthly briefings & pending attention items (run_management_briefing), 16-employee audit, competency matrices, department SOPs, persistent tasks, practical exams, quality/productivity dashboards, or independent certification (read_workforce_audit, read_employee_competency_and_sops, manage_workforce_task, read_employee_performance_dashboard, run_workforce_exam_or_certification), workspaces/UI/themes/night mode/KPIs/sleep (navigate_workspace, get_active_screen_context, read_dashboard_state, adjust_ui_appearance, set_kpi_display_mode, focus_or_pin_kpi, open_kpi_provenance, set_display_sleep), digital workforce (read_workforce_status, select_digital_employee, exercise_workforce_role), 60-second executive briefing (run_founder_briefing), statutory clocks & agent report (read_statutory_clocks), Founder inbox/approvals/missions/schedule/quality (read_founder_operations, read_project_memory), Google Workspace brief/calendar/mail/reminders (read_google_workspace_brief), Factory Digital Thread & Twins (open_governed_twin, read_factory_digital_thread), automation stack health (read_automation_stack_status), VYNDI BI/departments/finance/portfolio (read_enterprise_bi, read_intelligence_and_portfolio, update_finance_sandbox, set_lifecycle_posture), live screen/camera vision (toggle_live_vision), grounded research/code execution (run_gemini_grounded_research), structured extraction/LangExtract/spatial inspection (run_structured_extraction), multimodal File Search RAG (manage_file_search_rag), Imagen 4/Veo 3.1 drafts (run_studio_media_generation), Batch/Embedding jobs (run_batch_or_embedding_job), or ADK multi-agent panel/Computer Use/LiveKit (run_adk_multi_agent_panel). Report exact returned facts with source provenance cleanly and never fabricate memories, KPIs, or business records.'
           :'',
         langLine,
         visionLine,

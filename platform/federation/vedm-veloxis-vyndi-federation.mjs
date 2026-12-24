@@ -152,6 +152,7 @@ async function saveFederationState(env, state) {
 function countPayloadRecords(rawData) {
   if (Array.isArray(rawData)) return rawData.length;
   if (Array.isArray(rawData?.nodes)) return rawData.nodes.length;
+  if (Array.isArray(rawData?.departments)) return rawData.departments.length;
   if (Array.isArray(rawData?.items)) return rawData.items.length;
   if (Array.isArray(rawData?.records)) return rawData.records.length;
   if (rawData && typeof rawData === 'object') return Object.keys(rawData).length;
@@ -222,14 +223,23 @@ export async function probeVyndiOsBridge(env, {
     };
   }
 
+  const nowDate = new Date();
+  const toDay = nowDate.toISOString().slice(0, 10);
+  const fromDay = new Date(nowDate.getTime() - 30 * 86400000).toISOString().slice(0, 10);
+
   const settled = await Promise.allSettled(
-    FEDERATED_VYNDI_DOMAINS.map((d) =>
-      client.execute({
+    FEDERATED_VYNDI_DOMAINS.map((d) => {
+      const basePayload = { missionId: `founder:it18a-federation:${d.key}`, limit };
+      const payload = d.actionType === 'ORCHESTRATOR.OBSERVE_ENTERPRISE_BI'
+        ? { ...basePayload, from: fromDay, to: toDay, employeeId: 'all', offset: 0, executiveOnly: true }
+        : basePayload;
+      return client.execute({
         id: crypto.randomUUID(),
         intentId: crypto.randomUUID(),
         actionType: d.actionType,
-        payload: { missionId: `founder:it18a-federation:${d.key}`, limit },
-      })),
+        payload,
+      });
+    }),
   );
 
   const domains = {};

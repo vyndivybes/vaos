@@ -92,8 +92,15 @@ test('IT18A observes all 7 VYNDI OS signed domains and live VEDM graph when bind
     sessionVerifier: () => ({ email: FOUNDER }),
     storeFactory: () => ({ sign: () => 'sig' }),
     bridgeFactory: () => ({
-      async execute({ actionType }) {
+      async execute({ actionType, payload }) {
         const route = getVyndiBridgeRoute(actionType);
+        if (actionType === 'ORCHESTRATOR.OBSERVE_ENTERPRISE_BI') {
+          assert.match(payload.from, /^\d{4}-\d{2}-\d{2}$/);
+          assert.match(payload.to, /^\d{4}-\d{2}-\d{2}$/);
+          assert.equal(payload.employeeId, 'all');
+          assert.equal(payload.offset, 0);
+          assert.equal(payload.executiveOnly, true);
+        }
         return {
           readOnly: true,
           effectClass: 'read',
@@ -105,7 +112,9 @@ test('IT18A observes all 7 VYNDI OS signed domains and live VEDM graph when bind
           bodySha256: fakeSha,
           data: actionType === 'KNOWLEDGE.OBSERVE_VEDM_GRAPH'
             ? { nodes: [{ id: 'N1' }, { id: 'N2' }], edges: [{ from: 'N1', to: 'N2' }], releaseReady: false, blockingGateIds: ['G-ISO-4210'] }
-            : { items: [{ id: 'REC-1' }] },
+            : actionType === 'ORCHESTRATOR.OBSERVE_ENTERPRISE_BI'
+              ? { schemaVersion: 'VYNDI_ENTERPRISE_BI_V1', readOnly: true, departments: [{ id: 'engineering' }, { id: 'production' }] }
+              : { items: [{ id: 'REC-1' }] },
         };
       },
     }),

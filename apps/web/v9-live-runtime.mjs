@@ -1403,10 +1403,27 @@
     window.WebSocket = V9LiveWebSocket;
   }
 
+  function installScrollFix() {
+    if (document.getElementById('v9ScrollFixStyle')) return;
+    const style = document.createElement('style');
+    style.id = 'v9ScrollFixStyle';
+    style.textContent = [
+      'html, body { overflow-y: auto !important; overflow-x: clip; height: auto !important; min-height: 100vh; }',
+      '.jarvis-window { transform-style: flat !important; display: flex !important; flex-direction: column !important; }',
+      '.jarvis-window > .jw-titlebar, .jarvis-window > .jw-subbar, .jarvis-window > .jw-composer { flex: 0 0 auto !important; }',
+      '.jarvis-window > #jwGeminiPanel { flex: 0 1 auto !important; max-height: 42vh; overflow-y: auto !important; overscroll-behavior: contain; }',
+      '.jarvis-window > .jw-workspace { flex: 1 1 0% !important; min-height: 0 !important; overflow: hidden !important; }',
+      '.jw-workspace > .jw-chat-pane, .jw-workspace > .jw-history-pane, .jw-workspace > .jw-vault-pane { min-height: 0 !important; height: 100% !important; }',
+      '.jw-messages, .jw-thread-list, .jw-vault-pane, .glass-drawer { overflow-y: auto !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; min-height: 0 !important; }',
+    ].join('\n');
+    (document.head || document.documentElement).appendChild(style);
+  }
+
   installLiveAutonomousBridge();
 
   // Observe workspace stage re-renders so enhancements persist across all 8 workspaces
   function bootObserver() {
+    installScrollFix();
     const stage = document.getElementById('workspaceStage');
     if (!stage) return;
     const obs = new MutationObserver(() => {

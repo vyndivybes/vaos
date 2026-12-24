@@ -847,7 +847,7 @@ export function createJarvisGeminiHandler({
         responseModalities:isTextOnlyLive?['TEXT']:['AUDIO'],
         ...(!isTextOnlyLive?{speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:b.voice||'Kore'}}}}:{}),
         ...(b.extendedThinking?{thinkingConfig:{thinkingLevel:b.extendedThinking}}:{}),
-        ...(b.affectiveDialog===true?{enableAffectiveDialog:true}:{}),
+        ...(b.affectiveDialog===true&&liveModel!==MODELS.live?{enableAffectiveDialog:true}:{}),
       };
       url=`${BASE}/v1beta/auth_tokens`;
       body={uses:1,expireTime:new Date(t+15*60_000).toISOString(),newSessionExpireTime:new Date(t+60_000).toISOString(),
@@ -1059,7 +1059,7 @@ export function createJarvisGeminiHandler({
       }catch(providerErr){
         // Qualified IT12 fallback: if /v1beta/interactions rejects CHAT with 400/404 or times out, reuse the qualified
         // gemini-3.6-flash generateContent endpoint (apps/web/lib/gemini-reasoning.mjs) with zero unverified models.
-        const isInteractionsReject=op==='CHAT'&&url.endsWith('/v1beta/interactions')&&/^GEMINI_HTTP_40[04]$/.test(String(providerErr?.message||''));
+        const isInteractionsReject=op==='CHAT'&&url.endsWith('/v1beta/interactions')&&/^(GEMINI_HTTP_40[04]|GEMINI_TIMEOUT)$/.test(String(providerErr?.message||''));
         if(!isInteractionsReject)throw providerErr;
         const fallbackModel='gemini-3.6-flash';
         const fallbackUrl=`${BASE}/v1beta/models/${fallbackModel}:generateContent`;

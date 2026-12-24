@@ -409,11 +409,12 @@
     wakeLock: null,
     reconnectAttempts: [],
     lastCloseCode: null,
+    lastCloseReason: '',
     sessionResumptionHandle: null,
     vision: { source: null, stream: null, timer: null, videoEl: null, canvasEl: null },
     prefs: {
       nonBlockingTools: true,
-      affectiveDialog: true,
+      affectiveDialog: false,
       proactiveAudio: false,
       googleSearch: false,
       languageMode: 'multilingual',
@@ -1575,6 +1576,12 @@
           liveSessionState.active = false;
           if (liveSessionState.activeWs === ws) liveSessionState.activeWs = null;
           liveSessionState.lastCloseCode = ev?.code ?? null;
+          liveSessionState.lastCloseReason = ev?.reason || '';
+          if (ev?.code && ev.code !== 1000) {
+            console.warn('[VAOS Live] WebSocket closed', { code: ev.code, reason: ev.reason || '' });
+            const statusEl = document.getElementById('jwAudioStatus');
+            if (statusEl && ev.reason) statusEl.textContent = `Gemini 4 Live closed (code ${ev.code}: ${ev.reason})`;
+          }
           stopLiveKeepAlive();
 
           const transientCodes = [1006, 1011, 1012, 1013];

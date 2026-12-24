@@ -171,6 +171,7 @@ function validateAttachments(list,consent){
 
 const SYSTEM_FENCE=[
   'You are JARVIS inside VAOS V9 for VAYUSHASTR PRIVATE LIMITED (CIN U30921TZ2026PTC042049).',
+  'Enterprise domain: VAYUSHASTR PRIVATE LIMITED manufactures the VYNDI Altitude R56 carbon bicycle (not aviation or defence). Approved V28 prototype CAD and locked physical factory layout are read-only baselines.',
   'Never fabricate financial, operational, production, cash, or workforce actuals. If a value is not present in VERIFIED_CONTEXT, say it is unavailable.',
   'Canonical Enterprise Indices: SI=Scalability Index, IRI=Investment Readiness Index, MRI=Manufacturing Readiness Index, FVI=Financial Viability Index, ERGI=Enterprise Risk & Governance Index, WOI=Workforce Operational Index.',
   'Digital workforce: 16 canonical roles. State A = read-only, State B = prepare-only drafts requiring Founder approval, State C = HOLD (never executable).',

@@ -1419,14 +1419,77 @@
     (document.head || document.documentElement).appendChild(style);
   }
 
+  async function performV9SignOut(btn) {
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Signing out…';
+    }
+    try {
+      stopLiveKeepAlive();
+      if (liveSessionState.activeWs && liveSessionState.activeWs.readyState <= 1) {
+        try { liveSessionState.activeWs.close(1000, 'founder_sign_out'); } catch {}
+      }
+      const res = await fetch('/api/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      });
+      if (res.ok) {
+        window.location.replace('/login');
+        return { ok: true };
+      }
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Sign-Out Hold (Retry)';
+        btn.title = `Durable session revocation returned HTTP ${res.status}`;
+      }
+      return { ok: false, status: res.status, reason: 'LOGOUT_REVOCATION_UNAVAILABLE' };
+    } catch (err) {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '↪ Sign Out';
+        btn.title = `Network error during sign-out: ${String(err?.message || err)}`;
+      }
+      return { ok: false, reason: 'LOGOUT_NETWORK_ERROR' };
+    }
+  }
+
+  function mountSignOutControl() {
+    if (document.getElementById('v9SignOutBtn')) return;
+    const postureBtn = document.getElementById('topPostureReadout');
+    const header = postureBtn?.parentElement;
+    if (!postureBtn || !header) return;
+
+    const group = document.createElement('div');
+    group.id = 'v9HeaderActions';
+    group.style.cssText = 'display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;';
+
+    const signOutBtn = document.createElement('button');
+    signOutBtn.type = 'button';
+    signOutBtn.id = 'v9SignOutBtn';
+    signOutBtn.className = 'btn-pill';
+    signOutBtn.style.cssText = 'color:var(--ink);font-size:11.6px;border-color:rgba(255,110,110,0.34);';
+    signOutBtn.title = 'Sign out & durably revoke Founder session';
+    signOutBtn.textContent = '↪ Sign Out';
+    signOutBtn.addEventListener('click', () => {
+      performV9SignOut(signOutBtn);
+    });
+
+    header.insertBefore(group, postureBtn);
+    group.append(postureBtn, signOutBtn);
+  }
+
   installLiveAutonomousBridge();
 
   // Observe workspace stage re-renders so enhancements persist across all 8 workspaces
   function bootObserver() {
     installScrollFix();
+    mountSignOutControl();
     const stage = document.getElementById('workspaceStage');
     if (!stage) return;
     const obs = new MutationObserver(() => {
+      mountSignOutControl();
       enhanceApplicationCentre();
       enhanceJarvisWorkforcePanel();
       updateLiveKpiBadges();
@@ -1443,6 +1506,7 @@
     version: 'V9_IT12_SECURE_INTELLIGENCE',
     isStaging,
     vyndiUrl: VYNDI_URL,
+    signOut: () => performV9SignOut(document.getElementById('v9SignOutBtn')),
     gemini: Object.freeze({
       call: callGeminiGateway,
       startVision: startLiveVision,

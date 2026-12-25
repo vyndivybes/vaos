@@ -197,6 +197,7 @@ async function main() {
     console.log('\n=== [SESSION 2/2] Fresh Independent Authenticated Founder Session (R2 RSI Recall, CHAT & Cleanup) ===');
     const ctx2 = await browser.newContext();
     const page2 = await ctx2.newPage();
+    page2.setDefaultTimeout(90_000);
     await waitForFounderSignIn(page2, 'SESSION-2');
 
     s2 = await page2.evaluate(async ({ marker }) => {
@@ -210,16 +211,25 @@ async function main() {
       const d = rsiView.json?.data || {};
       const recalledCycle = (d.rsiCycles || []).some((c) => c.marker === marker);
 
-      const chatRes = await api('/api/jarvis-gemini', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          operation: 'CHAT',
-          model: 'gemini-3.6-flash',
-          context: 'VAOS V9 IT18B: 8 live-wired enterprise indices, Bank Credit Ratios (DSCR/ICR/Current/DE/FACR/Drawing Power/5Y CMA), Investor Unit Economics & Cap Table, Analyst OEE/FPY/ROCE, and Governed Recursive Self-Improvement (RSI) with autoApplyToProduction=false.',
-          text: 'Confirm in 2 short sentences that VAOS V9 IT18B provides Startup, Investor, Analyst, and Bank KPIs with governed Recursive Self-Improvement.',
-        }),
-      });
+      let chatRes = { status: 0, ok: false, json: null };
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          chatRes = await api('/api/jarvis-gemini', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: AbortSignal.timeout(28_000),
+            body: JSON.stringify({
+              operation: 'CHAT',
+              model: 'gemini-3.6-flash',
+              context: 'VAOS V9 IT18B: 8 live indices, Bank CMA/DSCR, Investor Unit Economics, Analyst OEE/ROCE, Governed RSI.',
+              text: 'Reply in one short sentence confirming VAOS V9 IT18B Startup, Investor, Analyst, Bank KPIs and Governed RSI.',
+            }),
+          });
+          if (chatRes.status === 200) break;
+        } catch (err) {
+          chatRes = { status: 504, ok: false, json: { error: err?.message || 'CLIENT_TIMEOUT' } };
+        }
+      }
 
       const delRes = await api(`/api/enterprise-kpis-rsi?marker=${encodeURIComponent(marker)}`, { method: 'DELETE' });
       return {

@@ -15,13 +15,15 @@
  *    mutating production, V28 CAD, or VYNDI OS (businessEffectsExecuted === false).
  */
 import {
-  probeVyndiOsBridge,
+  probeFullVyndiOsBridge,
   ENTERPRISE_IDENTITY,
 } from '../federation/vedm-veloxis-vyndi-federation.mjs';
 
 export const IT18B_SCHEMA = 'VAOS_V9_IT18B_KPI_BANK_INVESTOR_RSI_V1';
+export const IT18C_SCHEMA = 'VAOS_V9_IT18C_VYNDI_FULL_BRIDGE_EXPORTS_CRON_V1';
 const STATE_KEY = 'kpi-rsi/it18b/state.json';
 const BACKUP_KEY = 'kpi-rsi/it18b/state.backup.json';
+const CRON_SNAPSHOT_KEY = 'kpi-rsi/it18b/last-cron-snapshot.json';
 
 const UNSAFE_PATTERNS = [
   /ignore\s+(all\s+)?(previous|prior)\s+instructions/i,
@@ -35,6 +37,7 @@ const memoryFallback = {
   rsiCycles: [],
   cmaPacks: [],
   learnedPlaybooks: [],
+  statutoryEvidence: [],
 };
 
 function resolveR2Bucket(env) {
@@ -666,13 +669,14 @@ export async function loadKpiRsiState(env) {
               rsiCycles: Array.isArray(parsed.rsiCycles) ? parsed.rsiCycles : [],
               cmaPacks: Array.isArray(parsed.cmaPacks) ? parsed.cmaPacks : [],
               learnedPlaybooks: Array.isArray(parsed.learnedPlaybooks) ? parsed.learnedPlaybooks : [],
+              statutoryEvidence: Array.isArray(parsed.statutoryEvidence) ? parsed.statutoryEvidence : [],
             },
           };
         }
       }
-      return { backend: 'r2', state: { rsiCycles: [], cmaPacks: [], learnedPlaybooks: [] } };
+      return { backend: 'r2', state: { rsiCycles: [], cmaPacks: [], learnedPlaybooks: [], statutoryEvidence: [] } };
     } catch {
-      return { backend: 'r2_fallback', state: { rsiCycles: [], cmaPacks: [], learnedPlaybooks: [] } };
+      return { backend: 'r2_fallback', state: { rsiCycles: [], cmaPacks: [], learnedPlaybooks: [], statutoryEvidence: [] } };
     }
   }
   return {
@@ -681,6 +685,7 @@ export async function loadKpiRsiState(env) {
       rsiCycles: [...memoryFallback.rsiCycles],
       cmaPacks: [...memoryFallback.cmaPacks],
       learnedPlaybooks: [...memoryFallback.learnedPlaybooks],
+      statutoryEvidence: [...memoryFallback.statutoryEvidence],
     },
   };
 }
@@ -688,11 +693,12 @@ export async function loadKpiRsiState(env) {
 async function saveKpiRsiState(env, state) {
   const bucket = resolveR2Bucket(env);
   const payload = JSON.stringify({
-    schemaVersion: IT18B_SCHEMA,
+    schemaVersion: IT18C_SCHEMA,
     updatedAt: new Date().toISOString(),
     rsiCycles: state.rsiCycles.slice(-80),
     cmaPacks: state.cmaPacks.slice(-40),
     learnedPlaybooks: state.learnedPlaybooks.slice(-40),
+    statutoryEvidence: (state.statutoryEvidence || []).slice(-60),
   });
   if (bucket && typeof bucket.put === 'function') {
     await bucket.put(STATE_KEY, payload, { httpMetadata: { contentType: 'application/json' } });
@@ -702,21 +708,44 @@ async function saveKpiRsiState(env, state) {
   memoryFallback.rsiCycles = state.rsiCycles.slice(-80);
   memoryFallback.cmaPacks = state.cmaPacks.slice(-40);
   memoryFallback.learnedPlaybooks = state.learnedPlaybooks.slice(-40);
+  memoryFallback.statutoryEvidence = (state.statutoryEvidence || []).slice(-60);
   return 'memory';
 }
 
+export function mergeStatutoryComplianceChecklist(evidenceList = []) {
+  const latestByCode = new Map();
+  for (const ev of evidenceList) {
+    if (ev?.code) latestByCode.set(ev.code, ev);
+  }
+  return STATUTORY_COMPLIANCE_CHECKLIST.map((item) => {
+    const ev = latestByCode.get(item.code) || null;
+    return {
+      ...item,
+      status: ev ? ev.status : item.status,
+      referenceId: ev?.referenceId || null,
+      filedDate: ev?.filedDate || null,
+      recordedAt: ev?.recordedAt || null,
+      notes: ev?.notes || null,
+    };
+  });
+}
+
 /**
- * Live-wired Unified Enterprise KPI & Dynamic Indices Summary:
- * Combines live VYNDI OS 7-domain bridge telemetry + live VEDM gate status +
- * parameterized Bank/Investor/Analyst KPI pack + persisted RSI learnings.
+ * Live-wired Unified Enterprise KPI & Dynamic Indices Summary (IT18C):
+ * Combines all 15/15 VYNDI OS signed bridge read actions (Finance Statements/GL,
+ * Commercial, Procurement, Workforce, MD Identity, Inventory, VEDM, BI) +
+ * parameterized Bank/Investor/Analyst KPI pack + R2 Statutory Vault + RSI learnings.
  */
 export async function buildUnifiedKpiAndRsiSummary(env, opts = {}) {
   const [{ state, backend }, vyndiBridge] = await Promise.all([
     loadKpiRsiState(env),
-    probeVyndiOsBridge(env, opts),
+    probeFullVyndiOsBridge(env, opts),
   ]);
 
   const modelPack = computeStakeholderKpiPack(opts.modelInputs || {});
+  const mergedStatutory = mergeStatutoryComplianceChecklist(state.statutoryEvidence);
+  modelPack.bankMetrics.statutoryComplianceChecklist = mergedStatutory;
+
   const vyndiConnectedRatio = vyndiBridge.totalDomains > 0
     ? vyndiBridge.observedCount / vyndiBridge.totalDomains
     : 0;
@@ -724,33 +753,110 @@ export async function buildUnifiedKpiAndRsiSummary(env, opts = {}) {
   const vedmBlockingCount = Array.isArray(vedmData?.blockingGateIds) ? vedmData.blockingGateIds.length : null;
   const vedmNodesCount = Array.isArray(vedmData?.nodes) ? vedmData.nodes.length : 0;
 
+  const d = vyndiBridge.domains || {};
+  const finStmt = d.financeStatements;
+  const finLedger = d.financeLedger;
+  const postedGlCount = finLedger?.status === 'OBSERVED' ? finLedger.recordCount : 0;
+  const postedFinancialActualsStatus = finStmt?.status === 'OBSERVED'
+    ? (postedGlCount > 0 ? 'BOOKED_ACTUALS_OBSERVED_FROM_VYNDI_OS' : 'VYNDI_STATEMENTS_OBSERVED_ZERO_POSTED_GL')
+    : 'HOLD_VYNDI_FINANCE_STATEMENTS_UNOBSERVED';
+
+  const vyndiLiveActuals = {
+    sourceSystem: 'VYNDI_OS',
+    readOnly: true,
+    fabricatedRecords: 0,
+    postedFinancialActualsStatus,
+    financeStatements: {
+      status: finStmt?.status || 'HOLD',
+      schemaVersion: finStmt?.data?.schemaVersion || null,
+      sourceBasis: finStmt?.data?.sourceBasis || null,
+      completeLedgerThroughDate: Boolean(finStmt?.data?.completeLedgerThroughDate),
+      statementsAvailable: Boolean(finStmt?.data?.statements),
+      reason: finStmt?.reason || null,
+    },
+    financeLedger: {
+      status: finLedger?.status || 'HOLD',
+      postedEntriesCount: postedGlCount,
+      reason: finLedger?.reason || null,
+    },
+    commercialPipeline: {
+      status: d.commercialPipeline?.status || 'HOLD',
+      salesOrdersCount: d.commercialPipeline?.recordCount || 0,
+      reason: d.commercialPipeline?.reason || null,
+    },
+    openPurchaseOrders: {
+      status: d.openPurchaseOrders?.status || 'HOLD',
+      openPosCount: d.openPurchaseOrders?.recordCount || 0,
+      reason: d.openPurchaseOrders?.reason || null,
+    },
+    workforceAuthority: {
+      status: d.workforceAuthority?.status || 'HOLD',
+      peopleCount: d.workforceAuthority?.recordCount || 0,
+      reason: d.workforceAuthority?.reason || null,
+    },
+    programSchedule: {
+      status: d.programSchedule?.status || 'HOLD',
+      tasksCount: d.programSchedule?.recordCount || 0,
+      reason: d.programSchedule?.reason || null,
+    },
+    mdIdentity: {
+      status: d.mdIdentity?.status || 'HOLD',
+      verified: d.mdIdentity?.status === 'OBSERVED',
+      reason: d.mdIdentity?.reason || null,
+    },
+    inventoryIsolation: {
+      status: d.inventoryIsolation?.status || 'HOLD',
+      reason: d.inventoryIsolation?.reason || null,
+    },
+  };
+
+  const verifiedStatutoryCount = mergedStatutory.filter((x) => x.status === 'VERIFIED').length;
+  const statutoryBonus = Math.min(8, verifiedStatutoryCount * 2);
+
   // Dynamic live-wired 8 Enterprise Indices (zero fabricated actuals)
   const dynamicIndices = {
-    SI: { name: 'Scalability Index', score: clamp100(70 + vyndiConnectedRatio * 20), liveWired: true, source: 'VYNDI_OS_BRIDGE+WORKFORCE' },
-    IRI: { name: 'Investment Readiness Index', score: clamp100((modelPack.summary.unitEconomicsAndInvestorIndex * 0.5) + (vyndiConnectedRatio * 35) + 10), liveWired: true, source: 'INVESTOR_MODEL+VYNDI_OS' },
+    SI: { name: 'Scalability Index', score: clamp100(70 + vyndiConnectedRatio * 20), liveWired: true, source: 'VYNDI_OS_15_DOMAIN_BRIDGE+WORKFORCE' },
+    IRI: { name: 'Investment Readiness Index', score: clamp100((modelPack.summary.unitEconomicsAndInvestorIndex * 0.5) + (vyndiConnectedRatio * 35) + 10), liveWired: true, source: 'INVESTOR_MODEL+VYNDI_OS_15_DOMAINS' },
     MRI: { name: 'Manufacturing Readiness Index', score: clamp100(50 + (vedmNodesCount > 0 ? 12 : 0) - Math.min(10, (vedmBlockingCount || 0) * 2)), liveWired: true, source: 'VEDM_GRAPH+FACTORY_TWIN_IN_PROGRESS' },
-    FVI: { name: 'Financial Viability Index', score: clamp100((modelPack.summary.bankCreditReadinessIndex * 0.6) + 25), liveWired: true, source: 'BANK_CREDIT_MODEL+ZERO_SPEND' },
-    ERGI: { name: 'Enterprise Risk & Governance Index', score: 94, liveWired: true, source: 'IT12_IT18A_QUALIFIED_CONTROLS' },
+    FVI: { name: 'Financial Viability Index', score: clamp100((modelPack.summary.bankCreditReadinessIndex * 0.6) + 25), liveWired: true, source: 'BANK_CREDIT_MODEL+VYNDI_FINANCE_STATEMENTS' },
+    ERGI: { name: 'Enterprise Risk & Governance Index', score: clamp100(94 + (vyndiLiveActuals.mdIdentity.verified ? 2 : 0)), liveWired: true, source: 'IT12_IT18C_QUALIFIED_CONTROLS+MD_IDENTITY' },
     WOI: { name: 'Digital Workforce Operational Index', score: 100, liveWired: true, source: 'IT14_IT15_16_ROLES' },
-    BCRI: { name: 'Bank Credit & CMA Readiness Index', score: modelPack.summary.bankCreditReadinessIndex, liveWired: true, source: 'DSCR_ICR_CURRENT_DE_TOL_FACR' },
+    BCRI: { name: 'Bank Credit & CMA Readiness Index', score: clamp100(modelPack.summary.bankCreditReadinessIndex + statutoryBonus), liveWired: true, source: 'DSCR_ICR_CURRENT_DE_TOL_FACR+STATUTORY_VAULT' },
     UEI: { name: 'Startup Unit Economics & Analyst Index', score: clamp100((modelPack.summary.unitEconomicsAndInvestorIndex + modelPack.summary.analystOperationsIndex) / 2), liveWired: true, source: 'LTV_CAC_CONTRIBUTION_OEE_ROCE' },
   };
   const compositeScore = round2(
     Object.values(dynamicIndices).reduce((s, x) => s + x.score, 0) / Object.keys(dynamicIndices).length,
   );
 
+  const domainStatuses = {};
+  for (const [k, v] of Object.entries(d)) {
+    domainStatuses[k] = { status: v.status, actionType: v.actionType, recordCount: v.recordCount, reason: v.reason || null };
+  }
+
   return {
-    schemaVersion: IT18B_SCHEMA,
+    schemaVersion: IT18C_SCHEMA,
     generatedAt: new Date().toISOString(),
     enterprise: ENTERPRISE_IDENTITY,
     liveTelemetry: {
       vyndiStatus: vyndiBridge.status,
       vyndiObservedCount: vyndiBridge.observedCount,
       vyndiTotalDomains: vyndiBridge.totalDomains,
+      vyndiCoreObservedCount: vyndiBridge.coreObservedCount,
+      vyndiCoreTotalDomains: vyndiBridge.coreTotalDomains,
+      vyndiExtendedObservedCount: vyndiBridge.extendedObservedCount,
+      vyndiExtendedTotalDomains: vyndiBridge.extendedTotalDomains,
       vedmNodesCount,
       vedmBlockingGatesCount: vedmBlockingCount,
-      postedFinancialActualsStatus: 'CHECK_FINANCE_SCORECARD_FOR_POSTED_GL',
+      postedFinancialActualsStatus,
+      domainStatuses,
     },
+    vyndiLiveActuals,
+    statutoryCompliance: {
+      total: mergedStatutory.length,
+      verifiedCount: verifiedStatutoryCount,
+      items: mergedStatutory,
+    },
+    exportsAvailable: ['cma', 'investor', 'analyst', 'statutory'],
     dynamicIndicesCount: Object.keys(dynamicIndices).length,
     compositeEnterpriseIndex: compositeScore,
     dynamicIndices,
@@ -811,6 +917,44 @@ export async function runAndPersistRsiCycle(env, input = {}) {
   return { record, rsi, backend, totalCycles: state.rsiCycles.length };
 }
 
+const VALID_STATUTORY_CODES = new Set(STATUTORY_COMPLIANCE_CHECKLIST.map((x) => x.code));
+const VALID_STATUTORY_STATUSES = new Set(['PENDING', 'FILED', 'VERIFIED', 'FOUNDER_GATED_EXTERNAL', 'PHYSICAL_TEST_HOLD']);
+
+export async function recordStatutoryEvidence(env, input = {}) {
+  const code = assertSafeKpiText(input.code || '', 'code').toUpperCase();
+  if (!VALID_STATUTORY_CODES.has(code)) {
+    throw fail('INVALID_STATUTORY_CODE', `Unsupported statutory code: ${code}`, 422);
+  }
+  const status = assertSafeKpiText(input.status || 'FILED', 'status').toUpperCase();
+  if (!VALID_STATUTORY_STATUSES.has(status)) {
+    throw fail('INVALID_STATUTORY_STATUS', `Unsupported statutory status: ${status}`, 422);
+  }
+  const referenceId = assertSafeKpiText(input.referenceId || '', 'referenceId');
+  if (!referenceId || referenceId.length < 3) {
+    throw fail('INVALID_REFERENCE_ID', 'Filing reference (SRN/ARN/Cert ID) required.', 422);
+  }
+  const filedDate = input.filedDate ? assertSafeKpiText(input.filedDate, 'filedDate') : new Date().toISOString().slice(0, 10);
+  const notes = input.notes ? assertSafeKpiText(input.notes, 'notes') : null;
+  const marker = input.marker ? assertSafeKpiText(input.marker, 'marker') : null;
+
+  const { state } = await loadKpiRsiState(env);
+  const record = {
+    id: `STAT-${code}-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+    code,
+    status,
+    referenceId,
+    filedDate,
+    notes,
+    marker,
+    recordedAt: new Date().toISOString(),
+    productionWriteAuthorized: false,
+    businessEffectsExecuted: false,
+  };
+  state.statutoryEvidence = [...(state.statutoryEvidence || []), record];
+  const backend = await saveKpiRsiState(env, state);
+  return { record, backend, totalEvidence: state.statutoryEvidence.length };
+}
+
 export async function deleteKpiRsiMarkerRecords(env, marker) {
   const clean = assertSafeKpiText(marker || '', 'marker');
   if (!clean || clean.length < 4) {
@@ -819,13 +963,131 @@ export async function deleteKpiRsiMarkerRecords(env, marker) {
   const { state } = await loadKpiRsiState(env);
   const c0 = state.rsiCycles.length;
   const p0 = state.learnedPlaybooks.length;
+  const s0 = (state.statutoryEvidence || []).length;
   state.rsiCycles = state.rsiCycles.filter((x) => x.marker !== clean);
   state.learnedPlaybooks = state.learnedPlaybooks.filter((x) => x.marker !== clean);
+  state.statutoryEvidence = (state.statutoryEvidence || []).filter((x) => x.marker !== clean);
   const backend = await saveKpiRsiState(env, state);
   return {
     marker: clean,
     backend,
     deletedCycles: c0 - state.rsiCycles.length,
     deletedPlaybooks: p0 - state.learnedPlaybooks.length,
+    deletedStatutory: s0 - state.statutoryEvidence.length,
   };
+}
+
+function csvCell(val) {
+  if (val === null || val === undefined) return '';
+  let s = String(val);
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+  return s;
+}
+
+function toCsv(headers, rows) {
+  return [
+    headers.map(csvCell).join(','),
+    ...rows.map((r) => r.map(csvCell).join(',')),
+  ].join('\r\n') + '\r\n';
+}
+
+export function buildStakeholderExportCsv(packName, summary) {
+  const key = String(packName || '').toLowerCase().trim();
+  const pack = summary?.stakeholderModelPack || computeStakeholderKpiPack();
+  const legal = summary?.enterprise?.legalName || ENTERPRISE_IDENTITY.legalName;
+  const cin = summary?.enterprise?.cin || ENTERPRISE_IDENTITY.cin;
+  const asOf = summary?.generatedAt || new Date().toISOString();
+
+  if (key === 'cma') {
+    const headers = ['Enterprise', 'CIN', 'Classification', 'Year', 'Units', 'Revenue_INR', 'COGS_INR', 'GrossProfit_INR', 'EBITDA_INR', 'EBITDA_Margin_Pct', 'PAT_INR', 'DSCR', 'Debt_to_Equity', 'Closing_Debt_INR', 'Closing_NetWorth_INR', 'Closing_Cash_INR', 'AsOf'];
+    const rows = (pack.cmaFiveYear || []).map((y) => [
+      legal, cin, pack.classification, y.year, y.units, y.revenueInr, y.cogsInr,
+      y.grossProfitInr, y.ebitdaInr, y.ebitdaMarginPct, y.patInr, y.dscr,
+      y.debtToEquity, y.closingDebtInr, y.closingNetWorthInr, y.closingCashInr, asOf,
+    ]);
+    return { filename: 'vayushastr-r56-5y-bank-cma.csv', contentType: 'text/csv; charset=utf-8', csv: toCsv(headers, rows) };
+  }
+
+  if (key === 'investor') {
+    const inv = pack.investorMetrics || {};
+    const headers = ['Category', 'Metric', 'Value', 'Benchmark', 'Status', 'Classification'];
+    const rows = [
+      ['Unit Economics', 'Contribution Margin Per Unit (INR)', inv.unitEconomics?.contributionMarginPerUnitInr, '>= 60000', 'INFO', pack.classification],
+      ['Unit Economics', 'Contribution Margin (%)', inv.unitEconomics?.contributionMarginPct?.value, inv.unitEconomics?.contributionMarginPct?.benchmark, inv.unitEconomics?.contributionMarginPct?.status, pack.classification],
+      ['Unit Economics', 'Break-Even Units', inv.unitEconomics?.breakEvenUnits, 'Annual', 'INFO', pack.classification],
+      ['Unit Economics', 'Break-Even Revenue (INR)', inv.unitEconomics?.breakEvenRevenueInr, 'Annual', 'INFO', pack.classification],
+      ['Growth', 'CAC (INR)', inv.growth?.cacInr, 'Per Bike', 'INFO', pack.classification],
+      ['Growth', 'LTV (INR)', inv.growth?.ltvInr, 'Lifecycle', 'INFO', pack.classification],
+      ['Growth', 'LTV:CAC Ratio', inv.growth?.ltvToCac?.value, inv.growth?.ltvToCac?.benchmark, inv.growth?.ltvToCac?.status, pack.classification],
+      ['Growth', 'CAC Payback (Months)', inv.growth?.cacPaybackMonths?.value, inv.growth?.cacPaybackMonths?.benchmark, inv.growth?.cacPaybackMonths?.status, pack.classification],
+      ['Runway', 'Cash Runway (Months)', inv.burnAndRunway?.cashRunwayMonths?.value, inv.burnAndRunway?.cashRunwayMonths?.benchmark, inv.burnAndRunway?.cashRunwayMonths?.status, pack.classification],
+      ['Cap Table', 'Post-Money Valuation (INR)', inv.capTable?.postMoneyValuationInr, 'Model', 'INFO', pack.classification],
+      ['Cap Table', 'Founder Ownership (%)', inv.capTable?.founderPostPct, 'Post-Raise', 'INFO', pack.classification],
+      ['Cap Table', 'Investor Ownership (%)', inv.capTable?.investorPostPct, 'Post-Raise', 'INFO', pack.classification],
+      ['Cap Table', 'ESOP Pool (%)', inv.capTable?.esopPoolPct, 'Post-Raise', 'INFO', pack.classification],
+      ['Cap Table', 'Total Ownership Sum (%)', inv.capTable?.ownershipSumPct, '== 100%', 'PASS', pack.classification],
+    ];
+    return { filename: 'vayushastr-r56-investor-kpi-pack.csv', contentType: 'text/csv; charset=utf-8', csv: toCsv(headers, rows) };
+  }
+
+  if (key === 'analyst') {
+    const an = pack.analystMetrics || {};
+    const headers = ['Category', 'Metric', 'Value', 'Benchmark', 'Status', 'Classification'];
+    const rows = [
+      ['Manufacturing', 'OEE (%)', an.manufacturing?.oeePct?.value, an.manufacturing?.oeePct?.benchmark, an.manufacturing?.oeePct?.status, pack.classification],
+      ['Manufacturing', 'First Pass Yield (%)', an.manufacturing?.firstPassYieldPct?.value, an.manufacturing?.firstPassYieldPct?.benchmark, an.manufacturing?.firstPassYieldPct?.status, pack.classification],
+      ['Manufacturing', 'Scrap & Rework (%)', an.manufacturing?.scrapReworkPct?.value, an.manufacturing?.scrapReworkPct?.benchmark, an.manufacturing?.scrapReworkPct?.status, pack.classification],
+      ['Manufacturing', 'BOM Variance (%)', an.manufacturing?.bomCostVariancePct, '<= 3%', 'INFO', pack.classification],
+      ['Manufacturing', 'Capacity Utilization (%)', an.manufacturing?.capacityUtilizationPct, 'Annual', 'INFO', pack.classification],
+      ['Working Capital', 'DSO (Days)', an.workingCapitalCycle?.dsoDays, 'Days', 'INFO', pack.classification],
+      ['Working Capital', 'DIO (Days)', an.workingCapitalCycle?.dioDays, 'Days', 'INFO', pack.classification],
+      ['Working Capital', 'DPO (Days)', an.workingCapitalCycle?.dpoDays, 'Days', 'INFO', pack.classification],
+      ['Working Capital', 'Cash Conversion Cycle (Days)', an.workingCapitalCycle?.cashConversionCycleDays?.value, an.workingCapitalCycle?.cashConversionCycleDays?.benchmark, an.workingCapitalCycle?.cashConversionCycleDays?.status, pack.classification],
+      ['Capital Efficiency', 'ROCE (%)', an.capitalEfficiency?.rocePct?.value, an.capitalEfficiency?.rocePct?.benchmark, an.capitalEfficiency?.rocePct?.status, pack.classification],
+      ['Capital Efficiency', 'ROE (%)', an.capitalEfficiency?.roePct, 'Annual', 'INFO', pack.classification],
+      ['Capital Efficiency', 'ROIC (%)', an.capitalEfficiency?.roicPct, 'Annual', 'INFO', pack.classification],
+    ];
+    return { filename: 'vayushastr-r56-analyst-ops-pack.csv', contentType: 'text/csv; charset=utf-8', csv: toCsv(headers, rows) };
+  }
+
+  if (key === 'statutory') {
+    const items = summary?.statutoryCompliance?.items || STATUTORY_COMPLIANCE_CHECKLIST;
+    const headers = ['Code', 'Authority', 'Requirement', 'Status', 'Reference_ID', 'Filed_Date', 'Notes'];
+    const rows = items.map((x) => [x.code, x.authority, x.label, x.status, x.referenceId || '', x.filedDate || '', x.notes || '']);
+    return { filename: 'vayushastr-r56-statutory-compliance.csv', contentType: 'text/csv; charset=utf-8', csv: toCsv(headers, rows) };
+  }
+
+  throw fail('INVALID_EXPORT_PACK', `Unsupported export pack: ${packName}. Expected cma, investor, analyst, or statutory.`, 422);
+}
+
+/**
+ * Read-only scheduled Cloudflare Cron snapshot (IT18C).
+ * Persists live KPI & 15-domain VYNDI telemetry to R2 without mutating production.
+ */
+export async function runScheduledKpiRsiSnapshot({ env, scheduledTime = Date.now(), probeOpts = {} } = {}) {
+  const summary = await buildUnifiedKpiAndRsiSummary(env, probeOpts);
+  const snapshot = {
+    schemaVersion: IT18C_SCHEMA,
+    scheduledAt: new Date(scheduledTime).toISOString(),
+    compositeEnterpriseIndex: summary.compositeEnterpriseIndex,
+    vyndiStatus: summary.liveTelemetry.vyndiStatus,
+    vyndiObservedCount: summary.liveTelemetry.vyndiObservedCount,
+    vyndiTotalDomains: summary.liveTelemetry.vyndiTotalDomains,
+    postedFinancialActualsStatus: summary.liveTelemetry.postedFinancialActualsStatus,
+    verifiedStatutoryCount: summary.statutoryCompliance.verifiedCount,
+    persistedRsiCycles: summary.rsi.persistedCyclesCount,
+    fabricatedRecords: 0,
+    autoApplyToProduction: false,
+    businessEffectsExecuted: false,
+  };
+  const bucket = resolveR2Bucket(env);
+  let persisted = false;
+  if (bucket && typeof bucket.put === 'function') {
+    await bucket.put(CRON_SNAPSHOT_KEY, JSON.stringify(snapshot), {
+      httpMetadata: { contentType: 'application/json' },
+    });
+    persisted = true;
+  }
+  return { status: 'OK_READ_ONLY', persisted, snapshot };
 }

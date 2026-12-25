@@ -10,6 +10,9 @@ import {
   computeStakeholderKpiPack,
   buildUnifiedKpiAndRsiSummary,
   loadKpiRsiState,
+  mergeStatutoryComplianceChecklist,
+  recordStatutoryEvidence,
+  buildStakeholderExportCsv,
   runAndPersistRsiCycle,
   deleteKpiRsiMarkerRecords,
 } from '../../../platform/kpi/enterprise-kpi-bank-investor-rsi.mjs';
@@ -62,6 +65,25 @@ export function createEnterpriseKpisRsiHandler({
           const { state, backend } = await loadKpiRsiState(req.env);
           return res.status(200).json({ data: { backend, rsiCycles: state.rsiCycles, learnedPlaybooks: state.learnedPlaybooks } });
         }
+        case 'statutory': {
+          const { state, backend } = await loadKpiRsiState(req.env);
+          const items = mergeStatutoryComplianceChecklist(state.statutoryEvidence);
+          return res.status(200).json({ data: { backend, total: items.length, verifiedCount: items.filter((x) => x.status === 'VERIFIED').length, items } });
+        }
+        case 'export': {
+          const packName = (url.searchParams.get('pack') || 'cma').toLowerCase();
+          try {
+            const summary = await buildUnifiedKpiAndRsiSummary(req.env, probeOpts);
+            const exported = buildStakeholderExportCsv(packName, summary);
+            res.setHeader('Content-Type', exported.contentType);
+            res.setHeader('Content-Disposition', `attachment; filename="${exported.filename}"`);
+            return res.status(200).send(exported.csv);
+          } catch (err) {
+            const status = Number.isInteger(err?.status) ? err.status : 422;
+            const code = typeof err?.code === 'string' ? err.code : 'EXPORT_FAILED';
+            return res.status(status).json(apiError(code, err?.message || 'Export failed'));
+          }
+        }
         default:
           return res.status(422).json(apiError('INVALID_VIEW', `Unsupported view: ${view}`));
       }
@@ -89,6 +111,18 @@ export function createEnterpriseKpisRsiHandler({
             modelInputs: body.modelInputs,
             maxIterations: body.maxIterations,
             targetScore: body.targetScore,
+          });
+          return res.status(201).json({ data: result });
+        }
+
+        if (action === 'record_statutory_evidence') {
+          const result = await recordStatutoryEvidence(req.env, {
+            code: body.code,
+            status: body.status,
+            referenceId: body.referenceId,
+            filedDate: body.filedDate,
+            notes: body.notes,
+            marker: body.marker,
           });
           return res.status(201).json({ data: result });
         }

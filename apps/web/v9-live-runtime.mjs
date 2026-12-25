@@ -2132,10 +2132,10 @@
       modal.style.cssText = 'position:fixed;inset:0;z-index:9993;background:rgba(6,10,18,0.82);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;';
       modal.innerHTML = `<div style="background:#0d1424;border:1px solid rgba(250,204,21,0.36);border-radius:14px;max-width:980px;width:100%;max-height:88vh;overflow-y:auto;padding:20px;color:#e6edf7;font-family:system-ui,sans-serif;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
-          <div><div style="font-size:11px;letter-spacing:.1em;color:#fde047;text-transform:uppercase;">VAOS V9 IT18B · STARTUP · INVESTOR · ANALYST · BANK KPIs &amp; GOVERNED RSI</div><h3 style="margin:4px 0 0;font-size:18px;">8 Live-Wired Indices · Bank Credit Ratios &amp; 5Y CMA · Recursive Self-Improvement</h3></div>
+          <div><div style="font-size:11px;letter-spacing:.1em;color:#fde047;text-transform:uppercase;">VAOS V9 IT18C · 15-DOMAIN VYNDI BRIDGE · BANK CMA EXPORTS · GOVERNED RSI</div><h3 style="margin:4px 0 0;font-size:18px;">8 Live-Wired Indices · Bank Credit Ratios &amp; 5Y CMA · Recursive Self-Improvement</h3></div>
           <button type="button" id="v9KpiRsiCloseBtn" class="btn-pill" style="font-size:12px;">✕ Close</button>
         </div>
-        <div id="v9KpiRsiDrawerBody" style="font-size:13px;line-height:1.5;">Loading live IT18B KPIs &amp; RSI engine…</div>
+        <div id="v9KpiRsiDrawerBody" style="font-size:13px;line-height:1.5;">Loading live IT18C KPIs, 15-domain VYNDI bridge &amp; RSI engine…</div>
       </div>`;
       document.body.appendChild(modal);
       modal.querySelector('#v9KpiRsiCloseBtn')?.addEventListener('click', () => { modal.style.display = 'none'; });
@@ -2153,14 +2153,22 @@
     const b = d.stakeholderModelPack?.bankMetrics || {};
     const inv = d.stakeholderModelPack?.investorMetrics || {};
     const an = d.stakeholderModelPack?.analystMetrics || {};
+    const act = d.vyndiLiveActuals || {};
     if (bodyEl) {
       bodyEl.innerHTML = `
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:14px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:12px;">
           <div style="padding:10px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;"><strong>8 Live-Wired Indices (Composite ${d.compositeEnterpriseIndex})</strong><br/>SI:${d.dynamicIndices?.SI?.score} · IRI:${d.dynamicIndices?.IRI?.score} · MRI:${d.dynamicIndices?.MRI?.score} · FVI:${d.dynamicIndices?.FVI?.score}<br/>ERGI:${d.dynamicIndices?.ERGI?.score} · WOI:${d.dynamicIndices?.WOI?.score} · BCRI:${d.dynamicIndices?.BCRI?.score} · UEI:${d.dynamicIndices?.UEI?.score}</div>
           <div style="padding:10px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;"><strong>Bank Credit &amp; CMA (Model)</strong><br/>DSCR: <strong>${b.dscr?.value}x</strong> (${b.dscr?.status}) · ICR: <strong>${b.icr?.value}x</strong><br/>Current: ${b.currentRatio?.value}x · D/E: ${b.debtToEquity?.value}x · FACR: ${b.facr?.value}x</div>
           <div style="padding:10px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;"><strong>Investor &amp; Analyst (Model)</strong><br/>Contribution: ${inv.unitEconomics?.contributionMarginPct?.value}% · LTV:CAC: ${inv.growth?.ltvToCac?.value}x<br/>OEE: ${an.manufacturing?.oeePct?.value}% · FPY: ${an.manufacturing?.firstPassYieldPct?.value}% · ROCE: ${an.capitalEfficiency?.rocePct?.value}%</div>
+          <div style="padding:10px;border:1px solid rgba(56,189,248,0.28);border-radius:10px;"><strong>VYNDI OS 15-Domain Signed Bridge</strong><br/>Observed: <strong>${d.liveTelemetry?.vyndiObservedCount}/${d.liveTelemetry?.vyndiTotalDomains}</strong> (${d.liveTelemetry?.vyndiStatus})<br/>Finance Stmts: ${act.financeStatements?.status || 'HOLD'} · GL: ${act.financeLedger?.postedEntriesCount ?? 0} · Orders: ${act.commercialPipeline?.salesOrdersCount ?? 0} · POs: ${act.openPurchaseOrders?.openPosCount ?? 0} · People: ${act.workforceAuthority?.peopleCount ?? 0}</div>
         </div>
-        <div style="font-size:12px;color:#9eb3cc;">RSI Mode: <strong>${d.rsi?.mode}</strong> · Persisted Cycles: ${d.rsi?.persistedCyclesCount} · VYNDI Live: ${d.liveTelemetry?.vyndiObservedCount}/${d.liveTelemetry?.vyndiTotalDomains} · fabricatedRecords: ${d.governance?.fabricatedRecords} · autoApplyToProduction: ${d.governance?.autoApplyToProduction}</div>`;
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <a class="btn-pill" href="/api/enterprise-kpis-rsi?view=export&amp;pack=cma" download style="font-size:12px;text-decoration:none;">⬇ 5Y Bank CMA (CSV)</a>
+          <a class="btn-pill" href="/api/enterprise-kpis-rsi?view=export&amp;pack=investor" download style="font-size:12px;text-decoration:none;">⬇ Investor Pack (CSV)</a>
+          <a class="btn-pill" href="/api/enterprise-kpis-rsi?view=export&amp;pack=analyst" download style="font-size:12px;text-decoration:none;">⬇ Analyst Pack (CSV)</a>
+          <a class="btn-pill" href="/api/enterprise-kpis-rsi?view=export&amp;pack=statutory" download style="font-size:12px;text-decoration:none;">⬇ Statutory Register (CSV)</a>
+        </div>
+        <div style="font-size:12px;color:#9eb3cc;">RSI Mode: <strong>${d.rsi?.mode}</strong> · Persisted Cycles: ${d.rsi?.persistedCyclesCount} · Statutory Verified: ${d.statutoryCompliance?.verifiedCount ?? 0}/${d.statutoryCompliance?.total ?? 7} · fabricatedRecords: ${d.governance?.fabricatedRecords} · autoApplyToProduction: ${d.governance?.autoApplyToProduction}</div>`;
     }
   }
 
@@ -2304,12 +2312,14 @@
 
   // Expose minimal read-only diagnostic hook + Gemini 49-capability client bridge
   window.__VAOS_V9_IT12_RUNTIME__ = Object.freeze({
-    version: 'V9_IT18B_STARTUP_INVESTOR_BANK_KPIS_RSI',
+    version: 'V9_IT18C_VYNDI_FULL_BRIDGE_EXPORTS_CRON',
     enterpriseKpisRsi: Object.freeze({
       getSummary: () => apiJson('/api/enterprise-kpis-rsi?view=summary'),
       getView: (view) => apiJson(`/api/enterprise-kpis-rsi?view=${encodeURIComponent(view)}`),
+      exportUrl: (pack) => `/api/enterprise-kpis-rsi?view=export&pack=${encodeURIComponent(pack || 'cma')}`,
       computePack: (modelInputs) => apiJson('/api/enterprise-kpis-rsi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'compute_stakeholder_kpis', modelInputs }) }),
       runRsiCycle: (payload) => apiJson('/api/enterprise-kpis-rsi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'run_rsi_improvement_cycle', ...payload }) }),
+      recordStatutoryEvidence: (payload) => apiJson('/api/enterprise-kpis-rsi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'record_statutory_evidence', ...payload }) }),
       deleteMarker: (marker) => apiJson(`/api/enterprise-kpis-rsi?marker=${encodeURIComponent(marker)}`, { method: 'DELETE' }),
       openDrawer: () => openKpiRsiDrawer(),
     }),

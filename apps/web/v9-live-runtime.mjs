@@ -1728,6 +1728,35 @@
       return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
     }
 
+    if (name === 'read_startup_investor_bank_kpis') {
+      const v = ['summary', 'bank', 'investor', 'analyst', 'rsi'].includes(args?.view) ? args.view : 'summary';
+      const r = await apiJson(`/api/enterprise-kpis-rsi?view=${encodeURIComponent(v)}`);
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'compute_bank_cma_and_unit_economics') {
+      const r = await apiJson('/api/enterprise-kpis-rsi', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'compute_stakeholder_kpis', modelInputs: args || {} }),
+      });
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_governed_rsi_improvement_cycle') {
+      const r = await apiJson('/api/enterprise-kpis-rsi', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'run_rsi_improvement_cycle',
+          label: args?.label || 'Live JARVIS RSI Cycle',
+          maxIterations: args?.maxIterations || 4,
+          targetScore: args?.targetScore || 92,
+        }),
+      });
+      return { ok: r.ok, status: r.status, readOnly: false, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
     return { ok: false, error: 'TOOL_NOT_ALLOWLISTED' };
   }
 
@@ -2082,8 +2111,57 @@
     fedBtn.textContent = '◈ VEDM·Veloxis·VYNDI';
     fedBtn.addEventListener('click', () => { openFederatedEngineeringDrawer(); });
 
+    const kpiRsiBtn = document.createElement('button');
+    kpiRsiBtn.type = 'button';
+    kpiRsiBtn.id = 'v9KpiRsiBtn';
+    kpiRsiBtn.className = 'btn-pill';
+    kpiRsiBtn.style.cssText = 'color:var(--ink);font-size:11.6px;border-color:rgba(250,204,21,0.45);';
+    kpiRsiBtn.title = 'Open Native V9 IT18B Startup · Investor · Analyst · Bank KPIs & Governed RSI Hub';
+    kpiRsiBtn.textContent = '📈 KPIs·Bank·RSI';
+    kpiRsiBtn.addEventListener('click', () => { openKpiRsiDrawer(); });
+
     header.insertBefore(group, postureBtn);
-    group.append(fedBtn, twinBtn, commBtn, postureBtn, signOutBtn);
+    group.append(kpiRsiBtn, fedBtn, twinBtn, commBtn, postureBtn, signOutBtn);
+  }
+
+  async function openKpiRsiDrawer() {
+    let modal = document.getElementById('v9KpiRsiModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'v9KpiRsiModal';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:9993;background:rgba(6,10,18,0.82);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;';
+      modal.innerHTML = `<div style="background:#0d1424;border:1px solid rgba(250,204,21,0.36);border-radius:14px;max-width:980px;width:100%;max-height:88vh;overflow-y:auto;padding:20px;color:#e6edf7;font-family:system-ui,sans-serif;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+          <div><div style="font-size:11px;letter-spacing:.1em;color:#fde047;text-transform:uppercase;">VAOS V9 IT18B · STARTUP · INVESTOR · ANALYST · BANK KPIs &amp; GOVERNED RSI</div><h3 style="margin:4px 0 0;font-size:18px;">8 Live-Wired Indices · Bank Credit Ratios &amp; 5Y CMA · Recursive Self-Improvement</h3></div>
+          <button type="button" id="v9KpiRsiCloseBtn" class="btn-pill" style="font-size:12px;">✕ Close</button>
+        </div>
+        <div id="v9KpiRsiDrawerBody" style="font-size:13px;line-height:1.5;">Loading live IT18B KPIs &amp; RSI engine…</div>
+      </div>`;
+      document.body.appendChild(modal);
+      modal.querySelector('#v9KpiRsiCloseBtn')?.addEventListener('click', () => { modal.style.display = 'none'; });
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+    } else {
+      modal.style.display = 'flex';
+    }
+    const bodyEl = modal.querySelector('#v9KpiRsiDrawerBody');
+    const res = await apiJson('/api/enterprise-kpis-rsi?view=summary');
+    if (!res.ok || !res.json?.data) {
+      if (bodyEl) bodyEl.textContent = `Enterprise KPIs & RSI unavailable (HTTP ${res.status})`;
+      return;
+    }
+    const d = res.json.data;
+    const b = d.stakeholderModelPack?.bankMetrics || {};
+    const inv = d.stakeholderModelPack?.investorMetrics || {};
+    const an = d.stakeholderModelPack?.analystMetrics || {};
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:14px;">
+          <div style="padding:10px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;"><strong>8 Live-Wired Indices (Composite ${d.compositeEnterpriseIndex})</strong><br/>SI:${d.dynamicIndices?.SI?.score} · IRI:${d.dynamicIndices?.IRI?.score} · MRI:${d.dynamicIndices?.MRI?.score} · FVI:${d.dynamicIndices?.FVI?.score}<br/>ERGI:${d.dynamicIndices?.ERGI?.score} · WOI:${d.dynamicIndices?.WOI?.score} · BCRI:${d.dynamicIndices?.BCRI?.score} · UEI:${d.dynamicIndices?.UEI?.score}</div>
+          <div style="padding:10px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;"><strong>Bank Credit &amp; CMA (Model)</strong><br/>DSCR: <strong>${b.dscr?.value}x</strong> (${b.dscr?.status}) · ICR: <strong>${b.icr?.value}x</strong><br/>Current: ${b.currentRatio?.value}x · D/E: ${b.debtToEquity?.value}x · FACR: ${b.facr?.value}x</div>
+          <div style="padding:10px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;"><strong>Investor &amp; Analyst (Model)</strong><br/>Contribution: ${inv.unitEconomics?.contributionMarginPct?.value}% · LTV:CAC: ${inv.growth?.ltvToCac?.value}x<br/>OEE: ${an.manufacturing?.oeePct?.value}% · FPY: ${an.manufacturing?.firstPassYieldPct?.value}% · ROCE: ${an.capitalEfficiency?.rocePct?.value}%</div>
+        </div>
+        <div style="font-size:12px;color:#9eb3cc;">RSI Mode: <strong>${d.rsi?.mode}</strong> · Persisted Cycles: ${d.rsi?.persistedCyclesCount} · VYNDI Live: ${d.liveTelemetry?.vyndiObservedCount}/${d.liveTelemetry?.vyndiTotalDomains} · fabricatedRecords: ${d.governance?.fabricatedRecords} · autoApplyToProduction: ${d.governance?.autoApplyToProduction}</div>`;
+    }
   }
 
   async function openFederatedEngineeringDrawer() {
@@ -2226,7 +2304,15 @@
 
   // Expose minimal read-only diagnostic hook + Gemini 49-capability client bridge
   window.__VAOS_V9_IT12_RUNTIME__ = Object.freeze({
-    version: 'V9_IT18A_VEDM_VELOXIS_VYNDI_FEDERATION',
+    version: 'V9_IT18B_STARTUP_INVESTOR_BANK_KPIS_RSI',
+    enterpriseKpisRsi: Object.freeze({
+      getSummary: () => apiJson('/api/enterprise-kpis-rsi?view=summary'),
+      getView: (view) => apiJson(`/api/enterprise-kpis-rsi?view=${encodeURIComponent(view)}`),
+      computePack: (modelInputs) => apiJson('/api/enterprise-kpis-rsi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'compute_stakeholder_kpis', modelInputs }) }),
+      runRsiCycle: (payload) => apiJson('/api/enterprise-kpis-rsi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'run_rsi_improvement_cycle', ...payload }) }),
+      deleteMarker: (marker) => apiJson(`/api/enterprise-kpis-rsi?marker=${encodeURIComponent(marker)}`, { method: 'DELETE' }),
+      openDrawer: () => openKpiRsiDrawer(),
+    }),
     federatedEngineeringOs: Object.freeze({
       getSummary: () => apiJson('/api/federated-engineering-os?view=summary'),
       getView: (view) => apiJson(`/api/federated-engineering-os?view=${encodeURIComponent(view)}`),

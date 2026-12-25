@@ -77,6 +77,7 @@ export function classifyWorkerRoute(routePath) {
     '/api/engineering-twin',
     '/api/operational-commissioning',
     '/api/federated-engineering-os',
+    '/api/enterprise-kpis-rsi',
     '/api/prelaunch-workforce',
     '/api/prelaunch-recovery',
     '/api/workforce-analytics',

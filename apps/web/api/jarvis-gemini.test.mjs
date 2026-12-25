@@ -194,20 +194,21 @@ test('LIVE_TOKEN binds 35 read-only autonomous UI/telemetry/Gemini/IT13-memory t
     'run_manufacturing_process_simulation','run_composite_laminate_analysis',
     'read_operational_commissioning_status','read_release_gates_and_rollback_playbook','run_commissioning_readiness_drill',
     'read_federated_engineering_os','record_veloxis_studio_handoff','run_federated_vyndi_sync',
+    'read_startup_investor_bank_kpis','compute_bank_cma_and_unit_economics','run_governed_rsi_improvement_cycle',
   ]){
     assert.ok(declNames.includes(expected),`missing tool ${expected}`);
   }
-  assert.equal(declNames.length,63);
+  assert.equal(declNames.length,66);
   assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',context:'x'.repeat(6001)}))).status,422);
   assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',tools:'yes'}))).status,422);
 });
 
-test('GET status exposes 49 integrated Gemini capabilities, 63 Live tools (IT13-IT18A), and excludes Live Avatars (#3)',async()=>{
+test('GET status exposes 49 integrated Gemini capabilities, 66 Live tools (IT13-IT18B), and excludes Live Avatars (#3)',async()=>{
   const h=make(async()=>ok({}));
   const d=(await body(await h({...req(undefined),method:'GET'}))).data;
   assert.equal(d.capabilities.totalIntegrated,49);
   assert.deepEqual(d.capabilities.excluded,['live_avatars_mp4']);
-  assert.equal(d.capabilities.liveToolsCount,63);
+  assert.equal(d.capabilities.liveToolsCount,66);
   assert.equal(d.capabilities.enterpriseMemoryIT13,true);
   assert.equal(d.capabilities.workforceIntelligenceIT14,true);
   assert.equal(d.capabilities.workforceOrchestrationIT15,true);
@@ -217,6 +218,7 @@ test('GET status exposes 49 integrated Gemini capabilities, 63 Live tools (IT13-
   assert.equal(d.capabilities.engineeringTwinIT17,true);
   assert.equal(d.capabilities.operationalCommissioningIT18,true);
   assert.equal(d.capabilities.vedmVeloxisVyndiFederationIT18A,true);
+  assert.equal(d.capabilities.kpiBankInvestorRsiIT18B,true);
   assert.equal(d.voicesCount,30);
 });
 

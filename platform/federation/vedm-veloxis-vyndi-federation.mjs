@@ -330,7 +330,7 @@ export async function probeVyndiOsBridge(env, {
  */
 export async function probeFullVyndiOsBridge(env, {
   limit = 20,
-  projectId = 'vyndi-altitude-r56',
+  projectId = 'VYNDI-MASTER-PROGRAM',
   bridgeFactory = createVyndiReadBridgeClient,
   storeFactory = (e) => createSupabaseControlStore(resolveDurableControlConfig(e)),
 } = {}) {

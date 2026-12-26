@@ -1,5 +1,6 @@
 import {featureControl} from './lib/feature-flags.mjs';
 import {runScheduledKpiRsiSnapshot} from '../../platform/kpi/enterprise-kpi-bank-investor-rsi.mjs';
+import {runKpiAnomalyMissionTrigger} from '../../platform/workforce/kpi-anomaly-mission-trigger.mjs';
 import {runFounderWorkspaceDigest} from '../../platform/execution/google-founder-daily-brief.mjs';
 import googleWorkspace from './api/google-workspace.mjs';
 import {runHourlyIncidentAlerts} from '../../platform/execution/slack-incident-observer.mjs';
@@ -388,6 +389,12 @@ const logicalWorker = {
         console.log('VAOS_IT13_SCHEDULED_BRIEFINGS', JSON.stringify(briefRes));
         const kpiCronRes = await runScheduledKpiRsiSnapshot({ env, scheduledTime: _controller.scheduledTime });
         console.log('VAOS_IT18C_SCHEDULED_KPI_SNAPSHOT', JSON.stringify(kpiCronRes));
+        const anomalyRes = await runKpiAnomalyMissionTrigger({
+          kpiSnapshot: kpiCronRes?.snapshot || kpiCronRes || null,
+          env,
+          scheduledTime: _controller.scheduledTime,
+        });
+        console.log('VAOS_V9_KPI_ANOMALY_MISSION_TRIGGER', JSON.stringify(anomalyRes));
       })().catch(() => console.warn('VAOS_EVOLUTION_CYCLE_HOLD'));
       if (ctx?.waitUntil) ctx.waitUntil(evoTask);
     }

@@ -1,0 +1,39 @@
+/* VAOS V9 — Jarvis Voice UI Spotlight & Auto-Reflow */
+[data-vaos-kpi-grid] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  transition: gap 200ms ease;
+}
+
+[data-kpi-id] {
+  transition: transform 220ms ease, opacity 220ms ease, box-shadow 220ms ease;
+}
+
+.vaos-kpi-highlight {
+  outline: 2px solid var(--u-accent, #22c55e);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.16);
+}
+
+[data-vaos-kpi-grid].vaos-kpi-spotlight .vaos-kpi-focused {
+  grid-column: 1 / -1;
+  transform: scale(1.01);
+  z-index: 2;
+}
+
+[data-vaos-kpi-grid].vaos-kpi-spotlight .vaos-kpi-dimmed {
+  opacity: 0.58;
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-vaos-kpi-grid],
+  [data-kpi-id] {
+    transition: none;
+  }
+  [data-vaos-kpi-grid].vaos-kpi-spotlight .vaos-kpi-focused,
+  [data-vaos-kpi-grid].vaos-kpi-spotlight .vaos-kpi-dimmed {
+    transform: none;
+  }
+}

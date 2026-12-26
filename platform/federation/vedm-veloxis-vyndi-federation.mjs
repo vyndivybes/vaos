@@ -38,6 +38,22 @@ export const FEDERATED_VYNDI_DOMAINS = Object.freeze([
   Object.freeze({ key: 'maintenanceAssets', actionType: 'MAINTENANCE.OBSERVE_ASSET', system: 'VYNDI_OS', label: 'Equipment & Maintenance Work Orders' }),
 ]);
 
+export const EXTENDED_VYNDI_DOMAINS = Object.freeze([
+  Object.freeze({ key: 'financeStatements', actionType: 'FINANCE.OBSERVE_STATEMENTS', system: 'VYNDI_OS', label: 'Posted General Ledger Financial Statements' }),
+  Object.freeze({ key: 'financeLedger', actionType: 'FINANCE.OBSERVE_LEDGER', system: 'VYNDI_OS', label: 'General Ledger & Accounting Journals' }),
+  Object.freeze({ key: 'commercialPipeline', actionType: 'COMMERCIAL.OBSERVE_PIPELINE', system: 'VYNDI_OS', label: 'Commercial Sales Orders Pipeline' }),
+  Object.freeze({ key: 'openPurchaseOrders', actionType: 'PROCUREMENT.OBSERVE_OPEN_POS', system: 'VYNDI_OS', label: 'Open & Draft Purchase Orders' }),
+  Object.freeze({ key: 'workforceAuthority', actionType: 'PEOPLE.OBSERVE_WORKFORCE', system: 'VYNDI_OS', label: 'People & Office Authority Register' }),
+  Object.freeze({ key: 'programSchedule', actionType: 'PROJECT.OBSERVE_SCHEDULE', system: 'VYNDI_OS', label: 'Governed Program Schedule' }),
+  Object.freeze({ key: 'mdIdentity', actionType: 'GOVERNANCE.OBSERVE_MD_IDENTITY', system: 'VYNDI_OS', label: 'Managing Director Identity Evidence' }),
+  Object.freeze({ key: 'inventoryIsolation', actionType: 'INVENTORY.OBSERVE_ISOLATION_DIAGNOSTICS', system: 'VYNDI_OS', label: 'Inventory & Venture Isolation Diagnostics' }),
+]);
+
+export const ALL_VYNDI_READ_DOMAINS = Object.freeze([
+  ...FEDERATED_VYNDI_DOMAINS,
+  ...EXTENDED_VYNDI_DOMAINS,
+]);
+
 export const VELOXIS_STUDIO_CATALOG = Object.freeze({
   studioName: 'Veloxis Design Studio (VAEA Workbench)',
   entryUrl: '/vaea-workbench/index.html',
@@ -300,6 +316,165 @@ export async function probeVyndiOsBridge(env, {
     checkedAt,
     observedCount,
     totalDomains: FEDERATED_VYNDI_DOMAINS.length,
+    readOnly: true,
+    productionWriteAuthorized: false,
+    fabricatedRecords: 0,
+    domains,
+  };
+}
+
+/**
+ * IT18C: Full 15/15 VYNDI OS signed read bridge probe.
+ * Covers all 7 core IT18A domains + 8 Finance/Commercial/Procurement/People/Governance/Schedule domains.
+ * Fails closed per domain; zero fabricated actuals, zero autonomous writes.
+ */
+export async function probeFullVyndiOsBridge(env, {
+  limit = 20,
+  projectId = 'VYNDI-MASTER-PROGRAM',
+  bridgeFactory = createVyndiReadBridgeClient,
+  storeFactory = (e) => createSupabaseControlStore(resolveDurableControlConfig(e)),
+} = {}) {
+  const checkedAt = new Date().toISOString();
+  const coreKeys = new Set(FEDERATED_VYNDI_DOMAINS.map((d) => d.key));
+  const makeHold = (reason, status, extra = {}) => {
+    const domains = {};
+    for (const d of ALL_VYNDI_READ_DOMAINS) {
+      domains[d.key] = {
+        status: 'HOLD',
+        system: d.system,
+        label: d.label,
+        actionType: d.actionType,
+        reason,
+        recordCount: 0,
+      };
+    }
+    return {
+      status,
+      bridgeProtocol: 'vaos-vyndi-bridge.v2',
+      checkedAt,
+      observedCount: 0,
+      totalDomains: ALL_VYNDI_READ_DOMAINS.length,
+      coreObservedCount: 0,
+      coreTotalDomains: FEDERATED_VYNDI_DOMAINS.length,
+      extendedObservedCount: 0,
+      extendedTotalDomains: EXTENDED_VYNDI_DOMAINS.length,
+      readOnly: true,
+      productionWriteAuthorized: false,
+      fabricatedRecords: 0,
+      ...extra,
+      domains,
+    };
+  };
+
+  if (!env?.VYNDI || typeof env.VYNDI.fetch !== 'function') {
+    return makeHold('VYNDI_SERVICE_BINDING_UNAVAILABLE', 'HOLD_BINDING_UNAVAILABLE');
+  }
+
+  let client;
+  try {
+    client = bridgeFactory({ signer: storeFactory(env), serviceBinding: env.VYNDI });
+  } catch (err) {
+    return makeHold('VYNDI_BRIDGE_SIGNER_UNAVAILABLE', 'HOLD_SIGNER_UNAVAILABLE', { error: err?.message || 'Signer unavailable' });
+  }
+
+  const nowDate = new Date();
+  const toDay = nowDate.toISOString().slice(0, 10);
+  const from30Day = new Date(nowDate.getTime() - 30 * 86400000).toISOString().slice(0, 10);
+  const from365Day = new Date(nowDate.getTime() - 365 * 86400000).toISOString().slice(0, 10);
+
+  const settled = await Promise.allSettled(
+    ALL_VYNDI_READ_DOMAINS.map((d) => {
+      const basePayload = { missionId: `founder:it18c-full-bridge:${d.key}`, limit };
+      let payload = basePayload;
+      if (d.actionType === 'ORCHESTRATOR.OBSERVE_ENTERPRISE_BI') {
+        payload = { ...basePayload, from: from30Day, to: toDay, employeeId: 'all', offset: 0, executiveOnly: true };
+      } else if (d.actionType === 'FINANCE.OBSERVE_STATEMENTS') {
+        payload = { ...basePayload, fromDate: from365Day, toDate: toDay };
+      } else if (d.actionType === 'PROJECT.OBSERVE_SCHEDULE') {
+        payload = { ...basePayload, projectId };
+      }
+      return client.execute({
+        id: crypto.randomUUID(),
+        intentId: crypto.randomUUID(),
+        actionType: d.actionType,
+        payload,
+      });
+    }),
+  );
+
+  const domains = {};
+  let observedCount = 0;
+  let coreObservedCount = 0;
+  let extendedObservedCount = 0;
+
+  for (let i = 0; i < ALL_VYNDI_READ_DOMAINS.length; i++) {
+    const meta = ALL_VYNDI_READ_DOMAINS[i];
+    const outcome = settled[i];
+    const value = outcome.status === 'fulfilled' ? outcome.value : null;
+    const expected = getVyndiBridgeRoute(meta.actionType);
+
+    if (
+      value?.readOnly === true &&
+      value.effectClass === 'read' &&
+      value.actionType === meta.actionType &&
+      value.sourceAuthority === expected?.authority &&
+      value.actionAuthorized === false &&
+      value.productionWriteAuthorized === false &&
+      typeof value.bodySha256 === 'string' &&
+      /^[a-f0-9]{64}$/.test(value.bodySha256) &&
+      value.data &&
+      typeof value.data === 'object'
+    ) {
+      observedCount++;
+      if (coreKeys.has(meta.key)) coreObservedCount++;
+      else extendedObservedCount++;
+      let recCount = countPayloadRecords(value.data);
+      if (Array.isArray(value.data.ledger)) recCount = value.data.ledger.length + (Array.isArray(value.data.journals) ? value.data.journals.length : 0);
+      else if (Array.isArray(value.data.people)) recCount = value.data.people.length;
+      else if (Array.isArray(value.data.tasks)) recCount = value.data.tasks.length;
+      domains[meta.key] = {
+        status: 'OBSERVED',
+        system: meta.system,
+        label: meta.label,
+        actionType: meta.actionType,
+        sourceAuthority: value.sourceAuthority,
+        sourceReceiptChecked: Boolean(value.sourceReceiptChecked),
+        bodySha256: value.bodySha256,
+        recordCount: recCount,
+        data: value.data,
+      };
+    } else {
+      const reason =
+        outcome.status === 'rejected'
+          ? (outcome.reason?.code || outcome.reason?.message || 'BRIDGE_CALL_FAILED')
+          : 'BRIDGE_CONTRACT_UNVERIFIED';
+      domains[meta.key] = {
+        status: 'HOLD',
+        system: meta.system,
+        label: meta.label,
+        actionType: meta.actionType,
+        reason: String(reason).slice(0, 120),
+        recordCount: 0,
+      };
+    }
+  }
+
+  return {
+    status: observedCount === ALL_VYNDI_READ_DOMAINS.length
+      ? 'CONNECTED_FULL_15'
+      : coreObservedCount === FEDERATED_VYNDI_DOMAINS.length
+        ? 'CONNECTED_FULL_CORE_PLUS_EXTENDED'
+        : observedCount > 0
+          ? 'CONNECTED_PARTIAL'
+          : 'HOLD_NO_OBSERVED_DOMAINS',
+    bridgeProtocol: 'vaos-vyndi-bridge.v2',
+    checkedAt,
+    observedCount,
+    totalDomains: ALL_VYNDI_READ_DOMAINS.length,
+    coreObservedCount,
+    coreTotalDomains: FEDERATED_VYNDI_DOMAINS.length,
+    extendedObservedCount,
+    extendedTotalDomains: EXTENDED_VYNDI_DOMAINS.length,
     readOnly: true,
     productionWriteAuthorized: false,
     fabricatedRecords: 0,

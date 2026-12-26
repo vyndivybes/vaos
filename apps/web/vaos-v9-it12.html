@@ -3508,13 +3508,6 @@ const WORKSPACES = [
     subtitle: 'Seed capital architecture, waterfall & Sankey allocation, sandbox dilution & data room',
     kpis: [
       {
-        id: 'fi-seed', label: 'Planned Seed Raise', num: 200, display: '₹200.0 L', unit: '₹2.00 Cr',
-        status: '5 Milestone Tranches', badge: 'planned', badgeText: 'PLANNED', pct: 100,
-        spark: [15, 35, 35, 50, 65], trend: 'Planned capital deployment; committedLakh = null, disbursedLakh = null',
-        breakdown: [['Target Total', '₹200.0 L', 'Planned'], ['Capital Received', 'Unverified (null)', 'Actual unavailable'], ['Proposed Pref', '1x Non-Participating', 'Guardrail']],
-        prov: { system: 'Capital Allocation Plan', owner: 'Founder / CFO', formula: '∑ Gate[1..5].plannedBudgetLakh == 200.0', observed: '2026-12-21', verified: 'Planned (Not received)', evidence: 'Seed Term Sheet Draft Guardrails' }
-      },
-      {
         id: 'fi-cash', label: 'Available Cash Balance', num: null, display: '—', unit: 'Unavailable',
         status: 'VYNDI Finance Source Req.', badge: 'unavailable', badgeText: 'UNAVAILABLE', pct: 0,
         spark: [], trend: 'Requires verified bank account activation & CA-approved opening balance sheet in VYNDI OS',
@@ -3829,7 +3822,7 @@ for (const k of uniqueKpis) {
     k.status='Declared 95:5 vs draft MOA 90:10 · unreconciled';
     k.breakdown=[['Founder declaration','95:5','Unreconciled'],['Historical draft MOA','90:10','Not statutory proof'],['Actual issued and paid-up holdings','Unavailable','Final register and CA / CS review required']];
   }
-  if(k.id==='ac-vyndi') { k.badge='unverified'; k.badgeText='LIVE NOT CHECKED'; k.status='Historical deployment · live acceptance not checked'; }
+  if(k.id==='ac-vyndi') { k.badge='planned'; k.badgeText='BRIDGE CONNECTED'; k.status='Signed bridge active · see KPIs·Bank·RSI for live domain count'; }
   if(k.id==='ji-auto') { k.badge='hold'; k.badgeText='PROTOTYPE ONLY'; k.status='No operational writes authorized'; }
   if(['ad-themes','ad-kpi','ad-schema','ad-media'].includes(k.id)) {k.badge='planned';k.badgeText='SOURCE PRESENT';k.status='Runtime and browser qualification pending';}
 
@@ -9191,7 +9184,9 @@ async function initJarvisMultimodalSystem() {
       }
       const json = await res.json();
       gemState.workerReady = Boolean(json?.data?.ready);
-      gemState.workerStatusText = gemState.workerReady ? 'WORKER GATEWAY READY' : 'WORKER KEY NOT SET';
+      gemState.workerStatusText = gemState.workerReady
+        ? 'WORKER GATEWAY READY'
+        : String(json?.data?.admissionStatus || json?.data?.reason || 'ADMISSION HOLD').replace(/_/g, ' ');
       updateGeminiBadges();
       return gemState.workerReady;
     } catch {

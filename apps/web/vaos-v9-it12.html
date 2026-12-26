@@ -9191,7 +9191,9 @@ async function initJarvisMultimodalSystem() {
       }
       const json = await res.json();
       gemState.workerReady = Boolean(json?.data?.ready);
-      gemState.workerStatusText = gemState.workerReady ? 'WORKER GATEWAY READY' : 'WORKER KEY NOT SET';
+      gemState.workerStatusText = gemState.workerReady
+        ? 'WORKER GATEWAY READY'
+        : String(json?.data?.admissionStatus || json?.data?.reason || 'ADMISSION HOLD').replace(/_/g, ' ');
       updateGeminiBadges();
       return gemState.workerReady;
     } catch {

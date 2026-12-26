@@ -705,6 +705,20 @@
     if (statusEl) statusEl.textContent = `⚡ JARVIS Tool: ${name}(${JSON.stringify(args)})`;
     wakeDisplayIfIdle();
 
+    if (name === 'ui_scroll') {
+      const dir = String(args.direction || 'down').toLowerCase();
+      const h = Number(window.innerHeight || 800);
+      const behavior = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : 'smooth';
+      if (dir === 'down') window.scrollBy({ top: Math.round(h * 0.45), behavior });
+      else if (dir === 'up') window.scrollBy({ top: -Math.round(h * 0.45), behavior });
+      else if (dir === 'page_down') window.scrollBy({ top: Math.round(h * 0.85), behavior });
+      else if (dir === 'page_up') window.scrollBy({ top: -Math.round(h * 0.85), behavior });
+      else if (dir === 'top') window.scrollTo({ top: 0, behavior });
+      else if (dir === 'bottom') window.scrollTo({ top: Number(document.documentElement?.scrollHeight || h * 4), behavior });
+      else return { ok: false, error: 'INVALID_SCROLL_DIRECTION', direction: dir };
+      return { ok: true, action: 'ui_scroll', direction: dir, scrollY: Math.round(window.scrollY || 0) };
+    }
+
     if (name === 'navigate_workspace') {
       const cur = getCurrentWorkspaceIndex();
       let target = cur;
@@ -2130,7 +2144,7 @@
       modal = document.createElement('div');
       modal.id = 'v9KpiRsiModal';
       modal.style.cssText = 'position:fixed;inset:0;z-index:9993;background:rgba(6,10,18,0.82);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;';
-      modal.innerHTML = `<div style="background:var(--surface, var(--u-surface, #0d1424));border:1px solid var(--border, rgba(250,204,21,0.36));border-radius:14px;max-width:980px;width:100%;max-height:88vh;overflow-y:auto;padding:20px;color:var(--text, var(--u-text, #e6edf7));font-family:var(--font, system-ui,sans-serif);">
+      modal.innerHTML = `<div style="background:var(--panel-solid, var(--surface, #0d1424));border:1px solid var(--border, rgba(250,204,21,0.36));border-radius:14px;max-width:980px;width:100%;max-height:88vh;overflow-y:auto;padding:20px;color:var(--text, var(--u-text, #e6edf7));font-family:var(--font, system-ui,sans-serif);">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
           <div><div style="font-size:11px;letter-spacing:.1em;color:#fde047;text-transform:uppercase;">VAOS V9 IT18C · 15-DOMAIN VYNDI BRIDGE · BANK CMA EXPORTS · GOVERNED RSI</div><h3 style="margin:4px 0 0;font-size:18px;">8 Live-Wired Indices · Bank Credit Ratios &amp; 5Y CMA · Recursive Self-Improvement</h3></div>
           <button type="button" id="v9KpiRsiCloseBtn" class="btn-pill" style="font-size:12px;">✕ Close</button>
@@ -2157,9 +2171,9 @@
     if (bodyEl) {
       bodyEl.innerHTML = `
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:12px;">
-          <div style="padding:10px;border:1px solid var(--border, var(--u-border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>8 Live-Wired Indices (Composite ${d.compositeEnterpriseIndex})</strong><br/>SI:${d.dynamicIndices?.SI?.score} · IRI:${d.dynamicIndices?.IRI?.score} · MRI:${d.dynamicIndices?.MRI?.score} · FVI:${d.dynamicIndices?.FVI?.score}<br/>ERGI:${d.dynamicIndices?.ERGI?.score} · WOI:${d.dynamicIndices?.WOI?.score} · BCRI:${d.dynamicIndices?.BCRI?.score} · UEI:${d.dynamicIndices?.UEI?.score}</div>
-          <div style="padding:10px;border:1px solid var(--border, var(--u-border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>Bank Credit &amp; CMA (Model)</strong><br/>DSCR: <strong>${b.dscr?.value}x</strong> (${b.dscr?.status}) · ICR: <strong>${b.icr?.value}x</strong><br/>Current: ${b.currentRatio?.value}x · D/E: ${b.debtToEquity?.value}x · FACR: ${b.facr?.value}x</div>
-          <div style="padding:10px;border:1px solid var(--border, var(--u-border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>Investor &amp; Analyst (Model)</strong><br/>Contribution: ${inv.unitEconomics?.contributionMarginPct?.value}% · LTV:CAC: ${inv.growth?.ltvToCac?.value}x<br/>OEE: ${an.manufacturing?.oeePct?.value}% · FPY: ${an.manufacturing?.firstPassYieldPct?.value}% · ROCE: ${an.capitalEfficiency?.rocePct?.value}%</div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>8 Live-Wired Indices (Composite ${d.compositeEnterpriseIndex})</strong><br/>SI:${d.dynamicIndices?.SI?.score} · IRI:${d.dynamicIndices?.IRI?.score} · MRI:${d.dynamicIndices?.MRI?.score} · FVI:${d.dynamicIndices?.FVI?.score}<br/>ERGI:${d.dynamicIndices?.ERGI?.score} · WOI:${d.dynamicIndices?.WOI?.score} · BCRI:${d.dynamicIndices?.BCRI?.score} · UEI:${d.dynamicIndices?.UEI?.score}</div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>Bank Credit &amp; CMA (Model)</strong><br/>DSCR: <strong>${b.dscr?.value}x</strong> (${b.dscr?.status}) · ICR: <strong>${b.icr?.value}x</strong><br/>Current: ${b.currentRatio?.value}x · D/E: ${b.debtToEquity?.value}x · FACR: ${b.facr?.value}x</div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>Investor &amp; Analyst (Model)</strong><br/>Contribution: ${inv.unitEconomics?.contributionMarginPct?.value}% · LTV:CAC: ${inv.growth?.ltvToCac?.value}x<br/>OEE: ${an.manufacturing?.oeePct?.value}% · FPY: ${an.manufacturing?.firstPassYieldPct?.value}% · ROCE: ${an.capitalEfficiency?.rocePct?.value}%</div>
           <div style="padding:10px;border:1px solid rgba(56,189,248,0.28);border-radius:10px;"><strong>VYNDI OS 15-Domain Signed Bridge</strong><br/>Observed: <strong>${d.liveTelemetry?.vyndiObservedCount}/${d.liveTelemetry?.vyndiTotalDomains}</strong> (${d.liveTelemetry?.vyndiStatus})<br/>Finance Stmts: ${act.financeStatements?.status || 'HOLD'} · GL: ${act.financeLedger?.postedEntriesCount ?? 0} · Orders: ${act.commercialPipeline?.salesOrdersCount ?? 0} · POs: ${act.openPurchaseOrders?.openPosCount ?? 0} · People: ${act.workforceAuthority?.peopleCount ?? 0}</div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
@@ -2178,7 +2192,7 @@
       modal = document.createElement('div');
       modal.id = 'v9FederatedEngModal';
       modal.style.cssText = 'position:fixed;inset:0;z-index:9992;background:rgba(6,10,18,0.8);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;';
-      modal.innerHTML = `<div style="background:var(--surface, var(--u-surface, #0d1424));border:1px solid var(--border, rgba(167,139,250,0.36));border-radius:14px;max-width:960px;width:100%;max-height:88vh;overflow-y:auto;padding:20px;color:var(--text, var(--u-text, #e6edf7));font-family:var(--font, system-ui,sans-serif);">
+      modal.innerHTML = `<div style="background:var(--panel-solid, var(--surface, #0d1424));border:1px solid var(--border, rgba(167,139,250,0.36));border-radius:14px;max-width:960px;width:100%;max-height:88vh;overflow-y:auto;padding:20px;color:var(--text, var(--u-text, #e6edf7));font-family:var(--font, system-ui,sans-serif);">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
           <div><div style="font-size:11px;letter-spacing:.1em;color:#c4b5fd;text-transform:uppercase;">VAOS V9 IT18A · LIVE FEDERATED ENGINEERING &amp; OPERATIONS HUB</div><h3 style="margin:4px 0 0;font-size:18px;">VEDM · Veloxis Design Studio · VYNDI OS (Factory Twin: IN_PROGRESS)</h3></div>
           <button type="button" id="v9FedCloseBtn" class="btn-pill" style="font-size:12px;">✕ Close</button>
@@ -2204,9 +2218,9 @@
     if (bodyEl) {
       bodyEl.innerHTML = `
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:14px;">
-          <div style="padding:10px;border:1px solid var(--border, var(--u-border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>1. VEDM Engineering Authority</strong><br/>Status: <strong>${s.vedm?.status}</strong><br/>VYNDI VEDM Graph: ${s.vedm?.vyndiVedmGraphStatus} (${s.vedm?.vyndiVedmNodeCount} nodes / ${s.vedm?.vyndiVedmEdgeCount} edges)<br/>GitHub Live: ${s.vedm?.githubLiveCheck?.status}</div>
-          <div style="padding:10px;border:1px solid var(--border, var(--u-border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>2. Veloxis Design Studio</strong><br/>Status: <strong>${s.veloxisDesignStudio?.status}</strong><br/>Views: ${s.veloxisDesignStudio?.viewCount} · STEP Slots: ${s.veloxisDesignStudio?.componentSlotCount}<br/>V28 CAD Protected: <strong>${s.veloxisDesignStudio?.v28BaselineProtected}</strong></div>
-          <div style="padding:10px;border:1px solid var(--border, var(--u-border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>3. VYNDI OS Signed Bridge</strong><br/>Status: <strong>${s.vyndiOs?.status}</strong><br/>Observed Domains: ${s.vyndiOs?.observedCount}/${s.vyndiOs?.totalDomains}<br/>Protocol: <code>${s.vyndiOs?.bridgeProtocol}</code></div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>1. VEDM Engineering Authority</strong><br/>Status: <strong>${s.vedm?.status}</strong><br/>VYNDI VEDM Graph: ${s.vedm?.vyndiVedmGraphStatus} (${s.vedm?.vyndiVedmNodeCount} nodes / ${s.vedm?.vyndiVedmEdgeCount} edges)<br/>GitHub Live: ${s.vedm?.githubLiveCheck?.status}</div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>2. Veloxis Design Studio</strong><br/>Status: <strong>${s.veloxisDesignStudio?.status}</strong><br/>Views: ${s.veloxisDesignStudio?.viewCount} · STEP Slots: ${s.veloxisDesignStudio?.componentSlotCount}<br/>V28 CAD Protected: <strong>${s.veloxisDesignStudio?.v28BaselineProtected}</strong></div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>3. VYNDI OS Signed Bridge</strong><br/>Status: <strong>${s.vyndiOs?.status}</strong><br/>Observed Domains: ${s.vyndiOs?.observedCount}/${s.vyndiOs?.totalDomains}<br/>Protocol: <code>${s.vyndiOs?.bridgeProtocol}</code></div>
         </div>
         <div style="padding:10px;border:1px solid rgba(251,191,36,0.3);border-radius:10px;margin-bottom:12px;background:rgba(251,191,36,0.06);"><strong>Factory Twin Status:</strong> ${s.factoryTwin?.status} (Non-Blocking) — ${s.factoryTwin?.note}</div>
         <div style="margin-bottom:10px;"><strong>Open Veloxis Design Studio:</strong> ${studioLinks}</div>
@@ -2220,7 +2234,7 @@
       modal = document.createElement('div');
       modal.id = 'v9CommissioningModal';
       modal.style.cssText = 'position:fixed;inset:0;z-index:9991;background:rgba(6,10,18,0.78);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;';
-      modal.innerHTML = `<div style="background:var(--surface, var(--u-surface, #0d1424));border:1px solid var(--border, rgba(120,235,160,0.32));border-radius:14px;max-width:920px;width:100%;max-height:86vh;overflow-y:auto;padding:20px;color:var(--text, var(--u-text, #e6edf7));font-family:var(--font, system-ui,sans-serif);">
+      modal.innerHTML = `<div style="background:var(--panel-solid, var(--surface, #0d1424));border:1px solid var(--border, rgba(120,235,160,0.32));border-radius:14px;max-width:920px;width:100%;max-height:86vh;overflow-y:auto;padding:20px;color:var(--text, var(--u-text, #e6edf7));font-family:var(--font, system-ui,sans-serif);">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
           <div><div style="font-size:11px;letter-spacing:.1em;color:#78eba0;text-transform:uppercase;">VAOS V9 IT18 · ENTERPRISE OPERATIONAL COMMISSIONING</div><h3 style="margin:4px 0 0;font-size:18px;">VAYUSHASTR — Staging Commissioning & Pre-Production Gate Control</h3></div>
           <button type="button" id="v9CommCloseBtn" class="btn-pill" style="font-size:12px;">✕ Close</button>
@@ -2243,9 +2257,9 @@
     if (bodyEl) {
       bodyEl.innerHTML = `
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:14px;">
-          <div style="padding:10px;border:1px solid var(--border, var(--u-border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>Overall Posture</strong><br/>${d.overallPosture}<br/>Staging Software Ready: <strong>${d.stagingSoftwareReady}</strong><br/>Production Cutover: <strong>LOCKED (${d.productionCutoverAuthorized})</strong></div>
-          <div style="padding:10px;border:1px solid var(--border, var(--u-border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>10 Readiness Gates</strong><br/>Staging Ready: ${d.gatesSummary?.readyOnStaging}/${d.gatesSummary?.total}<br/>Physical/Founder Hold: ${d.gatesSummary?.explicitHold}<br/>Frozen Iterations: ${d.frozenIterationsCount} (IT12–IT17)</div>
-          <div style="padding:10px;border:1px solid var(--border, var(--u-border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>Runtime Health</strong><br/>R2 Artifacts: ${d.runtimeHealth?.r2ArtifactsBound} · Quota DO: ${d.runtimeHealth?.stagingQuotaDoBound}<br/>Version Tag Valid: ${d.runtimeHealth?.versionMetadataTagValid}<br/>Additional Spend: ₹${d.additionalExpenditureInr}</div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>Overall Posture</strong><br/>${d.overallPosture}<br/>Staging Software Ready: <strong>${d.stagingSoftwareReady}</strong><br/>Production Cutover: <strong>LOCKED (${d.productionCutoverAuthorized})</strong></div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>10 Readiness Gates</strong><br/>Staging Ready: ${d.gatesSummary?.readyOnStaging}/${d.gatesSummary?.total}<br/>Physical/Founder Hold: ${d.gatesSummary?.explicitHold}<br/>Frozen Iterations: ${d.frozenIterationsCount} (IT12–IT17)</div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>Runtime Health</strong><br/>R2 Artifacts: ${d.runtimeHealth?.r2ArtifactsBound} · Quota DO: ${d.runtimeHealth?.stagingQuotaDoBound}<br/>Version Tag Valid: ${d.runtimeHealth?.versionMetadataTagValid}<br/>Additional Spend: ₹${d.additionalExpenditureInr}</div>
         </div>
         <div style="font-size:12px;color:var(--muted, var(--u-muted, #9eb3cc));">Runbooks: ${d.runbooksCount} · Persisted Reviews: ${d.persisted?.reviewsCount} · DR Drills: ${d.persisted?.drillsCount} · fabricatedRecords: ${d.fabricatedRecords}</div>`;
     }
@@ -2257,7 +2271,7 @@
       modal = document.createElement('div');
       modal.id = 'v9EngineeringTwinModal';
       modal.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(6,10,18,0.78);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;';
-      modal.innerHTML = `<div style="background:var(--surface, var(--u-surface, #0d1424));border:1px solid var(--border, rgba(99,212,255,0.3));border-radius:14px;max-width:920px;width:100%;max-height:86vh;overflow-y:auto;padding:20px;color:var(--text, var(--u-text, #e6edf7));font-family:var(--font, system-ui,sans-serif);">
+      modal.innerHTML = `<div style="background:var(--panel-solid, var(--surface, #0d1424));border:1px solid var(--border, rgba(99,212,255,0.3));border-radius:14px;max-width:920px;width:100%;max-height:86vh;overflow-y:auto;padding:20px;color:var(--text, var(--u-text, #e6edf7));font-family:var(--font, system-ui,sans-serif);">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
           <div><div style="font-size:11px;letter-spacing:.1em;color:#63d4ff;text-transform:uppercase;">VAOS V9 IT17 · NATIVE DIGITAL TWIN</div><h3 style="margin:4px 0 0;font-size:18px;">VYNDI Altitude R56 — Engineering, Product & Factory Twin</h3></div>
           <button type="button" id="v9TwinCloseBtn" class="btn-pill" style="font-size:12px;">✕ Close</button>
@@ -2281,9 +2295,9 @@
     if (bodyEl) {
       bodyEl.innerHTML = `
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:14px;">
-          <div style="padding:10px;border:1px solid var(--border, var(--u-border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>WP01/WP02 V28 CAD (Read-Only)</strong><br/>${d.baseline?.configuration}<br/>Solids: ${d.baseline?.masterStep?.solids} closed · Faces: ${d.baseline?.masterStep?.faces}<br/>STEP SHA: <code>${String(d.baseline?.masterStep?.sha256 || '').slice(0, 14)}…</code></div>
-          <div style="padding:10px;border:1px solid var(--border, var(--u-border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>WP07 Factory Twin (44m × 28m)</strong><br/>${d.factoryTwin?.departmentsCount} Departments · ${d.factoryTwin?.stagesCount} Stages<br/>GLB 3D Assets: ${d.cad3d?.glbAssetsCount} · Status: ${d.factoryTwin?.status}</div>
-          <div style="padding:10px;border:1px solid var(--border, var(--u-border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>WP08/WP09 Simulation Screening</strong><br/>DES Nominal: ${intel.factorySimulationSnapshot?.completedSaleableBicycles}/${intel.factorySimulationSnapshot?.targetSaleable} bikes<br/>Cure α: ${intel.factorySimulationSnapshot?.cureFinalDegreeOfCure} · Tg: ${intel.factorySimulationSnapshot?.cureFinalTgC}°C<br/>FEA RF: ${intel.compositeStructuralMargin?.feaWorstP99ReserveFactor} · CLT RF: ${intel.compositeStructuralMargin?.cltReserveFactor}</div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>WP01/WP02 V28 CAD (Read-Only)</strong><br/>${d.baseline?.configuration}<br/>Solids: ${d.baseline?.masterStep?.solids} closed · Faces: ${d.baseline?.masterStep?.faces}<br/>STEP SHA: <code>${String(d.baseline?.masterStep?.sha256 || '').slice(0, 14)}…</code></div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>WP07 Factory Twin (44m × 28m)</strong><br/>${d.factoryTwin?.departmentsCount} Departments · ${d.factoryTwin?.stagesCount} Stages<br/>GLB 3D Assets: ${d.cad3d?.glbAssetsCount} · Status: ${d.factoryTwin?.status}</div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>WP08/WP09 Simulation Screening</strong><br/>DES Nominal: ${intel.factorySimulationSnapshot?.completedSaleableBicycles}/${intel.factorySimulationSnapshot?.targetSaleable} bikes<br/>Cure α: ${intel.factorySimulationSnapshot?.cureFinalDegreeOfCure} · Tg: ${intel.factorySimulationSnapshot?.cureFinalTgC}°C<br/>FEA RF: ${intel.compositeStructuralMargin?.feaWorstP99ReserveFactor} · CLT RF: ${intel.compositeStructuralMargin?.cltReserveFactor}</div>
         </div>
         <div style="font-size:12px;color:var(--muted, var(--u-muted, #9eb3cc));">Governance: <strong>V28 CAD Read-Only Protected</strong> · <strong>fabricatedRecords: 0</strong> · <strong>productionWriteAuthorized: false</strong> · <strong>iso4210Certified: false</strong> · Native 3D Viewer: <a href="/product-twin.html" target="_blank" rel="noopener" style="color:#63d4ff;">Open Product Reference Viewer</a></div>`;
     }
@@ -2293,6 +2307,13 @@
 
   // Observe workspace stage re-renders so enhancements persist across all 8 workspaces
   function bootObserver() {
+    if (!document.getElementById('vaosVoiceUiCss')) {
+      const link = document.createElement('link');
+      link.id = 'vaosVoiceUiCss';
+      link.rel = 'stylesheet';
+      link.href = '/jarvis-voice-ui.css';
+      document.head?.appendChild(link);
+    }
     installScrollFix();
     mountSignOutControl();
     const stage = document.getElementById('workspaceStage');

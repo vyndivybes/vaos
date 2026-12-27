@@ -1,12 +1,12 @@
-﻿/**
- * VAOS V9 IT19 — Stage 2 Supervised Maker-Checker Draft Canary (Wave 2A + Wave 2B)
+/**
+ * VAOS V9 IT19 — Stage 2 Supervised Maker-Checker Draft Canary (Waves 2A + 2B + 2C)
  * Zero-cost (Rs 0), draft-only, strict Separation of Duties (SoD), R2-persisted
  * proposals & immutable audit receipts in VAOS_ARTIFACTS.
  *
  * Wave 2A: PEOPLE.CHANGE_EMPLOYEE_MASTER (WRITE_READY — liveExecute supported)
- * Wave 2B: PROCUREMENT.CREATE_PO + MAINTENANCE.OPEN_WORK_ORDER (draft-only maker-checker;
- *          matches exact VYNDI OS Zod validators; liveExecute fail-closed 403 until
- *          VYNDI OS commissions write-execute for these actions).
+ * Wave 2B: PROCUREMENT.CREATE_PO + MAINTENANCE.OPEN_WORK_ORDER (draft-queue only)
+ * Wave 2C: COMMERCIAL.COMMIT_ORDER + FINANCE.PREPARE_PAYMENT + PEOPLE.PREPARE_PAYROLL
+ *          + ENGINEERING.CONFIGURATION_CHANGE (maker-only draft queue; zero cash/GL/CAD)
  *
  * Permanent hard locks: NO bank transfers, NO statutory DSC filings,
  * NO V28 CAD mutation, NO ISO 4210 release, NO autonomous RSI apply.
@@ -28,6 +28,13 @@ export const STAGE2_RECEIPTS_PREFIX = `${STAGE2_R2_PREFIX}receipts/`;
 export const STAGE2_WAVE2B_ACTIONS = Object.freeze([
   'PROCUREMENT.CREATE_PO',
   'MAINTENANCE.OPEN_WORK_ORDER',
+]);
+
+export const STAGE2_WAVE2C_ACTIONS = Object.freeze([
+  'COMMERCIAL.COMMIT_ORDER',
+  'FINANCE.PREPARE_PAYMENT',
+  'PEOPLE.PREPARE_PAYROLL',
+  'ENGINEERING.CONFIGURATION_CHANGE',
 ]);
 
 export const STAGE2_HARD_LOCKS = Object.freeze([
@@ -60,22 +67,23 @@ export const STAGE2_WAVES = Object.freeze([
   Object.freeze({
     wave: '2C',
     name: 'Commercial, Finance Prep & ECO Drafts',
-    actions: Object.freeze([
-      'COMMERCIAL.COMMIT_ORDER',
-      'FINANCE.PREPARE_PAYMENT',
-      'PEOPLE.PREPARE_PAYROLL',
-      'ENGINEERING.CONFIGURATION_CHANGE',
-    ]),
-    state: 'WRITE_PREPARED',
-    canaryReady: false,
+    actions: STAGE2_WAVE2C_ACTIONS,
+    state: 'DRAFT_QUEUE_READY',
+    canaryReady: true,
     liveWriteCommissioned: false,
-    guardrail: 'Zero cash/bank/GL posting; V28 CAD (52 closed solids) remains read-only.',
+    guardrail: 'Maker-only draft queue; zero cash/bank/GL posting; V28 CAD (52 closed solids) remains read-only.',
   }),
 ]);
 
 const VALID_ENGAGEMENTS = new Set(['employee', 'contractor', 'consultant', 'planned_role']);
 const VALID_MWO_TYPES = new Set(['preventive', 'corrective', 'inspection', 'calibration']);
 const VALID_MWO_PRIORITIES = new Set(['low', 'normal', 'high', 'critical']);
+const VALID_SO_PRODUCTS = new Set(['aluminium', 'carbon', 'premiumCarbon']);
+const VALID_SO_CHANNELS = new Set(['direct', 'dealer', 'online']);
+const VALID_SO_STATUSES = new Set(['lead', 'confirmed', 'delivered', 'cancelled']);
+const VALID_SO_TIERS = new Set(['core', 'pro', 'apex']);
+const VALID_PAYROLL_STATUSES = new Set(['pending', 'ready', 'hold', 'settled']);
+const VALID_BOM_VENTURES = new Set(['carbon', 'aluminium']);
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const UNSAFE_TEXT_RE = /<\s*script\b|javascript:|onerror\s*=|onload\s*=/i;
 
@@ -107,7 +115,7 @@ async function sha256Hex(text) {
 
 function defaultState() {
   return {
-    version: 'V9_IT19_STAGE2_WAVE2AB',
+    version: 'V9_IT19_STAGE2_WAVE2ABC',
     proposals: [],
     receiptIds: [],
     updatedAt: new Date().toISOString(),
@@ -129,7 +137,7 @@ export async function loadStage2State(env) {
   }
   return {
     state: {
-      version: 'V9_IT19_STAGE2_WAVE2AB',
+      version: 'V9_IT19_STAGE2_WAVE2ABC',
       proposals: Array.isArray(parsed.proposals) ? parsed.proposals : [],
       receiptIds: Array.isArray(parsed.receiptIds) ? parsed.receiptIds : [],
       updatedAt: parsed.updatedAt || new Date().toISOString(),
@@ -176,7 +184,7 @@ export async function getStage2CanaryStatus(env) {
     }
   }
   return {
-    runtimeVersion: 'V9_IT19_STAGE2_WAVE2AB_CANARY',
+    runtimeVersion: 'V9_IT19_STAGE2_WAVE2ABC_CANARY',
     backend,
     vyndiBindingPresent: Boolean(env?.VYNDI && typeof env.VYNDI.fetch === 'function'),
     bridgeReadiness: readiness,
@@ -225,7 +233,6 @@ function buildWave2APayload(body) {
 }
 
 function buildProcurementPoDraftPayload(body) {
-  // Matches C:\Users\shyam\vyndios\src\lib\purchase-draft-authority.ts
   const id = assertSafeText(body?.id, 'id', 120);
   const supplierId = assertSafeText(body?.supplierId, 'supplierId', 120).toUpperCase();
   const unitPriceInr = Number(body?.unitPriceInr);
@@ -264,7 +271,6 @@ function buildProcurementPoDraftPayload(body) {
 }
 
 function buildMaintenanceWorkOrderPayload(body) {
-  // Matches C:\Users\shyam\vyndios\src\lib\asset-maintenance-authority.ts
   const equipmentId = assertSafeText(body?.equipmentId, 'equipmentId', 160);
   const planId = body?.planId ? assertSafeText(body.planId, 'planId', 160) : null;
   const type = assertSafeText(body?.type, 'type', 40);
@@ -308,6 +314,168 @@ function buildMaintenanceWorkOrderPayload(body) {
   };
 }
 
+function buildSalesOrderDraftPayload(body) {
+  const id = assertSafeText(body?.id, 'id', 100);
+  const month = Number(body?.month);
+  const product = assertSafeText(body?.product, 'product', 40);
+  const units = Number(body?.units);
+  const aspLakh = Number(body?.aspLakh);
+  const channel = assertSafeText(body?.channel, 'channel', 40);
+  const status = assertSafeText(body?.status || 'lead', 'status', 40);
+  const modelTier = body?.modelTier ? assertSafeText(body.modelTier, 'modelTier', 20) : undefined;
+  const variantId = body?.variantId ? assertSafeText(body.variantId, 'variantId', 120) : undefined;
+  const configuration = body?.configuration && typeof body.configuration === 'object' && !Array.isArray(body.configuration)
+    ? body.configuration
+    : undefined;
+  const changeReason = assertSafeText(body?.changeReason || '', 'changeReason', 500);
+
+  if (!id) throw makeError(400, 'STAGE2_SO_ID_REQUIRED', 'id is required.');
+  if (!Number.isInteger(month) || month < 1 || month > 36) throw makeError(400, 'STAGE2_SO_MONTH_INVALID', 'month must be 1..36.');
+  if (!VALID_SO_PRODUCTS.has(product)) throw makeError(400, 'STAGE2_SO_PRODUCT_INVALID', `Invalid product: ${product}`);
+  if (!Number.isFinite(units) || units <= 0 || units > 1_000_000) throw makeError(400, 'STAGE2_SO_UNITS_INVALID', 'units must be > 0.');
+  if (!Number.isFinite(aspLakh) || aspLakh < 0 || aspLakh > 1_000_000) throw makeError(400, 'STAGE2_SO_ASP_INVALID', 'aspLakh must be >= 0.');
+  if (!VALID_SO_CHANNELS.has(channel)) throw makeError(400, 'STAGE2_SO_CHANNEL_INVALID', `Invalid channel: ${channel}`);
+  if (!VALID_SO_STATUSES.has(status)) throw makeError(400, 'STAGE2_SO_STATUS_INVALID', `Invalid status: ${status}`);
+  if (modelTier && !VALID_SO_TIERS.has(modelTier)) throw makeError(400, 'STAGE2_SO_TIER_INVALID', `Invalid modelTier: ${modelTier}`);
+  if ((status === 'confirmed' || status === 'delivered') && (!modelTier || !variantId || !configuration)) {
+    throw makeError(400, 'STAGE2_SO_COMMIT_FIELDS_REQUIRED', 'Confirmed/delivered orders require modelTier, variantId, and configuration.');
+  }
+  return {
+    wave: '2C',
+    profile: 'COMMERCIAL_ORDER_DRAFT_V1',
+    payload: {
+      draftOnly: true,
+      noMaterialEditIfProductionInProgress: true,
+      id,
+      month,
+      product,
+      units,
+      aspLakh,
+      channel,
+      status,
+      ...(modelTier ? { modelTier } : {}),
+      ...(variantId ? { variantId } : {}),
+      ...(configuration ? { configuration } : {}),
+      ...(changeReason ? { changeReason } : {}),
+    },
+  };
+}
+
+function buildFinancePaymentPrepPayload(body) {
+  const id = assertSafeText(body?.id, 'id', 160);
+  const idempotencyKey = assertSafeText(body?.idempotencyKey, 'idempotencyKey', 300);
+  const supplierInvoiceId = assertSafeText(body?.supplierInvoiceId, 'supplierInvoiceId', 160);
+  const paymentPlanMonth = Number(body?.paymentPlanMonth);
+  const proposedPaidOn = assertSafeText(body?.proposedPaidOn, 'proposedPaidOn', 20);
+  const amountInr = Number(body?.amountInr);
+  const sourceReference = assertSafeText(body?.sourceReference, 'sourceReference', 500);
+  const notes = assertSafeText(body?.notes || '', 'notes', 1000);
+
+  if (!id || !supplierInvoiceId || !sourceReference) {
+    throw makeError(400, 'STAGE2_PAYMENT_FIELDS_REQUIRED', 'id, supplierInvoiceId, and sourceReference are required.');
+  }
+  if (idempotencyKey.length < 8) {
+    throw makeError(400, 'STAGE2_PAYMENT_IDEM_INVALID', 'idempotencyKey must be at least 8 characters.');
+  }
+  if (!Number.isInteger(paymentPlanMonth) || paymentPlanMonth < 1 || paymentPlanMonth > 36) {
+    throw makeError(400, 'STAGE2_PAYMENT_MONTH_INVALID', 'paymentPlanMonth must be 1..36.');
+  }
+  if (!ISO_DATE_RE.test(proposedPaidOn)) {
+    throw makeError(400, 'STAGE2_PAYMENT_DATE_INVALID', 'proposedPaidOn must be YYYY-MM-DD.');
+  }
+  if (!Number.isFinite(amountInr) || amountInr <= 0 || amountInr > 1_000_000_000_000) {
+    throw makeError(400, 'STAGE2_PAYMENT_AMOUNT_INVALID', 'amountInr must be a positive finite number.');
+  }
+  return {
+    wave: '2C',
+    profile: 'FINANCE_PAYMENT_PREP_V1',
+    payload: {
+      draftOnly: true,
+      zeroCashMovement: true,
+      zeroGlJournal: true,
+      id,
+      idempotencyKey,
+      supplierInvoiceId,
+      paymentPlanMonth,
+      proposedPaidOn,
+      amountInr,
+      sourceReference,
+      notes,
+    },
+  };
+}
+
+function buildPeoplePayrollPrepPayload(body) {
+  const personId = assertSafeText(body?.personId, 'personId', 160);
+  const periodKey = assertSafeText(body?.periodKey, 'periodKey', 40);
+  const readinessStatus = assertSafeText(body?.readinessStatus || 'pending', 'readinessStatus', 20);
+  const sourceReference = assertSafeText(body?.sourceReference, 'sourceReference', 500);
+  const evidenceReference = assertSafeText(body?.evidenceReference, 'evidenceReference', 500);
+  const basis = body?.basis && typeof body.basis === 'object' && !Array.isArray(body.basis) ? body.basis : {};
+
+  if (!personId || !periodKey || !sourceReference || !evidenceReference) {
+    throw makeError(400, 'STAGE2_PAYROLL_FIELDS_REQUIRED', 'personId, periodKey, sourceReference, and evidenceReference are required.');
+  }
+  if (!VALID_PAYROLL_STATUSES.has(readinessStatus)) {
+    throw makeError(400, 'STAGE2_PAYROLL_STATUS_INVALID', `Invalid readinessStatus: ${readinessStatus}`);
+  }
+  return {
+    wave: '2C',
+    profile: 'PEOPLE_PAYROLL_PREP_V1',
+    payload: {
+      draftOnly: true,
+      zeroCashMovement: true,
+      zeroGlJournal: true,
+      personId,
+      periodKey,
+      readinessStatus,
+      sourceReference,
+      evidenceReference,
+      basis,
+    },
+  };
+}
+
+function buildEngineeringEcoDraftPayload(body) {
+  const ecrId = assertSafeText(body?.ecrId, 'ecrId', 120);
+  const targetBaselineId = assertSafeText(body?.targetBaselineId, 'targetBaselineId', 120);
+  const changeClass = assertSafeText(body?.changeClass, 'changeClass', 60);
+  const implementationPlan = assertSafeText(body?.implementationPlan, 'implementationPlan', 2000);
+  const verificationPlan = assertSafeText(body?.verificationPlan, 'verificationPlan', 2000);
+  const sourceReference = assertSafeText(body?.sourceReference, 'sourceReference', 500);
+  const targetBomVenture = body?.targetBomVenture ? assertSafeText(body.targetBomVenture, 'targetBomVenture', 30) : null;
+  const targetBomModelId = body?.targetBomModelId ? assertSafeText(body.targetBomModelId, 'targetBomModelId', 120) : null;
+  const targetBomRevision = body?.targetBomRevision ? assertSafeText(body.targetBomRevision, 'targetBomRevision', 120) : null;
+
+  if (!ecrId || !targetBaselineId || !changeClass || !sourceReference) {
+    throw makeError(400, 'STAGE2_ECO_FIELDS_REQUIRED', 'ecrId, targetBaselineId, changeClass, and sourceReference are required.');
+  }
+  if (implementationPlan.length < 3 || verificationPlan.length < 3) {
+    throw makeError(400, 'STAGE2_ECO_PLANS_REQUIRED', 'implementationPlan and verificationPlan must be at least 3 characters.');
+  }
+  if (targetBomVenture && !VALID_BOM_VENTURES.has(targetBomVenture)) {
+    throw makeError(400, 'STAGE2_ECO_VENTURE_INVALID', `Invalid targetBomVenture: ${targetBomVenture}`);
+  }
+  return {
+    wave: '2C',
+    profile: 'ENGINEERING_ECO_DRAFT_V1',
+    payload: {
+      draftOnly: true,
+      v28CadReadOnly: true,
+      releaseRequiresHumanSignOff: true,
+      ecrId,
+      targetBaselineId,
+      changeClass,
+      targetBomVenture,
+      targetBomModelId,
+      targetBomRevision,
+      implementationPlan,
+      verificationPlan,
+      sourceReference,
+    },
+  };
+}
+
 export async function proposeStage2Draft(env, body, { requestedBy } = {}) {
   const actionType = assertSafeText(body?.actionType || VYNDI_OPERATIONAL_WRITE_ACTION, 'actionType', 120);
   if (STAGE2_HARD_LOCKS.includes(actionType)) {
@@ -323,12 +491,13 @@ export async function proposeStage2Draft(env, body, { requestedBy } = {}) {
     && route.state === VYNDI_BRIDGE_ROUTE_STATE.WRITE_READY
     && route.executionEnabled;
   const isWave2B = STAGE2_WAVE2B_ACTIONS.includes(actionType);
+  const isWave2C = STAGE2_WAVE2C_ACTIONS.includes(actionType);
 
-  if (!isWave2A && !isWave2B) {
+  if (!isWave2A && !isWave2B && !isWave2C) {
     throw makeError(
       403,
       'STAGE2_ACTION_NOT_COMMISSIONED',
-      `${actionType} is in state ${route.state}; only Wave 2A and Wave 2B draft actions are enabled.`,
+      `${actionType} is in state ${route.state}; only Wave 2A, 2B, and 2C draft actions are enabled.`,
     );
   }
 
@@ -338,17 +507,17 @@ export async function proposeStage2Draft(env, body, { requestedBy } = {}) {
   }
 
   let built;
-  if (actionType === VYNDI_OPERATIONAL_WRITE_ACTION) {
-    built = buildWave2APayload(body);
-  } else if (actionType === 'PROCUREMENT.CREATE_PO') {
-    built = buildProcurementPoDraftPayload(body);
-  } else {
-    built = buildMaintenanceWorkOrderPayload(body);
-  }
+  if (actionType === VYNDI_OPERATIONAL_WRITE_ACTION) built = buildWave2APayload(body);
+  else if (actionType === 'PROCUREMENT.CREATE_PO') built = buildProcurementPoDraftPayload(body);
+  else if (actionType === 'MAINTENANCE.OPEN_WORK_ORDER') built = buildMaintenanceWorkOrderPayload(body);
+  else if (actionType === 'COMMERCIAL.COMMIT_ORDER') built = buildSalesOrderDraftPayload(body);
+  else if (actionType === 'FINANCE.PREPARE_PAYMENT') built = buildFinancePaymentPrepPayload(body);
+  else if (actionType === 'PEOPLE.PREPARE_PAYROLL') built = buildPeoplePayrollPrepPayload(body);
+  else built = buildEngineeringEcoDraftPayload(body);
 
   const testMarker = body?.testMarker ? assertSafeText(body.testMarker, 'testMarker', 120) : null;
   const payloadDigest = await sha256Hex(JSON.stringify(built.payload));
-  const prefix = built.wave === '2A' ? 's2-2a' : 's2-2b';
+  const prefix = built.wave === '2A' ? 's2-2a' : built.wave === '2B' ? 's2-2b' : 's2-2c';
   const draftId = `${prefix}-${crypto.randomUUID().slice(0, 12)}`;
   const idempotencyKey = assertSafeText(body?.idempotencyKey || `idem-${draftId}`, 'idempotencyKey', 160);
 
@@ -477,10 +646,9 @@ export async function approveStage2Draft(env, body, { approvedBy, operationalWri
             initialRevision: proposal.payload.expectedRevision,
             finalRevision: proposal.payload.expectedRevision + 1,
           }
-        : {
-            autoCommittedToSupplier: false,
-            returnToServiceHumanSigned: true,
-          }),
+        : proposal.wave === '2B'
+          ? { autoCommittedToSupplier: false, returnToServiceHumanSigned: true }
+          : { zeroCashMovement: true, zeroGlJournal: true, v28CadReadOnly: true }),
     };
     proposal.status = 'APPROVED_RECEIPT_ONLY';
     proposal.outcome = executionResult.outcome;

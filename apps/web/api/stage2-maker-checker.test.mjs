@@ -75,7 +75,7 @@ test('IT19 Wave 2A blocks uncommissioned WRITE_PREPARED actions (403) and unsafe
   await handler(makeReq({
     method: 'POST',
     env: { VAOS_ARTIFACTS: r2 },
-    body: { action: 'propose_draft', actionType: 'FINANCE.PREPARE_PAYMENT' },
+    body: { action: 'propose_draft', actionType: 'ENGINEERING.RELEASE_CONFIGURATION' },
   }), uncomm);
   assert.equal(uncomm.statusCode, 403);
   assert.equal(uncomm.payload.error.code, 'STAGE2_ACTION_NOT_COMMISSIONED');
@@ -334,4 +334,120 @@ test('IT19 Wave 2B validates PROCUREMENT.CREATE_PO and MAINTENANCE.OPEN_WORK_ORD
   }), rts);
   assert.equal(rts.statusCode, 403);
   assert.equal(rts.payload.error.code, 'STAGE2_ACTION_NOT_COMMISSIONED');
+});
+
+test('IT19 Wave 2C validates Commercial SO, Finance Payment Prep, People Payroll Prep & ECO draft with zero cash/GL/CAD and locks liveExecute (403)', async () => {
+  const r2 = createMemoryR2();
+  const handler = createStage2MakerCheckerHandler({ sessionVerifier: () => FOUNDER });
+
+  const soBad = makeRes();
+  await handler(makeReq({
+    method: 'POST',
+    env: { VAOS_ARTIFACTS: r2 },
+    body: {
+      action: 'propose_draft',
+      actionType: 'COMMERCIAL.COMMIT_ORDER',
+      id: 'so-bad',
+      month: 2,
+      product: 'carbon',
+      units: 1,
+      aspLakh: 2.5,
+      channel: 'direct',
+      status: 'confirmed',
+      requestedBy: 'sales.maker@vayushastr.in',
+    },
+  }), soBad);
+  assert.equal(soBad.statusCode, 400);
+  assert.equal(soBad.payload.error.code, 'STAGE2_SO_COMMIT_FIELDS_REQUIRED');
+
+  const payOk = makeRes();
+  await handler(makeReq({
+    method: 'POST',
+    env: { VAOS_ARTIFACTS: r2 },
+    body: {
+      action: 'propose_draft',
+      actionType: 'FINANCE.PREPARE_PAYMENT',
+      id: 'pay-prep-2c',
+      idempotencyKey: 'idem-pay-2c-001',
+      supplierInvoiceId: 'inv-toray-001',
+      paymentPlanMonth: 1,
+      proposedPaidOn: '2027-01-20',
+      amountInr: 48500,
+      sourceReference: 'PO-2B-001',
+      requestedBy: 'fin.maker@vayushastr.in',
+      testMarker: 'it19-2c',
+    },
+  }), payOk);
+  assert.equal(payOk.statusCode, 201);
+  assert.equal(payOk.payload.data.proposal.wave, '2C');
+  assert.equal(payOk.payload.data.proposal.payload.zeroCashMovement, true);
+  assert.equal(payOk.payload.data.proposal.payload.zeroGlJournal, true);
+
+  const payLive = makeRes();
+  await handler(makeReq({
+    method: 'POST',
+    env: { VAOS_ARTIFACTS: r2 },
+    body: {
+      action: 'approve_draft',
+      draftId: payOk.payload.data.proposal.draftId,
+      approvedBy: 'shyamsundhar1982@gmail.com',
+      liveExecute: true,
+    },
+  }), payLive);
+  assert.equal(payLive.statusCode, 403);
+  assert.equal(payLive.payload.error.code, 'STAGE2_LIVE_WRITE_NOT_COMMISSIONED');
+
+  const payrollOk = makeRes();
+  await handler(makeReq({
+    method: 'POST',
+    env: { VAOS_ARTIFACTS: r2 },
+    body: {
+      action: 'propose_draft',
+      actionType: 'PEOPLE.PREPARE_PAYROLL',
+      personId: 'person-001',
+      periodKey: '2027-01',
+      readinessStatus: 'ready',
+      sourceReference: 'ATTENDANCE-2027-01',
+      evidenceReference: 'EVID-HR-001',
+      requestedBy: 'hr.maker@vayushastr.in',
+      testMarker: 'it19-2c',
+    },
+  }), payrollOk);
+  assert.equal(payrollOk.statusCode, 201);
+  assert.equal(payrollOk.payload.data.proposal.payload.zeroCashMovement, true);
+
+  const ecoOk = makeRes();
+  await handler(makeReq({
+    method: 'POST',
+    env: { VAOS_ARTIFACTS: r2 },
+    body: {
+      action: 'propose_draft',
+      actionType: 'ENGINEERING.CONFIGURATION_CHANGE',
+      ecrId: 'ECR-001',
+      targetBaselineId: 'BASE-R56-V28',
+      changeClass: 'minor',
+      implementationPlan: 'Update layup ply label only',
+      verificationPlan: 'QA visual check & doc review',
+      sourceReference: 'VYNDI-ECO-2C',
+      requestedBy: 'eng.maker@vayushastr.in',
+      testMarker: 'it19-2c',
+    },
+  }), ecoOk);
+  assert.equal(ecoOk.statusCode, 201);
+  assert.equal(ecoOk.payload.data.proposal.payload.v28CadReadOnly, true);
+
+  const payAppr = makeRes();
+  await handler(makeReq({
+    method: 'POST',
+    env: { VAOS_ARTIFACTS: r2 },
+    body: {
+      action: 'approve_draft',
+      draftId: payOk.payload.data.proposal.draftId,
+      approvedBy: 'shyamsundhar1982@gmail.com',
+      liveExecute: false,
+    },
+  }), payAppr);
+  assert.equal(payAppr.statusCode, 200);
+  assert.equal(payAppr.payload.data.receipt.executionResult.zeroCashMovement, true);
+  assert.equal(payAppr.payload.data.receipt.executionResult.v28CadReadOnly, true);
 });

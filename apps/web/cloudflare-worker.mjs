@@ -13,6 +13,7 @@ import emailSignupConfig from './api/email-signup-config.mjs';
 import {hardenedRevocationRequired,checkHardenedRevocation} from './lib/session-revocation.mjs';
 import session from './api/session.mjs';
 import {classifyV8Route,serveV8Home} from './lib/v8-home.mjs';
+import {classifyV9Route,serveV9Home} from './lib/v9-home.mjs';
 import factoryDigitalThread from './api/factory-digital-thread.mjs';
 import factoryVyndiSnapshot from './api/factory-vyndi-snapshot.mjs';
 import factoryTelemetryIngest from './api/factory-telemetry-ingest.mjs';
@@ -67,6 +68,7 @@ import jarvisAutonomyInvestigate from './api/jarvis-autonomy-investigate.mjs';
 import jarvisL5Sandbox from './api/jarvis-l5-sandbox.mjs';
 import jarvisOperationalWatch from './api/jarvis-operational-watch.mjs';
 import jarvisConverse from './api/jarvis-converse.mjs';
+import jarvisGemini from './api/jarvis-gemini.mjs';
 import {runHourlyJarvisWatch} from '../../platform/execution/jarvis-operational-watch.mjs';
 import {runWindmillProviderHealth} from '../../platform/execution/windmill-production-health.mjs';
 import {runHourlyVyndiInternalDraftSync} from '../../platform/execution/jarvis-internal-draft-sync.mjs';
@@ -201,6 +203,7 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/jarvis-l5-sandbox': jarvisL5Sandbox,
   '/api/jarvis-operational-watch': jarvisOperationalWatch,
   '/api/jarvis-converse': jarvisConverse,
+  '/api/jarvis-gemini': jarvisGemini,
   '/api/market-case-studies': marketCaseStudies,
   '/api/market-public-intelligence': marketPublicIntelligence,
   '/api/market-case-bridge': marketCaseBridge,
@@ -352,21 +355,29 @@ export function createCloudflareApp({
         return loginRedirect(request);
       }
 
+      const readAuthenticatedSession=async original=>{
+        const handler=apiHandlers['/api/session'];
+        if(!handler)throw Error('SESSION_VERIFIER_UNAVAILABLE');
+        if(hardenedRevocationRequired(runtimeEnv)){
+          const checked=await checkHardenedRevocation(original.headers.get('cookie')||'',runtimeEnv?.VAOS_ARTIFACTS);
+          if(checked.revoked)return null;
+        }
+        const sessionRequest=new Request(new URL('/api/session',original.url),{method:'GET',headers:original.headers});
+        const verified=await invokeCloudflareHandler(handler,sessionRequest,runtimeEnv);
+        if(verified.status===401||verified.status===403)return null;
+        if(verified.status!==200)throw Error('SESSION_VERIFIER_UNAVAILABLE');
+        return verified.json();
+      };
+
+      const v9Route=classifyV9Route(request,runtimeEnv);
+      if(v9Route){
+        const response=await serveV9Home({request,kind:v9Route,assetFetcher,env:runtimeEnv,readSession:readAuthenticatedSession});
+        if(response)return response;
+      }
+
       const v8Route=classifyV8Route(request,runtimeEnv);
       if(v8Route){
-        const response=await serveV8Home({request,kind:v8Route,assetFetcher,env:runtimeEnv,readSession:async original=>{
-          const handler=apiHandlers['/api/session'];
-          if(!handler)throw Error('SESSION_VERIFIER_UNAVAILABLE');
-          if(hardenedRevocationRequired(runtimeEnv)){
-            const checked=await checkHardenedRevocation(original.headers.get('cookie')||'',runtimeEnv?.VAOS_ARTIFACTS);
-            if(checked.revoked)return null;
-          }
-          const sessionRequest=new Request(new URL('/api/session',original.url),{method:'GET',headers:original.headers});
-          const verified=await invokeCloudflareHandler(handler,sessionRequest,runtimeEnv);
-          if(verified.status===401||verified.status===403)return null;
-          if(verified.status!==200)throw Error('SESSION_VERIFIER_UNAVAILABLE');
-          return verified.json();
-        }});
+        const response=await serveV8Home({request,kind:v8Route,assetFetcher,env:runtimeEnv,readSession:readAuthenticatedSession});
         if(response)return response;
       }
 

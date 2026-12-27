@@ -1,6 +1,7 @@
 import {parseCookies,SESSION_COOKIE,verifySessionToken,sha256} from '../lib/auth.mjs';
 import {resolveDurableControlConfig} from '../lib/durable-control-provider.mjs';
 import {createSupabaseControlStore} from '../../../platform/persistence/supabase-store.mjs';
+import {createStagingDoPrelaunchStore} from '../lib/staging-quota-object.mjs';
 import {makeCommercialReader} from './voice-commercial.mjs';
 import {getVyndiBridgeRoute} from '../../../packages/contracts/vyndi-write-bridge.mjs';
 import {VOICE_DOMAIN_ACTIONS,interpretVoiceRecords} from '../lib/voice-intelligence.mjs';
@@ -8,7 +9,7 @@ import {createEngineeringKnowledgeHandler} from './engineering-knowledge.mjs';
 import {STARTUP_ROLES,prelaunchRoster,createPrelaunchDraft,startupBatch,calculateStartupScenario} from '../../../intelligence/prelaunch-workforce.mjs';
 
 const FOUNDER='shyamsundhar1982@gmail.com',UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
-const defaultStore=env=>createSupabaseControlStore(resolveDurableControlConfig(env));
+const defaultStore=env=>{const base=createSupabaseControlStore(resolveDurableControlConfig(env));if(!env?.STAGING_QUOTA_DO)return base;const staging=createStagingDoPrelaunchStore(env.STAGING_QUOTA_DO);return {...base,prelaunchOutput:input=>staging.prelaunchOutput(input)};};
 export function createPrelaunchWorkforceHandler({getStore=defaultStore,getReader=makeCommercialReader,now=()=>new Date()}={}){
  return async(req,res)=>{
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');

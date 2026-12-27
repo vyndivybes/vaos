@@ -1,0 +1,106 @@
+{
+  "timestamp": "2026-12-22T13:51:53.092Z",
+  "candidate": "VAOS_V9_Iteration12_Secure_Intelligence.html",
+  "sha256": "B0A2DE53424284F136D364A78D792B51A654D4A418C5BE24ABD6A371F8B22489",
+  "rollbackPreserved": {
+    "it03Sha": "C2F222336F29B219CBC0582828C6A871AA287F1EC516533A389F248244FCA294",
+    "it10Sha": "8AE23D3835BDEA202D993A58933665B66FDE5D9FFD0C16D0DA7C7CD6786BE761",
+    "it11Sha": "C4080AD1DEF874E943864BA817037226CCC703FD3468B08FB6A27654C14359C8"
+  },
+  "liveSmokeStatus": "BLOCKED",
+  "liveSmokeReason": "No authorised Gemini credential available locally. GEMINI_API_KEY / VAOS_GEMINI_FREE_TTS_API_KEY exist only as write-only Cloudflare Worker secrets; founder session required to exercise them via the deployed Worker.",
+  "passed": 15,
+  "total": 15,
+  "results": [
+    {
+      "name": "Iteration 03 SHA-256 preserved",
+      "mode": "DETERMINISTIC",
+      "pass": true,
+      "detail": "C2F222336F29B219CBC0582828C6A871AA287F1EC516533A389F248244FCA294"
+    },
+    {
+      "name": "Iteration 10 SHA-256 preserved for rollback",
+      "mode": "DETERMINISTIC",
+      "pass": true,
+      "detail": "8AE23D3835BDEA202D993A58933665B66FDE5D9FFD0C16D0DA7C7CD6786BE761"
+    },
+    {
+      "name": "Iteration 11 SHA-256 preserved for rollback",
+      "mode": "DETERMINISTIC",
+      "pass": true,
+      "detail": "C4080AD1DEF874E943864BA817037226CCC703FD3468B08FB6A27654C14359C8"
+    },
+    {
+      "name": "Deprecated ScriptProcessorNode removed; AudioWorkletProcessor present",
+      "mode": "DETERMINISTIC",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Raw browser API key input removed (zero browser key storage)",
+      "mode": "DETERMINISTIC",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "[1480 file://] Zero horizontal overflow",
+      "mode": "DETERMINISTIC",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "All 8 workspaces render cleanly (Iteration 10 preserved)",
+      "mode": "DETERMINISTIC",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "WS 06 Canonical 16-Role Workforce control preserved",
+      "mode": "DETERMINISTIC",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Offline file:// deterministic fallback responds cleanly",
+      "mode": "DETERMINISTIC",
+      "pass": true,
+      "detail": "messages=4"
+    },
+    {
+      "name": "[1480 file://] Zero console/page errors",
+      "mode": "DETERMINISTIC",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Worker Gateway probe succeeds; zero browser key storage; AudioWorklet enabled",
+      "mode": "MOCKED",
+      "pass": true,
+      "detail": "{\"badge\":\"WORKER · GEMINI-4-HYDROGEN\",\"v12\":{\"engineMode\":\"worker\",\"workerReady\":true,\"model\":\"gemini-4-hydrogen\",\"ttsModel\":\"gemini-3.8-flash-lite-tts\",\"voice\":\"Kore\",\"attachmentsConsent\":false,\"liveActive\":false},\"legacyKeyScrubbed\":true,\"usesAudioWorklet\":true,\"browserApiKeyStorage\":false}"
+    },
+    {
+      "name": "Worker CHAT executes allowlisted UI tool and drops unauthorized tool call",
+      "mode": "MOCKED",
+      "pass": true,
+      "detail": "{\"ws\":\"04 — Finance & Investment Centre\",\"pills\":[\"⚡ navigate_workspace({\\\"workspace_index\\\":3})\"],\"unauthBlocked\":\"TOOL_NOT_ALLOWLISTED\"}"
+    },
+    {
+      "name": "Worker DECISION renders calibrated rubric card with Founder Sign-Off fence",
+      "mode": "MOCKED",
+      "pass": true,
+      "detail": "{\"cards\":1,\"text\":\"\\n          \\n            Calibrated Decision Rubric (gemini-decision-2)\\n            ADVISORY · FOUNDER SIGN-OFF\\n          \\n          \\n              is substantive record93% (conf 90%)\\n              \\n            \\n              has verifiable identifiers87% (conf 85%)\\n              \\n            \\n              has unverified assumptions11% (conf 88%)\\n              \\n            target domaincorporate_p0readiness scoreScore 3 / 3\"}"
+    },
+    {
+      "name": "[1920 http://] Zero console/page errors",
+      "mode": "MOCKED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Mobile 390px: zero horizontal overflow & zero errors",
+      "mode": "DETERMINISTIC",
+      "pass": true,
+      "detail": ""
+    }
+  ]
+}

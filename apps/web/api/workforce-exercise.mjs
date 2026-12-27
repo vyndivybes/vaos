@@ -1,11 +1,12 @@
 import {parseCookies,SESSION_COOKIE,verifySessionToken,sha256} from '../lib/auth.mjs';
 import {createSupabaseControlStore} from '../../../platform/persistence/supabase-store.mjs';
+import {createStagingDoPrelaunchStore} from '../lib/staging-quota-object.mjs';
 import {executePreparedRole,sourceHash} from '../../../agents/workforce/prepare-executor.mjs';
 import {exerciseSource,exerciseManifest,EXERCISE_ORDER} from '../../../platform/qualification/workforce-exercise-cases.mjs';
 
 const FOUNDER='shyamsundhar1982@gmail.com';
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
-const defaultStore=env=>createSupabaseControlStore({url:env?.SUPABASE_URL,serverSecret:env?.VAOS_DB_RPC_SECRET});
+const defaultStore=env=>env?.STAGING_QUOTA_DO?createStagingDoPrelaunchStore(env.STAGING_QUOTA_DO):createSupabaseControlStore({url:env?.SUPABASE_URL,serverSecret:env?.VAOS_DB_RPC_SECRET});
 export function createWorkforceExerciseHandler({getStore=defaultStore,now=()=>new Date()}={}){
  return async(req,res)=>{
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');

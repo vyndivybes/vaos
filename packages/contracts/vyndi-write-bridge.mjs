@@ -49,6 +49,13 @@ export const VYNDI_BRIDGE_ROUTES=freeze([
     description:'Signed read-only repository-pinned VEDM engineering authority graph; not current ERP release authorization.'
   }),
   route({
+    actionType:'COPILOT.QUERY_VIBPE',employeeId:'knowledge',
+    effectClass:EFFECT.READ,state:ROUTE_STATE.READ_READY,executionEnabled:true,
+    sourceFile:'src/lib/vibpe-governance-server.ts',authority:'queryVibpeGovernanceCopilot',
+    verificationRefs:['vyndios:vibpe-governance-copilot','readOnly'],
+    description:'Signed read-only query against VYNDI OS ViBPE Co-Pilot 2.0 governed-record handlers; zero writes, zero LLM fabrication.'
+  }),
+  route({
     actionType:'ORCHESTRATOR.OBSERVE_ENTERPRISE_BI',employeeId:'orchestrator',effectClass:EFFECT.READ,
     state:ROUTE_STATE.READ_READY,executionEnabled:true,
     sourceFile:'src/lib/vaos-enterprise-bi-read.ts',authority:'getEnterpriseBusinessIntelligence',

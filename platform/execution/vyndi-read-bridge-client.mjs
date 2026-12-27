@@ -78,6 +78,8 @@ export function createVyndiReadBridgeClient({
             ? { projectId: job.payload?.projectId } : {}),
           ...(job.actionType === 'FINANCE.OBSERVE_STATEMENTS'
             ? { fromDate: job.payload?.fromDate, toDate: job.payload?.toDate } : {}),
+          ...(job.actionType === 'COPILOT.QUERY_VIBPE'
+            ? { question: String(job.payload?.question ?? '').trim().slice(0, 1800) } : {}),
         },
       });
       const timestamp = String(now());

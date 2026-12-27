@@ -1619,6 +1619,11 @@
       return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
     }
 
+    if (name === 'read_legacy_reconciliation_plan') {
+      const r = await apiJson('/api/legacy-reconciliation');
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
     return { ok: false, error: 'TOOL_NOT_ALLOWLISTED' };
   }
 
@@ -1973,7 +1978,13 @@
 
   // Expose minimal read-only diagnostic hook + Gemini 49-capability client bridge
   window.__VAOS_V9_IT12_RUNTIME__ = Object.freeze({
-    version: 'V9_IT16_ENTERPRISE_DECISION_INTELLIGENCE',
+    version: 'V9_IT16A_LEGACY_RECONCILIATION',
+    legacyReconciliation: Object.freeze({
+      getSummary: () => apiJson('/api/legacy-reconciliation'),
+      recordOverride: (payload) => apiJson('/api/legacy-reconciliation', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'RECORD_DISPOSITION_OVERRIDE', ...payload }) }),
+      lockPlan: (payload) => apiJson('/api/legacy-reconciliation', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'LOCK_IT16A_RECONCILIATION', ...payload }) }),
+      deleteMarker: (marker) => apiJson('/api/legacy-reconciliation', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'DELETE_TEST_MARKER', marker }) }),
+    }),
     decisionIntelligence: Object.freeze({
       getDashboard: () => apiJson('/api/decision-intelligence?view=dashboard'),
       getIndices: () => apiJson('/api/decision-intelligence?view=indices'),

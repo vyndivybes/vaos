@@ -228,3 +228,110 @@ test('IT19 Wave 2A records non-retryable hold receipt on live write 5xx/unknown 
   assert.equal(get.payload.data.proposals[0].status, 'EXECUTION_UNKNOWN_HOLD');
   assert.equal(get.payload.data.receipts[0].retryable, false);
 });
+
+test('IT19 Wave 2B validates PROCUREMENT.CREATE_PO and MAINTENANCE.OPEN_WORK_ORDER, blocks liveExecute (403) and enforces corrective failureMode', async () => {
+  const r2 = createMemoryR2();
+  const handler = createStage2MakerCheckerHandler({ sessionVerifier: () => FOUNDER });
+
+  // PO draft proposal -> 201
+  const poProp = makeRes();
+  await handler(makeReq({
+    method: 'POST',
+    env: { VAOS_ARTIFACTS: r2 },
+    body: {
+      action: 'propose_draft',
+      actionType: 'PROCUREMENT.CREATE_PO',
+      id: 'po-canary-2b',
+      supplierId: 'sup-toray-01',
+      unitPriceInr: 48500,
+      expectedReceiptOn: '2027-01-15',
+      paymentTermsDays: 30,
+      sourceReference: 'SHORTAGE-RESIN-01',
+      requestedBy: 'procurement.maker@vayushastr.in',
+      testMarker: 'it19-2b',
+    },
+  }), poProp);
+  assert.equal(poProp.statusCode, 201);
+  assert.equal(poProp.payload.data.proposal.wave, '2B');
+  assert.equal(poProp.payload.data.proposal.payload.supplierId, 'SUP-TORAY-01');
+  assert.equal(poProp.payload.data.proposal.payload.autoCommittedToSupplier, false);
+
+  // Wave 2B liveExecute must fail closed with 403
+  const poLive = makeRes();
+  await handler(makeReq({
+    method: 'POST',
+    env: { VAOS_ARTIFACTS: r2 },
+    body: {
+      action: 'approve_draft',
+      draftId: poProp.payload.data.proposal.draftId,
+      approvedBy: 'shyamsundhar1982@gmail.com',
+      liveExecute: true,
+    },
+  }), poLive);
+  assert.equal(poLive.statusCode, 403);
+  assert.equal(poLive.payload.error.code, 'STAGE2_LIVE_WRITE_NOT_COMMISSIONED');
+
+  // Wave 2B receipt-only approval -> 200
+  const poAppr = makeRes();
+  await handler(makeReq({
+    method: 'POST',
+    env: { VAOS_ARTIFACTS: r2 },
+    body: {
+      action: 'approve_draft',
+      draftId: poProp.payload.data.proposal.draftId,
+      approvedBy: 'shyamsundhar1982@gmail.com',
+      liveExecute: false,
+    },
+  }), poAppr);
+  assert.equal(poAppr.statusCode, 200);
+  assert.equal(poAppr.payload.data.receipt.executionResult.autoCommittedToSupplier, false);
+
+  // Corrective MWO without failureMode -> 400
+  const mwoBad = makeRes();
+  await handler(makeReq({
+    method: 'POST',
+    env: { VAOS_ARTIFACTS: r2 },
+    body: {
+      action: 'propose_draft',
+      actionType: 'MAINTENANCE.OPEN_WORK_ORDER',
+      equipmentId: 'CURE-01',
+      type: 'corrective',
+      title: 'Autoclave vacuum leak',
+      sourceReference: 'ASSET-ALERT-01',
+      requestedBy: 'maint.maker@vayushastr.in',
+    },
+  }), mwoBad);
+  assert.equal(mwoBad.statusCode, 400);
+  assert.equal(mwoBad.payload.error.code, 'STAGE2_MWO_FAILURE_MODE_REQUIRED');
+
+  // Corrective MWO with failureMode -> 201
+  const mwoOk = makeRes();
+  await handler(makeReq({
+    method: 'POST',
+    env: { VAOS_ARTIFACTS: r2 },
+    body: {
+      action: 'propose_draft',
+      actionType: 'MAINTENANCE.OPEN_WORK_ORDER',
+      equipmentId: 'CURE-01',
+      type: 'corrective',
+      priority: 'high',
+      title: 'Autoclave vacuum leak',
+      failureMode: 'Seal degradation on port B',
+      sourceReference: 'ASSET-ALERT-01',
+      requestedBy: 'maint.maker@vayushastr.in',
+      testMarker: 'it19-2b',
+    },
+  }), mwoOk);
+  assert.equal(mwoOk.statusCode, 201);
+  assert.equal(mwoOk.payload.data.proposal.payload.returnToServiceHumanSigned, true);
+
+  // RETURN_TO_SERVICE remains locked -> 403
+  const rts = makeRes();
+  await handler(makeReq({
+    method: 'POST',
+    env: { VAOS_ARTIFACTS: r2 },
+    body: { action: 'propose_draft', actionType: 'MAINTENANCE.RETURN_TO_SERVICE' },
+  }), rts);
+  assert.equal(rts.statusCode, 403);
+  assert.equal(rts.payload.error.code, 'STAGE2_ACTION_NOT_COMMISSIONED');
+});

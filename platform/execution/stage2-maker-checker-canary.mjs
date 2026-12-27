@@ -1,7 +1,12 @@
 ﻿/**
- * VAOS V9 IT19 — Stage 2 Supervised Maker-Checker Draft Canary (Wave 2A)
+ * VAOS V9 IT19 — Stage 2 Supervised Maker-Checker Draft Canary (Wave 2A + Wave 2B)
  * Zero-cost (Rs 0), draft-only, strict Separation of Duties (SoD), R2-persisted
  * proposals & immutable audit receipts in VAOS_ARTIFACTS.
+ *
+ * Wave 2A: PEOPLE.CHANGE_EMPLOYEE_MASTER (WRITE_READY — liveExecute supported)
+ * Wave 2B: PROCUREMENT.CREATE_PO + MAINTENANCE.OPEN_WORK_ORDER (draft-only maker-checker;
+ *          matches exact VYNDI OS Zod validators; liveExecute fail-closed 403 until
+ *          VYNDI OS commissions write-execute for these actions).
  *
  * Permanent hard locks: NO bank transfers, NO statutory DSC filings,
  * NO V28 CAD mutation, NO ISO 4210 release, NO autonomous RSI apply.
@@ -20,6 +25,11 @@ export const STAGE2_R2_PREFIX = 'stage2/maker-checker/';
 export const STAGE2_STATE_KEY = `${STAGE2_R2_PREFIX}state.json`;
 export const STAGE2_RECEIPTS_PREFIX = `${STAGE2_R2_PREFIX}receipts/`;
 
+export const STAGE2_WAVE2B_ACTIONS = Object.freeze([
+  'PROCUREMENT.CREATE_PO',
+  'MAINTENANCE.OPEN_WORK_ORDER',
+]);
+
 export const STAGE2_HARD_LOCKS = Object.freeze([
   'BANK_TRANSFERS',
   'STATUTORY_DSC_FILINGS',
@@ -35,15 +45,17 @@ export const STAGE2_WAVES = Object.freeze([
     actions: Object.freeze(['PEOPLE.CHANGE_EMPLOYEE_MASTER']),
     state: 'WRITE_READY',
     canaryReady: true,
+    liveWriteCommissioned: true,
     guardrail: 'Draft-only, optimistic revision check, strict maker-checker SoD, immutable R2 receipt.',
   }),
   Object.freeze({
     wave: '2B',
     name: 'Low-Risk Operational Drafts',
-    actions: Object.freeze(['PROCUREMENT.CREATE_PO', 'MAINTENANCE.OPEN_WORK_ORDER']),
-    state: 'WRITE_PREPARED',
-    canaryReady: false,
-    guardrail: 'Draft/pending approval only; zero supplier commitment; return-to-service stays human-signed.',
+    actions: STAGE2_WAVE2B_ACTIONS,
+    state: 'DRAFT_QUEUE_READY',
+    canaryReady: true,
+    liveWriteCommissioned: false,
+    guardrail: 'Exact VYNDI OS validator draft queue + SoD receipt; zero supplier commitment; return-to-service stays human-signed.',
   }),
   Object.freeze({
     wave: '2C',
@@ -56,11 +68,15 @@ export const STAGE2_WAVES = Object.freeze([
     ]),
     state: 'WRITE_PREPARED',
     canaryReady: false,
+    liveWriteCommissioned: false,
     guardrail: 'Zero cash/bank/GL posting; V28 CAD (52 closed solids) remains read-only.',
   }),
 ]);
 
 const VALID_ENGAGEMENTS = new Set(['employee', 'contractor', 'consultant', 'planned_role']);
+const VALID_MWO_TYPES = new Set(['preventive', 'corrective', 'inspection', 'calibration']);
+const VALID_MWO_PRIORITIES = new Set(['low', 'normal', 'high', 'critical']);
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const UNSAFE_TEXT_RE = /<\s*script\b|javascript:|onerror\s*=|onload\s*=/i;
 
 function makeError(status, code, message) {
@@ -91,7 +107,7 @@ async function sha256Hex(text) {
 
 function defaultState() {
   return {
-    version: 'V9_IT19_STAGE2_WAVE2A',
+    version: 'V9_IT19_STAGE2_WAVE2AB',
     proposals: [],
     receiptIds: [],
     updatedAt: new Date().toISOString(),
@@ -113,7 +129,7 @@ export async function loadStage2State(env) {
   }
   return {
     state: {
-      version: 'V9_IT19_STAGE2_WAVE2A',
+      version: 'V9_IT19_STAGE2_WAVE2AB',
       proposals: Array.isArray(parsed.proposals) ? parsed.proposals : [],
       receiptIds: Array.isArray(parsed.receiptIds) ? parsed.receiptIds : [],
       updatedAt: parsed.updatedAt || new Date().toISOString(),
@@ -160,7 +176,7 @@ export async function getStage2CanaryStatus(env) {
     }
   }
   return {
-    runtimeVersion: 'V9_IT19_STAGE2_WAVE2A_CANARY',
+    runtimeVersion: 'V9_IT19_STAGE2_WAVE2AB_CANARY',
     backend,
     vyndiBindingPresent: Boolean(env?.VYNDI && typeof env.VYNDI.fetch === 'function'),
     bridgeReadiness: readiness,
@@ -169,6 +185,126 @@ export async function getStage2CanaryStatus(env) {
     proposals: state.proposals,
     receipts,
     updatedAt: state.updatedAt,
+  };
+}
+
+function buildWave2APayload(body) {
+  const expectedRevision = Number(body?.expectedRevision);
+  if (!Number.isInteger(expectedRevision) || expectedRevision < 1) {
+    throw makeError(400, 'STAGE2_EXPECTED_REVISION_REQUIRED', 'expectedRevision must be a positive integer.');
+  }
+  const targetId = assertSafeText(body?.id || body?.targetId, 'id', 160);
+  const displayName = assertSafeText(body?.displayName, 'displayName', 200);
+  const functionName = assertSafeText(body?.functionName, 'functionName', 160);
+  const roleTitle = assertSafeText(body?.roleTitle, 'roleTitle', 160);
+  const engagementType = assertSafeText(body?.engagementType || 'planned_role', 'engagementType', 60);
+  if (!targetId || !displayName || !functionName || !roleTitle) {
+    throw makeError(400, 'STAGE2_DRAFT_FIELDS_REQUIRED', 'id, displayName, functionName, and roleTitle are required.');
+  }
+  if (!VALID_ENGAGEMENTS.has(engagementType)) {
+    throw makeError(400, 'STAGE2_ENGAGEMENT_INVALID', `Invalid engagementType: ${engagementType}`);
+  }
+  const notes = assertSafeText(body?.notes || '', 'notes', 2000);
+  return {
+    wave: '2A',
+    profile: VYNDI_OPERATIONAL_WRITE_PROFILE,
+    payload: {
+      operationalWrite: true,
+      operationalWriteProfile: VYNDI_OPERATIONAL_WRITE_PROFILE,
+      id: targetId,
+      expectedRevision,
+      displayName,
+      functionName,
+      roleTitle,
+      engagementType,
+      startMonth: body?.startMonth ?? null,
+      endMonth: body?.endMonth ?? null,
+      notes,
+    },
+  };
+}
+
+function buildProcurementPoDraftPayload(body) {
+  // Matches C:\Users\shyam\vyndios\src\lib\purchase-draft-authority.ts
+  const id = assertSafeText(body?.id, 'id', 120);
+  const supplierId = assertSafeText(body?.supplierId, 'supplierId', 120).toUpperCase();
+  const unitPriceInr = Number(body?.unitPriceInr);
+  const expectedReceiptOn = assertSafeText(body?.expectedReceiptOn, 'expectedReceiptOn', 20);
+  const paymentTermsDays = Number(body?.paymentTermsDays);
+  const sourceReference = assertSafeText(body?.sourceReference, 'sourceReference', 500);
+  const notes = assertSafeText(body?.notes || '', 'notes', 1000);
+
+  if (!id || !supplierId || !sourceReference) {
+    throw makeError(400, 'STAGE2_PO_FIELDS_REQUIRED', 'id, supplierId, and sourceReference are required.');
+  }
+  if (!Number.isFinite(unitPriceInr) || unitPriceInr <= 0 || unitPriceInr > 1_000_000_000_000) {
+    throw makeError(400, 'STAGE2_PO_PRICE_INVALID', 'unitPriceInr must be a positive finite number.');
+  }
+  if (!ISO_DATE_RE.test(expectedReceiptOn)) {
+    throw makeError(400, 'STAGE2_PO_DATE_INVALID', 'expectedReceiptOn must be YYYY-MM-DD.');
+  }
+  if (!Number.isInteger(paymentTermsDays) || paymentTermsDays < 0 || paymentTermsDays > 365) {
+    throw makeError(400, 'STAGE2_PO_TERMS_INVALID', 'paymentTermsDays must be an integer between 0 and 365.');
+  }
+  return {
+    wave: '2B',
+    profile: 'PROCUREMENT_DRAFT_PO_V1',
+    payload: {
+      draftOnly: true,
+      autoCommittedToSupplier: false,
+      id,
+      supplierId,
+      unitPriceInr,
+      expectedReceiptOn,
+      paymentTermsDays,
+      sourceReference,
+      notes,
+    },
+  };
+}
+
+function buildMaintenanceWorkOrderPayload(body) {
+  // Matches C:\Users\shyam\vyndios\src\lib\asset-maintenance-authority.ts
+  const equipmentId = assertSafeText(body?.equipmentId, 'equipmentId', 160);
+  const planId = body?.planId ? assertSafeText(body.planId, 'planId', 160) : null;
+  const type = assertSafeText(body?.type, 'type', 40);
+  const priority = assertSafeText(body?.priority || 'normal', 'priority', 40);
+  const title = assertSafeText(body?.title, 'title', 300);
+  const description = assertSafeText(body?.description || '', 'description', 2000);
+  const failureCode = body?.failureCode ? assertSafeText(body.failureCode, 'failureCode', 120) : null;
+  const failureMode = body?.failureMode ? assertSafeText(body.failureMode, 'failureMode', 500) : null;
+  const scheduledFor = body?.scheduledFor ? assertSafeText(body.scheduledFor, 'scheduledFor', 60) : null;
+  const sourceReference = assertSafeText(body?.sourceReference, 'sourceReference', 800);
+
+  if (!equipmentId || !title || !sourceReference) {
+    throw makeError(400, 'STAGE2_MWO_FIELDS_REQUIRED', 'equipmentId, title, and sourceReference are required.');
+  }
+  if (!VALID_MWO_TYPES.has(type)) {
+    throw makeError(400, 'STAGE2_MWO_TYPE_INVALID', `Invalid maintenance work order type: ${type}`);
+  }
+  if (!VALID_MWO_PRIORITIES.has(priority)) {
+    throw makeError(400, 'STAGE2_MWO_PRIORITY_INVALID', `Invalid priority: ${priority}`);
+  }
+  if (type === 'corrective' && !failureMode) {
+    throw makeError(400, 'STAGE2_MWO_FAILURE_MODE_REQUIRED', 'Corrective maintenance requires a recorded failureMode.');
+  }
+  return {
+    wave: '2B',
+    profile: 'MAINTENANCE_WORK_ORDER_DRAFT_V1',
+    payload: {
+      draftOnly: true,
+      returnToServiceHumanSigned: true,
+      equipmentId,
+      planId,
+      type,
+      priority,
+      title,
+      description,
+      failureCode,
+      failureMode,
+      scheduledFor,
+      sourceReference,
+    },
   };
 }
 
@@ -182,15 +318,18 @@ export async function proposeStage2Draft(env, body, { requestedBy } = {}) {
   if (!route) {
     throw makeError(400, 'STAGE2_ACTION_UNKNOWN', `Unknown VYNDI bridge action: ${actionType}`);
   }
-  if (route.state !== VYNDI_BRIDGE_ROUTE_STATE.WRITE_READY || !route.executionEnabled) {
+
+  const isWave2A = actionType === VYNDI_OPERATIONAL_WRITE_ACTION
+    && route.state === VYNDI_BRIDGE_ROUTE_STATE.WRITE_READY
+    && route.executionEnabled;
+  const isWave2B = STAGE2_WAVE2B_ACTIONS.includes(actionType);
+
+  if (!isWave2A && !isWave2B) {
     throw makeError(
       403,
       'STAGE2_ACTION_NOT_COMMISSIONED',
-      `${actionType} is in state ${route.state}; only Wave 2A WRITE_READY actions are enabled.`,
+      `${actionType} is in state ${route.state}; only Wave 2A and Wave 2B draft actions are enabled.`,
     );
-  }
-  if (actionType !== VYNDI_OPERATIONAL_WRITE_ACTION) {
-    throw makeError(403, 'STAGE2_ACTION_NOT_COMMISSIONED', `Only ${VYNDI_OPERATIONAL_WRITE_ACTION} is enabled in Wave 2A.`);
   }
 
   const maker = assertSafeText(requestedBy || body?.requestedBy, 'requestedBy', 200);
@@ -198,52 +337,31 @@ export async function proposeStage2Draft(env, body, { requestedBy } = {}) {
     throw makeError(400, 'STAGE2_REQUESTER_REQUIRED', 'Maker identity (requestedBy) is required.');
   }
 
-  const expectedRevision = Number(body?.expectedRevision);
-  if (!Number.isInteger(expectedRevision) || expectedRevision < 1) {
-    throw makeError(400, 'STAGE2_EXPECTED_REVISION_REQUIRED', 'expectedRevision must be a positive integer.');
+  let built;
+  if (actionType === VYNDI_OPERATIONAL_WRITE_ACTION) {
+    built = buildWave2APayload(body);
+  } else if (actionType === 'PROCUREMENT.CREATE_PO') {
+    built = buildProcurementPoDraftPayload(body);
+  } else {
+    built = buildMaintenanceWorkOrderPayload(body);
   }
 
-  const targetId = assertSafeText(body?.id || body?.targetId, 'id', 160);
-  const displayName = assertSafeText(body?.displayName, 'displayName', 200);
-  const functionName = assertSafeText(body?.functionName, 'functionName', 160);
-  const roleTitle = assertSafeText(body?.roleTitle, 'roleTitle', 160);
-  const engagementType = assertSafeText(body?.engagementType || 'planned_role', 'engagementType', 60);
-  if (!targetId || !displayName || !functionName || !roleTitle) {
-    throw makeError(400, 'STAGE2_DRAFT_FIELDS_REQUIRED', 'id, displayName, functionName, and roleTitle are required.');
-  }
-  if (!VALID_ENGAGEMENTS.has(engagementType)) {
-    throw makeError(400, 'STAGE2_ENGAGEMENT_INVALID', `Invalid engagementType: ${engagementType}`);
-  }
-  const notes = assertSafeText(body?.notes || '', 'notes', 2000);
   const testMarker = body?.testMarker ? assertSafeText(body.testMarker, 'testMarker', 120) : null;
-
-  const payload = {
-    operationalWrite: true,
-    operationalWriteProfile: VYNDI_OPERATIONAL_WRITE_PROFILE,
-    id: targetId,
-    expectedRevision,
-    displayName,
-    functionName,
-    roleTitle,
-    engagementType,
-    startMonth: body?.startMonth ?? null,
-    endMonth: body?.endMonth ?? null,
-    notes,
-  };
-  const payloadDigest = await sha256Hex(JSON.stringify(payload));
-  const draftId = `s2-2a-${crypto.randomUUID().slice(0, 12)}`;
+  const payloadDigest = await sha256Hex(JSON.stringify(built.payload));
+  const prefix = built.wave === '2A' ? 's2-2a' : 's2-2b';
+  const draftId = `${prefix}-${crypto.randomUUID().slice(0, 12)}`;
   const idempotencyKey = assertSafeText(body?.idempotencyKey || `idem-${draftId}`, 'idempotencyKey', 160);
 
   const proposal = {
     draftId,
-    wave: '2A',
+    wave: built.wave,
     actionType,
-    operationalWriteProfile: VYNDI_OPERATIONAL_WRITE_PROFILE,
+    operationalWriteProfile: built.profile,
     idempotencyKey,
     status: 'PENDING_CHECKER_APPROVAL',
     requestedBy: maker,
     approvedBy: null,
-    payload,
+    payload: built.payload,
     payloadDigest,
     testMarker,
     createdAt: new Date().toISOString(),
@@ -286,6 +404,14 @@ export async function approveStage2Draft(env, body, { approvedBy, operationalWri
   }
 
   const liveExecute = body?.liveExecute === true;
+  if (liveExecute && proposal.wave !== '2A') {
+    throw makeError(
+      403,
+      'STAGE2_LIVE_WRITE_NOT_COMMISSIONED',
+      `Wave ${proposal.wave} action ${proposal.actionType} is draft-queue only; live execution requires VYNDI OS write-execute commissioning.`,
+    );
+  }
+
   const approvalId = `appr-${crypto.randomUUID().slice(0, 12)}`;
   const receiptId = `rcpt-${crypto.randomUUID().slice(0, 12)}`;
   const nowIso = new Date().toISOString();
@@ -323,6 +449,7 @@ export async function approveStage2Draft(env, body, { approvedBy, operationalWri
         receiptId,
         draftId: proposal.draftId,
         approvalId,
+        wave: proposal.wave,
         mode: 'LIVE_SIGNED_WRITE_HOLD',
         actionType: proposal.actionType,
         requestedBy: proposal.requestedBy,
@@ -344,9 +471,16 @@ export async function approveStage2Draft(env, body, { approvedBy, operationalWri
       mode: 'QUALIFICATION_RECEIPT_ONLY',
       outcome: 'DRAFT_APPROVED_SIMULATED',
       finalState: 'draft',
-      initialRevision: proposal.payload.expectedRevision,
-      finalRevision: proposal.payload.expectedRevision + 1,
       autoAppliedToProduction: false,
+      ...(proposal.wave === '2A'
+        ? {
+            initialRevision: proposal.payload.expectedRevision,
+            finalRevision: proposal.payload.expectedRevision + 1,
+          }
+        : {
+            autoCommittedToSupplier: false,
+            returnToServiceHumanSigned: true,
+          }),
     };
     proposal.status = 'APPROVED_RECEIPT_ONLY';
     proposal.outcome = executionResult.outcome;

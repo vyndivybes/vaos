@@ -24,5 +24,3 @@ apps/companion/.runtime/
 eng.traineddata
 .dev.vars
 .dev.vars.*
-.neon
-/apps/web/generated-neon-signup.js

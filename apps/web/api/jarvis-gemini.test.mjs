@@ -132,7 +132,7 @@ test('bounded retry: one retry on 5xx, none on 429; timeouts map to GEMINI_TIMEO
   assert.equal(n,1);assert.equal(res.status,429);assert.equal((await body(res)).error,'GEMINI_PROVIDER_LIMIT');
   n=0;h=make(async()=>{n++;const e=new Error('t');e.name='TimeoutError';throw e;});
   res=await h(req({operation:'CHAT',model:'gemini-4-hydrogen',text:'a'}));
-  assert.equal(n,2);assert.equal(res.status,504);assert.equal((await body(res)).error,'GEMINI_TIMEOUT');
+  assert.equal(n,(LIMITS.retries+1)*2);assert.equal(res.status,504);assert.equal((await body(res)).error,'GEMINI_TIMEOUT');
 });
 
 test('LIVE_TOKEN accounts for session quota units and mints a single-use, model-constrained ephemeral token only',async()=>{
@@ -186,21 +186,39 @@ test('LIVE_TOKEN binds 35 read-only autonomous UI/telemetry/Gemini/IT13-memory t
     'toggle_live_vision','run_gemini_grounded_research','run_structured_extraction','manage_file_search_rag',
     'run_studio_media_generation','run_batch_or_embedding_job','run_adk_multi_agent_panel',
     'recall_enterprise_memory','record_founder_decision','delete_enterprise_memory','read_workforce_accomplishments','run_management_briefing',
+    'read_workforce_audit','read_employee_competency_and_sops','manage_workforce_task','read_employee_performance_dashboard','run_workforce_exam_or_certification',
+    'decompose_enterprise_mission','manage_enterprise_mission','inspect_mission_status_and_approvals','verify_or_recover_mission_task','read_orchestration_optimization',
+    'read_enterprise_kpi_indices','run_financial_and_scenario_forecast','evaluate_strategic_decision','read_risk_and_early_warnings','read_investor_and_feasibility_readiness',
+    'read_legacy_reconciliation_plan','read_consolidated_qualification_and_governance',
+    'read_engineering_twin_summary','read_product_twin_and_cad_baseline','read_factory_twin_and_bom',
+    'run_manufacturing_process_simulation','run_composite_laminate_analysis',
+    'read_operational_commissioning_status','read_release_gates_and_rollback_playbook','run_commissioning_readiness_drill',
+    'read_federated_engineering_os','record_veloxis_studio_handoff','run_federated_vyndi_sync',
+    'read_startup_investor_bank_kpis','compute_bank_cma_and_unit_economics','run_governed_rsi_improvement_cycle',
   ]){
     assert.ok(declNames.includes(expected),`missing tool ${expected}`);
   }
-  assert.equal(declNames.length,35);
+  assert.equal(declNames.length,66);
   assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',context:'x'.repeat(6001)}))).status,422);
   assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',tools:'yes'}))).status,422);
 });
 
-test('GET status exposes 49 integrated Gemini capabilities, 35 Live tools (IT13 memory), and excludes Live Avatars (#3)',async()=>{
+test('GET status exposes 49 integrated Gemini capabilities, 66 Live tools (IT13-IT18B), and excludes Live Avatars (#3)',async()=>{
   const h=make(async()=>ok({}));
   const d=(await body(await h({...req(undefined),method:'GET'}))).data;
   assert.equal(d.capabilities.totalIntegrated,49);
   assert.deepEqual(d.capabilities.excluded,['live_avatars_mp4']);
-  assert.equal(d.capabilities.liveToolsCount,35);
+  assert.equal(d.capabilities.liveToolsCount,66);
   assert.equal(d.capabilities.enterpriseMemoryIT13,true);
+  assert.equal(d.capabilities.workforceIntelligenceIT14,true);
+  assert.equal(d.capabilities.workforceOrchestrationIT15,true);
+  assert.equal(d.capabilities.decisionIntelligenceIT16,true);
+  assert.equal(d.capabilities.legacyReconciliationIT16A,true);
+  assert.equal(d.capabilities.nativeMigrationClosureIT16B,true);
+  assert.equal(d.capabilities.engineeringTwinIT17,true);
+  assert.equal(d.capabilities.operationalCommissioningIT18,true);
+  assert.equal(d.capabilities.vedmVeloxisVyndiFederationIT18A,true);
+  assert.equal(d.capabilities.kpiBankInvestorRsiIT18B,true);
   assert.equal(d.voicesCount,30);
 });
 

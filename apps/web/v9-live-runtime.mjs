@@ -76,9 +76,9 @@
     } else if (appName === 'Factory Twin') {
       if (badge) {
         badge.className = 'prov-badge verified';
-        badge.textContent = 'GOVERNED V8 TWIN';
+        badge.textContent = 'IT17 NEW TWIN (V8 RETIRED)';
       }
-      actionBar.prepend(createAppLink('factory-twin', '/v8#factory/0', 'Open Governed Factory Twin ↗', false));
+      actionBar.prepend(createAppLink('factory-twin', '/v9#it17-factory-twin', 'IT17 New Factory & Product Twin (V28 CAD Protected)', false));
       panel.dataset.v9AppWiredName = appName;
     } else if (appName === 'Digital Twin') {
       if (badge) {
@@ -173,6 +173,24 @@
     btnAll.className = 'btn-pill';
     btnAll.textContent = 'Prepare All 16 Roles';
 
+    const btnPerf = document.createElement('button');
+    btnPerf.type = 'button';
+    btnPerf.className = 'btn-pill';
+    btnPerf.dataset.v9It14DashboardBtn = '1';
+    btnPerf.textContent = 'Employee Dashboard';
+
+    const btnOrch = document.createElement('button');
+    btnOrch.type = 'button';
+    btnOrch.className = 'btn-pill';
+    btnOrch.dataset.v9It15OrchestrationBtn = '1';
+    btnOrch.textContent = 'Mission Command Centre';
+
+    const btnDec = document.createElement('button');
+    btnDec.type = 'button';
+    btnDec.className = 'btn-pill';
+    btnDec.dataset.v9It16DecisionBtn = '1';
+    btnDec.textContent = 'Strategic Decision Dashboard';
+
     const status = document.createElement('span');
     status.setAttribute('role', 'status');
     status.className = 'p10-note';
@@ -248,7 +266,97 @@
       }
     });
 
-    bar.append(btnEx, btnAll, status);
+    btnPerf.addEventListener('click', async () => {
+      const roleId = getActiveRoleId(detail);
+      btnPerf.disabled = true;
+      status.textContent = `Loading IT14 performance dashboard for ${roleId}…`;
+      try {
+        const r = await apiJson(`/api/workforce-intelligence?view=dashboard&employeeId=${encodeURIComponent(roleId)}`);
+        const d = r.json?.data;
+        if (r.ok && d) {
+          const m = d.metrics || {};
+          const cert = d.certification?.status || 'PENDING_INDEPENDENT_VERIFICATION';
+          const exam = m.latestPracticalExamScore !== null && m.latestPracticalExamScore !== undefined ? `${m.latestPracticalExamScore}/100` : 'NOT_RUN';
+          status.textContent = `IT14 (${roleId}): ${d.competencyMatrix?.actionCount || 0} actions · ${d.departmentSops?.sopDocuments?.length || 0} SOPs · Exam=${exam} · Tasks=${m.tasksVerified || 0}/${m.tasksAssigned || 0} · Cert=${cert}`;
+        } else {
+          status.textContent = `IT14 dashboard unavailable (${roleId}): HTTP ${r.status}`;
+        }
+      } catch {
+        status.textContent = `Network unavailable for ${roleId} dashboard`;
+      } finally {
+        btnPerf.disabled = false;
+      }
+    });
+
+    btnOrch.addEventListener('click', async () => {
+      btnOrch.disabled = true;
+      status.textContent = 'Loading IT15 Mission Command Centre…';
+      try {
+        const r = await apiJson('/api/workforce-orchestration?view=summary');
+        const d = r.json?.data;
+        if (r.ok && d) {
+          const opt = d.optimization || {};
+          const pendingApr = d.approvals?.pendingCount || 0;
+          status.textContent = `IT15 Command Centre: ${opt.totalMissions || 0} missions (${opt.completedMissions || 0} completed · ${opt.blockedMissions || 0} blocked) · ${pendingApr} Founder approvals pending · ${opt.verifiedTasks || 0}/${opt.totalTasks || 0} verified tasks · ₹${opt.costPerCompletedMissionInr || 0}/mission · businessEffectsExecuted=false`;
+        } else {
+          status.textContent = `IT15 Command Centre unavailable: HTTP ${r.status}`;
+        }
+      } catch {
+        status.textContent = 'Network unavailable for IT15 Mission Command Centre';
+      } finally {
+        btnOrch.disabled = false;
+      }
+    });
+
+    btnDec.addEventListener('click', async () => {
+      btnDec.disabled = true;
+      status.textContent = 'Loading IT16 Founder Strategic Decision Dashboard…';
+      try {
+        const [decR, orchR] = await Promise.all([
+          apiJson('/api/decision-intelligence?view=dashboard'),
+          apiJson('/api/workforce-orchestration?view=summary'),
+        ]);
+        const d = decR.json?.data;
+        const o = orchR.json?.data;
+        if (decR.ok && d) {
+          const idx = d.indices || {};
+          const summaryLine = `IT16 Composite=${d.compositeEnterpriseIndex}/100 · SI=${idx.scalabilityIndex?.score} · IRI=${idx.investmentReadinessIndex?.score} · MRI=${idx.manufacturingReadinessIndex?.score} · FVI=${idx.financialViabilityIndex?.score} · ERGI=${idx.enterpriseRiskGovernanceIndex?.score} · WOI=${idx.workforceOperationalIndex?.score} · Warnings=${d.earlyWarnings?.length || 0} · Approvals=${o?.approvals?.pendingCount || 0}`;
+          status.textContent = summaryLine;
+          let drawer = document.getElementById('v9It16DecisionDrawer');
+          if (!drawer) {
+            drawer = document.createElement('div');
+            drawer.id = 'v9It16DecisionDrawer';
+            drawer.style.cssText = 'margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(140,180,255,0.28);background:rgba(12,18,28,0.68);font-size:12px;line-height:1.45;';
+            detail.appendChild(drawer);
+          }
+          drawer.textContent = '';
+          const h = document.createElement('div');
+          h.style.cssText = 'font-weight:600;margin-bottom:6px;';
+          h.textContent = `VAYUSHASTR Strategic Decision Intelligence (Composite ${d.compositeEnterpriseIndex}/100 · businessEffectsExecuted=false · fabricatedRecords=0)`;
+          const ul = document.createElement('ul');
+          ul.style.cssText = 'margin:4px 0 0 16px;padding:0;';
+          for (const item of Object.values(idx)) {
+            const li = document.createElement('li');
+            li.textContent = `${item.code} (${item.name}): ${item.score}/100 — ${item.band}`;
+            ul.appendChild(li);
+          }
+          for (const w of (d.earlyWarnings || []).slice(0, 4)) {
+            const li = document.createElement('li');
+            li.textContent = `[${w.severity}] ${w.message}`;
+            ul.appendChild(li);
+          }
+          drawer.append(h, ul);
+        } else {
+          status.textContent = `IT16 Decision Dashboard unavailable: HTTP ${decR.status}`;
+        }
+      } catch {
+        status.textContent = 'Network unavailable for IT16 Decision Dashboard';
+      } finally {
+        btnDec.disabled = false;
+      }
+    });
+
+    bar.append(btnEx, btnAll, btnPerf, btnOrch, btnDec, status);
     detail.appendChild(bar);
   }
 
@@ -381,13 +489,14 @@
     wakeLock: null,
     reconnectAttempts: [],
     lastCloseCode: null,
+    lastCloseReason: '',
     sessionResumptionHandle: null,
     vision: { source: null, stream: null, timer: null, videoEl: null, canvasEl: null },
     prefs: {
       nonBlockingTools: true,
-      affectiveDialog: true,
+      affectiveDialog: false,
       proactiveAudio: false,
-      googleSearch: true,
+      googleSearch: false,
       languageMode: 'multilingual',
       enableVision: true,
       vadSilenceMs: 650,
@@ -595,6 +704,20 @@
     const statusEl = document.getElementById('jwAudioStatus');
     if (statusEl) statusEl.textContent = `⚡ JARVIS Tool: ${name}(${JSON.stringify(args)})`;
     wakeDisplayIfIdle();
+
+    if (name === 'ui_scroll') {
+      const dir = String(args.direction || 'down').toLowerCase();
+      const h = Number(window.innerHeight || 800);
+      const behavior = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : 'smooth';
+      if (dir === 'down') window.scrollBy({ top: Math.round(h * 0.45), behavior });
+      else if (dir === 'up') window.scrollBy({ top: -Math.round(h * 0.45), behavior });
+      else if (dir === 'page_down') window.scrollBy({ top: Math.round(h * 0.85), behavior });
+      else if (dir === 'page_up') window.scrollBy({ top: -Math.round(h * 0.85), behavior });
+      else if (dir === 'top') window.scrollTo({ top: 0, behavior });
+      else if (dir === 'bottom') window.scrollTo({ top: Number(document.documentElement?.scrollHeight || h * 4), behavior });
+      else return { ok: false, error: 'INVALID_SCROLL_DIRECTION', direction: dir };
+      return { ok: true, action: 'ui_scroll', direction: dir, scrollY: Math.round(window.scrollY || 0) };
+    }
 
     if (name === 'navigate_workspace') {
       const cur = getCurrentWorkspaceIndex();
@@ -941,7 +1064,7 @@
     if (name === 'open_governed_twin') {
       const target = String(args.target || '').trim().toLowerCase();
       const map = {
-        factory_twin: { appName: 'Factory Twin', href: '/v8#factory/0', label: 'Governed Factory Digital Twin (V8)' },
+        factory_twin: { appName: 'Factory Twin', href: '/v9#it17-factory-twin', label: 'New Factory & Product Digital Twin (IT17 Target — Legacy V8 Retired)' },
         product_twin: { appName: 'Digital Twin', href: '/product-twin.html', label: 'Governed Product Digital Twin' },
         vyndi_os: { appName: 'VYNDI OS', href: VYNDI_URL, label: isStaging ? 'VYNDI OS Staging Portal' : 'VYNDI OS Portal' },
       };
@@ -1308,6 +1431,346 @@
       return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, cadence, data: r.json?.data ?? r.json };
     }
 
+    if (name === 'read_workforce_audit') {
+      const r = await apiJson('/api/workforce-intelligence?view=audit');
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_employee_competency_and_sops') {
+      const empId = encodeURIComponent(String(args.employee_id || 'orchestrator').trim());
+      const [comp, sops] = await Promise.all([
+        apiJson(`/api/workforce-intelligence?view=competencies&employeeId=${empId}`),
+        apiJson(`/api/workforce-intelligence?view=sops&employeeId=${empId}`),
+      ]);
+      return { ok: comp.ok && sops.ok, status: comp.ok ? sops.status : comp.status, readOnly: true, businessEffectsExecuted: false, competencyMatrix: comp.json?.data?.matrix ?? null, departmentSops: sops.json?.data?.sop ?? null };
+    }
+
+    if (name === 'manage_workforce_task') {
+      const mode = String(args.mode || 'list').toLowerCase();
+      if (mode === 'create') {
+        const r = await apiJson('/api/workforce-intelligence', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            operation: 'CREATE_TASK',
+            employeeId: args.employee_id,
+            actionType: args.action_type,
+            title: args.title,
+            objective: args.objective,
+          }),
+        });
+        return { ok: r.ok, status: r.status, recordOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+      }
+      if (mode === 'update') {
+        const r = await apiJson('/api/workforce-intelligence', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            operation: 'UPDATE_TASK',
+            taskId: args.task_id,
+            status: args.status,
+            deliverableRef: args.deliverable_ref,
+          }),
+        });
+        return { ok: r.ok, status: r.status, recordOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+      }
+      const empParam = args.employee_id ? `&employeeId=${encodeURIComponent(String(args.employee_id))}` : '';
+      const r = await apiJson(`/api/workforce-intelligence?view=tasks${empParam}`);
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_employee_performance_dashboard') {
+      const empId = encodeURIComponent(String(args.employee_id || 'orchestrator').trim());
+      const r = await apiJson(`/api/workforce-intelligence?view=dashboard&employeeId=${empId}`);
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_workforce_exam_or_certification') {
+      const mode = String(args.mode || 'certification_summary').toLowerCase();
+      if (mode === 'run_exam') {
+        const r = await apiJson('/api/workforce-intelligence', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ operation: 'RUN_PRACTICAL_EXAM', employeeId: args.employee_id }),
+        });
+        return { ok: r.ok, status: r.status, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+      }
+      if (mode === 'run_all_exams') {
+        const r = await apiJson('/api/workforce-intelligence', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ operation: 'RUN_ALL_PRACTICAL_EXAMS' }),
+        });
+        return { ok: r.ok, status: r.status, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+      }
+      const r = await apiJson('/api/workforce-intelligence?view=certification');
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'decompose_enterprise_mission') {
+      const r = await apiJson('/api/workforce-orchestration', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'decompose',
+          instruction: args.instruction || '',
+          missionCode: args.mission_code || null,
+          priority: args.priority || null,
+        }),
+      });
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'manage_enterprise_mission') {
+      const r = await apiJson('/api/workforce-orchestration', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: args.action,
+          missionId: args.mission_id || null,
+          missionCode: args.mission_code || null,
+          instruction: args.instruction || '',
+          idempotencyKey: args.idempotency_key || null,
+          reason: args.reason || '',
+        }),
+      });
+      return { ok: r.ok, status: r.status, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'inspect_mission_status_and_approvals') {
+      const mode = String(args.mode || 'summary').toLowerCase();
+      if (mode === 'decide_approval') {
+        const r = await apiJson('/api/workforce-orchestration', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'decide_approval',
+            missionId: args.mission_id,
+            approvalId: args.approval_id,
+            decision: args.decision,
+            notes: args.notes || '',
+          }),
+        });
+        return { ok: r.ok, status: r.status, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+      }
+      const qs = mode === 'mission' && args.mission_id
+        ? `view=mission&missionId=${encodeURIComponent(String(args.mission_id))}`
+        : `view=${encodeURIComponent(mode)}`;
+      const r = await apiJson(`/api/workforce-orchestration?${qs}`);
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'verify_or_recover_mission_task') {
+      const mode = String(args.mode || 'verify_deliverable').toLowerCase();
+      const r = await apiJson('/api/workforce-orchestration', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: mode,
+          missionId: args.mission_id,
+          taskId: args.task_id,
+          checkerId: args.checker_id || null,
+          reassignTo: args.reassign_to || null,
+        }),
+      });
+      return { ok: r.ok, status: r.status, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_orchestration_optimization') {
+      const r = await apiJson('/api/workforce-orchestration?view=optimization');
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_enterprise_kpi_indices') {
+      const view = ['dashboard', 'indices', 'predictive'].includes(String(args.view || '').toLowerCase()) ? String(args.view).toLowerCase() : 'indices';
+      const r = await apiJson(`/api/decision-intelligence?view=${view}`);
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_financial_and_scenario_forecast') {
+      const action = String(args.action || 'run_scenario').toLowerCase();
+      const r = await apiJson('/api/decision-intelligence', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action,
+          title: args.title,
+          openingCashInr: args.opening_cash_inr,
+          monthlyFixedBurnInr: args.monthly_fixed_burn_inr,
+          plannedCapexInr: args.planned_capex_inr,
+          totalBudgetInr: args.total_budget_inr,
+          baseInputs: {
+            openingCashInr: args.opening_cash_inr,
+            monthlyFixedBurnInr: args.monthly_fixed_burn_inr,
+            plannedCapexInr: args.planned_capex_inr,
+          },
+        }),
+      });
+      return { ok: r.ok, status: r.status, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'evaluate_strategic_decision') {
+      const r = await apiJson('/api/decision-intelligence', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'evaluate_decision',
+          title: args.title,
+          objective: args.objective,
+          category: args.category || 'FINANCIAL_COMMITMENT',
+        }),
+      });
+      return { ok: r.ok, status: r.status, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_risk_and_early_warnings') {
+      const r = await apiJson('/api/decision-intelligence?view=risks');
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_investor_and_feasibility_readiness') {
+      const r = await apiJson('/api/decision-intelligence?view=investor');
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_legacy_reconciliation_plan') {
+      const r = await apiJson('/api/legacy-reconciliation');
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_consolidated_qualification_and_governance') {
+      const r = await apiJson('/api/v9-consolidated-intelligence');
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_engineering_twin_summary') {
+      const r = await apiJson('/api/engineering-twin?view=summary');
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_product_twin_and_cad_baseline') {
+      const v = ['baseline', 'cad', 'product', 'vedm', 'plm'].includes(args?.view) ? args.view : 'product';
+      const r = await apiJson(`/api/engineering-twin?view=${encodeURIComponent(v)}`);
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_factory_twin_and_bom') {
+      const v = ['factory', 'bom', 'thread', 'dpp', 'intelligence'].includes(args?.view) ? args.view : 'factory';
+      const r = await apiJson(`/api/engineering-twin?view=${encodeURIComponent(v)}`);
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_manufacturing_process_simulation') {
+      const r = await apiJson('/api/engineering-twin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'run_process_simulation',
+          scenario: args?.scenario,
+          workingDays: args?.workingDays,
+          shiftHours: args?.shiftHours,
+          layupThicknessMm: args?.layupThicknessMm,
+        }),
+      });
+      return { ok: r.ok, status: r.status, readOnly: false, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_composite_laminate_analysis') {
+      const r = await apiJson('/api/engineering-twin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'run_composite_analysis',
+          Nx: args?.Nx,
+          Ny: args?.Ny,
+          Nxy: args?.Nxy,
+          Mx: args?.Mx,
+          My: args?.My,
+        }),
+      });
+      return { ok: r.ok, status: r.status, readOnly: false, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_operational_commissioning_status') {
+      const r = await apiJson('/api/operational-commissioning?view=summary');
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_release_gates_and_rollback_playbook') {
+      const v = ['ledger', 'gates', 'runbooks', 'health'].includes(args?.view) ? args.view : 'gates';
+      const r = await apiJson(`/api/operational-commissioning?view=${encodeURIComponent(v)}`);
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_commissioning_readiness_drill') {
+      const r = await apiJson('/api/operational-commissioning', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'run_dr_readiness_drill', marker: args?.marker || '' }),
+      });
+      return { ok: r.ok, status: r.status, readOnly: false, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_federated_engineering_os') {
+      const v = ['summary', 'vedm', 'veloxis', 'vyndi', 'domains', 'handoffs'].includes(args?.view) ? args.view : 'summary';
+      const r = await apiJson(`/api/federated-engineering-os?view=${encodeURIComponent(v)}`);
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'record_veloxis_studio_handoff') {
+      const r = await apiJson('/api/federated-engineering-os', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'record_veloxis_handoff',
+          studioView: args?.studioView || 'cad',
+          componentSlot: args?.componentSlot || 'frame',
+          vedmRef: args?.vedmRef || 'V28-BASELINE-READ-ONLY',
+          title: args?.title || 'Veloxis Design Studio Handoff',
+          notes: args?.notes || '',
+        }),
+      });
+      return { ok: r.ok, status: r.status, readOnly: false, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_federated_vyndi_sync') {
+      const r = await apiJson('/api/federated-engineering-os', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'run_federated_sync', scope: args?.scope || 'VEDM_VELOXIS_VYNDI', marker: args?.marker || '' }),
+      });
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_startup_investor_bank_kpis') {
+      const v = ['summary', 'bank', 'investor', 'analyst', 'rsi'].includes(args?.view) ? args.view : 'summary';
+      const r = await apiJson(`/api/enterprise-kpis-rsi?view=${encodeURIComponent(v)}`);
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'compute_bank_cma_and_unit_economics') {
+      const r = await apiJson('/api/enterprise-kpis-rsi', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'compute_stakeholder_kpis', modelInputs: args || {} }),
+      });
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_governed_rsi_improvement_cycle') {
+      const r = await apiJson('/api/enterprise-kpis-rsi', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'run_rsi_improvement_cycle',
+          label: args?.label || 'Live JARVIS RSI Cycle',
+          maxIterations: args?.maxIterations || 4,
+          targetScore: args?.targetScore || 92,
+        }),
+      });
+      return { ok: r.ok, status: r.status, readOnly: false, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
     return { ok: false, error: 'TOOL_NOT_ALLOWLISTED' };
   }
 
@@ -1427,7 +1890,8 @@
           } else if (parsed && parsed.operation === 'CHAT' && typeof parsed.text === 'string' && parsed.text.trim()) {
             if (!parsed.context) parsed.context = buildLiveSnapshotContext();
             chatPromptToPersist = parsed.text.trim();
-            init = { ...init, body: JSON.stringify(parsed) };
+            const extendedSignal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(45000) : init?.signal;
+            init = { ...init, body: JSON.stringify(parsed), ...(extendedSignal ? { signal: extendedSignal } : {}) };
           }
         }
       } catch {
@@ -1470,9 +1934,18 @@
           liveSessionState.active = false;
           if (liveSessionState.activeWs === ws) liveSessionState.activeWs = null;
           liveSessionState.lastCloseCode = ev?.code ?? null;
+          liveSessionState.lastCloseReason = ev?.reason || '';
+          if (ev?.code && ev.code !== 1000) {
+            console.warn('[VAOS Live] WebSocket closed', { code: ev.code, reason: ev.reason || '' });
+            const statusEl = document.getElementById('jwAudioStatus');
+            if (statusEl && ev.reason) statusEl.textContent = `Gemini 4 Live closed (code ${ev.code}: ${ev.reason})`;
+          }
           stopLiveKeepAlive();
 
           const transientCodes = [1006, 1011, 1012, 1013];
+          if (ev?.code === 1011 || (ev?.code && ev.code !== 1000)) {
+            liveSessionState.sessionResumptionHandle = null;
+          }
           if (!intentionalClose && transientCodes.includes(ev?.code)) {
             const now = Date.now();
             liveSessionState.reconnectAttempts = liveSessionState.reconnectAttempts.filter((t) => now - t < 60000);
@@ -1625,14 +2098,222 @@
       performV9SignOut(signOutBtn);
     });
 
+    const twinBtn = document.createElement('button');
+    twinBtn.type = 'button';
+    twinBtn.id = 'v9EngineeringTwinBtn';
+    twinBtn.className = 'btn-pill';
+    twinBtn.style.cssText = 'color:var(--ink);font-size:11.6px;border-color:rgba(99,212,255,0.38);';
+    twinBtn.title = 'Open Native V9 IT17 Engineering, Product & Factory Digital Twin Inspector';
+    twinBtn.textContent = '⚙ Product & Factory Twin';
+    twinBtn.addEventListener('click', () => { openEngineeringTwinDrawer(); });
+
+    const commBtn = document.createElement('button');
+    commBtn.type = 'button';
+    commBtn.id = 'v9CommissioningBtn';
+    commBtn.className = 'btn-pill';
+    commBtn.style.cssText = 'color:var(--ink);font-size:11.6px;border-color:rgba(120,235,160,0.38);';
+    commBtn.title = 'Open Native V9 IT18 Enterprise Operational Commissioning Inspector';
+    commBtn.textContent = '✓ Commissioning';
+    commBtn.addEventListener('click', () => { openOperationalCommissioningDrawer(); });
+
+    const fedBtn = document.createElement('button');
+    fedBtn.type = 'button';
+    fedBtn.id = 'v9FederatedEngBtn';
+    fedBtn.className = 'btn-pill';
+    fedBtn.style.cssText = 'color:var(--ink);font-size:11.6px;border-color:rgba(167,139,250,0.45);';
+    fedBtn.title = 'Open Native V9 IT18A VEDM · Veloxis Design Studio · VYNDI OS Hub';
+    fedBtn.textContent = '◈ VEDM·Veloxis·VYNDI';
+    fedBtn.addEventListener('click', () => { openFederatedEngineeringDrawer(); });
+
+    const kpiRsiBtn = document.createElement('button');
+    kpiRsiBtn.type = 'button';
+    kpiRsiBtn.id = 'v9KpiRsiBtn';
+    kpiRsiBtn.className = 'btn-pill';
+    kpiRsiBtn.style.cssText = 'color:var(--ink);font-size:11.6px;border-color:rgba(250,204,21,0.45);';
+    kpiRsiBtn.title = 'Open Native V9 IT18B Startup · Investor · Analyst · Bank KPIs & Governed RSI Hub';
+    kpiRsiBtn.textContent = '📈 KPIs·Bank·RSI';
+    kpiRsiBtn.addEventListener('click', () => { openKpiRsiDrawer(); });
+
     header.insertBefore(group, postureBtn);
-    group.append(postureBtn, signOutBtn);
+    group.append(kpiRsiBtn, fedBtn, twinBtn, commBtn, postureBtn, signOutBtn);
+  }
+
+  async function openKpiRsiDrawer() {
+    let modal = document.getElementById('v9KpiRsiModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'v9KpiRsiModal';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:9993;background:rgba(6,10,18,0.82);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;';
+      modal.innerHTML = `<div style="background:var(--panel-solid, var(--surface, #0d1424));border:1px solid var(--border, rgba(250,204,21,0.36));border-radius:14px;max-width:980px;width:100%;max-height:88vh;overflow-y:auto;padding:20px;color:var(--ink, var(--text, #e6edf7));font-family:var(--font, system-ui,sans-serif);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+          <div><div style="font-size:11px;letter-spacing:.1em;color:var(--accent, #fde047);text-transform:uppercase;">VAOS V9 IT18C · 15-DOMAIN VYNDI BRIDGE · BANK CMA EXPORTS · GOVERNED RSI</div><h3 style="margin:4px 0 0;font-size:18px;">8 Live-Wired Indices · Bank Credit Ratios &amp; 5Y CMA · Recursive Self-Improvement</h3></div>
+          <button type="button" id="v9KpiRsiCloseBtn" class="btn-pill" style="font-size:12px;">✕ Close</button>
+        </div>
+        <div id="v9KpiRsiDrawerBody" style="font-size:13px;line-height:1.5;">Loading live IT18C KPIs, 15-domain VYNDI bridge &amp; RSI engine…</div>
+      </div>`;
+      document.body.appendChild(modal);
+      modal.querySelector('#v9KpiRsiCloseBtn')?.addEventListener('click', () => { modal.style.display = 'none'; });
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+    } else {
+      modal.style.display = 'flex';
+    }
+    const bodyEl = modal.querySelector('#v9KpiRsiDrawerBody');
+    const res = await apiJson('/api/enterprise-kpis-rsi?view=summary');
+    if (!res.ok || !res.json?.data) {
+      if (bodyEl) bodyEl.textContent = `Enterprise KPIs & RSI unavailable (HTTP ${res.status})`;
+      return;
+    }
+    const d = res.json.data;
+    const b = d.stakeholderModelPack?.bankMetrics || {};
+    const inv = d.stakeholderModelPack?.investorMetrics || {};
+    const an = d.stakeholderModelPack?.analystMetrics || {};
+    const act = d.vyndiLiveActuals || {};
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:12px;">
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>8 Live-Wired Indices (Composite ${d.compositeEnterpriseIndex})</strong><br/>SI:${d.dynamicIndices?.SI?.score} · IRI:${d.dynamicIndices?.IRI?.score} · MRI:${d.dynamicIndices?.MRI?.score} · FVI:${d.dynamicIndices?.FVI?.score}<br/>ERGI:${d.dynamicIndices?.ERGI?.score} · WOI:${d.dynamicIndices?.WOI?.score} · BCRI:${d.dynamicIndices?.BCRI?.score} · UEI:${d.dynamicIndices?.UEI?.score}</div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>Bank Credit &amp; CMA (Model)</strong><br/>DSCR: <strong>${b.dscr?.value}x</strong> (${b.dscr?.status}) · ICR: <strong>${b.icr?.value}x</strong><br/>Current: ${b.currentRatio?.value}x · D/E: ${b.debtToEquity?.value}x · FACR: ${b.facr?.value}x</div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>Investor &amp; Analyst (Model)</strong><br/>Contribution: ${inv.unitEconomics?.contributionMarginPct?.value}% · LTV:CAC: ${inv.growth?.ltvToCac?.value}x<br/>OEE: ${an.manufacturing?.oeePct?.value}% · FPY: ${an.manufacturing?.firstPassYieldPct?.value}% · ROCE: ${an.capitalEfficiency?.rocePct?.value}%</div>
+          <div style="padding:10px;border:1px solid rgba(56,189,248,0.28);border-radius:10px;"><strong>VYNDI OS 15-Domain Signed Bridge</strong><br/>Observed: <strong>${d.liveTelemetry?.vyndiObservedCount}/${d.liveTelemetry?.vyndiTotalDomains}</strong> (${d.liveTelemetry?.vyndiStatus})<br/>Finance Stmts: ${act.financeStatements?.status || 'HOLD'} · GL: ${act.financeLedger?.postedEntriesCount ?? 0} · Orders: ${act.commercialPipeline?.salesOrdersCount ?? 0} · POs: ${act.openPurchaseOrders?.openPosCount ?? 0} · People: ${act.workforceAuthority?.peopleCount ?? 0}</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <a class="btn-pill" href="/api/enterprise-kpis-rsi?view=export&amp;pack=cma" download style="font-size:12px;text-decoration:none;">⬇ 5Y Bank CMA (CSV)</a>
+          <a class="btn-pill" href="/api/enterprise-kpis-rsi?view=export&amp;pack=investor" download style="font-size:12px;text-decoration:none;">⬇ Investor Pack (CSV)</a>
+          <a class="btn-pill" href="/api/enterprise-kpis-rsi?view=export&amp;pack=analyst" download style="font-size:12px;text-decoration:none;">⬇ Analyst Pack (CSV)</a>
+          <a class="btn-pill" href="/api/enterprise-kpis-rsi?view=export&amp;pack=statutory" download style="font-size:12px;text-decoration:none;">⬇ Statutory Register (CSV)</a>
+        </div>
+        <div style="font-size:12px;color:var(--muted, var(--u-muted, #9eb3cc));">RSI Mode: <strong>${d.rsi?.mode}</strong> · Persisted Cycles: ${d.rsi?.persistedCyclesCount} · Statutory Verified: ${d.statutoryCompliance?.verifiedCount ?? 0}/${d.statutoryCompliance?.total ?? 7} · fabricatedRecords: ${d.governance?.fabricatedRecords} · autoApplyToProduction: ${d.governance?.autoApplyToProduction}</div>`;
+    }
+  }
+
+  async function openFederatedEngineeringDrawer() {
+    let modal = document.getElementById('v9FederatedEngModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'v9FederatedEngModal';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:9992;background:rgba(6,10,18,0.8);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;';
+      modal.innerHTML = `<div style="background:var(--panel-solid, var(--surface, #0d1424));border:1px solid var(--border, rgba(167,139,250,0.36));border-radius:14px;max-width:960px;width:100%;max-height:88vh;overflow-y:auto;padding:20px;color:var(--ink, var(--text, #e6edf7));font-family:var(--font, system-ui,sans-serif);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+          <div><div style="font-size:11px;letter-spacing:.1em;color:var(--accent, #c4b5fd);text-transform:uppercase;">VAOS V9 IT18A · LIVE FEDERATED ENGINEERING &amp; OPERATIONS HUB</div><h3 style="margin:4px 0 0;font-size:18px;">VEDM · Veloxis Design Studio · VYNDI OS (Factory Twin: IN_PROGRESS)</h3></div>
+          <button type="button" id="v9FedCloseBtn" class="btn-pill" style="font-size:12px;">✕ Close</button>
+        </div>
+        <div id="v9FedDrawerBody" style="font-size:13px;line-height:1.5;">Loading live VEDM, Veloxis Design Studio &amp; VYNDI OS telemetry…</div>
+      </div>`;
+      document.body.appendChild(modal);
+      modal.querySelector('#v9FedCloseBtn')?.addEventListener('click', () => { modal.style.display = 'none'; });
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+    } else {
+      modal.style.display = 'flex';
+    }
+    const bodyEl = modal.querySelector('#v9FedDrawerBody');
+    const res = await apiJson('/api/federated-engineering-os?view=summary');
+    if (!res.ok || !res.json?.data) {
+      if (bodyEl) bodyEl.textContent = `Federated Engineering OS unavailable (HTTP ${res.status})`;
+      return;
+    }
+    const d = res.json.data;
+    const s = d.systems || {};
+    const studioLinks = (s.veloxisDesignStudio?.views || []).slice(0, 6)
+      .map((v) => `<a href="${v.url}" target="_blank" rel="noopener" style="color:var(--accent, #c4b5fd);margin-right:10px;text-decoration:underline;">${v.label}</a>`).join('');
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:14px;">
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>1. VEDM Engineering Authority</strong><br/>Status: <strong>${s.vedm?.status}</strong><br/>VYNDI VEDM Graph: ${s.vedm?.vyndiVedmGraphStatus} (${s.vedm?.vyndiVedmNodeCount} nodes / ${s.vedm?.vyndiVedmEdgeCount} edges)<br/>GitHub Live: ${s.vedm?.githubLiveCheck?.status}</div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>2. Veloxis Design Studio</strong><br/>Status: <strong>${s.veloxisDesignStudio?.status}</strong><br/>Views: ${s.veloxisDesignStudio?.viewCount} · STEP Slots: ${s.veloxisDesignStudio?.componentSlotCount}<br/>V28 CAD Protected: <strong>${s.veloxisDesignStudio?.v28BaselineProtected}</strong></div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>3. VYNDI OS Signed Bridge</strong><br/>Status: <strong>${s.vyndiOs?.status}</strong><br/>Observed Domains: ${s.vyndiOs?.observedCount}/${s.vyndiOs?.totalDomains}<br/>Protocol: <code>${s.vyndiOs?.bridgeProtocol}</code></div>
+        </div>
+        <div style="padding:10px;border:1px solid rgba(251,191,36,0.3);border-radius:10px;margin-bottom:12px;background:rgba(251,191,36,0.06);"><strong>Factory Twin Status:</strong> ${s.factoryTwin?.status} (Non-Blocking) — ${s.factoryTwin?.note}</div>
+        <div style="margin-bottom:10px;"><strong>Open Veloxis Design Studio:</strong> ${studioLinks}</div>
+        <div style="font-size:12px;color:var(--muted, var(--u-muted, #9eb3cc));">Persistence: ${d.persistence?.backend} · Handoffs: ${d.persistence?.handoffsCount} · Sync Runs: ${d.persistence?.syncRunsCount} · fabricatedRecords: ${d.governance?.fabricatedRecords} · productionWriteAuthorized: ${d.governance?.productionWriteAuthorized}</div>`;
+    }
+  }
+
+  async function openOperationalCommissioningDrawer() {
+    let modal = document.getElementById('v9CommissioningModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'v9CommissioningModal';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:9991;background:rgba(6,10,18,0.78);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;';
+      modal.innerHTML = `<div style="background:var(--panel-solid, var(--surface, #0d1424));border:1px solid var(--border, rgba(120,235,160,0.32));border-radius:14px;max-width:920px;width:100%;max-height:86vh;overflow-y:auto;padding:20px;color:var(--ink, var(--text, #e6edf7));font-family:var(--font, system-ui,sans-serif);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+          <div><div style="font-size:11px;letter-spacing:.1em;color:var(--accent, #78eba0);text-transform:uppercase;">VAOS V9 IT18 · ENTERPRISE OPERATIONAL COMMISSIONING</div><h3 style="margin:4px 0 0;font-size:18px;">VAYUSHASTR — Staging Commissioning & Pre-Production Gate Control</h3></div>
+          <button type="button" id="v9CommCloseBtn" class="btn-pill" style="font-size:12px;">✕ Close</button>
+        </div>
+        <div id="v9CommDrawerBody" style="font-size:13px;line-height:1.5;">Loading live IT18 Commissioning summary…</div>
+      </div>`;
+      document.body.appendChild(modal);
+      modal.querySelector('#v9CommCloseBtn')?.addEventListener('click', () => { modal.style.display = 'none'; });
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+    } else {
+      modal.style.display = 'flex';
+    }
+    const bodyEl = modal.querySelector('#v9CommDrawerBody');
+    const res = await apiJson('/api/operational-commissioning?view=summary');
+    if (!res.ok || !res.json?.data) {
+      if (bodyEl) bodyEl.textContent = `Operational Commissioning unavailable (HTTP ${res.status})`;
+      return;
+    }
+    const d = res.json.data;
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:14px;">
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>Overall Posture</strong><br/>${d.overallPosture}<br/>Staging Software Ready: <strong>${d.stagingSoftwareReady}</strong><br/>Production Cutover: <strong>LOCKED (${d.productionCutoverAuthorized})</strong></div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>10 Readiness Gates</strong><br/>Staging Ready: ${d.gatesSummary?.readyOnStaging}/${d.gatesSummary?.total}<br/>Physical/Founder Hold: ${d.gatesSummary?.explicitHold}<br/>Frozen Iterations: ${d.frozenIterationsCount} (IT12–IT17)</div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>Runtime Health</strong><br/>R2 Artifacts: ${d.runtimeHealth?.r2ArtifactsBound} · Quota DO: ${d.runtimeHealth?.stagingQuotaDoBound}<br/>Version Tag Valid: ${d.runtimeHealth?.versionMetadataTagValid}<br/>Additional Spend: ₹${d.additionalExpenditureInr}</div>
+        </div>
+        <div style="font-size:12px;color:var(--muted, var(--u-muted, #9eb3cc));">Runbooks: ${d.runbooksCount} · Persisted Reviews: ${d.persisted?.reviewsCount} · DR Drills: ${d.persisted?.drillsCount} · fabricatedRecords: ${d.fabricatedRecords}</div>`;
+    }
+  }
+
+  async function openEngineeringTwinDrawer() {
+    let modal = document.getElementById('v9EngineeringTwinModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'v9EngineeringTwinModal';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(6,10,18,0.78);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;';
+      modal.innerHTML = `<div style="background:var(--panel-solid, var(--surface, #0d1424));border:1px solid var(--border, rgba(99,212,255,0.3));border-radius:14px;max-width:920px;width:100%;max-height:86vh;overflow-y:auto;padding:20px;color:var(--ink, var(--text, #e6edf7));font-family:var(--font, system-ui,sans-serif);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+          <div><div style="font-size:11px;letter-spacing:.1em;color:var(--accent, #63d4ff);text-transform:uppercase;">VAOS V9 IT17 · NATIVE DIGITAL TWIN</div><h3 style="margin:4px 0 0;font-size:18px;">VYNDI Altitude R56 — Engineering, Product & Factory Twin</h3></div>
+          <button type="button" id="v9TwinCloseBtn" class="btn-pill" style="font-size:12px;">✕ Close</button>
+        </div>
+        <div id="v9TwinDrawerBody" style="font-size:13px;line-height:1.5;">Loading live IT17 Engineering & Factory Twin summary…</div>
+      </div>`;
+      document.body.appendChild(modal);
+      modal.querySelector('#v9TwinCloseBtn')?.addEventListener('click', () => { modal.style.display = 'none'; });
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+    } else {
+      modal.style.display = 'flex';
+    }
+    const bodyEl = modal.querySelector('#v9TwinDrawerBody');
+    const res = await apiJson('/api/engineering-twin?view=summary');
+    if (!res.ok || !res.json?.data) {
+      if (bodyEl) bodyEl.textContent = `Engineering Twin unavailable (HTTP ${res.status})`;
+      return;
+    }
+    const d = res.json.data;
+    const intel = d.intelligence || {};
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:14px;">
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>WP01/WP02 V28 CAD (Read-Only)</strong><br/>${d.baseline?.configuration}<br/>Solids: ${d.baseline?.masterStep?.solids} closed · Faces: ${d.baseline?.masterStep?.faces}<br/>STEP SHA: <code>${String(d.baseline?.masterStep?.sha256 || '').slice(0, 14)}…</code></div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>WP07 Factory Twin (44m × 28m)</strong><br/>${d.factoryTwin?.departmentsCount} Departments · ${d.factoryTwin?.stagesCount} Stages<br/>GLB 3D Assets: ${d.cad3d?.glbAssetsCount} · Status: ${d.factoryTwin?.status}</div>
+          <div style="padding:10px;border:1px solid var(--edge-subtle, var(--border, rgba(255,255,255,0.12)));border-radius:10px;"><strong>WP08/WP09 Simulation Screening</strong><br/>DES Nominal: ${intel.factorySimulationSnapshot?.completedSaleableBicycles}/${intel.factorySimulationSnapshot?.targetSaleable} bikes<br/>Cure α: ${intel.factorySimulationSnapshot?.cureFinalDegreeOfCure} · Tg: ${intel.factorySimulationSnapshot?.cureFinalTgC}°C<br/>FEA RF: ${intel.compositeStructuralMargin?.feaWorstP99ReserveFactor} · CLT RF: ${intel.compositeStructuralMargin?.cltReserveFactor}</div>
+        </div>
+        <div style="font-size:12px;color:var(--muted, var(--u-muted, #9eb3cc));">Governance: <strong>V28 CAD Read-Only Protected</strong> · <strong>fabricatedRecords: 0</strong> · <strong>productionWriteAuthorized: false</strong> · <strong>iso4210Certified: false</strong> · Native 3D Viewer: <a href="/product-twin.html" target="_blank" rel="noopener" style="color:var(--accent, #63d4ff);">Open Product Reference Viewer</a></div>`;
+    }
   }
 
   installLiveAutonomousBridge();
 
   // Observe workspace stage re-renders so enhancements persist across all 8 workspaces
   function bootObserver() {
+    if (!document.getElementById('vaosVoiceUiCss')) {
+      const link = document.createElement('link');
+      link.id = 'vaosVoiceUiCss';
+      link.rel = 'stylesheet';
+      link.href = '/jarvis-voice-ui.css';
+      document.head?.appendChild(link);
+    }
     installScrollFix();
     mountSignOutControl();
     const stage = document.getElementById('workspaceStage');
@@ -1652,7 +2333,81 @@
 
   // Expose minimal read-only diagnostic hook + Gemini 49-capability client bridge
   window.__VAOS_V9_IT12_RUNTIME__ = Object.freeze({
-    version: 'V9_IT13_ENTERPRISE_MEMORY_CONTEXT',
+    version: 'V9_IT18C_VYNDI_FULL_BRIDGE_EXPORTS_CRON',
+    enterpriseKpisRsi: Object.freeze({
+      getSummary: () => apiJson('/api/enterprise-kpis-rsi?view=summary'),
+      getView: (view) => apiJson(`/api/enterprise-kpis-rsi?view=${encodeURIComponent(view)}`),
+      exportUrl: (pack) => `/api/enterprise-kpis-rsi?view=export&pack=${encodeURIComponent(pack || 'cma')}`,
+      computePack: (modelInputs) => apiJson('/api/enterprise-kpis-rsi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'compute_stakeholder_kpis', modelInputs }) }),
+      runRsiCycle: (payload) => apiJson('/api/enterprise-kpis-rsi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'run_rsi_improvement_cycle', ...payload }) }),
+      recordStatutoryEvidence: (payload) => apiJson('/api/enterprise-kpis-rsi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'record_statutory_evidence', ...payload }) }),
+      deleteMarker: (marker) => apiJson(`/api/enterprise-kpis-rsi?marker=${encodeURIComponent(marker)}`, { method: 'DELETE' }),
+      openDrawer: () => openKpiRsiDrawer(),
+    }),
+    federatedEngineeringOs: Object.freeze({
+      getSummary: () => apiJson('/api/federated-engineering-os?view=summary'),
+      getView: (view) => apiJson(`/api/federated-engineering-os?view=${encodeURIComponent(view)}`),
+      recordHandoff: (payload) => apiJson('/api/federated-engineering-os', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'record_veloxis_handoff', ...payload }) }),
+      runSync: (payload) => apiJson('/api/federated-engineering-os', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'run_federated_sync', ...payload }) }),
+      deleteMarker: (marker) => apiJson(`/api/federated-engineering-os?marker=${encodeURIComponent(marker)}`, { method: 'DELETE' }),
+      openDrawer: () => openFederatedEngineeringDrawer(),
+    }),
+    operationalCommissioning: Object.freeze({
+      getSummary: () => apiJson('/api/operational-commissioning?view=summary'),
+      getView: (view) => apiJson(`/api/operational-commissioning?view=${encodeURIComponent(view)}`),
+      recordReview: (payload) => apiJson('/api/operational-commissioning', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'record_commissioning_review', ...payload }) }),
+      runDrDrill: (payload) => apiJson('/api/operational-commissioning', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'run_dr_readiness_drill', ...payload }) }),
+      deleteMarker: (marker) => apiJson(`/api/operational-commissioning?marker=${encodeURIComponent(marker)}`, { method: 'DELETE' }),
+      openDrawer: () => openOperationalCommissioningDrawer(),
+    }),
+    engineeringTwin: Object.freeze({
+      getSummary: () => apiJson('/api/engineering-twin?view=summary'),
+      getView: (view) => apiJson(`/api/engineering-twin?view=${encodeURIComponent(view)}`),
+      runProcessSimulation: (payload) => apiJson('/api/engineering-twin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'run_process_simulation', ...payload }) }),
+      runCompositeAnalysis: (payload) => apiJson('/api/engineering-twin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'run_composite_analysis', ...payload }) }),
+      proposeEco: (payload) => apiJson('/api/engineering-twin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'propose_eco', ...payload }) }),
+      deleteMarker: (marker) => apiJson(`/api/engineering-twin?marker=${encodeURIComponent(marker)}`, { method: 'DELETE' }),
+      openDrawer: () => openEngineeringTwinDrawer(),
+    }),
+    consolidatedIntelligence: Object.freeze({
+      getSummary: () => apiJson('/api/v9-consolidated-intelligence'),
+    }),
+    legacyReconciliation: Object.freeze({
+      getSummary: () => apiJson('/api/legacy-reconciliation'),
+      recordOverride: (payload) => apiJson('/api/legacy-reconciliation', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'RECORD_DISPOSITION_OVERRIDE', ...payload }) }),
+      lockPlan: (payload) => apiJson('/api/legacy-reconciliation', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'LOCK_IT16A_RECONCILIATION', ...payload }) }),
+      deleteMarker: (marker) => apiJson('/api/legacy-reconciliation', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'DELETE_TEST_MARKER', marker }) }),
+    }),
+    decisionIntelligence: Object.freeze({
+      getDashboard: () => apiJson('/api/decision-intelligence?view=dashboard'),
+      getIndices: () => apiJson('/api/decision-intelligence?view=indices'),
+      getPredictive: () => apiJson('/api/decision-intelligence?view=predictive'),
+      getRisks: () => apiJson('/api/decision-intelligence?view=risks'),
+      getInvestorReadiness: () => apiJson('/api/decision-intelligence?view=investor'),
+      forecastRunway: (payload) => apiJson('/api/decision-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'forecast_runway', ...payload }) }),
+      runScenario: (payload) => apiJson('/api/decision-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'run_scenario', ...payload }) }),
+      evaluateDecision: (payload) => apiJson('/api/decision-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'evaluate_decision', ...payload }) }),
+      optimizeCapital: (payload) => apiJson('/api/decision-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'optimize_capital', ...payload }) }),
+      deleteMarker: (marker) => apiJson('/api/decision-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'delete_marker', marker }) }),
+    }),
+    workforceOrchestration: Object.freeze({
+      getSummary: () => apiJson('/api/workforce-orchestration?view=summary'),
+      listMissions: (status) => apiJson(status ? `/api/workforce-orchestration?view=missions&status=${encodeURIComponent(status)}` : '/api/workforce-orchestration?view=missions'),
+      getMission: (missionId) => apiJson(`/api/workforce-orchestration?view=mission&missionId=${encodeURIComponent(missionId)}`),
+      getApprovals: () => apiJson('/api/workforce-orchestration?view=approvals'),
+      getOptimization: () => apiJson('/api/workforce-orchestration?view=optimization'),
+      decompose: (payload) => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'decompose', ...payload }) }),
+      createMission: (payload) => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'create_mission', ...payload }) }),
+      executeMission: (missionId) => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'execute_mission', missionId }) }),
+      pauseMission: (missionId, reason = '') => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'pause_mission', missionId, reason }) }),
+      resumeMission: (missionId, reason = '') => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'resume_mission', missionId, reason }) }),
+      cancelMission: (missionId, reason = '') => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'cancel_mission', missionId, reason }) }),
+      verifyDeliverable: (payload) => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'verify_deliverable', ...payload }) }),
+      decideApproval: (payload) => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'decide_approval', ...payload }) }),
+      recoverTask: (payload) => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'recover_task', ...payload }) }),
+      runQualificationSuite: (marker = 'it15_qual_suite') => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'run_qualification_suite', marker }) }),
+      deleteMission: (payload) => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'delete_mission', ...payload }) }),
+    }),
     isStaging,
     vyndiUrl: VYNDI_URL,
     signOut: () => performV9SignOut(document.getElementById('v9SignOutBtn')),
@@ -1665,6 +2420,20 @@
       correctDecision: (payload) => apiJson('/api/enterprise-memory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'CORRECT_DECISION', ...payload }) }),
       indexDocument: (payload) => apiJson('/api/enterprise-memory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'INDEX_DOCUMENT', ...payload }) }),
       deleteMemory: (kind, id) => apiJson('/api/enterprise-memory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'DELETE_MEMORY', kind, id }) }),
+    }),
+    workforceIntelligence: Object.freeze({
+      getAudit: () => apiJson('/api/workforce-intelligence?view=audit'),
+      getCompetencies: (employeeId) => apiJson(employeeId ? `/api/workforce-intelligence?view=competencies&employeeId=${encodeURIComponent(employeeId)}` : '/api/workforce-intelligence?view=competencies'),
+      getSops: (employeeId) => apiJson(employeeId ? `/api/workforce-intelligence?view=sops&employeeId=${encodeURIComponent(employeeId)}` : '/api/workforce-intelligence?view=sops'),
+      listTasks: (employeeId) => apiJson(employeeId ? `/api/workforce-intelligence?view=tasks&employeeId=${encodeURIComponent(employeeId)}` : '/api/workforce-intelligence?view=tasks'),
+      createTask: (payload) => apiJson('/api/workforce-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'CREATE_TASK', ...payload }) }),
+      updateTask: (payload) => apiJson('/api/workforce-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'UPDATE_TASK', ...payload }) }),
+      deleteTask: (taskId) => apiJson('/api/workforce-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'DELETE_TASK', taskId }) }),
+      runPracticalExam: (employeeId) => apiJson('/api/workforce-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'RUN_PRACTICAL_EXAM', employeeId }) }),
+      runAllPracticalExams: () => apiJson('/api/workforce-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'RUN_ALL_PRACTICAL_EXAMS' }) }),
+      certifyWorkforce: (verifierId = 'vaos-independent-verifier-v1') => apiJson('/api/workforce-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation: 'CERTIFY_WORKFORCE', verifierId }) }),
+      getDashboard: (employeeId) => apiJson(`/api/workforce-intelligence?view=dashboard&employeeId=${encodeURIComponent(employeeId)}`),
+      getCertification: () => apiJson('/api/workforce-intelligence?view=certification'),
     }),
     gemini: Object.freeze({
       call: callGeminiGateway,

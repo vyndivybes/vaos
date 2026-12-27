@@ -185,6 +185,12 @@
     btnOrch.dataset.v9It15OrchestrationBtn = '1';
     btnOrch.textContent = 'Mission Command Centre';
 
+    const btnDec = document.createElement('button');
+    btnDec.type = 'button';
+    btnDec.className = 'btn-pill';
+    btnDec.dataset.v9It16DecisionBtn = '1';
+    btnDec.textContent = 'Strategic Decision Dashboard';
+
     const status = document.createElement('span');
     status.setAttribute('role', 'status');
     status.className = 'p10-note';
@@ -302,7 +308,55 @@
       }
     });
 
-    bar.append(btnEx, btnAll, btnPerf, btnOrch, status);
+    btnDec.addEventListener('click', async () => {
+      btnDec.disabled = true;
+      status.textContent = 'Loading IT16 Founder Strategic Decision Dashboard…';
+      try {
+        const [decR, orchR] = await Promise.all([
+          apiJson('/api/decision-intelligence?view=dashboard'),
+          apiJson('/api/workforce-orchestration?view=summary'),
+        ]);
+        const d = decR.json?.data;
+        const o = orchR.json?.data;
+        if (decR.ok && d) {
+          const idx = d.indices || {};
+          const summaryLine = `IT16 Composite=${d.compositeEnterpriseIndex}/100 · SI=${idx.scalabilityIndex?.score} · IRI=${idx.investmentReadinessIndex?.score} · MRI=${idx.manufacturingReadinessIndex?.score} · FVI=${idx.financialViabilityIndex?.score} · ERGI=${idx.enterpriseRiskGovernanceIndex?.score} · WOI=${idx.workforceOperationalIndex?.score} · Warnings=${d.earlyWarnings?.length || 0} · Approvals=${o?.approvals?.pendingCount || 0}`;
+          status.textContent = summaryLine;
+          let drawer = document.getElementById('v9It16DecisionDrawer');
+          if (!drawer) {
+            drawer = document.createElement('div');
+            drawer.id = 'v9It16DecisionDrawer';
+            drawer.style.cssText = 'margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(140,180,255,0.28);background:rgba(12,18,28,0.68);font-size:12px;line-height:1.45;';
+            detail.appendChild(drawer);
+          }
+          drawer.textContent = '';
+          const h = document.createElement('div');
+          h.style.cssText = 'font-weight:600;margin-bottom:6px;';
+          h.textContent = `VAYUSHASTR Strategic Decision Intelligence (Composite ${d.compositeEnterpriseIndex}/100 · businessEffectsExecuted=false · fabricatedRecords=0)`;
+          const ul = document.createElement('ul');
+          ul.style.cssText = 'margin:4px 0 0 16px;padding:0;';
+          for (const item of Object.values(idx)) {
+            const li = document.createElement('li');
+            li.textContent = `${item.code} (${item.name}): ${item.score}/100 — ${item.band}`;
+            ul.appendChild(li);
+          }
+          for (const w of (d.earlyWarnings || []).slice(0, 4)) {
+            const li = document.createElement('li');
+            li.textContent = `[${w.severity}] ${w.message}`;
+            ul.appendChild(li);
+          }
+          drawer.append(h, ul);
+        } else {
+          status.textContent = `IT16 Decision Dashboard unavailable: HTTP ${decR.status}`;
+        }
+      } catch {
+        status.textContent = 'Network unavailable for IT16 Decision Dashboard';
+      } finally {
+        btnDec.disabled = false;
+      }
+    });
+
+    bar.append(btnEx, btnAll, btnPerf, btnOrch, btnDec, status);
     detail.appendChild(bar);
   }
 
@@ -1513,6 +1567,58 @@
       return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
     }
 
+    if (name === 'read_enterprise_kpi_indices') {
+      const view = ['dashboard', 'indices', 'predictive'].includes(String(args.view || '').toLowerCase()) ? String(args.view).toLowerCase() : 'indices';
+      const r = await apiJson(`/api/decision-intelligence?view=${view}`);
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'run_financial_and_scenario_forecast') {
+      const action = String(args.action || 'run_scenario').toLowerCase();
+      const r = await apiJson('/api/decision-intelligence', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action,
+          title: args.title,
+          openingCashInr: args.opening_cash_inr,
+          monthlyFixedBurnInr: args.monthly_fixed_burn_inr,
+          plannedCapexInr: args.planned_capex_inr,
+          totalBudgetInr: args.total_budget_inr,
+          baseInputs: {
+            openingCashInr: args.opening_cash_inr,
+            monthlyFixedBurnInr: args.monthly_fixed_burn_inr,
+            plannedCapexInr: args.planned_capex_inr,
+          },
+        }),
+      });
+      return { ok: r.ok, status: r.status, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'evaluate_strategic_decision') {
+      const r = await apiJson('/api/decision-intelligence', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'evaluate_decision',
+          title: args.title,
+          objective: args.objective,
+          category: args.category || 'FINANCIAL_COMMITMENT',
+        }),
+      });
+      return { ok: r.ok, status: r.status, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_risk_and_early_warnings') {
+      const r = await apiJson('/api/decision-intelligence?view=risks');
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_investor_and_feasibility_readiness') {
+      const r = await apiJson('/api/decision-intelligence?view=investor');
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
     return { ok: false, error: 'TOOL_NOT_ALLOWLISTED' };
   }
 
@@ -1867,7 +1973,19 @@
 
   // Expose minimal read-only diagnostic hook + Gemini 49-capability client bridge
   window.__VAOS_V9_IT12_RUNTIME__ = Object.freeze({
-    version: 'V9_IT15_ENTERPRISE_WORKFORCE_ORCHESTRATION',
+    version: 'V9_IT16_ENTERPRISE_DECISION_INTELLIGENCE',
+    decisionIntelligence: Object.freeze({
+      getDashboard: () => apiJson('/api/decision-intelligence?view=dashboard'),
+      getIndices: () => apiJson('/api/decision-intelligence?view=indices'),
+      getPredictive: () => apiJson('/api/decision-intelligence?view=predictive'),
+      getRisks: () => apiJson('/api/decision-intelligence?view=risks'),
+      getInvestorReadiness: () => apiJson('/api/decision-intelligence?view=investor'),
+      forecastRunway: (payload) => apiJson('/api/decision-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'forecast_runway', ...payload }) }),
+      runScenario: (payload) => apiJson('/api/decision-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'run_scenario', ...payload }) }),
+      evaluateDecision: (payload) => apiJson('/api/decision-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'evaluate_decision', ...payload }) }),
+      optimizeCapital: (payload) => apiJson('/api/decision-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'optimize_capital', ...payload }) }),
+      deleteMarker: (marker) => apiJson('/api/decision-intelligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'delete_marker', marker }) }),
+    }),
     workforceOrchestration: Object.freeze({
       getSummary: () => apiJson('/api/workforce-orchestration?view=summary'),
       listMissions: (status) => apiJson(status ? `/api/workforce-orchestration?view=missions&status=${encodeURIComponent(status)}` : '/api/workforce-orchestration?view=missions'),

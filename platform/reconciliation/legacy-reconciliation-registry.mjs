@@ -79,6 +79,7 @@ export function classifyWorkerRoute(routePath) {
     '/api/federated-engineering-os',
     '/api/enterprise-kpis-rsi',
     '/api/stage2-maker-checker',
+    '/api/factory-twin-bridge',
     '/api/prelaunch-workforce',
     '/api/prelaunch-recovery',
     '/api/workforce-analytics',

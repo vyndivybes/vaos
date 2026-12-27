@@ -17,6 +17,7 @@ import {classifyV8Route,serveV8Home} from './lib/v8-home.mjs';
 import {classifyV9Route,serveV9Home} from './lib/v9-home.mjs';
 import factoryDigitalThread from './api/factory-digital-thread.mjs';
 import factoryVyndiSnapshot from './api/factory-vyndi-snapshot.mjs';
+import factoryTwinBridge from './api/factory-twin-bridge.mjs';
 import factoryDppSign from './api/factory-dpp-sign.mjs';
 import authCutoverReadiness from './api/auth-cutover-readiness.mjs';
 import logout from './api/logout.mjs';
@@ -192,6 +193,7 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/factory-dpp-sign': factoryDppSign,
   '/api/factory-digital-thread': factoryDigitalThread,
   '/api/factory-vyndi-snapshot': factoryVyndiSnapshot,
+  '/api/factory-twin-bridge': factoryTwinBridge,
   '/api/v8/document-versions': v8DocumentVersions,
 });
 

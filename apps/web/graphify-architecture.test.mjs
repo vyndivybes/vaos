@@ -1,4 +1,4 @@
-import test from 'node:test';
+﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {
@@ -65,7 +65,7 @@ test('Graphify architecture view survives spatial retirement in live knowledge a
   read('./graphify-architecture-ui.mjs'),read('./graphify-architecture.css'),
   read('./graphify-architecture-three.mjs'),read('./cloudflare-worker.mjs')
  ]);
- assert.match(worker,/\['\/spatial-command\.html', '\/v8#factory\/6'\]/);
+ assert.match(worker,/\['\/spatial-command\.html', '\/v9'\]/);
  for(const html of [spatial,neural,analytics]){
   assert.match(html,/id="graphify-code-lens/);
   assert.match(html,/graphify-architecture\.css/);

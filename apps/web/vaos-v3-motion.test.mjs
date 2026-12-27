@@ -1,4 +1,4 @@
-import {createHash} from 'node:crypto';
+﻿import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
@@ -25,6 +25,16 @@ test('all existing page entry points have a shared V3 motion path, including log
     if(p==='vaos-v8.html'){
       // V8 motion is embedded and independently frozen, not V3 shell motion.
       assert.equal(createHash('sha256').update(html).digest('hex'),'b90c5e5d9eac293a7e29ec51e553c064251393925304152ca87d11f3e5694bd5');
+      continue;
+    }
+    if(p==='vaos-v9-it12.html'){
+      // V9 IT12 motion is embedded and independently frozen, not V3 shell motion.
+      assert.equal(createHash('sha256').update(html).digest('hex'),'1a7dc0715b32d73430ee89b78ac654d28bc8c1209d78441da2389ac27a4f2408');
+      continue;
+    }
+    if(p==='vaos-v9-login.html'){
+      // V9 login motion is self-contained, not V3 shell motion.
+      assert.equal(createHash('sha256').update(html).digest('hex'),'1bc0eab31653dbaa26aff67db7621d8d6dcc3a1ded353ec17369517d5e97e8a3');
       continue;
     }
     const entry=p==='index.html'||p==='login.html'?'app.mjs':'vaos-shell.mjs';
@@ -59,6 +69,6 @@ test('legacy dashboard entry remains discoverable and points to the V8 redirect'
   assert.match(read('workspace.html'),/<a\b[^>]*href="\/v3\/"[^>]*>V3 dashboard<\/a>/);
   assert.match(read('vaos-shell.mjs'),/\['V3 dashboard',\s*'\/v3\/',\s*'v3'\]/);
   assert.match(read('../../archive/legacy-web/v3/index.html'),/<body\b[^>]*data-vaos-view="v3"/);
-  assert.match(read('cloudflare-worker.mjs'),/\['\/v3\/', '\/v8'\]/);
+  assert.match(read('cloudflare-worker.mjs'),/\['\/v3\/', '\/v9'\]/);
   assert.match(read('vaos-v8.html'),/id="nav"/);
 });

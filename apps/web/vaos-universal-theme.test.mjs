@@ -1,4 +1,4 @@
-import {createHash} from 'node:crypto';
+﻿import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync,readFileSync} from 'node:fs';
@@ -11,6 +11,16 @@ test('all frontend HTML entry points load the universal theme once before any da
   if(page==='vaos-v8.html'){
    // The isolated, founder-approved V8 artifact has its own locked stylesheet.
    assert.equal(createHash('sha256').update(read(page)).digest('hex'),'b90c5e5d9eac293a7e29ec51e553c064251393925304152ca87d11f3e5694bd5');
+   continue;
+  }
+  if(page==='vaos-v9-it12.html'){
+   // The frozen V9 IT12 artifact is self-contained with its own locked stylesheet.
+   assert.equal(createHash('sha256').update(read(page)).digest('hex'),'1a7dc0715b32d73430ee89b78ac654d28bc8c1209d78441da2389ac27a4f2408');
+   continue;
+  }
+  if(page==='vaos-v9-login.html'){
+   // The V9 login entry point is self-contained with its own locked stylesheet.
+   assert.equal(createHash('sha256').update(read(page)).digest('hex'),'1bc0eab31653dbaa26aff67db7621d8d6dcc3a1ded353ec17369517d5e97e8a3');
    continue;
   }
   const head=read(page).split(/<\/head>/i)[0];
@@ -37,7 +47,7 @@ test('universal design system uses local typography, dark tokens and bounded mot
 
 test('P0D6 shared theme provides short-screen conversation access, bounded controls and local table scrolling',()=>{
  const css=read('vaos-universal-theme.css');
- const layout=css.slice(css.indexOf('JARVIS 3.0 — responsive comfort'));
+ const layout=css.slice(css.indexOf('JARVIS 3.0 â€” responsive comfort'));
  assert.ok(layout.length>500);
  assert.match(layout,/@media\s*\(max-height:\s*800px\)/);
  assert.match(layout,/#vaos-main-voice\s*\{max-height:none!important;overflow:visible!important\}/);

@@ -1,4 +1,4 @@
-import {createHash} from 'node:crypto';
+﻿import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,6 +15,16 @@ test('all HTML entry points load compiled themes and the preference engine once'
     if(file==='vaos-v8.html'){
       // Exact isolated preview is the only permitted alternative theme asset.
       assert.equal(createHash('sha256').update(html).digest('hex'),'b90c5e5d9eac293a7e29ec51e553c064251393925304152ca87d11f3e5694bd5');
+      continue;
+    }
+    if(file==='vaos-v9-it12.html'){
+      // Frozen V9 IT12 artifact is self-contained with its own locked theme asset.
+      assert.equal(createHash('sha256').update(html).digest('hex'),'1a7dc0715b32d73430ee89b78ac654d28bc8c1209d78441da2389ac27a4f2408');
+      continue;
+    }
+    if(file==='vaos-v9-login.html'){
+      // V9 login entry point is self-contained with its own locked theme asset.
+      assert.equal(createHash('sha256').update(html).digest('hex'),'1bc0eab31653dbaa26aff67db7621d8d6dcc3a1ded353ec17369517d5e97e8a3');
       continue;
     }
     assert.equal(html.split('href="/vaos-themes.css"').length - 1, 1, file);

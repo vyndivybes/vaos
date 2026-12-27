@@ -179,6 +179,12 @@
     btnPerf.dataset.v9It14DashboardBtn = '1';
     btnPerf.textContent = 'Employee Dashboard';
 
+    const btnOrch = document.createElement('button');
+    btnOrch.type = 'button';
+    btnOrch.className = 'btn-pill';
+    btnOrch.dataset.v9It15OrchestrationBtn = '1';
+    btnOrch.textContent = 'Mission Command Centre';
+
     const status = document.createElement('span');
     status.setAttribute('role', 'status');
     status.className = 'p10-note';
@@ -276,7 +282,27 @@
       }
     });
 
-    bar.append(btnEx, btnAll, btnPerf, status);
+    btnOrch.addEventListener('click', async () => {
+      btnOrch.disabled = true;
+      status.textContent = 'Loading IT15 Mission Command Centre…';
+      try {
+        const r = await apiJson('/api/workforce-orchestration?view=summary');
+        const d = r.json?.data;
+        if (r.ok && d) {
+          const opt = d.optimization || {};
+          const pendingApr = d.approvals?.pendingCount || 0;
+          status.textContent = `IT15 Command Centre: ${opt.totalMissions || 0} missions (${opt.completedMissions || 0} completed · ${opt.blockedMissions || 0} blocked) · ${pendingApr} Founder approvals pending · ${opt.verifiedTasks || 0}/${opt.totalTasks || 0} verified tasks · ₹${opt.costPerCompletedMissionInr || 0}/mission · businessEffectsExecuted=false`;
+        } else {
+          status.textContent = `IT15 Command Centre unavailable: HTTP ${r.status}`;
+        }
+      } catch {
+        status.textContent = 'Network unavailable for IT15 Mission Command Centre';
+      } finally {
+        btnOrch.disabled = false;
+      }
+    });
+
+    bar.append(btnEx, btnAll, btnPerf, btnOrch, status);
     detail.appendChild(bar);
   }
 
@@ -1413,6 +1439,80 @@
       return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
     }
 
+    if (name === 'decompose_enterprise_mission') {
+      const r = await apiJson('/api/workforce-orchestration', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'decompose',
+          instruction: args.instruction || '',
+          missionCode: args.mission_code || null,
+          priority: args.priority || null,
+        }),
+      });
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'manage_enterprise_mission') {
+      const r = await apiJson('/api/workforce-orchestration', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: args.action,
+          missionId: args.mission_id || null,
+          missionCode: args.mission_code || null,
+          instruction: args.instruction || '',
+          idempotencyKey: args.idempotency_key || null,
+          reason: args.reason || '',
+        }),
+      });
+      return { ok: r.ok, status: r.status, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'inspect_mission_status_and_approvals') {
+      const mode = String(args.mode || 'summary').toLowerCase();
+      if (mode === 'decide_approval') {
+        const r = await apiJson('/api/workforce-orchestration', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'decide_approval',
+            missionId: args.mission_id,
+            approvalId: args.approval_id,
+            decision: args.decision,
+            notes: args.notes || '',
+          }),
+        });
+        return { ok: r.ok, status: r.status, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+      }
+      const qs = mode === 'mission' && args.mission_id
+        ? `view=mission&missionId=${encodeURIComponent(String(args.mission_id))}`
+        : `view=${encodeURIComponent(mode)}`;
+      const r = await apiJson(`/api/workforce-orchestration?${qs}`);
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'verify_or_recover_mission_task') {
+      const mode = String(args.mode || 'verify_deliverable').toLowerCase();
+      const r = await apiJson('/api/workforce-orchestration', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: mode,
+          missionId: args.mission_id,
+          taskId: args.task_id,
+          checkerId: args.checker_id || null,
+          reassignTo: args.reassign_to || null,
+        }),
+      });
+      return { ok: r.ok, status: r.status, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'read_orchestration_optimization') {
+      const r = await apiJson('/api/workforce-orchestration?view=optimization');
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
     return { ok: false, error: 'TOOL_NOT_ALLOWLISTED' };
   }
 
@@ -1767,7 +1867,25 @@
 
   // Expose minimal read-only diagnostic hook + Gemini 49-capability client bridge
   window.__VAOS_V9_IT12_RUNTIME__ = Object.freeze({
-    version: 'V9_IT14_DIGITAL_WORKFORCE_INTELLIGENCE',
+    version: 'V9_IT15_ENTERPRISE_WORKFORCE_ORCHESTRATION',
+    workforceOrchestration: Object.freeze({
+      getSummary: () => apiJson('/api/workforce-orchestration?view=summary'),
+      listMissions: (status) => apiJson(status ? `/api/workforce-orchestration?view=missions&status=${encodeURIComponent(status)}` : '/api/workforce-orchestration?view=missions'),
+      getMission: (missionId) => apiJson(`/api/workforce-orchestration?view=mission&missionId=${encodeURIComponent(missionId)}`),
+      getApprovals: () => apiJson('/api/workforce-orchestration?view=approvals'),
+      getOptimization: () => apiJson('/api/workforce-orchestration?view=optimization'),
+      decompose: (payload) => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'decompose', ...payload }) }),
+      createMission: (payload) => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'create_mission', ...payload }) }),
+      executeMission: (missionId) => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'execute_mission', missionId }) }),
+      pauseMission: (missionId, reason = '') => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'pause_mission', missionId, reason }) }),
+      resumeMission: (missionId, reason = '') => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'resume_mission', missionId, reason }) }),
+      cancelMission: (missionId, reason = '') => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'cancel_mission', missionId, reason }) }),
+      verifyDeliverable: (payload) => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'verify_deliverable', ...payload }) }),
+      decideApproval: (payload) => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'decide_approval', ...payload }) }),
+      recoverTask: (payload) => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'recover_task', ...payload }) }),
+      runQualificationSuite: (marker = 'it15_qual_suite') => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'run_qualification_suite', marker }) }),
+      deleteMission: (payload) => apiJson('/api/workforce-orchestration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'delete_mission', ...payload }) }),
+    }),
     isStaging,
     vyndiUrl: VYNDI_URL,
     signOut: () => performV9SignOut(document.getElementById('v9SignOutBtn')),

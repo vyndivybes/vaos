@@ -76,9 +76,9 @@
     } else if (appName === 'Factory Twin') {
       if (badge) {
         badge.className = 'prov-badge verified';
-        badge.textContent = 'GOVERNED V8 TWIN';
+        badge.textContent = 'IT17 NEW TWIN (V8 RETIRED)';
       }
-      actionBar.prepend(createAppLink('factory-twin', '/v8#factory/0', 'Open Governed Factory Twin ↗', false));
+      actionBar.prepend(createAppLink('factory-twin', '/v9#it17-factory-twin', 'IT17 New Factory & Product Twin (V28 CAD Protected)', false));
       panel.dataset.v9AppWiredName = appName;
     } else if (appName === 'Digital Twin') {
       if (badge) {
@@ -1050,7 +1050,7 @@
     if (name === 'open_governed_twin') {
       const target = String(args.target || '').trim().toLowerCase();
       const map = {
-        factory_twin: { appName: 'Factory Twin', href: '/v8#factory/0', label: 'Governed Factory Digital Twin (V8)' },
+        factory_twin: { appName: 'Factory Twin', href: '/v9#it17-factory-twin', label: 'New Factory & Product Digital Twin (IT17 Target — Legacy V8 Retired)' },
         product_twin: { appName: 'Digital Twin', href: '/product-twin.html', label: 'Governed Product Digital Twin' },
         vyndi_os: { appName: 'VYNDI OS', href: VYNDI_URL, label: isStaging ? 'VYNDI OS Staging Portal' : 'VYNDI OS Portal' },
       };
@@ -1624,6 +1624,11 @@
       return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
     }
 
+    if (name === 'read_consolidated_qualification_and_governance') {
+      const r = await apiJson('/api/v9-consolidated-intelligence');
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
     return { ok: false, error: 'TOOL_NOT_ALLOWLISTED' };
   }
 
@@ -1978,7 +1983,10 @@
 
   // Expose minimal read-only diagnostic hook + Gemini 49-capability client bridge
   window.__VAOS_V9_IT12_RUNTIME__ = Object.freeze({
-    version: 'V9_IT16A_LEGACY_RECONCILIATION',
+    version: 'V9_IT16B_NATIVE_MIGRATION_CLOSURE',
+    consolidatedIntelligence: Object.freeze({
+      getSummary: () => apiJson('/api/v9-consolidated-intelligence'),
+    }),
     legacyReconciliation: Object.freeze({
       getSummary: () => apiJson('/api/legacy-reconciliation'),
       recordOverride: (payload) => apiJson('/api/legacy-reconciliation', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'RECORD_DISPOSITION_OVERRIDE', ...payload }) }),

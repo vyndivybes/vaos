@@ -35,12 +35,12 @@ function makeRes() {
   };
 }
 
-test('IT16A route /api/legacy-reconciliation is registered on Cloudflare Worker & 100% of Worker routes are classified', () => {
+test('IT16A route /api/legacy-reconciliation is registered on Cloudflare Worker & 100% of active Worker routes are classified', () => {
   const workerSrc = fs.readFileSync(path.resolve('apps/web/cloudflare-worker.mjs'), 'utf8');
   assert.match(workerSrc, /'\/api\/legacy-reconciliation':\s*legacyReconciliation/);
 
   const workerApis = [...new Set(workerSrc.match(/\/api\/[a-zA-Z0-9_\/-]+/g) || [])].sort();
-  assert.ok(workerApis.length >= 132, `Expected >= 132 Worker APIs, got ${workerApis.length}`);
+  assert.ok(workerApis.length >= 75, `Expected >= 75 active canonical Worker APIs after IT16B pruning, got ${workerApis.length}`);
 
   const unclassified = workerApis
     .map((r) => classifyWorkerRoute(r))

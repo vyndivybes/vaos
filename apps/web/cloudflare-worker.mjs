@@ -1,4 +1,4 @@
-import {featureControl} from './lib/feature-flags.mjs';
+﻿import {featureControl} from './lib/feature-flags.mjs';
 import {runScheduledKpiRsiSnapshot} from '../../platform/kpi/enterprise-kpi-bank-investor-rsi.mjs';
 import {runKpiAnomalyMissionTrigger} from '../../platform/workforce/kpi-anomaly-mission-trigger.mjs';
 import {runFounderWorkspaceDigest} from '../../platform/execution/google-founder-daily-brief.mjs';
@@ -99,6 +99,7 @@ import engineeringTwin from './api/engineering-twin.mjs';
 import operationalCommissioning from './api/operational-commissioning.mjs';
 import federatedEngineeringOs from './api/federated-engineering-os.mjs';
 import enterpriseKpisRsi from './api/enterprise-kpis-rsi.mjs';
+import stage2MakerChecker from './api/stage2-maker-checker.mjs';
 
 export const DEFAULT_API_HANDLERS = Object.freeze({
   // Canonical V9 Core, Auth/SSO & Governance
@@ -127,6 +128,7 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/operational-commissioning': operationalCommissioning,
   '/api/federated-engineering-os': federatedEngineeringOs,
   '/api/enterprise-kpis-rsi': enterpriseKpisRsi,
+  '/api/stage2-maker-checker': stage2MakerChecker,
   '/api/missions': missions,
   '/api/prelaunch-workforce': prelaunchWorkforce,
   '/api/prelaunch-recovery': prelaunchRecovery,
@@ -365,7 +367,7 @@ import { dispatchScheduledRoutes } from './lib/scheduled-routing.mjs';
 
 const logicalWorker = {
   async scheduled(_controller, env, ctx) {
-    // Dual-Loop Autonomous Intelligence Evolution Engine (piggybacks on existing hourly 0 * * * * cron; 24 runs/day, ₹0 free-tier).
+    // Dual-Loop Autonomous Intelligence Evolution Engine (piggybacks on existing hourly 0 * * * * cron; 24 runs/day, â‚¹0 free-tier).
     if (_controller?.cron === '0 * * * *') {
       const evoTask = (async () => {
         // Bounded public synthetic train-only staging. Independent evaluator is

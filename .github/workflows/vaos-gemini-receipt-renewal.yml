@@ -2,23 +2,37 @@ name: VAOS Gemini Zero-Cost Receipt Renewal
 
 on:
   schedule:
-    - cron: '5,50 * * * *'
+    - cron: '5,35 * * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: vaos-gemini-receipt-renewal
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   renew-gemini-receipt:
+    # Do not commission until a least-privilege Google WIF billing reader is configured.
+    if: ${{ vars.VAOS_GEMINI_BILLING_WIF_PROVIDER != '' && vars.VAOS_GEMINI_BILLING_SERVICE_ACCOUNT != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+
+      - name: Authenticate read-only billing checker
+        id: billing-auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.VAOS_GEMINI_BILLING_WIF_PROVIDER }}
+          service_account: ${{ vars.VAOS_GEMINI_BILLING_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/cloud-billing.readonly
+          create_credentials_file: false
+          export_environment_variables: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -29,8 +43,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Sign and upload 1-hour Gemini zero-cost receipt to R2
+      - name: Verify live billing status and renew authorization only (not qualification)
         env:
+          VAOS_GEMINI_BILLING_ACCESS_TOKEN: ${{ steps.billing-auth.outputs.access_token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           VAOS_COST_AUTHORITY_PRIVATE_JWK: ${{ secrets.VAOS_COST_AUTHORITY_PRIVATE_JWK }}

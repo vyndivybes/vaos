@@ -58,7 +58,7 @@ export const CUSTOM_VOCABULARY=Object.freeze([
 export const GEMINI_CAPABILITY_MANIFEST=Object.freeze({
   totalIntegrated:49,
   excluded:Object.freeze(['live_avatars_mp4']),
-  liveToolsCount:66,
+  liveToolsCount:67,
   enterpriseMemoryIT13:true,
   workforceIntelligenceIT14:true,
   workforceOrchestrationIT15:true,

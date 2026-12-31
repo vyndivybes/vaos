@@ -1,0 +1,73 @@
+{
+  "telemetry_mode": "SIMULATED_DRY_RUN",
+  "note": "No physical plant sensors connected yet. Ready for OPC-UA / MQTT POST /api/telemetry/ingest when plant commissions.",
+  "latest_by_machine": {
+    "AUTOCLAVE-1": {
+      "machine_id": "AUTOCLAVE-1",
+      "metric": "cure_pressure_bar",
+      "value": 6.0,
+      "unit": "bar",
+      "alarm_state": "NOMINAL",
+      "telemetry_mode": "SIMULATED_DRY_RUN",
+      "timestamp_iso": "2026-12-26T16:44:58.539012+00:00"
+    },
+    "COLD_STORAGE-1": {
+      "machine_id": "COLD_STORAGE-1",
+      "metric": "freezer_temp_c",
+      "value": -18.2,
+      "unit": "C",
+      "alarm_state": "NOMINAL",
+      "telemetry_mode": "SIMULATED_DRY_RUN",
+      "timestamp_iso": "2026-12-26T16:41:19.549111+00:00"
+    },
+    "OVEN-BOND-1": {
+      "machine_id": "OVEN-BOND-1",
+      "metric": "bond_oven_temp_c",
+      "value": 45.0,
+      "unit": "C",
+      "alarm_state": "NOMINAL",
+      "telemetry_mode": "SIMULATED_DRY_RUN",
+      "timestamp_iso": "2026-12-26T16:41:19.549111+00:00"
+    }
+  },
+  "history": [
+    {
+      "machine_id": "AUTOCLAVE-1",
+      "metric": "cure_pressure_bar",
+      "value": 4.2,
+      "unit": "bar",
+      "alarm_state": "ALARM_AUTOCLAVE_VOID_RISK",
+      "telemetry_mode": "SIMULATED_DRY_RUN",
+      "timestamp_iso": "2026-12-26T16:42:08.656274+00:00",
+      "batch_id": "DRYRUN-001"
+    },
+    {
+      "machine_id": "AUTOCLAVE-1",
+      "metric": "cure_pressure_bar",
+      "value": 6.0,
+      "unit": "bar",
+      "alarm_state": "NOMINAL",
+      "telemetry_mode": "SIMULATED_DRY_RUN",
+      "timestamp_iso": "2026-12-26T16:42:08.658556+00:00"
+    },
+    {
+      "machine_id": "AUTOCLAVE-1",
+      "metric": "cure_pressure_bar",
+      "value": 4.2,
+      "unit": "bar",
+      "alarm_state": "ALARM_AUTOCLAVE_VOID_RISK",
+      "telemetry_mode": "SIMULATED_DRY_RUN",
+      "timestamp_iso": "2026-12-26T16:44:58.486841+00:00",
+      "batch_id": "DRYRUN-001"
+    },
+    {
+      "machine_id": "AUTOCLAVE-1",
+      "metric": "cure_pressure_bar",
+      "value": 6.0,
+      "unit": "bar",
+      "alarm_state": "NOMINAL",
+      "telemetry_mode": "SIMULATED_DRY_RUN",
+      "timestamp_iso": "2026-12-26T16:44:58.539012+00:00"
+    }
+  ]
+}

@@ -148,9 +148,11 @@ export function classifyWorkerRoute(routePath) {
     '/api/spark-bridge',
     '/api/ag-ui/agent-exchange',
     '/api/engineering-knowledge',
+    '/api/vibpe-copilot',
     '/api/factory-dpp-sign',
     '/api/factory-digital-thread',
     '/api/factory-vyndi-snapshot',
+    '/api/factory-twin-bridge',
     '/api/v8/document-versions',
   ]);
   if (consolidateExact.has(p)) {

@@ -1,0 +1,147 @@
+{
+  "document_id": "TIER2-BOM-RECON-2026-12-26",
+  "status": "TIER-2 ENGINEERING RECONCILED — PRODUCTION RELEASE ON HOLD",
+  "locked_authorities": {
+    "philosophy": "VEDM-110 Rev 5.4 (VAEA 10-Pillar Architecture — LOCKED)",
+    "frame_geometry": "VEDM-301 Rev 5.3.9 Candidate E-K75 — LOCKED",
+    "fork_geometry": "VEDM-302 Rev 5.4 FK75 + V29-FK-REINF / V29-D (v29d6_all_pass_final) — LOCKED",
+    "bb_interface": "T47i-85.5 mm (M47×1.0) per ECN-VEDM-301-BB-MECH-001 — CLOSED"
+  },
+  "sources_reconciled": [
+    "Option C 3-Tier Framesets (Latitude ₹68,116 / Longitude ₹82,446 / Altitude ₹1,03,320)",
+    "6 Complete Bikes (₹2,14,900 to ₹6,79,900)",
+    "VEDM MFG-007 Independent Fork (₹13,817.25) & Seatpost (₹6,551.83) BOM (INR)",
+    "VAOS factory-twin-bom-data.mjs & v8-bom.mjs (VAOS_V8_BOM_ADMISSION_V1 schema)",
+    "Google Drive STEP DMUs (VELOXIS_R539_EK75_M_P5_SRAM_UDH_DMU.step & VEDM-302 Rev 1.5 Cane Creek BAA2161K)"
+  ],
+  "frameset_tiers_summary": [
+    {
+      "tier": "Latitude",
+      "cogs_inr": 68116,
+      "mass_g": 2068.6,
+      "mix_pct": 50,
+      "fiber_system": "Toray T700S / T800S"
+    },
+    {
+      "tier": "Longitude",
+      "cogs_inr": 82446,
+      "mass_g": 2085.1,
+      "mix_pct": 35,
+      "fiber_system": "Toray T800S + M40J"
+    },
+    {
+      "tier": "Altitude",
+      "cogs_inr": 103320,
+      "mass_g": 2135.2,
+      "mix_pct": 15,
+      "fiber_system": "Toray T800S / M40J High-Mod"
+    }
+  ],
+  "vedm_mfg007_subassemblies": {
+    "fork_size_m_raw_material_inr": 6552.25,
+    "fork_size_m_total_mfg_inr": 13817.25,
+    "seatpost_size_m_raw_material_inr": 3545.83,
+    "seatpost_size_m_total_mfg_inr": 6551.83
+  },
+  "small_parts_hardware_consumables_audit": [
+    {
+      "code": "HW-01",
+      "item": "SRAM UDH (Universal Derailleur Hanger)",
+      "spec": "CNC AL7075-T6, M12×P1.0 UDH interface",
+      "source": "Drive STEP VELOXIS_R539_EK75_M_P5_SRAM_UDH_DMU.step",
+      "unit_inr": 850,
+      "status": "RECONCILED_IN_OPTION_C"
+    },
+    {
+      "code": "HW-02",
+      "item": "T47i-85.5mm Threaded BB Shell Insert",
+      "spec": "AL7075 M47×1.0, 85.5 mm width, DP490 bonded @ 45°C",
+      "source": "VEDM-301 / ECN-VEDM-301-BB-MECH-001",
+      "unit_inr": 1150,
+      "status": "RECONCILED_IN_OPTION_C"
+    },
+    {
+      "code": "HW-03",
+      "item": "Integrated Headset Assembly (IS41/IS52)",
+      "spec": "Cane Creek Hellbender 70 Slam BAA2161K (IS41/28.6 | IS52/40)",
+      "source": "VEDM-302 Rev 1.5 Controlled Reference",
+      "unit_inr": 4800,
+      "status": "ADDED_EXPLICIT_SKU"
+    },
+    {
+      "code": "HW-04",
+      "item": "Front & Rear Thru-Axles (Pair)",
+      "spec": "12×100 mm front + 12×142 mm rear, AL7075",
+      "source": "VEDM MFG-007 & VEDM-301",
+      "unit_inr": 1002,
+      "status": "RECONCILED_IN_OPTION_C"
+    },
+    {
+      "code": "HW-05",
+      "item": "Internal Wedge Seatpost Clamp (Ø27.2 mm)",
+      "spec": "AL7075 low-stress wedge + Ti M5 bolt (5 N·m, SPARK-09 fix)",
+      "source": "VEDM-303 Rev 1.4 & SPARK-09 Clamp RF",
+      "unit_inr": 650,
+      "status": "ADDED_EXPLICIT_SKU"
+    },
+    {
+      "code": "HW-06",
+      "item": "Bonded Flat-Mount Brake Tabs & Compression Plug",
+      "spec": "140/160 mm AL tabs (F+R) + steerer expander plug",
+      "source": "VEDM MFG-007",
+      "unit_inr": 1335,
+      "status": "RECONCILED_IN_OPTION_C"
+    },
+    {
+      "code": "HW-07",
+      "item": "Internal Routing Grommets & Mechanical Cable Guide",
+      "spec": "Di2/AXS plugs + mechanical BB guide + foam anti-rattle sleeves",
+      "source": "ECN-VEDM-301-BB-MECH-001 (Latitude Tiagra/105)",
+      "unit_inr": 480,
+      "status": "ADDED_EXPLICIT_SKU"
+    },
+    {
+      "code": "HW-08",
+      "item": "Bottle-Cage M5 Rivnuts (4×), FD Braze-On & CS Guard",
+      "spec": "Stainless/Ti M5 rivnuts + bonded FD mount + silicone guard",
+      "source": "VEDM-301 / VEDM-600",
+      "unit_inr": 420,
+      "status": "ADDED_EXPLICIT_SKU"
+    },
+    {
+      "code": "CONS-01",
+      "item": "Autoclave & Bagging Consumables Kit (per frameset)",
+      "spec": "Vacuum bag, peel ply, release film, breather, silicone bladders, Frekote 770-NC",
+      "source": "VEDM MFG-007 & VEDM-610",
+      "unit_inr": 1850,
+      "status": "RECONCILED_IN_OPTION_C"
+    },
+    {
+      "code": "CONS-02",
+      "item": "Structural Adhesive (3M DP490) + 2K Paint & Decals",
+      "spec": "3M Scotch-Weld DP490 (pro-rata) + 2K primer/base/clear + decals",
+      "source": "SPARK-09 / SPARK-13 / MFG-007",
+      "unit_inr": 2450,
+      "status": "RECONCILED_IN_OPTION_C"
+    },
+    {
+      "code": "QA-01",
+      "item": "BB-Shell Laser/QR NFC Traceability UID Tag",
+      "spec": "Linked to VAOS V8/V9 Genealogy Traveller & NDT C-Scan ID",
+      "source": "FK75 Validation Package Rev 0.1",
+      "unit_inr": 120,
+      "status": "ADDED_EXPLICIT_SKU"
+    },
+    {
+      "code": "PKG-01",
+      "item": "Export 5-Ply Die-Cut Carton, Foam & Torque Key Kit",
+      "spec": "ISTA-3A drop-safe carton + 5 N·m preset torque key + manual",
+      "source": "OEM RFQ Item 17 & VEDM-610",
+      "unit_inr": 1650,
+      "status": "ADDED_EXPLICIT_SKU"
+    }
+  ],
+  "small_parts_total_inr": 16757,
+  "newly_itemized_skus_inr": 8120,
+  "reconciliation_verdict": "All 12 small-parts/consumables/packaging SKUs (₹16,757 total) are now explicitly itemized with VEDM specs. Core hardware/consumables (₹8,637) sit inside existing Option C COGS; newly itemized Cane Creek headset + packaging + UID + clamp/grommets (₹8,120) are flagged for Tier-2 vendor quote confirmation before PO release."
+}

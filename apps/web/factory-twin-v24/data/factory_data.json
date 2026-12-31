@@ -1,0 +1,2342 @@
+{
+  "schema_version": "2.0.0-industrial-twin",
+  "generated_utc": "2026-12-23T22:13:10.639332+00:00",
+  "governance": {
+    "data_provenance": "SIMULATED",
+    "engineeringValidation": "AMBER",
+    "productionAuthorized": false,
+    "toolingReleaseAuthorized": false,
+    "iso4210Certified": false,
+    "procurementAuthorized": false,
+    "v28_step_sha256": "56a5e12b2ce8736dd6c38bf877d1f7ea37a0395718433cd46a31cc4a26eab151",
+    "layout_revision": "FACTORY-TWIN-V2-REV2-ZONED-UFLOW"
+  },
+  "hall": {
+    "length": 44,
+    "width": 28,
+    "clearance": 0.9,
+    "aisleHalfWidth": 1.2,
+    "displayMetresPerUnit": 1.5
+  },
+  "departments": [
+    {
+      "id": "prepreg-storage",
+      "name": "Carbon prepreg storage clean room",
+      "wing": "composite",
+      "centerXM": -18.5,
+      "centerZM": -6.2,
+      "usableRect": {
+        "xMinM": -21.5,
+        "xMaxM": -15.5,
+        "zMinM": -7.8,
+        "zMaxM": -4.6,
+        "widthM": 6.0,
+        "depthM": 3.2,
+        "centerXM": -17.5285,
+        "centerZM": 8.3
+      },
+      "maintenanceEnvelopeRect": {
+        "xMinM": -20,
+        "xMaxM": -15.0571,
+        "zMinM": 4.6,
+        "zMaxM": 12,
+        "widthM": 4.9429,
+        "depthM": 7.4,
+        "centerXM": -17.5286,
+        "centerZM": 8.3
+      },
+      "sourceVisual": {
+        "x": -12.299999999999999,
+        "z": -4.5,
+        "w": 3.85,
+        "d": 3.15
+      }
+    },
+    {
+      "id": "prepreg-laser",
+      "name": "Carbon prepreg laser cutting clean room",
+      "wing": "composite",
+      "centerXM": -12.2,
+      "centerZM": -10.75,
+      "usableRect": {
+        "xMinM": -15.2,
+        "xMaxM": -9.2,
+        "zMinM": -13.5,
+        "zMaxM": -8.0,
+        "widthM": 6.0,
+        "depthM": 5.5,
+        "centerXM": -11.6857,
+        "centerZM": 8.3
+      },
+      "maintenanceEnvelopeRect": {
+        "xMinM": -14.1571,
+        "xMaxM": -9.2143,
+        "zMinM": 4.6,
+        "zMaxM": 12,
+        "widthM": 4.9429,
+        "depthM": 7.4,
+        "centerXM": -11.6857,
+        "centerZM": 8.3
+      },
+      "sourceVisual": {
+        "x": -8.2,
+        "z": -4.5,
+        "w": 3.85,
+        "d": 3.15
+      }
+    },
+    {
+      "id": "curing",
+      "name": "Curing / Autoclave",
+      "wing": "composite",
+      "centerXM": 16.0,
+      "centerZM": -10.85,
+      "usableRect": {
+        "xMinM": 10.5,
+        "xMaxM": 21.5,
+        "zMinM": -13.5,
+        "zMaxM": -8.2,
+        "widthM": 11.0,
+        "depthM": 5.3,
+        "centerXM": -5.8428,
+        "centerZM": 8.3
+      },
+      "maintenanceEnvelopeRect": {
+        "xMinM": -8.3143,
+        "xMaxM": -3.3714,
+        "zMinM": 4.6,
+        "zMaxM": 12,
+        "widthM": 4.9429,
+        "depthM": 7.4,
+        "centerXM": -5.8429,
+        "centerZM": 8.3
+      },
+      "sourceVisual": {
+        "x": -4.1,
+        "z": -4.5,
+        "w": 3.85,
+        "d": 3.15
+      }
+    },
+    {
+      "id": "receiving",
+      "name": "Receiving & GRN",
+      "wing": "composite",
+      "centerXM": -18.5,
+      "centerZM": -10.75,
+      "usableRect": {
+        "xMinM": -21.5,
+        "xMaxM": -15.5,
+        "zMinM": -13.5,
+        "zMaxM": -8.0,
+        "widthM": 6.0,
+        "depthM": 5.5,
+        "centerXM": -17.5285,
+        "centerZM": 0
+      },
+      "maintenanceEnvelopeRect": {
+        "xMinM": -20,
+        "xMaxM": -15.0571,
+        "zMinM": -3.7,
+        "zMaxM": 3.7,
+        "widthM": 4.9429,
+        "depthM": 7.4,
+        "centerXM": -17.5286,
+        "centerZM": 0
+      },
+      "sourceVisual": {
+        "x": -12.299999999999999,
+        "z": 0.4,
+        "w": 3.85,
+        "d": 3.15
+      }
+    },
+    {
+      "id": "preparation",
+      "name": "Preparation area",
+      "wing": "composite",
+      "centerXM": -12.2,
+      "centerZM": -4.8,
+      "usableRect": {
+        "xMinM": -15.2,
+        "xMaxM": -9.2,
+        "zMinM": -7.8,
+        "zMaxM": -1.8,
+        "widthM": 6.0,
+        "depthM": 6.0,
+        "centerXM": -11.6857,
+        "centerZM": 0
+      },
+      "maintenanceEnvelopeRect": {
+        "xMinM": -14.1571,
+        "xMaxM": -9.2143,
+        "zMinM": -3.7,
+        "zMaxM": 3.7,
+        "widthM": 4.9429,
+        "depthM": 7.4,
+        "centerXM": -11.6857,
+        "centerZM": 0
+      },
+      "sourceVisual": {
+        "x": -8.2,
+        "z": 0.4,
+        "w": 3.85,
+        "d": 3.15
+      }
+    },
+    {
+      "id": "jigs-moulds",
+      "name": "Working jigs and moulds",
+      "wing": "composite",
+      "centerXM": 0.65,
+      "centerZM": -7.65,
+      "usableRect": {
+        "xMinM": -8.9,
+        "xMaxM": 10.2,
+        "zMinM": -13.5,
+        "zMaxM": -1.8,
+        "widthM": 19.1,
+        "depthM": 11.7,
+        "centerXM": -5.8428,
+        "centerZM": 0
+      },
+      "maintenanceEnvelopeRect": {
+        "xMinM": -8.3143,
+        "xMaxM": -3.3714,
+        "zMinM": -3.7,
+        "zMaxM": 3.7,
+        "widthM": 4.9429,
+        "depthM": 7.4,
+        "centerXM": -5.8429,
+        "centerZM": 0
+      },
+      "sourceVisual": {
+        "x": -4.1,
+        "z": 0.4,
+        "w": 3.85,
+        "d": 3.15
+      }
+    },
+    {
+      "id": "store01",
+      "name": "Store room",
+      "wing": "composite",
+      "centerXM": -18.5,
+      "centerZM": -3.1,
+      "usableRect": {
+        "xMinM": -21.5,
+        "xMaxM": -15.5,
+        "zMinM": -4.4,
+        "zMaxM": -1.8,
+        "widthM": 6.0,
+        "depthM": 2.6,
+        "centerXM": -17.5285,
+        "centerZM": -8.3
+      },
+      "maintenanceEnvelopeRect": {
+        "xMinM": -20,
+        "xMaxM": -15.0571,
+        "zMinM": -12,
+        "zMaxM": -4.6,
+        "widthM": 4.9429,
+        "depthM": 7.4,
+        "centerXM": -17.5286,
+        "centerZM": -8.3
+      },
+      "sourceVisual": {
+        "x": -12.299999999999999,
+        "z": 5.3,
+        "w": 3.85,
+        "d": 3.15
+      }
+    },
+    {
+      "id": "office-room",
+      "name": "Office room",
+      "wing": "composite",
+      "centerXM": -18.15,
+      "centerZM": 7.65,
+      "usableRect": {
+        "xMinM": -21.5,
+        "xMaxM": -14.8,
+        "zMinM": 1.8,
+        "zMaxM": 13.5,
+        "widthM": 6.7,
+        "depthM": 11.7,
+        "centerXM": -11.6857,
+        "centerZM": -8.3
+      },
+      "maintenanceEnvelopeRect": {
+        "xMinM": -14.1571,
+        "xMaxM": -9.2143,
+        "zMinM": -12,
+        "zMaxM": -4.6,
+        "widthM": 4.9429,
+        "depthM": 7.4,
+        "centerXM": -11.6857,
+        "centerZM": -8.3
+      },
+      "sourceVisual": {
+        "x": -8.2,
+        "z": 5.3,
+        "w": 3.85,
+        "d": 3.15
+      }
+    },
+    {
+      "id": "tool-booth",
+      "name": "Tool booth",
+      "wing": "spine",
+      "centerXM": 6.35,
+      "centerZM": -4.45,
+      "usableRect": {
+        "xMinM": 2.5,
+        "xMaxM": 10.2,
+        "zMinM": -7.1,
+        "zMaxM": -1.8,
+        "widthM": 7.7,
+        "depthM": 5.3,
+        "centerXM": 0,
+        "centerZM": 0
+      },
+      "maintenanceEnvelopeRect": {
+        "xMinM": -2.4714,
+        "xMaxM": 2.4714,
+        "zMinM": -3.7,
+        "zMaxM": 3.7,
+        "widthM": 4.9429,
+        "depthM": 7.4,
+        "centerXM": 0,
+        "centerZM": 0
+      },
+      "sourceVisual": {
+        "x": 0,
+        "z": 0.4,
+        "w": 3.85,
+        "d": 3.15
+      }
+    },
+    {
+      "id": "frame-dressing",
+      "name": "Frame dressing room",
+      "wing": "finishing",
+      "centerXM": 16.0,
+      "centerZM": -4.85,
+      "usableRect": {
+        "xMinM": 10.5,
+        "xMaxM": 21.5,
+        "zMinM": -7.9,
+        "zMaxM": -1.8,
+        "widthM": 11.0,
+        "depthM": 6.1,
+        "centerXM": 5.8428,
+        "centerZM": 8.3
+      },
+      "maintenanceEnvelopeRect": {
+        "xMinM": 3.3714,
+        "xMaxM": 8.3143,
+        "zMinM": 4.6,
+        "zMaxM": 12,
+        "widthM": 4.9429,
+        "depthM": 7.4,
+        "centerXM": 5.8429,
+        "centerZM": 8.3
+      },
+      "sourceVisual": {
+        "x": 4.1,
+        "z": -4.5,
+        "w": 3.85,
+        "d": 3.15
+      }
+    },
+    {
+      "id": "frame-qa",
+      "name": "Frame QA",
+      "wing": "finishing",
+      "centerXM": 11.35,
+      "centerZM": 4.3,
+      "usableRect": {
+        "xMinM": 8.5,
+        "xMaxM": 14.2,
+        "zMinM": 1.8,
+        "zMaxM": 6.8,
+        "widthM": 5.7,
+        "depthM": 5.0,
+        "centerXM": 11.6857,
+        "centerZM": 8.3
+      },
+      "maintenanceEnvelopeRect": {
+        "xMinM": 9.2143,
+        "xMaxM": 14.1571,
+        "zMinM": 4.6,
+        "zMaxM": 12,
+        "widthM": 4.9429,
+        "depthM": 7.4,
+        "centerXM": 11.6857,
+        "centerZM": 8.3
+      },
+      "sourceVisual": {
+        "x": 8.2,
+        "z": -4.5,
+        "w": 3.85,
+        "d": 3.15
+      }
+    },
+    {
+      "id": "paint-booth",
+      "name": "Paint booth",
+      "wing": "finishing",
+      "centerXM": 18.0,
+      "centerZM": 7.65,
+      "usableRect": {
+        "xMinM": 14.5,
+        "xMaxM": 21.5,
+        "zMinM": 1.8,
+        "zMaxM": 13.5,
+        "widthM": 7.0,
+        "depthM": 11.7,
+        "centerXM": 17.5285,
+        "centerZM": 8.3
+      },
+      "maintenanceEnvelopeRect": {
+        "xMinM": 15.0571,
+        "xMaxM": 20,
+        "zMinM": 4.6,
+        "zMaxM": 12,
+        "widthM": 4.9429,
+        "depthM": 7.4,
+        "centerXM": 17.5286,
+        "centerZM": 8.3
+      },
+      "sourceVisual": {
+        "x": 12.299999999999999,
+        "z": -4.5,
+        "w": 3.85,
+        "d": 3.15
+      }
+    },
+    {
+      "id": "production",
+      "name": "Bicycle Assembly",
+      "wing": "finishing",
+      "centerXM": 4.35,
+      "centerZM": 7.65,
+      "usableRect": {
+        "xMinM": 0.5,
+        "xMaxM": 8.2,
+        "zMinM": 1.8,
+        "zMaxM": 13.5,
+        "widthM": 7.7,
+        "depthM": 11.7,
+        "centerXM": 5.8428,
+        "centerZM": 0
+      },
+      "maintenanceEnvelopeRect": {
+        "xMinM": 3.3714,
+        "xMaxM": 8.3143,
+        "zMinM": -3.7,
+        "zMaxM": 3.7,
+        "widthM": 4.9429,
+        "depthM": 7.4,
+        "centerXM": 5.8429,
+        "centerZM": 0
+      },
+      "sourceVisual": {
+        "x": 4.1,
+        "z": 0.4,
+        "w": 3.85,
+        "d": 3.15
+      }
+    },
+    {
+      "id": "quality",
+      "name": "Final inspection & QA",
+      "wing": "finishing",
+      "centerXM": -2.65,
+      "centerZM": 4.6,
+      "usableRect": {
+        "xMinM": -5.5,
+        "xMaxM": 0.2,
+        "zMinM": 1.8,
+        "zMaxM": 7.4,
+        "widthM": 5.7,
+        "depthM": 5.6,
+        "centerXM": 11.6857,
+        "centerZM": 0
+      },
+      "maintenanceEnvelopeRect": {
+        "xMinM": 9.2143,
+        "xMaxM": 14.1571,
+        "zMinM": -3.7,
+        "zMaxM": 3.7,
+        "widthM": 4.9429,
+        "depthM": 7.4,
+        "centerXM": 11.6857,
+        "centerZM": 0
+      },
+      "sourceVisual": {
+        "x": 8.2,
+        "z": 0.4,
+        "w": 3.85,
+        "d": 3.15
+      }
+    },
+    {
+      "id": "iso-lab",
+      "name": "ISO 4210 quality test lab",
+      "wing": "finishing",
+      "centerXM": 11.35,
+      "centerZM": 10.3,
+      "usableRect": {
+        "xMinM": 8.5,
+        "xMaxM": 14.2,
+        "zMinM": 7.1,
+        "zMaxM": 13.5,
+        "widthM": 5.7,
+        "depthM": 6.4,
+        "centerXM": 17.5285,
+        "centerZM": 0
+      },
+      "maintenanceEnvelopeRect": {
+        "xMinM": 15.0571,
+        "xMaxM": 20,
+        "zMinM": -3.7,
+        "zMaxM": 3.7,
+        "widthM": 4.9429,
+        "depthM": 7.4,
+        "centerXM": 17.5286,
+        "centerZM": 0
+      },
+      "sourceVisual": {
+        "x": 12.299999999999999,
+        "z": 0.4,
+        "w": 3.85,
+        "d": 3.15
+      }
+    },
+    {
+      "id": "finished",
+      "name": "Finished Goods",
+      "wing": "finishing",
+      "centerXM": -2.65,
+      "centerZM": 10.6,
+      "usableRect": {
+        "xMinM": -5.5,
+        "xMaxM": 0.2,
+        "zMinM": 7.7,
+        "zMaxM": 13.5,
+        "widthM": 5.7,
+        "depthM": 5.8,
+        "centerXM": 11.6857,
+        "centerZM": -8.3
+      },
+      "maintenanceEnvelopeRect": {
+        "xMinM": 9.2143,
+        "xMaxM": 14.1571,
+        "zMinM": -12,
+        "zMaxM": -4.6,
+        "widthM": 4.9429,
+        "depthM": 7.4,
+        "centerXM": 11.6857,
+        "centerZM": -8.3
+      },
+      "sourceVisual": {
+        "x": 8.2,
+        "z": 5.3,
+        "w": 3.85,
+        "d": 3.15
+      }
+    },
+    {
+      "id": "dispatch",
+      "name": "Packing & Dispatch",
+      "wing": "finishing",
+      "centerXM": -10.15,
+      "centerZM": 7.65,
+      "usableRect": {
+        "xMinM": -14.5,
+        "xMaxM": -5.8,
+        "zMinM": 1.8,
+        "zMaxM": 13.5,
+        "widthM": 8.7,
+        "depthM": 11.7,
+        "centerXM": 17.5285,
+        "centerZM": -8.3
+      },
+      "maintenanceEnvelopeRect": {
+        "xMinM": 15.0571,
+        "xMaxM": 20,
+        "zMinM": -12,
+        "zMaxM": -4.6,
+        "widthM": 4.9429,
+        "depthM": 7.4,
+        "centerXM": 17.5286,
+        "centerZM": -8.3
+      },
+      "sourceVisual": {
+        "x": 12.299999999999999,
+        "z": 5.3,
+        "w": 3.85,
+        "d": 3.15
+      }
+    }
+  ],
+  "docks": [
+    {
+      "departmentId": "receiving",
+      "wall": "north",
+      "doorRect": {
+        "xMinM": -21.5,
+        "xMaxM": -15.5,
+        "zMinM": -14.0,
+        "zMaxM": -12.0,
+        "widthM": 6.0,
+        "depthM": 2.0,
+        "centerXM": -18.5,
+        "centerZM": -13.0
+      }
+    },
+    {
+      "departmentId": "dispatch",
+      "wall": "south",
+      "doorRect": {
+        "xMinM": -14.5,
+        "xMaxM": -5.8,
+        "zMinM": 12.0,
+        "zMaxM": 14.0,
+        "widthM": 8.7,
+        "depthM": 2.0,
+        "centerXM": -10.15,
+        "centerZM": 13.0
+      }
+    }
+  ],
+  "facilities_meta": [
+    {
+      "id": "prepreg-storage",
+      "name": "Carbon prepreg storage clean room",
+      "label": "Prepreg storage",
+      "column": 1,
+      "row": 1,
+      "color": 4773315,
+      "group": "clean",
+      "wing": "composite",
+      "x": -12.299999999999999,
+      "z": -4.5,
+      "w": 3.85,
+      "d": 3.15,
+      "detail": "Controlled cold storage beside receiving, with staging for sealed rolls."
+    },
+    {
+      "id": "prepreg-laser",
+      "name": "Carbon prepreg laser cutting clean room",
+      "label": "Laser cutting",
+      "column": 2,
+      "row": 1,
+      "color": 4773315,
+      "group": "clean",
+      "wing": "composite",
+      "x": -8.2,
+      "z": -4.5,
+      "w": 3.85,
+      "d": 3.15,
+      "detail": "Separate enclosed cutter, local extraction and cut-ply staging, next to prepreg storage."
+    },
+    {
+      "id": "curing",
+      "name": "Curing / Autoclave",
+      "label": "Curing",
+      "column": 3,
+      "row": 1,
+      "color": 14857848,
+      "group": "production",
+      "wing": "composite",
+      "x": -4.1,
+      "z": -4.5,
+      "w": 3.85,
+      "d": 3.15,
+      "detail": "Autoclave cures loaded moulds. Cured parts cross the transfer spine to frame dressing."
+    },
+    {
+      "id": "receiving",
+      "name": "Receiving & GRN",
+      "label": "Receiving",
+      "column": 1,
+      "row": 2,
+      "color": 5813997,
+      "group": "logistics",
+      "wing": "composite",
+      "x": -12.299999999999999,
+      "z": 0.4,
+      "w": 3.85,
+      "d": 3.15,
+      "detail": "West gable inbound dock, goods receipt and material quarantine."
+    },
+    {
+      "id": "preparation",
+      "name": "Preparation area",
+      "label": "Ply preparation",
+      "column": 2,
+      "row": 2,
+      "color": 4773315,
+      "group": "clean",
+      "wing": "composite",
+      "x": -8.2,
+      "z": 0.4,
+      "w": 3.85,
+      "d": 3.15,
+      "detail": "Ply inspection and kit preparation between laser cutting and layup."
+    },
+    {
+      "id": "jigs-moulds",
+      "name": "Working jigs and moulds",
+      "label": "Jigs & moulds",
+      "column": 3,
+      "row": 2,
+      "color": 14857848,
+      "group": "production",
+      "wing": "composite",
+      "x": -4.1,
+      "z": 0.4,
+      "w": 3.85,
+      "d": 3.15,
+      "detail": "Layup and mould loading on frame fixtures, beside the autoclave and tool booth."
+    },
+    {
+      "id": "store01",
+      "name": "Store room",
+      "label": "Store room",
+      "column": 1,
+      "row": 3,
+      "color": 5813997,
+      "group": "logistics",
+      "wing": "composite",
+      "x": -12.299999999999999,
+      "z": 5.3,
+      "w": 3.85,
+      "d": 3.15,
+      "detail": "General supplies, hardware and consumables beside receiving. Prepreg goes to dedicated cold storage."
+    },
+    {
+      "id": "office-room",
+      "name": "Office room",
+      "label": "Office",
+      "column": 2,
+      "row": 3,
+      "color": 9545659,
+      "group": "support",
+      "wing": "composite",
+      "x": -8.2,
+      "z": 5.3,
+      "w": 3.85,
+      "d": 3.15,
+      "detail": "Office and production records at the front entrance."
+    },
+    {
+      "id": "tool-booth",
+      "name": "Tool booth",
+      "label": "Tool booth",
+      "column": 4,
+      "row": 2,
+      "color": 9545659,
+      "group": "support",
+      "wing": "spine",
+      "x": 0,
+      "z": 0.4,
+      "w": 3.85,
+      "d": 3.15,
+      "detail": "Tool issue and service bench in the spine, opening onto jigs and moulds and bicycle assembly."
+    },
+    {
+      "id": "frame-dressing",
+      "name": "Frame dressing room",
+      "label": "Frame dressing",
+      "column": 5,
+      "row": 1,
+      "color": 13209006,
+      "group": "finish",
+      "wing": "finishing",
+      "x": 4.1,
+      "z": -4.5,
+      "w": 3.85,
+      "d": 3.15,
+      "detail": "Demould, trim, deburr and dress cured frames in a separate extraction room."
+    },
+    {
+      "id": "frame-qa",
+      "name": "Frame QA",
+      "label": "Frame QA",
+      "column": 6,
+      "row": 1,
+      "color": 11116274,
+      "group": "quality",
+      "wing": "finishing",
+      "x": 8.2,
+      "z": -4.5,
+      "w": 3.85,
+      "d": 3.15,
+      "detail": "Inspect dressed frames before paint and route test samples to the ISO 4210 lab."
+    },
+    {
+      "id": "paint-booth",
+      "name": "Paint booth",
+      "label": "Paint booth",
+      "column": 7,
+      "row": 1,
+      "color": 13209006,
+      "group": "finish",
+      "wing": "finishing",
+      "x": 12.299999999999999,
+      "z": -4.5,
+      "w": 3.85,
+      "d": 3.15,
+      "detail": "Enclosed paint cell with a frame stand and filtration, fed by frame QA."
+    },
+    {
+      "id": "production",
+      "name": "Bicycle Assembly",
+      "label": "Assembly",
+      "column": 5,
+      "row": 2,
+      "color": 14857848,
+      "group": "production",
+      "wing": "finishing",
+      "x": 4.1,
+      "z": 0.4,
+      "w": 3.85,
+      "d": 3.15,
+      "detail": "Assemble painted frames, fit components and stage bicycles for final inspection."
+    },
+    {
+      "id": "quality",
+      "name": "Final inspection & QA",
+      "label": "Final inspection",
+      "column": 6,
+      "row": 2,
+      "color": 11116274,
+      "group": "quality",
+      "wing": "finishing",
+      "x": 8.2,
+      "z": 0.4,
+      "w": 3.85,
+      "d": 3.15,
+      "detail": "Inspect assembled bicycles, hold or release them and route samples to the adjacent ISO 4210 lab."
+    },
+    {
+      "id": "iso-lab",
+      "name": "ISO 4210 quality test lab",
+      "label": "ISO 4210 lab",
+      "column": 7,
+      "row": 2,
+      "color": 11116274,
+      "group": "quality",
+      "wing": "finishing",
+      "x": 12.299999999999999,
+      "z": 0.4,
+      "w": 3.85,
+      "d": 3.15,
+      "detail": "Separate enclosed lab beside QA, reached from final inspection, for applicable qualification and periodic testing."
+    },
+    {
+      "id": "finished",
+      "name": "Finished Goods",
+      "label": "Finished goods",
+      "column": 6,
+      "row": 3,
+      "color": 5813997,
+      "group": "logistics",
+      "wing": "finishing",
+      "x": 8.2,
+      "z": 5.3,
+      "w": 3.85,
+      "d": 3.15,
+      "detail": "Buffer released bicycles between final inspection and packing."
+    },
+    {
+      "id": "dispatch",
+      "name": "Packing & Dispatch",
+      "label": "Pack & dispatch",
+      "column": 7,
+      "row": 3,
+      "color": 5813997,
+      "group": "logistics",
+      "wing": "finishing",
+      "x": 12.299999999999999,
+      "z": 5.3,
+      "w": 3.85,
+      "d": 3.15,
+      "detail": "Pack released bicycles and stage orders at the east outbound dock."
+    }
+  ],
+  "equipment_desc": {
+    "receiving": "Receiving dock and pallet staging",
+    "store01": "Parts and consumables rack",
+    "prepreg-storage": "Prepreg cold-storage cabinets",
+    "prepreg-laser": "Enclosed laser cutter",
+    "preparation": "Ply preparation bench",
+    "jigs-moulds": "Frame jig and mould bench",
+    "curing": "Autoclave and control cabinet",
+    "office-room": "Production planning desks",
+    "tool-booth": "Tool cabinets",
+    "frame-qa": "Frame inspection bench",
+    "iso-lab": "ISO 4210 test fixtures",
+    "quality": "Final inspection bench",
+    "production": "Bicycle assembly stand",
+    "paint-booth": "Spray booth and frame stand",
+    "frame-dressing": "Dressing bench and extraction unit",
+    "dispatch": "Packing bench and loading dock",
+    "finished": "Finished bicycle staging"
+  },
+  "machines": [
+    {
+      "id": "COLD_STORAGE-1",
+      "assetId": "COLD_ROOM",
+      "zoneId": "prepreg-storage",
+      "x": -19.5,
+      "z": -5.5,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "prepreg-storage"
+    },
+    {
+      "id": "PLY_CUTTING-1",
+      "assetId": "PLY_CUTTER",
+      "zoneId": "prepreg-laser",
+      "x": -13.2,
+      "z": -10.05,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "prepreg-laser"
+    },
+    {
+      "id": "AUTOCLAVE-1",
+      "assetId": "AUTOCLAVE",
+      "zoneId": "curing",
+      "x": 14.17,
+      "z": -10.15,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "curing"
+    },
+    {
+      "id": "CLEAN-01",
+      "assetId": "CLEANROOM",
+      "zoneId": "preparation",
+      "x": -13.2,
+      "z": -4.1,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "preparation"
+    },
+    {
+      "id": "FRAME_LAYUP-1",
+      "assetId": "LAYUP_STATION",
+      "zoneId": "jigs-moulds",
+      "x": -0.57,
+      "z": -8.67,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "jigs-moulds-layup"
+    },
+    {
+      "id": "FRAME_LAYUP-2",
+      "assetId": "LAYUP_STATION",
+      "zoneId": "jigs-moulds",
+      "x": -6.12,
+      "z": -5.23,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "jigs-moulds-layup"
+    },
+    {
+      "id": "FORK_LAYUP-1",
+      "assetId": "LAYUP_STATION",
+      "zoneId": "jigs-moulds",
+      "x": -6.12,
+      "z": -8.67,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "jigs-moulds-layup"
+    },
+    {
+      "id": "KITTING-1",
+      "assetId": "LAYUP_STATION",
+      "zoneId": "preparation",
+      "x": -11.2,
+      "z": -4.1,
+      "representation": "GENERIC_WORKCELL_REPRESENTATION",
+      "v2_room": "preparation"
+    },
+    {
+      "id": "FRAME_LAYUP-3",
+      "assetId": "LAYUP_STATION",
+      "zoneId": "jigs-moulds",
+      "x": -3.35,
+      "z": -5.23,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "jigs-moulds-layup"
+    },
+    {
+      "id": "FRAME_LAYUP-4",
+      "assetId": "LAYUP_STATION",
+      "zoneId": "jigs-moulds",
+      "x": -0.57,
+      "z": -5.23,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "jigs-moulds-layup"
+    },
+    {
+      "id": "FORK_LAYUP-2",
+      "assetId": "LAYUP_STATION",
+      "zoneId": "jigs-moulds",
+      "x": -3.35,
+      "z": -8.67,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "jigs-moulds-layup"
+    },
+    {
+      "id": "RCV-01",
+      "assetId": "CONVEYOR",
+      "zoneId": "receiving",
+      "x": -19.5,
+      "z": -10.05,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "receiving"
+    },
+    {
+      "id": "FRAME_MOULDING-1",
+      "assetId": "FRAME_PRESS",
+      "zoneId": "jigs-moulds",
+      "x": 7.63,
+      "z": -10.53,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "jigs-moulds-press"
+    },
+    {
+      "id": "FRAME_MOULDING-2",
+      "assetId": "FRAME_PRESS",
+      "zoneId": "jigs-moulds",
+      "x": 5.07,
+      "z": -8.97,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "jigs-moulds-press"
+    },
+    {
+      "id": "FORK_MOULDING-1",
+      "assetId": "FORK_PRESS",
+      "zoneId": "jigs-moulds",
+      "x": 5.07,
+      "z": -10.53,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "jigs-moulds-press"
+    },
+    {
+      "id": "STORE-01",
+      "assetId": "STORAGE_RACK",
+      "zoneId": "store01",
+      "x": -19.5,
+      "z": -2.4,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "store01"
+    },
+    {
+      "id": "DEMOULDING-1",
+      "assetId": "LAYUP_STATION",
+      "zoneId": "frame-dressing",
+      "x": 13.25,
+      "z": -4.93,
+      "representation": "GENERIC_WORKCELL_REPRESENTATION",
+      "v2_room": "frame-dressing"
+    },
+    {
+      "id": "UTIL-01",
+      "assetId": "UTILITY_SKID",
+      "zoneId": "tool-booth",
+      "x": 7.63,
+      "z": -3.75,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "tool-booth"
+    },
+    {
+      "id": "TOOLS-01",
+      "assetId": "STORAGE_RACK",
+      "zoneId": "tool-booth",
+      "x": 5.07,
+      "z": -3.75,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "tool-booth"
+    },
+    {
+      "id": "STORE-02",
+      "assetId": "STORAGE_RACK",
+      "zoneId": "receiving",
+      "x": -17.5,
+      "z": -10.05,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "receiving"
+    },
+    {
+      "id": "PPE-01",
+      "assetId": "PERSONNEL_SAFETY",
+      "zoneId": "office-room",
+      "x": -18.15,
+      "z": 8.35,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "office-room"
+    },
+    {
+      "id": "DEMOULDING-2",
+      "assetId": "LAYUP_STATION",
+      "zoneId": "frame-dressing",
+      "x": 16.0,
+      "z": -4.93,
+      "representation": "GENERIC_WORKCELL_REPRESENTATION",
+      "v2_room": "frame-dressing"
+    },
+    {
+      "id": "MACHINING-1",
+      "assetId": "CNC_TRIM",
+      "zoneId": "frame-dressing",
+      "x": 18.75,
+      "z": -4.93,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "frame-dressing"
+    },
+    {
+      "id": "ROBOT-01",
+      "assetId": "ROBOT_CELL",
+      "zoneId": "frame-dressing",
+      "x": 13.25,
+      "z": -3.37,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "frame-dressing"
+    },
+    {
+      "id": "INSPECTION-1",
+      "assetId": "NDT_METROLOGY",
+      "zoneId": "frame-qa",
+      "x": 10.4,
+      "z": 5.0,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "frame-qa"
+    },
+    {
+      "id": "TEST-01",
+      "assetId": "TEST_LAB",
+      "zoneId": "iso-lab",
+      "x": 10.4,
+      "z": 10.17,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "iso-lab"
+    },
+    {
+      "id": "PAINTING-1",
+      "assetId": "PAINT_BOOTH",
+      "zoneId": "paint-booth",
+      "x": 19.17,
+      "z": 8.35,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "paint-booth"
+    },
+    {
+      "id": "DRYING-1",
+      "assetId": "DRYING_OVEN",
+      "zoneId": "paint-booth",
+      "x": 16.83,
+      "z": 8.35,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "paint-booth"
+    },
+    {
+      "id": "TEST-02",
+      "assetId": "TEST_LAB",
+      "zoneId": "iso-lab",
+      "x": 12.3,
+      "z": 10.17,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "iso-lab"
+    },
+    {
+      "id": "TEST-03",
+      "assetId": "TEST_LAB",
+      "zoneId": "iso-lab",
+      "x": 10.4,
+      "z": 11.83,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "iso-lab"
+    },
+    {
+      "id": "ASSEMBLY-1",
+      "assetId": "ASSEMBLY_BAY",
+      "zoneId": "production",
+      "x": 3.07,
+      "z": 6.63,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "production"
+    },
+    {
+      "id": "ASSEMBLY-2",
+      "assetId": "ASSEMBLY_BAY",
+      "zoneId": "production",
+      "x": 5.63,
+      "z": 6.63,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "production"
+    },
+    {
+      "id": "ASSEMBLY-3",
+      "assetId": "ASSEMBLY_BAY",
+      "zoneId": "production",
+      "x": 3.07,
+      "z": 10.07,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "production"
+    },
+    {
+      "id": "ASSEMBLY-4",
+      "assetId": "ASSEMBLY_BAY",
+      "zoneId": "production",
+      "x": 5.63,
+      "z": 10.07,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "production"
+    },
+    {
+      "id": "FINAL-QA-01",
+      "assetId": "NDT_METROLOGY",
+      "zoneId": "quality",
+      "x": -3.6,
+      "z": 5.3,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "quality"
+    },
+    {
+      "id": "FINISHED-01",
+      "assetId": "STORAGE_RACK",
+      "zoneId": "finished",
+      "x": -2.65,
+      "z": 11.3,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "finished"
+    },
+    {
+      "id": "DISPATCH-1",
+      "assetId": "PACK_DISPATCH",
+      "zoneId": "dispatch",
+      "x": -11.6,
+      "z": 8.35,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "dispatch"
+    },
+    {
+      "id": "OUT-01",
+      "assetId": "CONVEYOR",
+      "zoneId": "dispatch",
+      "x": -8.7,
+      "z": 8.35,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "dispatch"
+    },
+    {
+      "id": "TEST-04",
+      "assetId": "TEST_LAB",
+      "zoneId": "iso-lab",
+      "x": 12.3,
+      "z": 11.83,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "iso-lab"
+    },
+    {
+      "id": "SURFACE_PREP-1",
+      "assetId": "LAYUP_STATION",
+      "zoneId": "frame-dressing",
+      "x": 16.0,
+      "z": -3.37,
+      "representation": "GENERIC_WORKCELL_REPRESENTATION",
+      "v2_room": "frame-dressing"
+    },
+    {
+      "id": "PPE-02",
+      "assetId": "PERSONNEL_SAFETY",
+      "zoneId": "quality",
+      "x": -1.7,
+      "z": 5.3,
+      "representation": "REFERENCE_RECONSTRUCTED_GEOMETRY",
+      "v2_room": "quality"
+    }
+  ],
+  "flow_paths": {
+    "inbound": [
+      [
+        "RCV-01",
+        "STORE-01",
+        "COLD_STORAGE-1",
+        "PLY_CUTTING-1",
+        "CLEAN-01",
+        "KITTING-1"
+      ]
+    ],
+    "frame": [
+      [
+        "KITTING-1",
+        "FRAME_LAYUP-1",
+        "FRAME_MOULDING-1",
+        "AUTOCLAVE-1"
+      ],
+      [
+        "KITTING-1",
+        "FRAME_LAYUP-2",
+        "FRAME_MOULDING-1",
+        "AUTOCLAVE-1"
+      ],
+      [
+        "KITTING-1",
+        "FRAME_LAYUP-3",
+        "FRAME_MOULDING-2",
+        "AUTOCLAVE-1"
+      ],
+      [
+        "KITTING-1",
+        "FRAME_LAYUP-4",
+        "FRAME_MOULDING-2",
+        "AUTOCLAVE-1"
+      ]
+    ],
+    "fork": [
+      [
+        "KITTING-1",
+        "FORK_LAYUP-1",
+        "FORK_MOULDING-1",
+        "AUTOCLAVE-1"
+      ],
+      [
+        "KITTING-1",
+        "FORK_LAYUP-2",
+        "FORK_MOULDING-1",
+        "AUTOCLAVE-1"
+      ]
+    ],
+    "finishing": [
+      [
+        "AUTOCLAVE-1",
+        "DEMOULDING-1",
+        "MACHINING-1",
+        "SURFACE_PREP-1",
+        "INSPECTION-1",
+        "PAINTING-1",
+        "DRYING-1"
+      ],
+      [
+        "AUTOCLAVE-1",
+        "DEMOULDING-2",
+        "MACHINING-1"
+      ],
+      [
+        "DRYING-1",
+        "ASSEMBLY-1",
+        "FINAL-QA-01"
+      ],
+      [
+        "DRYING-1",
+        "ASSEMBLY-2",
+        "FINAL-QA-01"
+      ],
+      [
+        "DRYING-1",
+        "ASSEMBLY-3",
+        "FINAL-QA-01"
+      ],
+      [
+        "DRYING-1",
+        "ASSEMBLY-4",
+        "FINAL-QA-01"
+      ],
+      [
+        "FINAL-QA-01",
+        "FINISHED-01",
+        "DISPATCH-1",
+        "OUT-01"
+      ]
+    ]
+  },
+  "asset_files": {
+    "ASSEMBLY_BAY": "assembly_bay_lod350.glb",
+    "AUTOCLAVE": "autoclave_hero_norm.glb",
+    "CLEANROOM": "cleanroom_lod350.glb",
+    "CNC_TRIM": "cnc_trim_hero_norm.glb",
+    "COLD_ROOM": "cold_room_lod350.glb",
+    "CONVEYOR": "conveyor_lod350.glb",
+    "DRYING_OVEN": "drying_oven_lod350.glb",
+    "FORK_PRESS": "fork_press_hero.glb",
+    "FRAME_PRESS": "heated_hydraulic_press_lod350.glb",
+    "LAYUP_STATION": "composite_layup_workbench_lod350.glb",
+    "NDT_METROLOGY": "ndt_metrology_lod350.glb",
+    "PACK_DISPATCH": "pack_dispatch_lod350.glb",
+    "PAINT_BOOTH": "paint_booth_lod350.glb",
+    "PERSONNEL_SAFETY": "personnel_safety_lod350.glb",
+    "PLY_CUTTER": "ply_cutter_lod350.glb",
+    "ROBOT_CELL": "robot_cell_hero.glb",
+    "STORAGE_RACK": "storage_rack_lod350.glb",
+    "TEST_LAB": "test_lab_lod350.glb",
+    "UTILITY_SKID": "utility_skid_lod350.glb",
+    "KIT_TROLLEY": "composite_kit_trolley_lod350.glb",
+    "OPERATOR": "industrial_operator_lod350.glb"
+  },
+  "des_summary": {
+    "scenario": "316-16",
+    "operation_count": 3899,
+    "horizon_min": 31680,
+    "shift_min_total": 11880,
+    "busy_min_by_machine": {
+      "COLD_STORAGE-1": 632.0,
+      "PLY_CUTTING-1": 6320.0,
+      "KITTING-1": 3160.0,
+      "FORK_LAYUP-1": 7110.0,
+      "FRAME_LAYUP-1": 7110.0,
+      "FORK_LAYUP-2": 7110.0,
+      "FRAME_LAYUP-2": 7110.0,
+      "FRAME_LAYUP-3": 7110.0,
+      "FORK_MOULDING-1": 7584.0,
+      "FRAME_LAYUP-4": 7110.0,
+      "FRAME_MOULDING-1": 7268.0,
+      "FRAME_MOULDING-2": 7268.0,
+      "AUTOCLAVE-1": 4455.0,
+      "DEMOULDING-1": 948.0,
+      "DEMOULDING-2": 948.0,
+      "MACHINING-1": 6952.0,
+      "SURFACE_PREP-1": 3160.0,
+      "PAINTING-1": 3840.0,
+      "DRYING-1": 2400.0,
+      "ASSEMBLY-1": 6715.0,
+      "ASSEMBLY-2": 6715.0,
+      "ASSEMBLY-3": 6715.0,
+      "ASSEMBLY-4": 6715.0,
+      "INSPECTION-1": 5688.0
+    },
+    "ops_count_by_machine": {
+      "COLD_STORAGE-1": 316,
+      "PLY_CUTTING-1": 316,
+      "KITTING-1": 316,
+      "FORK_LAYUP-1": 158,
+      "FRAME_LAYUP-1": 79,
+      "FORK_LAYUP-2": 158,
+      "FRAME_LAYUP-2": 79,
+      "FRAME_LAYUP-3": 79,
+      "FORK_MOULDING-1": 316,
+      "FRAME_LAYUP-4": 79,
+      "FRAME_MOULDING-1": 158,
+      "FRAME_MOULDING-2": 158,
+      "AUTOCLAVE-1": 27,
+      "DEMOULDING-1": 158,
+      "DEMOULDING-2": 158,
+      "MACHINING-1": 316,
+      "SURFACE_PREP-1": 316,
+      "PAINTING-1": 40,
+      "DRYING-1": 40,
+      "ASSEMBLY-1": 79,
+      "ASSEMBLY-2": 79,
+      "ASSEMBLY-3": 79,
+      "ASSEMBLY-4": 79,
+      "INSPECTION-1": 316
+    }
+  },
+  "wp17_architectures": [
+    {
+      "arch_id": "ARCH-A",
+      "name": "Batch-12 Autoclave (24 Coupled Frame Moulds)",
+      "config": {
+        "frame_moulds": 24,
+        "layup_mandrels": 0,
+        "cure_machines": 1,
+        "cure_batch_size": 12,
+        "cure_cycle_min": 165,
+        "operators": 16
+      },
+      "throughput": {
+        "gross_starts": 316,
+        "gross_completed": 316,
+        "saleable_units": 300,
+        "scrap_units": 16,
+        "held_out_time_units": 0,
+        "unfinished_wip_units": 0,
+        "conservation_ok": true,
+        "meets_300_target": true
+      },
+      "cycle_and_occupancy": {
+        "avg_flow_time_hr": 31.8,
+        "max_out_time_hr": 32.5,
+        "mould_occupancy_wallclock_pct": 43.11,
+        "cure_equipment_util_pct": 37.5,
+        "quality_void_risk": "LOW (<0.5% autoclave void baseline)"
+      },
+      "energy": {
+        "cure_kwh_month": 4826.2,
+        "facility_kwh_month": 8316.0,
+        "total_kwh_month": 13142.2,
+        "kwh_per_saleable_frameset": 43.81
+      },
+      "economics_usd": {
+        "data_class": "SIMULATED_CAPEX_OPEX_SCREENING",
+        "tooling_capex_usd": 276000.0,
+        "cure_equipment_capex_usd": 135000.0,
+        "total_capex_usd": 596000.0,
+        "monthly_opex_usd": 102612.27,
+        "monthly_depreciation_36m_usd": 16555.56,
+        "unit_opex_usd": 342.04,
+        "unit_fully_loaded_usd": 397.23
+      }
+    },
+    {
+      "arch_id": "ARCH-B",
+      "name": "Individual Heated Mould Presses (3 Presses, Batch=1, 8 Moulds)",
+      "config": {
+        "frame_moulds": 8,
+        "layup_mandrels": 0,
+        "cure_machines": 3,
+        "cure_batch_size": 1,
+        "cure_cycle_min": 70,
+        "operators": 16
+      },
+      "throughput": {
+        "gross_starts": 316,
+        "gross_completed": 316,
+        "saleable_units": 300,
+        "scrap_units": 16,
+        "held_out_time_units": 0,
+        "unfinished_wip_units": 0,
+        "conservation_ok": true,
+        "meets_300_target": true
+      },
+      "cycle_and_occupancy": {
+        "avg_flow_time_hr": 15.56,
+        "max_out_time_hr": 7.83,
+        "mould_occupancy_wallclock_pct": 32.97,
+        "cure_equipment_util_pct": 62.07,
+        "quality_void_risk": "LOW-MEDIUM (7 bar internal bladder + heated platen; requires G6 compaction trial)"
+      },
+      "energy": {
+        "cure_kwh_month": 6636.0,
+        "facility_kwh_month": 8316.0,
+        "total_kwh_month": 14952.0,
+        "kwh_per_saleable_frameset": 49.84
+      },
+      "economics_usd": {
+        "data_class": "SIMULATED_CAPEX_OPEX_SCREENING",
+        "tooling_capex_usd": 92000.0,
+        "cure_equipment_capex_usd": 96000.0,
+        "total_capex_usd": 373000.0,
+        "monthly_opex_usd": 102865.64,
+        "monthly_depreciation_36m_usd": 10361.11,
+        "unit_opex_usd": 342.89,
+        "unit_fully_loaded_usd": 377.42
+      }
+    },
+    {
+      "arch_id": "ARCH-C",
+      "name": "Decoupled Layup Mandrels (8 Mandrels) + Batch-12 Autoclave (14 Moulds)",
+      "config": {
+        "frame_moulds": 14,
+        "layup_mandrels": 8,
+        "cure_machines": 1,
+        "cure_batch_size": 12,
+        "cure_cycle_min": 165,
+        "operators": 16
+      },
+      "throughput": {
+        "gross_starts": 316,
+        "gross_completed": 316,
+        "saleable_units": 300,
+        "scrap_units": 16,
+        "held_out_time_units": 0,
+        "unfinished_wip_units": 0,
+        "conservation_ok": true,
+        "meets_300_target": true
+      },
+      "cycle_and_occupancy": {
+        "avg_flow_time_hr": 31.8,
+        "max_out_time_hr": 32.5,
+        "mould_occupancy_wallclock_pct": 56.95,
+        "cure_equipment_util_pct": 37.5,
+        "quality_void_risk": "LOW (<0.5% autoclave; mandrel-to-mould transfer requires alignment jig)"
+      },
+      "energy": {
+        "cure_kwh_month": 4826.2,
+        "facility_kwh_month": 8316.0,
+        "total_kwh_month": 13142.2,
+        "kwh_per_saleable_frameset": 43.81
+      },
+      "economics_usd": {
+        "data_class": "SIMULATED_CAPEX_OPEX_SCREENING",
+        "tooling_capex_usd": 175400.0,
+        "cure_equipment_capex_usd": 135000.0,
+        "total_capex_usd": 495400.0,
+        "monthly_opex_usd": 102612.27,
+        "monthly_depreciation_36m_usd": 13761.11,
+        "unit_opex_usd": 342.04,
+        "unit_fully_loaded_usd": 387.91
+      }
+    },
+    {
+      "arch_id": "ARCH-D",
+      "name": "Smaller Batch-4 Autoclave Cycles (12 Coupled Moulds)",
+      "config": {
+        "frame_moulds": 12,
+        "layup_mandrels": 0,
+        "cure_machines": 1,
+        "cure_batch_size": 4,
+        "cure_cycle_min": 132,
+        "operators": 16
+      },
+      "throughput": {
+        "gross_starts": 316,
+        "gross_completed": 316,
+        "saleable_units": 300,
+        "scrap_units": 16,
+        "held_out_time_units": 0,
+        "unfinished_wip_units": 0,
+        "conservation_ok": true,
+        "meets_300_target": true
+      },
+      "cycle_and_occupancy": {
+        "avg_flow_time_hr": 22.2,
+        "max_out_time_hr": 26.0,
+        "mould_occupancy_wallclock_pct": 49.03,
+        "cure_equipment_util_pct": 87.78,
+        "quality_void_risk": "LOW (<0.5% autoclave; higher thermal cycle frequency)"
+      },
+      "energy": {
+        "cure_kwh_month": 8342.4,
+        "facility_kwh_month": 8316.0,
+        "total_kwh_month": 16658.4,
+        "kwh_per_saleable_frameset": 55.53
+      },
+      "economics_usd": {
+        "data_class": "SIMULATED_CAPEX_OPEX_SCREENING",
+        "tooling_capex_usd": 138000.0,
+        "cure_equipment_capex_usd": 110000.0,
+        "total_capex_usd": 433000.0,
+        "monthly_opex_usd": 103104.54,
+        "monthly_depreciation_36m_usd": 12027.78,
+        "unit_opex_usd": 343.68,
+        "unit_fully_loaded_usd": 383.77
+      }
+    },
+    {
+      "arch_id": "ARCH-E",
+      "name": "Hybrid Heated Press (2 Presses, Batch=1, 6 Moulds) + Post-Cure Oven",
+      "config": {
+        "frame_moulds": 6,
+        "layup_mandrels": 0,
+        "cure_machines": 2,
+        "cure_batch_size": 1,
+        "cure_cycle_min": 60,
+        "operators": 16
+      },
+      "throughput": {
+        "gross_starts": 316,
+        "gross_completed": 316,
+        "saleable_units": 300,
+        "scrap_units": 16,
+        "held_out_time_units": 0,
+        "unfinished_wip_units": 0,
+        "conservation_ok": true,
+        "meets_300_target": true
+      },
+      "cycle_and_occupancy": {
+        "avg_flow_time_hr": 16.84,
+        "max_out_time_hr": 24.0,
+        "mould_occupancy_wallclock_pct": 67.79,
+        "cure_equipment_util_pct": 79.8,
+        "quality_void_risk": "MEDIUM (snap-cure gel in press + freestanding post-cure; needs DSC/Tg study)"
+      },
+      "energy": {
+        "cure_kwh_month": 6952.0,
+        "facility_kwh_month": 8316.0,
+        "total_kwh_month": 15268.0,
+        "kwh_per_saleable_frameset": 50.89
+      },
+      "economics_usd": {
+        "data_class": "SIMULATED_CAPEX_OPEX_SCREENING",
+        "tooling_capex_usd": 69000.0,
+        "cure_equipment_capex_usd": 88000.0,
+        "total_capex_usd": 342000.0,
+        "monthly_opex_usd": 102909.88,
+        "monthly_depreciation_36m_usd": 9500.0,
+        "unit_opex_usd": 343.03,
+        "unit_fully_loaded_usd": 374.7
+      }
+    }
+  ],
+  "wp18_cpt_fea": {
+    "SUPPLIED_REV1_1p026_GCM3": {
+      "ST_vertical_saddle": {
+        "disp_mm": 17.20895,
+        "peak_vm_mpa": 477.089,
+        "tsai_wu_rf": 3.538,
+        "hashin_max_fi": 0.10998
+      },
+      "DT_pedalling": {
+        "disp_mm": 6.92952,
+        "peak_vm_mpa": 266.157,
+        "tsai_wu_rf": 6.566
+      }
+    },
+    "VOID_FREE_1p53_GCM3": {
+      "ST_vertical_saddle": {
+        "disp_mm": 25.7628,
+        "peak_vm_mpa": 697.452,
+        "tsai_wu_rf": 2.401,
+        "hashin_max_fi": 0.23474
+      },
+      "DT_pedalling": {
+        "disp_mm": 10.34748,
+        "peak_vm_mpa": 389.793,
+        "tsai_wu_rf": 7.622
+      }
+    }
+  },
+  "wp21_st_buckle": {
+    "VOID_FREE_1p53_GCM3": {
+      "case": "st_bkl_VOID_FREE_1p53_GCM3",
+      "eigenvalues_all": [
+        4.7071,
+        4.8536,
+        5.2518
+      ],
+      "governing_buckling_load_factor": 4.7071,
+      "buckling_critical_vertical_load_n": 5648.6,
+      "duration_sec": 0.6244
+    },
+    "SUPPLIED_REV1_1p026_GCM3": {
+      "case": "st_bkl_SUPPLIED_REV1_1p026_GCM3",
+      "eigenvalues_all": [
+        9.7366,
+        11.0469,
+        12.4265
+      ],
+      "governing_buckling_load_factor": 9.7366,
+      "buckling_critical_vertical_load_n": 11683.9,
+      "duration_sec": 0.5663
+    }
+  },
+  "wp21_clamping": {
+    "clamp_torque_nm": 6.0,
+    "bolt_preload_n": 6000.0,
+    "radial_clamping_pressure_mpa": 20.2,
+    "hoop_compressive_stress_voidfree_mpa": 246.91,
+    "hoop_compressive_stress_supplied_mpa": 165.34,
+    "t700s_transverse_comp_allowable_mpa": 180.0,
+    "clamping_rf_voidfree": 0.73,
+    "note": "Requires local 90-deg hoop reinforcement + friction paste to keep bolt torque <= 6 N*m and prevent local crushing."
+  },
+  "wp21_fatigue": {
+    "standard_reference": "ISO 4210-6 (screening analytical model ONLY; NOT certified)",
+    "target_cycles": 100000,
+    "cfrp_sn_knockdown_factor_1e5": 0.575,
+    "st_cyclic_vertical_load_n": 700.0,
+    "st_est_cyclic_stress_voidfree_mpa": 406.85,
+    "st_fatigue_allowable_1e5_mpa": 862.5,
+    "st_fatigue_reserve_factor": 2.12,
+    "miner_damage_sum_at_1e5": 0.00245,
+    "iso4210Certified": false
+  },
+  "reconciled_bays": [
+    {
+      "deptId": "receiving",
+      "v2RoomId": "receiving",
+      "zone": "Z1_CLEAN",
+      "wing": "composite",
+      "label": "Receiving Dock",
+      "x0": -21.5,
+      "x1": -15.5,
+      "z0": -13.5,
+      "z1": -8.0,
+      "machines": [
+        "RCV-01",
+        "STORE-02"
+      ]
+    },
+    {
+      "deptId": "prepreg-storage",
+      "v2RoomId": "prepreg-storage",
+      "zone": "Z1_CLEAN",
+      "wing": "composite",
+      "label": "Prepreg Cold Room (-18 C)",
+      "x0": -21.5,
+      "x1": -15.5,
+      "z0": -7.8,
+      "z1": -4.6,
+      "machines": [
+        "COLD_STORAGE-1"
+      ]
+    },
+    {
+      "deptId": "store01",
+      "v2RoomId": "store01",
+      "zone": "Z1_CLEAN",
+      "wing": "composite",
+      "label": "Dry Materials Store-01",
+      "x0": -21.5,
+      "x1": -15.5,
+      "z0": -4.4,
+      "z1": -1.8,
+      "machines": [
+        "STORE-01"
+      ]
+    },
+    {
+      "deptId": "prepreg-laser",
+      "v2RoomId": "prepreg-laser",
+      "zone": "Z1_CLEAN",
+      "wing": "composite",
+      "label": "CNC Ply Cutting",
+      "x0": -15.2,
+      "x1": -9.2,
+      "z0": -13.5,
+      "z1": -8.0,
+      "machines": [
+        "PLY_CUTTING-1"
+      ]
+    },
+    {
+      "deptId": "preparation",
+      "v2RoomId": "preparation",
+      "zone": "Z1_CLEAN",
+      "wing": "composite",
+      "label": "Clean & Kitting",
+      "x0": -15.2,
+      "x1": -9.2,
+      "z0": -7.8,
+      "z1": -1.8,
+      "machines": [
+        "CLEAN-01",
+        "KITTING-1"
+      ]
+    },
+    {
+      "deptId": "jigs-moulds",
+      "v2RoomId": "jigs-moulds-layup",
+      "zone": "Z1_CLEAN",
+      "wing": "composite",
+      "label": "Composite Layup Cleanroom (+P)",
+      "x0": -8.9,
+      "x1": 2.2,
+      "z0": -13.5,
+      "z1": -1.8,
+      "machines": [
+        "FORK_LAYUP-1",
+        "FORK_LAYUP-2",
+        "FRAME_LAYUP-1",
+        "FRAME_LAYUP-2",
+        "FRAME_LAYUP-3",
+        "FRAME_LAYUP-4"
+      ]
+    },
+    {
+      "deptId": "jigs-moulds",
+      "v2RoomId": "jigs-moulds-press",
+      "zone": "Z2_HOT",
+      "wing": "composite",
+      "label": "Heated Moulding Presses",
+      "x0": 2.5,
+      "x1": 10.2,
+      "z0": -13.5,
+      "z1": -7.4,
+      "machines": [
+        "FORK_MOULDING-1",
+        "FRAME_MOULDING-1",
+        "FRAME_MOULDING-2"
+      ]
+    },
+    {
+      "deptId": "tool-booth",
+      "v2RoomId": "tool-booth",
+      "zone": "Z2_HOT",
+      "wing": "spine",
+      "label": "Utilities & Mould Maint.",
+      "x0": 2.5,
+      "x1": 10.2,
+      "z0": -7.1,
+      "z1": -1.8,
+      "machines": [
+        "TOOLS-01",
+        "UTIL-01"
+      ]
+    },
+    {
+      "deptId": "curing",
+      "v2RoomId": "curing",
+      "zone": "Z2_HOT",
+      "wing": "composite",
+      "label": "Autoclave / Cure Bay (NE Corner)",
+      "x0": 10.5,
+      "x1": 21.5,
+      "z0": -13.5,
+      "z1": -8.2,
+      "machines": [
+        "AUTOCLAVE-1"
+      ]
+    },
+    {
+      "deptId": "frame-dressing",
+      "v2RoomId": "frame-dressing",
+      "zone": "Z3_DUST",
+      "wing": "finishing",
+      "label": "Frame Dressing & CNC (-P HEPA)",
+      "x0": 10.5,
+      "x1": 21.5,
+      "z0": -7.9,
+      "z1": -1.8,
+      "machines": [
+        "DEMOULDING-1",
+        "DEMOULDING-2",
+        "MACHINING-1",
+        "ROBOT-01",
+        "SURFACE_PREP-1"
+      ]
+    },
+    {
+      "deptId": "paint-booth",
+      "v2RoomId": "paint-booth",
+      "zone": "Z3_VOC",
+      "wing": "finishing",
+      "label": "Paint & Drying Booth (VOC)",
+      "x0": 14.5,
+      "x1": 21.5,
+      "z0": 1.8,
+      "z1": 13.5,
+      "machines": [
+        "DRYING-1",
+        "PAINTING-1"
+      ]
+    },
+    {
+      "deptId": "frame-qa",
+      "v2RoomId": "frame-qa",
+      "zone": "Z4_CLEAN",
+      "wing": "finishing",
+      "label": "Frame NDT / CMM QA",
+      "x0": 8.5,
+      "x1": 14.2,
+      "z0": 1.8,
+      "z1": 6.8,
+      "machines": [
+        "INSPECTION-1"
+      ]
+    },
+    {
+      "deptId": "iso-lab",
+      "v2RoomId": "iso-lab",
+      "zone": "Z4_CLEAN",
+      "wing": "finishing",
+      "label": "ISO 4210 Test Lab (Caged)",
+      "x0": 8.5,
+      "x1": 14.2,
+      "z0": 7.1,
+      "z1": 13.5,
+      "machines": [
+        "TEST-01",
+        "TEST-02",
+        "TEST-03",
+        "TEST-04"
+      ]
+    },
+    {
+      "deptId": "production",
+      "v2RoomId": "production",
+      "zone": "Z4_CLEAN",
+      "wing": "finishing",
+      "label": "Final Assembly (Clean Bay)",
+      "x0": 0.5,
+      "x1": 8.2,
+      "z0": 1.8,
+      "z1": 13.5,
+      "machines": [
+        "ASSEMBLY-1",
+        "ASSEMBLY-2",
+        "ASSEMBLY-3",
+        "ASSEMBLY-4"
+      ]
+    },
+    {
+      "deptId": "quality",
+      "v2RoomId": "quality",
+      "zone": "Z4_CLEAN",
+      "wing": "finishing",
+      "label": "Final QA & PPE-02",
+      "x0": -5.5,
+      "x1": 0.2,
+      "z0": 1.8,
+      "z1": 7.4,
+      "machines": [
+        "FINAL-QA-01",
+        "PPE-02"
+      ]
+    },
+    {
+      "deptId": "finished",
+      "v2RoomId": "finished",
+      "zone": "Z4_CLEAN",
+      "wing": "finishing",
+      "label": "Finished Goods",
+      "x0": -5.5,
+      "x1": 0.2,
+      "z0": 7.7,
+      "z1": 13.5,
+      "machines": [
+        "FINISHED-01"
+      ]
+    },
+    {
+      "deptId": "dispatch",
+      "v2RoomId": "dispatch",
+      "zone": "Z4_CLEAN",
+      "wing": "finishing",
+      "label": "Dispatch & Shipping (SW Dock)",
+      "x0": -14.5,
+      "x1": -5.8,
+      "z0": 1.8,
+      "z1": 13.5,
+      "machines": [
+        "DISPATCH-1",
+        "OUT-01"
+      ]
+    },
+    {
+      "deptId": "office-room",
+      "v2RoomId": "office-room",
+      "zone": "Z5_ENTRY",
+      "wing": "composite",
+      "label": "Office & Main PPE Airlock",
+      "x0": -21.5,
+      "x1": -14.8,
+      "z0": 1.8,
+      "z1": 13.5,
+      "machines": [
+        "PPE-01"
+      ]
+    }
+  ],
+  "canonical_spine": {
+    "transfer_lines": [
+      {
+        "id": "FRAME-ROLLER-01",
+        "x": -11.5,
+        "z": 9.0,
+        "modules": 5,
+        "length_m": 10.0,
+        "depth_m": 1.2
+      },
+      {
+        "id": "FORK-ROLLER-01",
+        "x": -11.5,
+        "z": 12.0,
+        "modules": 5,
+        "length_m": 10.0,
+        "depth_m": 1.2
+      }
+    ],
+    "tool_control": {
+      "id": "TOOL-CONTROL-01",
+      "x": -2.9,
+      "z": 6.1,
+      "width_m": 1.4,
+      "depth_m": 0.7
+    },
+    "crane_anchor": {
+      "id": "BRIDGE-CRANE-01",
+      "x": -17.6,
+      "z": -11.0
+    },
+    "panel_anchor": {
+      "id": "PDB-01",
+      "x": 2.0,
+      "z": -5.2,
+      "width_m": 0.59,
+      "depth_m": 0.56
+    },
+    "docks": [
+      {
+        "id": "DOCK-WEST-INBOUND",
+        "side": "west",
+        "x": -22.1,
+        "z": 0.6,
+        "width_m": 4.2,
+        "dept": "receiving"
+      },
+      {
+        "id": "DOCK-SE-OUTBOUND",
+        "side": "south",
+        "x": 18.45,
+        "z": 14.0,
+        "width_m": 4.4,
+        "dept": "dispatch"
+      }
+    ],
+    "enclosed_rooms": [
+      "prepreg-storage",
+      "prepreg-laser",
+      "preparation",
+      "frame-dressing",
+      "paint-booth",
+      "office-room",
+      "iso-lab"
+    ]
+  },
+  "dept_label_anchors": {
+    "prepreg-storage": {
+      "deptId": "prepreg-storage",
+      "label": "Prepreg storage",
+      "name": "Carbon prepreg storage clean room",
+      "wing": "composite",
+      "bay_count": 1,
+      "anchor_x": -18.5,
+      "anchor_z": -6.2,
+      "machines": [
+        "COLD_STORAGE-1"
+      ]
+    },
+    "prepreg-laser": {
+      "deptId": "prepreg-laser",
+      "label": "Laser cutting",
+      "name": "Carbon prepreg laser cutting clean room",
+      "wing": "composite",
+      "bay_count": 1,
+      "anchor_x": -12.2,
+      "anchor_z": -10.75,
+      "machines": [
+        "PLY_CUTTING-1"
+      ]
+    },
+    "curing": {
+      "deptId": "curing",
+      "label": "Curing",
+      "name": "Curing / Autoclave",
+      "wing": "composite",
+      "bay_count": 1,
+      "anchor_x": 16.0,
+      "anchor_z": -10.85,
+      "machines": [
+        "AUTOCLAVE-1"
+      ]
+    },
+    "receiving": {
+      "deptId": "receiving",
+      "label": "Receiving",
+      "name": "Receiving & GRN",
+      "wing": "composite",
+      "bay_count": 1,
+      "anchor_x": -18.5,
+      "anchor_z": -10.75,
+      "machines": [
+        "RCV-01",
+        "STORE-02"
+      ]
+    },
+    "preparation": {
+      "deptId": "preparation",
+      "label": "Ply preparation",
+      "name": "Preparation area",
+      "wing": "composite",
+      "bay_count": 1,
+      "anchor_x": -12.2,
+      "anchor_z": -4.8,
+      "machines": [
+        "CLEAN-01",
+        "KITTING-1"
+      ]
+    },
+    "jigs-moulds": {
+      "deptId": "jigs-moulds",
+      "label": "Jigs & moulds",
+      "name": "Working jigs and moulds",
+      "wing": "composite",
+      "bay_count": 2,
+      "anchor_x": 0.65,
+      "anchor_z": -7.65,
+      "machines": [
+        "FORK_LAYUP-1",
+        "FORK_LAYUP-2",
+        "FRAME_LAYUP-1",
+        "FRAME_LAYUP-2",
+        "FRAME_LAYUP-3",
+        "FRAME_LAYUP-4",
+        "FORK_MOULDING-1",
+        "FRAME_MOULDING-1",
+        "FRAME_MOULDING-2"
+      ]
+    },
+    "store01": {
+      "deptId": "store01",
+      "label": "Store room",
+      "name": "Store room",
+      "wing": "composite",
+      "bay_count": 1,
+      "anchor_x": -18.5,
+      "anchor_z": -3.1,
+      "machines": [
+        "STORE-01"
+      ]
+    },
+    "office-room": {
+      "deptId": "office-room",
+      "label": "Office",
+      "name": "Office room",
+      "wing": "composite",
+      "bay_count": 1,
+      "anchor_x": -18.15,
+      "anchor_z": 7.65,
+      "machines": [
+        "PPE-01"
+      ]
+    },
+    "tool-booth": {
+      "deptId": "tool-booth",
+      "label": "Tool booth",
+      "name": "Tool booth",
+      "wing": "spine",
+      "bay_count": 1,
+      "anchor_x": 6.35,
+      "anchor_z": -4.45,
+      "machines": [
+        "TOOLS-01",
+        "UTIL-01"
+      ]
+    },
+    "frame-dressing": {
+      "deptId": "frame-dressing",
+      "label": "Frame dressing",
+      "name": "Frame dressing room",
+      "wing": "finishing",
+      "bay_count": 1,
+      "anchor_x": 13.5,
+      "anchor_z": -4.8,
+      "machines": [
+        "DEMOULDING-1",
+        "DEMOULDING-2",
+        "MACHINING-1",
+        "ROBOT-01",
+        "SURFACE_PREP-1"
+      ]
+    },
+    "frame-qa": {
+      "deptId": "frame-qa",
+      "label": "Frame QA",
+      "name": "Frame QA",
+      "wing": "finishing",
+      "bay_count": 1,
+      "anchor_x": 11.35,
+      "anchor_z": 4.3,
+      "machines": [
+        "INSPECTION-1"
+      ]
+    },
+    "paint-booth": {
+      "deptId": "paint-booth",
+      "label": "Paint booth",
+      "name": "Paint booth",
+      "wing": "finishing",
+      "bay_count": 1,
+      "anchor_x": 18.0,
+      "anchor_z": 7.65,
+      "machines": [
+        "DRYING-1",
+        "PAINTING-1"
+      ]
+    },
+    "production": {
+      "deptId": "production",
+      "label": "Assembly",
+      "name": "Bicycle Assembly",
+      "wing": "finishing",
+      "bay_count": 1,
+      "anchor_x": 4.35,
+      "anchor_z": 7.65,
+      "machines": [
+        "ASSEMBLY-1",
+        "ASSEMBLY-2",
+        "ASSEMBLY-3",
+        "ASSEMBLY-4"
+      ]
+    },
+    "quality": {
+      "deptId": "quality",
+      "label": "Final inspection",
+      "name": "Final inspection & QA",
+      "wing": "finishing",
+      "bay_count": 1,
+      "anchor_x": -2.65,
+      "anchor_z": 4.6,
+      "machines": [
+        "FINAL-QA-01",
+        "PPE-02"
+      ]
+    },
+    "iso-lab": {
+      "deptId": "iso-lab",
+      "label": "ISO 4210 lab",
+      "name": "ISO 4210 quality test lab",
+      "wing": "finishing",
+      "bay_count": 1,
+      "anchor_x": 11.35,
+      "anchor_z": 10.3,
+      "machines": [
+        "TEST-01",
+        "TEST-02",
+        "TEST-03",
+        "TEST-04"
+      ]
+    },
+    "finished": {
+      "deptId": "finished",
+      "label": "Finished goods",
+      "name": "Finished Goods",
+      "wing": "finishing",
+      "bay_count": 1,
+      "anchor_x": -2.65,
+      "anchor_z": 10.6,
+      "machines": [
+        "FINISHED-01"
+      ]
+    },
+    "dispatch": {
+      "deptId": "dispatch",
+      "label": "Pack & dispatch",
+      "name": "Packing & Dispatch",
+      "wing": "finishing",
+      "bay_count": 1,
+      "anchor_x": -10.15,
+      "anchor_z": 7.65,
+      "machines": [
+        "DISPATCH-1",
+        "OUT-01"
+      ]
+    }
+  },
+  "layout_v2_rev2": {
+    "proposal_id": "FACTORY-TWIN-LAYOUT-V2-ZONED-UFLOW",
+    "hepa_dust_wall": {
+      "x0": 10.5,
+      "x1": 21.5,
+      "z": -8.05,
+      "height_m": 4.2
+    },
+    "flow_distance_comparison_m": {
+      "route": [
+        "RCV-01",
+        "COLD_STORAGE-1",
+        "PLY_CUTTING-1",
+        "KITTING-1",
+        "FRAME_LAYUP-1",
+        "FRAME_MOULDING-1",
+        "AUTOCLAVE-1",
+        "DEMOULDING-1",
+        "MACHINING-1",
+        "INSPECTION-1",
+        "PAINTING-1",
+        "ASSEMBLY-1",
+        "FINAL-QA-01",
+        "FINISHED-01",
+        "DISPATCH-1"
+      ],
+      "current_layout_m": 186.72,
+      "proposed_v2_layout_m": 116.78,
+      "reduction_m": 69.94,
+      "reduction_pct": 37.5
+    },
+    "wp23_frozen_original_untouched": true
+  }
+}

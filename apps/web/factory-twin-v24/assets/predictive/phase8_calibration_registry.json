@@ -1,0 +1,99 @@
+{
+  "provenance_stage": "SIMULATED",
+  "holds_auto_lift_allowed": false,
+  "active_holds_count": 8,
+  "ingested_batches": [
+    {
+      "ingested_utc": "2026-12-26T21:10:55.563166+00:00",
+      "schema_type": "material_01_coupons",
+      "provenance_mode": "SIMULATED_DRY_RUN",
+      "summary": {
+        "row_count": 3,
+        "fibers_tested": [
+          "M40J",
+          "T800S"
+        ],
+        "mean_modulus_gpa": 185.1,
+        "mean_strength_mpa": 3003.3,
+        "b_basis_est_mpa": 2192.8,
+        "target_holds": [
+          "MATERIAL-01",
+          "HOLD-T800H-VS-T800S-ECA",
+          "HOLD-M40J-PRODUCTION"
+        ]
+      },
+      "hold_inbox_ready_count": 0,
+      "active_holds_count": 8
+    },
+    {
+      "ingested_utc": "2026-12-26T21:23:16.521396+00:00",
+      "schema_type": "material_01_coupons",
+      "provenance_mode": "SIMULATED_DRY_RUN",
+      "summary": {
+        "row_count": 3,
+        "fibers_tested": [
+          "M40J",
+          "T800S"
+        ],
+        "mean_modulus_gpa": 185.1,
+        "mean_strength_mpa": 3003.3,
+        "b_basis_est_mpa": 2192.8,
+        "target_holds": [
+          "MATERIAL-01",
+          "HOLD-T800H-VS-T800S-ECA",
+          "HOLD-M40J-PRODUCTION"
+        ]
+      },
+      "hold_inbox_ready_count": 0,
+      "active_holds_count": 8
+    },
+    {
+      "ingested_utc": "2026-12-26T21:52:50.320997+00:00",
+      "schema_type": "material_01_coupons",
+      "provenance_mode": "SIMULATED_DRY_RUN",
+      "summary": {
+        "row_count": 3,
+        "fibers_tested": [
+          "M40J",
+          "T800S"
+        ],
+        "mean_modulus_gpa": 185.1,
+        "mean_strength_mpa": 3003.3,
+        "cmh17_kb_factor": 6.158,
+        "b_basis_est_mpa": 0.0,
+        "target_holds": [
+          "MATERIAL-01",
+          "HOLD-T800H-VS-T800S-ECA",
+          "HOLD-M40J-PRODUCTION"
+        ]
+      },
+      "hold_inbox_ready_count": 0,
+      "active_holds_count": 8
+    }
+  ],
+  "latest_by_schema": {
+    "material_01_coupons": {
+      "ingested_utc": "2026-12-26T21:52:50.320997+00:00",
+      "schema_type": "material_01_coupons",
+      "provenance_mode": "SIMULATED_DRY_RUN",
+      "summary": {
+        "row_count": 3,
+        "fibers_tested": [
+          "M40J",
+          "T800S"
+        ],
+        "mean_modulus_gpa": 185.1,
+        "mean_strength_mpa": 3003.3,
+        "cmh17_kb_factor": 6.158,
+        "b_basis_est_mpa": 0.0,
+        "target_holds": [
+          "MATERIAL-01",
+          "HOLD-T800H-VS-T800S-ECA",
+          "HOLD-M40J-PRODUCTION"
+        ]
+      },
+      "hold_inbox_ready_count": 0,
+      "active_holds_count": 8
+    }
+  }
+}

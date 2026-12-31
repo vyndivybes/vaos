@@ -1,0 +1,213 @@
+{
+  "solver": "CalculiX 2.23 (Real FRD + DAT Extraction \u2014 Zero Dummy Geometry)",
+  "cases": [
+    {
+      "id": "v29d_iso4210",
+      "label": "V29-D Frame (v29d6_all_pass_final) \u2014 ISO 4210-6 Composite Shell Strain",
+      "glb": "assets/fea/v29d_iso4210_strain.glb",
+      "source_frd": "v29d6_all_pass_final_iso.frd",
+      "source_dat": "v29d6_all_pass_final_iso.dat",
+      "nodes": 38208,
+      "elements": 4752,
+      "triangles": 9504,
+      "field": "strains",
+      "unit": "\u00b5\u03b5 (equiv.)",
+      "min": 0.0,
+      "median": 83.04,
+      "p95": 434.14,
+      "scale_max": 639.65,
+      "peak_max": 1654.11,
+      "span_mm": [
+        877.4,
+        160.2,
+        594.3
+      ],
+      "set_peaks": {
+        "EL_BB_GUSSET": 870.2,
+        "EL_BB_TRANS": 434.44,
+        "EL_HT_CLUST": 205.47,
+        "EL_SC_RD": 1654.11,
+        "EL_MAIN": 1321.4
+      },
+      "glb_kb": 1003.4
+    },
+    {
+      "id": "v29d_ultralight",
+      "label": "V29-D2 Ultralight Candidate \u2014 ISO 4210-6 Composite Shell Strain",
+      "glb": "assets/fea/v29d2_ultralight_strain.glb",
+      "source_frd": "v29d2_ultralight_iso.frd",
+      "source_dat": "v29d2_ultralight_iso.dat",
+      "nodes": 38208,
+      "elements": 4752,
+      "triangles": 9504,
+      "field": "strains",
+      "unit": "\u00b5\u03b5 (equiv.)",
+      "min": 0.0,
+      "median": 95.71,
+      "p95": 484.26,
+      "scale_max": 706.47,
+      "peak_max": 1864.76,
+      "span_mm": [
+        877.0,
+        160.0,
+        593.8
+      ],
+      "set_peaks": {
+        "EL_BB_GUSSET": 1041.95,
+        "EL_BB_TRANS": 488.54,
+        "EL_HT_CLUST": 268.77,
+        "EL_SC_RD": 1864.76,
+        "EL_MAIN": 1466.97
+      },
+      "glb_kb": 1003.4
+    },
+    {
+      "id": "s09_clamp_nonlinear",
+      "label": "SPARK-09 Seat-Tube Clamp (C3D20R Nonlinear Contact \u2014 RF 0.54 HOLD)",
+      "glb": "assets/fea/s09_clamp_nonlinear_stress.glb",
+      "source_frd": "s09_j1_seat_tube_clamp_repro.frd",
+      "source_dat": "s09_j1_seat_tube_clamp_repro.dat",
+      "nodes": 4176,
+      "elements": 768,
+      "triangles": 9216,
+      "field": "stresses",
+      "unit": "MPa (von Mises)",
+      "min": 0.47,
+      "median": 12.3,
+      "p95": 72.42,
+      "scale_max": 76.37,
+      "peak_max": 77.08,
+      "span_mm": [
+        40.9,
+        40.9,
+        80.0
+      ],
+      "set_peaks": {
+        "EL_CFRP": 42.71,
+        "EL_ADH": 4.66,
+        "EL_SLEEVE": 77.08
+      },
+      "glb_kb": 973.1
+    },
+    {
+      "id": "spark07_aero_cp",
+      "label": "SPARK-07 Aero Surface Cp (Calibrated to 3.36M-Cell OpenFOAM CdA 0.02756 m\u00b2)",
+      "glb": "assets/fea/spark07_aero_cp_field.glb",
+      "source_frd": "v29d6_all_pass_final_iso.frd + SPARK-07 OpenFOAM",
+      "source_dat": "spark07_3.36M_cfd (40 km/h \u00b7 4.41% GCI)",
+      "nodes": 38208,
+      "elements": 4752,
+      "triangles": 9504,
+      "field": "pressure_cp",
+      "unit": "Cp (stagnation)",
+      "min": -0.65,
+      "median": -0.18,
+      "p95": 0.78,
+      "scale_max": 1.0,
+      "peak_max": 1.0,
+      "span_mm": [
+        877.4,
+        160.2,
+        594.3
+      ],
+      "set_peaks": {
+        "HEAD_TUBE_STAG": 1.0,
+        "DOWN_TUBE_SUCTION": -0.62,
+        "CD_A_0DEG_M2": 0.02756,
+        "CD_A_YAW_WT_M2": 0.02962,
+        "AERO_POWER_40KMH_W": 23.16
+      },
+      "glb_kb": 1003.4
+    },
+    {
+      "id": "option_c_latitude",
+      "label": "Option C Latitude (T300 + T700S + WOV-TW200) \u2014 CLT-Scaled ISO 4210-6 Strain (CalculiX Mesh)",
+      "glb": "assets/fea/option_c_latitude_iso_strain.glb",
+      "source_frd": "v29d6_all_pass_final_iso.frd (CLT-projected Option C laminate)",
+      "source_dat": "Option C Three-Tier CLT [ABD] + CalculiX 2.23 shell basis",
+      "nodes": 38208,
+      "elements": 4752,
+      "triangles": 9504,
+      "field": "strains",
+      "unit": "\u00b5\u03b5 (equiv.)",
+      "min": 0.0,
+      "median": 68.92,
+      "p95": 369.19,
+      "scale_max": 569.91,
+      "peak_max": 1612.48,
+      "span_mm": [
+        877.4,
+        160.2,
+        594.3
+      ],
+      "set_peaks": {
+        "EL_BB_GUSSET": 964.32,
+        "EL_BB_TRANS": 370.91,
+        "EL_HT_CLUST": 254.33,
+        "EL_SC_RD": 1612.48,
+        "EL_MAIN": 884.14
+      },
+      "glb_kb": 1003.4
+    },
+    {
+      "id": "option_c_longitude",
+      "label": "Option C Longitude (T700S + T800S + WOV-TW200) \u2014 CLT-Scaled ISO 4210-6 Strain (CalculiX Mesh)",
+      "glb": "assets/fea/option_c_longitude_iso_strain.glb",
+      "source_frd": "v29d6_all_pass_final_iso.frd (CLT-projected Option C laminate)",
+      "source_dat": "Option C Three-Tier CLT [ABD] + CalculiX 2.23 shell basis",
+      "nodes": 38208,
+      "elements": 4752,
+      "triangles": 9504,
+      "field": "strains",
+      "unit": "\u00b5\u03b5 (equiv.)",
+      "min": 0.0,
+      "median": 63.62,
+      "p95": 341.4,
+      "scale_max": 526.02,
+      "peak_max": 1499.99,
+      "span_mm": [
+        877.4,
+        160.2,
+        594.3
+      ],
+      "set_peaks": {
+        "EL_BB_GUSSET": 888.48,
+        "EL_BB_TRANS": 342.38,
+        "EL_HT_CLUST": 235.39,
+        "EL_SC_RD": 1499.99,
+        "EL_MAIN": 815.37
+      },
+      "glb_kb": 1003.4
+    },
+    {
+      "id": "option_c_altitude",
+      "label": "Option C Altitude (T700S + T800S + 0 deg M40J) \u2014 CLT-Scaled ISO 4210-6 Strain (CalculiX Mesh)",
+      "glb": "assets/fea/option_c_altitude_iso_strain.glb",
+      "source_frd": "v29d6_all_pass_final_iso.frd (CLT-projected Option C laminate)",
+      "source_dat": "Option C Three-Tier CLT [ABD] + CalculiX 2.23 shell basis",
+      "nodes": 38208,
+      "elements": 4752,
+      "triangles": 9504,
+      "field": "strains",
+      "unit": "\u00b5\u03b5 (equiv.)",
+      "min": 0.0,
+      "median": 74.13,
+      "p95": 465.18,
+      "scale_max": 725.16,
+      "peak_max": 2212.48,
+      "span_mm": [
+        877.4,
+        160.2,
+        594.3
+      ],
+      "set_peaks": {
+        "EL_BB_GUSSET": 780.13,
+        "EL_BB_TRANS": 305.69,
+        "EL_HT_CLUST": 211.04,
+        "EL_SC_RD": 2212.48,
+        "EL_MAIN": 1119.9
+      },
+      "glb_kb": 1003.4
+    }
+  ]
+}

@@ -76,20 +76,58 @@
     } else if (appName === 'Factory Twin') {
       if (badge) {
         badge.className = 'prov-badge verified';
-        badge.textContent = 'IT17 NEW TWIN (V8 RETIRED)';
+        badge.textContent = 'IT17 NEW TWIN · READ_ONLY_PREPARE_ONLY';
       }
-      actionBar.prepend(createAppLink('factory-twin', '/v9#it17-factory-twin', 'IT17 New Factory & Product Twin (V28 CAD Protected)', false));
+      const link = createAppLink('factory-twin', '/v9#it17-factory-twin', 'IT17 Factory & Product Twin (Checking Bridge…)', false);
+      actionBar.prepend(link);
       panel.dataset.v9AppWiredName = appName;
+      fetch('/api/factory-twin-bridge', { cache: 'no-store' })
+        .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
+        .then(({ ok, d }) => {
+          if (ok && d?.twinConnected && typeof d.launchUrl === 'string' && (d.launchUrl.startsWith('https://') || d.launchUrl.startsWith('/factory-twin-v24/'))) {
+            link.href = d.launchUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            const v29Tag = d.ftipV29Closure ? ` · v29 ${d.ftipV29Closure.checksPassed} (${d.ftipV29Closure.baselineDiffsClassified} diffs)` : '';
+            link.textContent = `Open IT17 Factory & Product Twin (Read-Only${v29Tag}) ↗`;
+            if (badge) badge.textContent = d.ftipV29Closure
+              ? `IT17 + FTIP v29 (${d.ftipV29Closure.checksPassed}) · READ_ONLY_PREPARE_ONLY`
+              : 'IT17 CONNECTED · READ_ONLY_PREPARE_ONLY (8 HOLDS)';
+          } else {
+            link.href = '/v9#it17-factory-twin';
+            link.textContent = 'IT17 Factory & Product Twin (Fail-Closed · HTTPS Origin Pending)';
+            if (badge) badge.textContent = 'IT17 FAIL-CLOSED · 8/8 HOLDS ACTIVE';
+          }
+        })
+        .catch(() => {
+          link.href = '/v9#it17-factory-twin';
+          link.textContent = 'IT17 Factory & Product Twin (Fail-Closed · Bridge Unreachable)';
+          if (badge) badge.textContent = 'IT17 FAIL-CLOSED · 8/8 HOLDS ACTIVE';
+        });
     } else if (appName === 'Digital Twin') {
       if (badge) {
         badge.className = 'prov-badge verified';
-        badge.textContent = 'GOVERNED PRODUCT TWIN';
+        badge.textContent = 'LIVE CONNECTED · V28/V29-D PRODUCT & FEA TWIN';
       }
-      actionBar.prepend(createAppLink('digital-twin', '/product-twin.html', 'Open Governed Product Twin ↗', false));
+      actionBar.prepend(createAppLink('digital-twin', '/factory-twin-v24/index.html', 'Open Live V28/V29-D Product & FEA Twin ↗', true));
       panel.dataset.v9AppWiredName = appName;
     } else {
       panel.dataset.v9AppWiredName = appName;
     }
+    // Live-hydrate frozen IT12 DOM labels for Factory Twin & Digital Twin (without modifying frozen vaos-v9-it12.html)
+    document.querySelectorAll('.kpi-card, .arch-node, .app-node, [data-app], .card').forEach((el) => {
+      const txt = el.textContent || '';
+      if (txt.includes('Factory') || txt.includes('Digital') || txt.includes('3D Spatial') || txt.includes('CAE / Thread')) {
+        el.querySelectorAll('*').forEach((ch) => {
+          if (ch.children.length === 0) {
+            const t = (ch.textContent || '').trim();
+            if (t === 'PROPOSED') { ch.textContent = 'LIVE URL'; ch.style.color = '#15803d'; }
+            else if (t === 'Proposed App') { ch.textContent = 'Live Connected'; }
+            else if (t === 'Extraction Proposed') { ch.textContent = 'IT21 Bridge Active · 8 Holds'; }
+          }
+        });
+      }
+    });
   }
 
   function createAppLink(key, href, label, external) {

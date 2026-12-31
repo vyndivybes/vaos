@@ -1,0 +1,216 @@
+{
+  "schema_version": "1.0.0",
+  "generated_utc": "2026-12-26T16:53:44.370911+00:00",
+  "governance_summary": {
+    "total_holds": 8,
+    "physical_holds_open": 6,
+    "governance_guards_preserved": 2,
+    "physical_holds_cleared": 0,
+    "digital_prerequisites_closed": "6/6 (100%)",
+    "iso4210Certified": false,
+    "productionAuthorized": false,
+    "demonstrated_physical_units": 0,
+    "spend_committed_inr": 0
+  },
+  "evidence_inbox_root": "D:\\VAYUSHASTR-Engineering\\VAYUSHASTR_TWIN_HUB\\05_JARVIS_AUDIT_AND_HOLDS\\EVIDENCE_INBOX",
+  "holds": [
+    {
+      "num": 1,
+      "hold_id": "MATERIAL-01",
+      "folder": "01_MATERIAL-01",
+      "category": "PHYSICAL_LAB_QUALIFICATION",
+      "current_status": "ACTIVE_PHASE_VIII_COUPONS_AUTHORISED",
+      "digital_prerequisites": "CLOSED (112-coupon matrix defined; Toray T800S #2592 & M40J selected; RFQ-G2-01 & RFQ-G2-02 ready)",
+      "rfq_link": "RFQ-G2-01-TORAY + RFQ-G2-02-COUPON-LAB",
+      "vendor_primary": "CSIR-NAL Bengaluru (NABL)",
+      "vendor_backup": "CIPET Guindy Chennai / TCR Engineering Mumbai (NADCAP + NABL)",
+      "critical_path_window": "Weeks 1\u20135",
+      "required_evidence_files": [
+        "Toray_Batch_CoA_T800S_M40J.pdf",
+        "CSIR_NAL_NABL_112_Coupon_Report_ASTM_D3039_D6641_D3518_D2344_D3479.pdf",
+        "Cure_Panel_Autoclave_Log_and_Void_Report.pdf"
+      ],
+      "acceptance_thresholds": [
+        "NABL-accredited report covering 112 specimens (24 D3039, 24 D6641, 16 D3518, 16 D2344, 32 D3479 S-N at R=0.1 to 10^6 cycles)",
+        "Cured void content <= 2.0% (ASTM D3171); DMA Tg >= 135 C (ASTM D7028)",
+        "T800S #2592 ILSS >= 75 MPa (nominal 87.9 MPa); S12 >= 115 MPa (nominal 135 MPa)",
+        "3M DP490 lap-shear coupon verification at 45 C oven cure"
+      ],
+      "clears_downstream": [
+        "HOLD-M40J-PRODUCTION",
+        "HOLD-TOOLING-RELEASE"
+      ],
+      "lift_authority": "Founder & MD (Shyam) upon NABL report verification"
+    },
+    {
+      "num": 2,
+      "hold_id": "HOLD-T800H-VS-T800S-ECA",
+      "folder": "02_HOLD-T800H-VS-T800S-ECA",
+      "category": "SUPPLIER_COA_RECONCILIATION",
+      "current_status": "ACTIVE_PENDING_SUPPLIER_COA",
+      "digital_prerequisites": "CLOSED (ECA-T800H-VS-T800S-001 digital comparison matrix complete: T800S 5,880 MPa / 294 GPa >= T800H 5,490 MPa)",
+      "rfq_link": "RFQ-G2-01-TORAY",
+      "vendor_primary": "Toray Composite Materials America (Toray CMA) / Authorized India Distributor",
+      "vendor_backup": "None (Toray canonical spec)",
+      "critical_path_window": "Weeks 1\u20132 (Fastest Hold to Clear)",
+      "required_evidence_files": [
+        "Toray_T800S_2592_Controlled_TDS_and_Lot_CoA.pdf",
+        "ECA_T800H_vs_T800S_001_Signed_Founder.pdf"
+      ],
+      "acceptance_thresholds": [
+        "Controlled Toray TDS + lot CoA confirming nominal CPT, E1/E2/G12/nu12, Xt/Xc/Yt/Yc/S12, ILSS, and 130-135 C autoclave envelope",
+        "Verified knockdowns show zero negative structural margin vs V29-D CalculiX 2.23 baseline",
+        "Founder countersignature on ECA-T800H-VS-T800S-001"
+      ],
+      "clears_downstream": [
+        "MATERIAL-01 (prepreg lot release)"
+      ],
+      "lift_authority": "Founder & MD (Shyam) upon CoA receipt"
+    },
+    {
+      "num": 3,
+      "hold_id": "HOLD-M40J-PRODUCTION",
+      "folder": "03_HOLD-M40J-PRODUCTION",
+      "category": "MATERIAL_FATIGUE_REMEDIATION",
+      "current_status": "ACTIVE_PENDING_MATERIAL_01_COUPONS",
+      "digital_prerequisites": "CLOSED (ALT-V29D-HYB-REV2 hybrid layup achieves 3/3 CLT/S-N Digital PASS: SS 651,475 / TT 478,207 / DT 1,793,765 cycles)",
+      "rfq_link": "RFQ-G2-02-COUPON-LAB",
+      "vendor_primary": "CSIR-NAL Bengaluru (NABL)",
+      "vendor_backup": "CIPET Guindy / TCR Engineering",
+      "critical_path_window": "Weeks 3\u20135 (Bundled in MATERIAL-01 112-coupon batch)",
+      "required_evidence_files": [
+        "CSIR_NAL_M40J_Hybrid_D3479_SN_Fatigue_Report.pdf",
+        "ALT_V29D_HYB_REV2_Signed_Release.pdf"
+      ],
+      "acceptance_thresholds": [
+        "ASTM D3479 R=0.1 S-N fatigue coupons confirm M40J/T800S hybrid stack meets >= 100,000 cycles at ISO 4210-6 peak stress with D <= 0.50",
+        "Zero premature 0-deg fiber micro-cracking under cyclic load"
+      ],
+      "clears_downstream": [
+        "Altitude tier production release (Latitude & Longitude unaffected)"
+      ],
+      "lift_authority": "Founder & MD (Shyam) upon D3479 coupon pass"
+    },
+    {
+      "num": 4,
+      "hold_id": "HOLD-V28-SEAT-TUBE-CLAMP-RF",
+      "folder": "04_HOLD-V28-SEAT-TUBE-CLAMP-RF",
+      "category": "STRUCTURAL_RIG_AND_ISO4210",
+      "current_status": "ACTIVE_PENDING_V29C6_RIG_TEST",
+      "digital_prerequisites": "CLOSED (V29-D 2.2 mm local ply pad lifts nonlinear contact RF from 0.54 HOLD to 1.12 DIGITAL PASS)",
+      "rfq_link": "RFQ-G2-03-EFBE-ISO4210",
+      "vendor_primary": "EFBE Prueftechnik GmbH (Waltrop, Germany ISO/IEC 17025 / Taichung)",
+      "vendor_backup": "Zedler-Institut (Ludwigsburg, Germany) + In-house V29-C6 bench torque rig",
+      "critical_path_window": "Weeks 6\u20139 (After 3 prototype V29-D framesets cured)",
+      "required_evidence_files": [
+        "V29_C6_Seat_Tube_Clamp_Torque_Rig_Report.pdf",
+        "EFBE_ISO_4210_6_and_TRI_TEST_Certificate.pdf"
+      ],
+      "acceptance_thresholds": [
+        "V29-C6 physical clamp rig: zero delamination/crushing at 5 N-m nominal and 8 N-m overload (1.6x proof) with PAUT 5 MHz post-test NDT pass",
+        "EFBE ISO 4210-6:2023 + TRI-TEST Road/Endurance PASS on 3 V29-D framesets (pedaling 100k, horizontal 100k, vertical 50k, falling mass/frame, FK75 fork fatigue & impact)"
+      ],
+      "clears_downstream": [
+        "HOLD-TOOLING-RELEASE",
+        "Sets iso4210Certified = true"
+      ],
+      "lift_authority": "Founder & MD (Shyam) upon ISO/IEC 17025 test certificate"
+    },
+    {
+      "num": 5,
+      "hold_id": "HOLD-TOOLING-RELEASE",
+      "folder": "05_HOLD-TOOLING-RELEASE",
+      "category": "PRODUCTION_MOULD_CUTTING_GATE",
+      "current_status": "ACTIVE_PENDING_PROTOTYPE_VERIFICATION",
+      "digital_prerequisites": "CLOSED (ECN-VEDM-301-BB-MECH-001 T47i-85.5 + mech routing CLOSED; XS-XL deformed clearance 5/5 PASS; P20 90.64 deg spring-in compensated Cpk 2.14)",
+      "rfq_link": "RFQ-G2-04-COIMBATORE-OEMS-BOM",
+      "vendor_primary": "Coimbatore Precision CNC / P20 Tooling Shop",
+      "vendor_backup": "Bengaluru Aerospace Tooling Shop",
+      "critical_path_window": "Weeks 8\u201310 (Post-EFBE prototype pass)",
+      "required_evidence_files": [
+        "EFBE_ISO_4210_6_Certificate_Reference.pdf",
+        "P20_Production_Mould_Binding_Quote_and_CMM_Plan.pdf",
+        "Founder_Tooling_Release_Signoff.pdf"
+      ],
+      "acceptance_thresholds": [
+        "Holds 1, 2, and 4 cleared (MATERIAL-01 + T800S CoA + V29-C6/ISO 4210-6 PASS)",
+        "Binding P20 steel mould quote with 90.64 deg spring-in compensation & T47i-85.5 bore tolerance (+/-0.025 mm) and FARO CMM inspection plan",
+        "Founder written release to cut production P20 moulds"
+      ],
+      "clears_downstream": [
+        "HOLD-PROCUREMENT-PROD"
+      ],
+      "lift_authority": "Founder & MD (Shyam)"
+    },
+    {
+      "num": 6,
+      "hold_id": "HOLD-PROCUREMENT-PROD",
+      "folder": "06_HOLD-PROCUREMENT-PROD",
+      "category": "COMMERCIAL_AND_GST_LIQUIDITY_GATE",
+      "current_status": "ACTIVE_PROTOTYPE_ONLY_NO_MASS_PROD",
+      "digital_prerequisites": "CLOSED (41/41 OEM machine specs locked & reconciled to WP36 300.1/186.8 kW; 12-SKU small-parts BOM INR 16,757/frame; \u20b92.00 Cr liquidity model verified)",
+      "rfq_link": "RFQ-G2-04-COIMBATORE-OEMS-BOM",
+      "vendor_primary": "Coimbatore Plant OEMs (ASC, Zund/Eastman, ABS/CMS, Wabash, Evident) + CA / GST Advisor",
+      "vendor_backup": "Alternative vetted OEMs in engineering_asset_registry.json",
+      "critical_path_window": "Weeks 4\u201310 (Parallel commercial & GST verification)",
+      "required_evidence_files": [
+        "GST_5pct_HSN_Written_Tax_Opinion.pdf",
+        "Binding_OEM_Equipment_Quotes_Reconciled_to_1p70Cr.pdf",
+        "12_SKU_Small_Parts_Vendor_Quotes.pdf"
+      ],
+      "acceptance_thresholds": [
+        "Written CA/GST confirmation of 5% input GST structure (or explicit working-capital buffer if 12%/18% applies, preserving >= INR 6.00 L reserve floor)",
+        "Binding OEM quotes fit within INR 1.70 Cr total setup capex (Gates 1-3 INR 85 L + Arch A/D INR 85 L)",
+        "Holds 1\u20135 cleared before releasing mass-production POs"
+      ],
+      "clears_downstream": [
+        "VAOS-PREPARE-ONLY"
+      ],
+      "lift_authority": "Founder & MD (Shyam)"
+    },
+    {
+      "num": 7,
+      "hold_id": "WP23-VISUAL-FREEZE",
+      "folder": "07_WP23-VISUAL-FREEZE",
+      "category": "GOVERNANCE_ARCHIVE_PROTECTION",
+      "current_status": "PRESERVED_PERMANENT_GUARD",
+      "digital_prerequisites": "ACTIVE GUARD \u2014 NOT A DEFECT. Protects frozen WP23 (:8091), IT12, V28 Master STEP (SHA-256: 56a5e12b2ce8736dd6c38bf877d1f7ea37a0395718433cd46a31cc4a26eab151), and .FCStd archive.",
+      "rfq_link": "NONE (Internal Governance Guard)",
+      "vendor_primary": "Internal Audit / Jarvis",
+      "vendor_backup": "N/A",
+      "critical_path_window": "Permanent (Audit Baseline)",
+      "required_evidence_files": [
+        "V28_STEP_SHA256_Integrity_Log.txt"
+      ],
+      "acceptance_thresholds": [
+        "Keep permanently PRESERVED so V28 master CAD & WP23 visual baseline remain immutable audit references; all production work proceeds on V29-D / V2 Rev 2."
+      ],
+      "clears_downstream": [],
+      "lift_authority": "DO NOT LIFT (Permanent Archive Freeze)"
+    },
+    {
+      "num": 8,
+      "hold_id": "VAOS-PREPARE-ONLY",
+      "folder": "08_VAOS-PREPARE-ONLY",
+      "category": "FOUNDER_PRODUCTION_AUTHORIZATION",
+      "current_status": "PRESERVED_UNTIL_HOLDS_1_TO_6_CLEAR",
+      "digital_prerequisites": "VAOS V9 Bridge Manifest (VAOS-V9-BRIDGE-1.0) & Telemetry API ready; vaos-repo kept strictly read-only.",
+      "rfq_link": "NONE (Final Founder Gate)",
+      "vendor_primary": "Founder & MD (Shyam)",
+      "vendor_backup": "N/A",
+      "critical_path_window": "Week 10+ (Final Commissioning Switch)",
+      "required_evidence_files": [
+        "Founder_Production_Authorization_FDR_Phase_IX.pdf"
+      ],
+      "acceptance_thresholds": [
+        "Holds 1\u20136 verified CLEARED with physical evidence in EVIDENCE_INBOX",
+        "iso4210Certified = true confirmed by EFBE certificate",
+        "Founder signs Phase IX Production Authorization to switch productionAuthorized = true and telemetry_mode = LIVE_PLANT_SENSOR"
+      ],
+      "clears_downstream": [
+        "Full commercial production & live VAOS V9 plant commissioning"
+      ],
+      "lift_authority": "Founder & MD (Shyam) ONLY"
+    }
+  ]
+}

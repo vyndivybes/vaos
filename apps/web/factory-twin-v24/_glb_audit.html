@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Gate V2 GLB Asset Visual Audit</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 400px; height: 300px; overflow: hidden; background: #101b29; font-family: Segoe UI, sans-serif; }
+    #c { width: 400px; height: 300px; display: block; }
+    #lbl { position: fixed; top: 6px; left: 8px; right: 8px; color: #f8fafc; font-size: 12px; font-weight: 700; text-shadow: 0 1px 3px #000; pointer-events: none; }
+    #meta { position: fixed; bottom: 6px; left: 8px; right: 8px; color: #94a3b8; font-size: 10px; text-shadow: 0 1px 2px #000; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="400" height="300"></canvas>
+  <div id="lbl">Loading…</div>
+  <div id="meta"></div>
+  <script type="module">
+    import {
+      Engine, Scene, ArcRotateCamera, Vector3, Color3, Color4,
+      HemisphericLight, DirectionalLight, CreateBox, PBRMaterial,
+      LoadAssetContainerAsync, TransformNode
+    } from './vendor/babylon-factory-9.38.1.mjs';
+
+    const canvas = document.getElementById('c');
+    const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, antialias: true });
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    scene.clearColor = new Color4(0.08, 0.13, 0.20, 1.0);
+
+    const cam = new ArcRotateCamera('cam', 0.85, 1.08, 4.0, Vector3.Zero(), scene);
+    const hemi = new HemisphericLight('h', new Vector3(0.3, 1, 0.2), scene);
+    hemi.intensity = 1.1;
+    const sun = new DirectionalLight('s', new Vector3(0.5, -1, -0.4), scene);
+    sun.intensity = 2.0;
+
+    const floorMat = new PBRMaterial('fm', scene);
+    floorMat.albedoColor = Color3.FromHexString('#26384a');
+    floorMat.metallic = 0.1;
+    floorMat.roughness = 0.8;
+    const floor = CreateBox('floor', { width: 12, height: 0.04, depth: 12 }, scene);
+    floor.position.y = -0.02;
+    floor.material = floorMat;
+
+    let currentRoot = null;
+    window.__AUDIT__ = {
+      loadGlb: async (url, label) => {
+        if (currentRoot) { currentRoot.dispose(); currentRoot = null; }
+        document.getElementById('lbl').textContent = label;
+        const container = await LoadAssetContainerAsync(url, scene);
+        const root = new TransformNode('root', scene);
+        const inst = container.instantiateModelsToScene((n) => `a_${n}`, false);
+        const meshes = [];
+        inst.rootNodes.forEach((rn) => {
+          rn.parent = root;
+          rn.getChildMeshes().forEach((cm) => meshes.push(cm));
+        });
+        root.computeWorldMatrix(true);
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        let tris = 0;
+        meshes.forEach((cm) => {
+          cm.computeWorldMatrix(true);
+          const bi = cm.getBoundingInfo().boundingBox;
+          minX = Math.min(minX, bi.minimumWorld.x); maxX = Math.max(maxX, bi.maximumWorld.x);
+          minY = Math.min(minY, bi.minimumWorld.y); maxY = Math.max(maxY, bi.maximumWorld.y);
+          minZ = Math.min(minZ, bi.minimumWorld.z); maxZ = Math.max(maxZ, bi.maximumWorld.z);
+          tris += Math.floor((cm.getTotalIndices() || 0) / 3);
+        });
+        const w = maxX - minX, h = maxY - minY, d = maxZ - minZ;
+        const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
+        root.position.set(-cx, -minY, -cz);
+        currentRoot = root;
+        const diag = Math.max(0.5, Math.hypot(w, h, d));
+        cam.setTarget(new Vector3(0, h * 0.45, 0));
+        cam.alpha = 0.85;
+        cam.beta = 1.08;
+        cam.radius = diag * 1.45;
+        document.getElementById('meta').textContent = `${w.toFixed(2)}×${h.toFixed(2)}×${d.toFixed(2)} m · ${meshes.length} meshes · ${tris} tris`;
+        await new Promise((r) => scene.executeWhenReady(() => r()));
+        scene.render();
+        scene.render();
+        scene.render();
+        return { label, w: +w.toFixed(3), h: +h.toFixed(3), d: +d.toFixed(3), meshes: meshes.length, tris };
+      }
+    };
+    engine.runRenderLoop(() => scene.render());
+  </script>
+</body>
+</html>

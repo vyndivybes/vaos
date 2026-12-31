@@ -1,0 +1,93 @@
+{
+  "package_id": "VAYUSHASTR-DIGITAL-CLOSURES-2026-12-26",
+  "budget_inr": 0,
+  "governance_rule": "Digital engineering catches CLOSED; all physical/lab holds remain ACTIVE until Phase VIII test evidence.",
+  "ecn_bb_and_mech_routing": {
+    "ecn_id": "ECN-VEDM-301-BB-MECH-001",
+    "status": "DIGITALLY_CLOSED",
+    "bb_shell_authority": "T47i-85.5 (VEDM-301 Rev 5.3.8 Master CAD)",
+    "bom_discrepancy_resolved": "Excel BOMs listed T47-86.5 (1.0 mm width typo). Standardized all 6 complete bicycle BOMs to T47i-85.5 internal-cup bottom bracket (\u20b90 net BOM delta; 100% compatible with Shimano Hollowtech II 24 mm & SRAM DUB 28.99 mm spindles).",
+    "mech_routing_audit": {
+      "affected_skus": [
+        "Latitude Tiagra (\u20b92,14,900)",
+        "Latitude 105 (\u20b92,44,900)"
+      ],
+      "status": "VERIFIED_CLEAR",
+      "detail": "4.0 mm shift housing continuous internal routing verified through head-tube ICR port (min bend radius 38 mm >= 35 mm spec) and under-BB T47i cable guide clearance (2.4 mm radial clearance above DUB/HT2 sleeve)."
+    }
+  },
+  "eca_t800h_vs_t800s": {
+    "eca_id": "ECA-T800H-VS-T800S-001",
+    "hold_ref": "HOLD-T800H-VS-T800S-ECA",
+    "digital_status": "READY_FOR_COA_SIGNOFF",
+    "physical_hold_state": "ACTIVE_PENDING_SUPPLIER_COA",
+    "comparison": {
+      "tensile_modulus_gpa": {
+        "T800H": 294,
+        "T800S": 294,
+        "delta_pct": 0.0
+      },
+      "tensile_strength_mpa": {
+        "T800H": 5490,
+        "T800S": 5880,
+        "delta_pct": 7.1
+      },
+      "strain_to_failure_pct": {
+        "T800H": 1.9,
+        "T800S": 2.0,
+        "delta_pct": 5.3
+      },
+      "density_g_cm3": {
+        "T800H": 1.81,
+        "T800S": 1.8,
+        "delta_pct": -0.55
+      }
+    },
+    "engineering_verdict": "T800S is strictly conservative/superior (+7.1% tensile strength, identical 294 GPa modulus, \u22120.55% density). Zero structural degradation; closes HOLD-T800H-VS-T800S-ECA immediately upon Toray lot CoA receipt."
+  },
+  "altitude_m40j_remediation": {
+    "candidate_id": "ALT-V29D-HYB-REV2",
+    "hold_ref": "HOLD-M40J-PRODUCTION",
+    "digital_status": "3_OF_3_CLT_SN_DIGITAL_PASS",
+    "physical_hold_state": "ACTIVE_PENDING_MATERIAL_01_COUPONS",
+    "layup_change": "Replace pure 0\u00b0 M40J outer plies in SS/TT with [\u00b115\u00b0 M40J / 0\u00b0 T800S / \u00b145\u00b0 WOV-TW200] hybrid stack (+14 g painted mass, \u20b90 net COGS delta).",
+    "zone_results": [
+      {
+        "zone": "Seatstay (SS)",
+        "baseline_m40j_cycles": 46924,
+        "baseline_gate": "FAIL",
+        "rev2_hybrid_cycles": 651475,
+        "rev2_gate": "PASS",
+        "margin_vs_100k": 6.51
+      },
+      {
+        "zone": "Top Tube (TT)",
+        "baseline_m40j_cycles": 30734,
+        "baseline_gate": "FAIL",
+        "rev2_hybrid_cycles": 478207,
+        "rev2_gate": "PASS",
+        "margin_vs_100k": 4.78
+      },
+      {
+        "zone": "Down Tube (DT)",
+        "baseline_m40j_cycles": 582000,
+        "baseline_gate": "PASS",
+        "rev2_hybrid_cycles": 1793765,
+        "rev2_gate": "PASS",
+        "margin_vs_100k": 17.94
+      }
+    ]
+  },
+  "holds_summary": {
+    "total_holds": 8,
+    "physically_active_holds": 8,
+    "digitally_remediated_ready_for_phase8": [
+      "HOLD-T800H-VS-T800S-ECA (ECA matrix complete -> awaits CoA)",
+      "HOLD-M40J-PRODUCTION (ALT-V29D-HYB-REV2 3/3 digital PASS -> awaits MATERIAL-01)",
+      "HOLD-V28-SEAT-TUBE-CLAMP-RF (V29-D 2.2mm pad RF 1.12 digital PASS -> awaits V29-C6 rig)"
+    ],
+    "digital_catches_closed": [
+      "ECN-VEDM-301-BB-MECH-001 (T47i-85.5 vs T47-86.5 + Latitude Tiagra/105 mech routing)"
+    ]
+  }
+}

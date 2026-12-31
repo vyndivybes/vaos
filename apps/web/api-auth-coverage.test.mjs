@@ -24,13 +24,12 @@ const EXEMPT = {
   "/api/founder-sso-callback": { why: "independently verified OIDC issuer, ID JWT, nonce and fixed founder before session issuance", marker: /finishFounderOidc/ },
   "/api/logout": { why: "clears/revokes the caller's own cookie", marker: /clearSessionCookie/ },
   "/api/control-plane": { why: "authenticates inside getControlPlanePayload and returns 401", marker: /getControlPlanePayload[\s\S]*401/ },
-  "/api/windmill-live-do-qualification": { why: "GitHub workflow OIDC bearer", marker: /verifyWindmill\w*Oidc/ },
   "/api/spark-bridge": { why: "device bearer token (digest compare) and browser origins denied", marker: /VAOS_SPARK_BRIDGE_TOKEN/ },
 };
 
 const workerSource = fs.readFileSync(path.join(here, "cloudflare-worker.mjs"), "utf8");
 const importFiles = new Map(
-  [...workerSource.matchAll(/import\s+([A-Za-z0-9_]+)\s+from\s+'(\.\/api\/[^']+)'/g)].map((m) => [m[1], m[2]]),
+  [...workerSource.matchAll(/import\s+([A-Za-z0-9_]+)(?:\s*,\s*\{[^}]*\})?\s+from\s+'(\.\/api\/[^']+)'/g)].map((m) => [m[1], m[2]]),
 );
 const routeToFile = new Map(
   [...workerSource.matchAll(/^\s+'(\/api\/[^']+)':\s*([A-Za-z0-9_]+),/gm)]

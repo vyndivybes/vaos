@@ -1,16 +1,16 @@
-/**
- * VAOS V9 IT16A — Legacy Configuration & Integration Reconciliation Registry
+﻿/**
+ * VAOS V9 IT16A â€” Legacy Configuration & Integration Reconciliation Registry
  * Single enterprise: VAYUSHASTR PRIVATE LIMITED (CIN U30921TZ2026PTC042049)
  *
  * Non-destructive reconciliation & rationalization gate ahead of IT16B & IT17:
  * - Classifies 100% of Worker /api/* routes, legacy /v3 & /v8 routes, 14 external integrations,
  *   and 19 legacy JARVIS intelligence modules across 4 dispositions:
  *     1. KEEP_CANONICAL_V9              (Core IT12-IT16 V9, digital workforce, auth, VYNDI BI, live retained connectors)
- *     2. CONSOLIDATE_INTO_V9_IT16B      (Best-in-class qualification evidence, governance & IT17 data feeds — zero duplication)
- *     3. DISCARD_LEGACY_FACTORY         (Legacy V8 Factory Twin UI & /v3->/v8 redirects — superseded by new IT17 Twin; V28 CAD protected)
+ *     2. CONSOLIDATE_INTO_V9_IT16B      (Best-in-class qualification evidence, governance & IT17 data feeds â€” zero duplication)
+ *     3. DISCARD_LEGACY_FACTORY         (Legacy V8 Factory Twin UI & /v3->/v8 redirects â€” superseded by new IT17 Twin; V28 CAD protected)
  *     4. DISCARD_DUPLICATE_OR_OBSOLETE  (Redundant engines, hyphen/slash aliases, legacy chat/voice, Zapier/Dify/LangGraph, synthetic drills)
  * - Zero destructive removals executed in IT16A (destructiveRemovalsExecuted: false).
- * - Zero fabricated records, zero autonomous business effects, ₹0 additional spend.
+ * - Zero fabricated records, zero autonomous business effects, â‚¹0 additional spend.
  */
 
 export const IT16A_TENANT_ID = 'VAYUSHASTR_PRIVATE_LIMITED';
@@ -78,6 +78,7 @@ export function classifyWorkerRoute(routePath) {
     '/api/operational-commissioning',
     '/api/federated-engineering-os',
     '/api/enterprise-kpis-rsi',
+    '/api/stage2-maker-checker',
     '/api/prelaunch-workforce',
     '/api/prelaunch-recovery',
     '/api/workforce-analytics',
@@ -273,9 +274,9 @@ export const EXTERNAL_INTEGRATIONS_LEDGER = Object.freeze([
   { id: 'ag_ui', name: 'AG-UI', currentLevel: 'L2_BACKEND', disposition: 'CONSOLIDATE_INTO_V9_IT16B', action: 'Keep single canonical /api/ag-ui/agent-exchange; drop 2 duplicate aliases' },
   { id: 'spark', name: 'SPARK', currentLevel: 'L2_BACKEND', disposition: 'CONSOLIDATE_INTO_V9_IT16B', action: 'Consolidate /api/spark-bridge into governed JARVIS-SPARK bridge' },
   { id: 'nvidia_ontology', name: 'NVIDIA Ontology', currentLevel: 'L2_BACKEND', disposition: 'CONSOLIDATE_INTO_V9_IT16B', action: 'Keep single /api/nvidia/ontology/readiness for new IT17 Twin; drop hyphen alias' },
-  { id: 'zapier', name: 'Zapier', currentLevel: 'L2_BACKEND', disposition: 'DISCARD_DUPLICATE_OR_OBSOLETE', action: 'Discard /api/zapier-webhook — redundant with Activepieces MCP & Windmill' },
-  { id: 'dify', name: 'Dify', currentLevel: 'L2_BACKEND', disposition: 'DISCARD_DUPLICATE_OR_OBSOLETE', action: 'Discard 3 legacy Dify qualification routes — superseded by JARVIS IT12-IT16' },
-  { id: 'langgraph', name: 'LangGraph', currentLevel: 'L2_BACKEND', disposition: 'DISCARD_DUPLICATE_OR_OBSOLETE', action: 'Discard /api/langgraph — superseded by IT15 Enterprise Workforce Orchestration' },
+  { id: 'zapier', name: 'Zapier', currentLevel: 'L2_BACKEND', disposition: 'DISCARD_DUPLICATE_OR_OBSOLETE', action: 'Discard /api/zapier-webhook â€” redundant with Activepieces MCP & Windmill' },
+  { id: 'dify', name: 'Dify', currentLevel: 'L2_BACKEND', disposition: 'DISCARD_DUPLICATE_OR_OBSOLETE', action: 'Discard 3 legacy Dify qualification routes â€” superseded by JARVIS IT12-IT16' },
+  { id: 'langgraph', name: 'LangGraph', currentLevel: 'L2_BACKEND', disposition: 'DISCARD_DUPLICATE_OR_OBSOLETE', action: 'Discard /api/langgraph â€” superseded by IT15 Enterprise Workforce Orchestration' },
 ]);
 
 export const LEGACY_INTELLIGENCE_LEDGER = Object.freeze([

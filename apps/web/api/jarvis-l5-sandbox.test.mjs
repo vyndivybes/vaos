@@ -30,7 +30,7 @@ test('L5 sandbox routes all fifteen prepared business actions in memory only',()
  assert.equal(run.externalCalls,0);
  assert.equal(run.inferenceCalls,0);
  assert.equal(run.persistedRecords,0);
- assert.equal(run.routeCount,30);
+ assert.equal(run.routeCount,31);
  assert.equal(new Set(run.actions.map(x=>x.actionType)).size,14);
  assert.ok(run.actions.every(x=>x.policyDecision==='PREPARE_ONLY'&&x.simulatedDecision==='SIMULATED_IN_MEMORY'&&x.productionExecutionEnabled===false));
  assert.equal(run.productionWriteAuthorized,false);

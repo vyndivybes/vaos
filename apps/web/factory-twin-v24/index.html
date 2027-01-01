@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <base href="/factory-twin-v24/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VAYUSHASTR Consolidated Digital Twin Hub — Factory V2 Rev 2 · Product · Finance · Process · Holds</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1320'/%3E%3Ctext x='16' y='22' text-anchor='middle' fill='%2338bdf8' font-size='18' font-family='sans-serif' font-weight='bold'%3EV%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./style.css?v=16" />
+</head>
+<body>
+  <!-- Consolidated VAOS V9 Multi-Twin Top Operational Bar (42px) -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">VĀYÚ SHASTR</span>
+      <span class="brand-sep">·</span>
+      <span class="brand-sub">V2 Rev 2 · 44×28 m · U-Flow 116.78 m (−37.5%)</span>
+    </div>
+
+    <div class="top-controls">
+      <div class="drawer-tabs" role="toolbar" aria-label="Consolidated Digital Twin Drawers">
+        <button id="tab-hub" class="tab-btn" data-drawer="drawer-hub" title="Unified Multi-Twin Navigator &amp; Provenance Directory">All Twins</button>
+        <button id="tab-depts" class="tab-btn" data-drawer="drawer-depts">17 Depts</button>
+        <button id="tab-arch" class="tab-btn" data-drawer="drawer-arch">Arch</button>
+        <button id="tab-des" class="tab-btn" data-drawer="drawer-des">V28 &amp; DES</button>
+        <button id="tab-product" class="tab-btn" data-drawer="drawer-product">Product</button>
+        <button id="tab-finance" class="tab-btn" data-drawer="drawer-finance">₹2Cr Finance</button>
+        <button id="tab-process" class="tab-btn" data-drawer="drawer-process">Process &amp; NDT</button>
+        <button id="tab-holds" class="tab-btn" data-drawer="drawer-holds">8 Holds</button>
+        <button id="tab-predictive" class="tab-btn" data-drawer="drawer-predictive" title="Live Physics + SimPy DES + AI Fault Root-Cause Predictive Engineering">Predictive AI</button>
+        <button id="btn-product-studio" class="tab-btn" title="Interactive 3D Product Twin Turntable: Option C 3-Tier Fiber Zones, Hardware Pins &amp; XS-XL Sizing">3D Product</button>
+        <button id="btn-ansys-fea" class="fea-toggle-btn" title="Toggle Real CalculiX 2.23 Vertex-Colored 3D FEA Stress & Strain Contours">CalculiX FEA</button>
+      </div>
+
+      <div class="mode-switch" role="group" aria-label="Dual-Fidelity Mode">
+        <button id="btn-mode-perf" class="mode-btn" title="Babylon.js Operational Mode (Sustained >=30 FPS)">Performance</button>
+        <button id="btn-mode-high" class="mode-btn active" title="Babylon.js High-Detail Mode (ESM Shadows + Glow)">High-Detail</button>
+        <button id="btn-mode-pres" class="mode-btn" title="Blender 5.3.1 Offline PBR Presentation Renders (Same Asset Registry)">Blender PBR</button>
+      </div>
+
+      <div class="gov-badges">
+        <span class="badge badge-sim">SIMULATED</span>
+        <span class="badge badge-amber">ENG: AMBER</span>
+        <span class="badge badge-hold">PROD: HOLD</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Full-Bleed 3D Viewport -->
+  <main class="viewport-full">
+    <canvas id="renderCanvas" aria-label="Interactive Babylon.js 3D Factory Twin"></canvas>
+
+    <!-- Real CalculiX 2.23 Vertex-Colored 3D FEA Post-Processor HUD (Non-Overlapping) -->
+    <div id="ansys-legend" class="hidden" style="position:absolute;right:16px;top:54px;z-index:26;background:rgba(8,16,26,0.95);border:1px solid #ef4444;border-radius:10px;padding:12px 14px;width:322px;color:#e2e8f0;font-size:11px;backdrop-filter:blur(10px);box-shadow:0 12px 32px rgba(0,0,0,0.65);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+        <strong style="color:#38bdf8;letter-spacing:0.4px;">CALCULIX 2.23 REAL FEA MESH</strong>
+        <span id="fea-status-pill" style="background:#065f46;color:#a7f3d0;padding:2px 6px;border-radius:4px;font-weight:700;font-size:9.5px;">V29-D 6/6 PASS</span>
+      </div>
+      <div class="fea-case-row">
+        <button class="fea-case-btn active" data-fea-case="v29d_iso4210">V29-D ISO</button>
+        <button class="fea-case-btn" data-fea-case="v29d_ultralight">V29-D2 Light</button>
+        <button class="fea-case-btn" data-fea-case="s09_clamp_nonlinear">ST Clamp RF</button>
+        <button class="fea-case-btn" data-fea-case="spark07_aero_cp">SPARK-07 Aero</button>
+        <button class="fea-case-btn" data-fea-case="option_c_latitude">Opt-C Lat</button>
+        <button class="fea-case-btn" data-fea-case="option_c_longitude">Opt-C Lon</button>
+        <button class="fea-case-btn" data-fea-case="option_c_altitude" style="grid-column: span 2;">Opt-C Altitude (M40J)</button>
+      </div>
+      <div id="fea-case-title" style="font-weight:600;color:#f8fafc;margin-bottom:6px;font-size:10.5px;">V29-D Frame (v29d6_all_pass_final) — ISO 4210-6 Strain</div>
+      <div style="height:12px;border-radius:4px;background:linear-gradient(90deg,#1d4ed8,#06b6d4,#22c55e,#eab308,#f97316,#ef4444);margin-bottom:4px;"></div>
+      <div style="display:flex;justify-content:space-between;font-family:monospace;font-size:10px;color:#94a3b8;margin-bottom:8px;">
+        <span id="fea-min">0 µε</span><span id="fea-mid">320 µε</span><span id="fea-max">640+ µε</span>
+      </div>
+      <div id="fea-meta" style="font-family:monospace;font-size:9.8px;color:#7dd3fc;margin-bottom:7px;">Source: v29d6_all_pass_final_iso.frd/.dat · 38,208 nodes · 4,752 elems</div>
+      <div id="fea-zone-breakdown" style="display:grid;gap:4px;font-size:10.5px;border-top:1px solid #1e293b;padding-top:7px;"></div>
+      <div style="border-top:1px solid #1e293b;margin-top:7px;padding-top:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#7dd3fc;margin-bottom:3px;">
+          <span>SPARK-07 3D Aero Streamline Yaw:</span>
+          <span id="aero-hud-yaw-lbl">0.0°</span>
+        </div>
+        <input id="aero-hud-yaw-slider" type="range" min="0" max="15" step="2.5" value="0" style="width:100%;accent-color:#22d3ee;cursor:pointer;margin:0;" />
+        <div id="aero-yaw-hud-readout" style="font-family:monospace;font-size:9.8px;color:#a7f3d0;margin-top:3px;">Yaw 0.0° · CdA 0.02756 m² · 23.16 W @ 40 km/h (SPARK-07)</div>
+      </div>
+      <div style="color:#94a3b8;font-size:9.8px;margin-top:7px;border-top:1px solid #1e293b;padding-top:6px;">Real vertex-colored CalculiX 2.23 solver output (zero dummy wireframe) · OpenFOAM CFD: CdA 0.02756 m² (23.16 W @ 40 km/h · 4.41% GCI)</div>
+    </div>
+
+    <!-- Interactive 3D Product Twin & Fiber-Zone / Hardware Studio HUD -->
+    <div id="product-studio-hud" class="hidden" style="position:absolute;right:16px;top:54px;z-index:26;background:rgba(8,16,26,0.95);border:1px solid #38bdf8;border-radius:10px;padding:12px 14px;width:338px;color:#e2e8f0;font-size:11px;backdrop-filter:blur(10px);box-shadow:0 12px 32px rgba(0,0,0,0.65);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+        <strong style="color:#38bdf8;letter-spacing:0.4px;">3D PRODUCT TWIN · V28 MASTER</strong>
+        <span id="prod-studio-gate-pill" style="background:#065f46;color:#a7f3d0;padding:2px 6px;border-radius:4px;font-weight:700;font-size:9.5px;">CLT 3/3 PASS · HOLD 4</span>
+      </div>
+      <div style="display:flex;gap:4px;margin-bottom:6px;">
+        <button class="btn active" style="flex:1;" data-prod-tier="Latitude">Latitude</button>
+        <button class="btn" style="flex:1;" data-prod-tier="Longitude">Longitude</button>
+        <button class="btn" style="flex:1;" data-prod-tier="Altitude">Altitude</button>
+      </div>
+      <div style="display:flex;gap:4px;margin-bottom:7px;align-items:center;">
+        <span style="font-size:10px;color:#94a3b8;">Size:</span>
+        <button class="btn" style="flex:1;padding:3px 4px;" data-prod-size="XS">XS</button>
+        <button class="btn" style="flex:1;padding:3px 4px;" data-prod-size="S">S</button>
+        <button class="btn active" style="flex:1;padding:3px 4px;" data-prod-size="M">M</button>
+        <button class="btn" style="flex:1;padding:3px 4px;" data-prod-size="L">L</button>
+        <button class="btn" style="flex:1;padding:3px 4px;" data-prod-size="XL">XL</button>
+        <button id="btn-prod-exploded" class="btn" style="padding:3px 6px;" title="Toggle Exploded V28 Bladder &amp; Mould">+Tooling</button>
+      </div>
+      <div id="prod-studio-kpis" style="font-size:10.4px;line-height:1.45;background:#0b1824;border:1px solid #1d3549;border-radius:6px;padding:6px 8px;margin-bottom:7px;"></div>
+      <div style="font-size:10px;line-height:1.45;border-top:1px solid #1e293b;padding-top:6px;">
+        <div><span style="color:#38bdf8;font-weight:700;">● Cyan Pins (4):</span> T47i-85.5 BB · SRAM UDH · IS41/IS52 Headset · FK75 Crown (3.69M cyc)</div>
+        <div><span style="color:#ef4444;font-weight:700;">● Red Pulsing Pin:</span> ST Clamp RF 0.54 (<strong>HOLD 4</strong> · V29-D 2.2mm → 1.12 Digital)</div>
+        <div id="prod-studio-alt-pin-note" class="hidden"><span style="color:#f59e0b;font-weight:700;">● Amber Pins (2):</span> Altitude 0° M40J SS/TT CLT 1/3 (<strong>HOLD 3</strong>)</div>
+      </div>
+    </div>
+
+    <div id="signage-layer" class="signage-layer" aria-hidden="true"></div>
+
+    <!-- Minimal Floating Status Pill (Top-Left) -->
+    <div id="hud-overlay" class="hud-pill">
+      <span id="hud-status">Loading unified engineering asset registry &amp; 41 canonical machines…</span>
+    </div>
+
+    <!-- Optional Mode / Simulation Provenance Banner (Hidden in Default Factory View) -->
+    <div id="twin-mode-banner" class="twin-mode-banner hidden" role="status" aria-live="polite"></div>
+
+    <!-- Drawer 0: CONSOLIDATED MULTI-TWIN NAVIGATOR & PROVENANCE DIRECTORY -->
+    <aside id="drawer-hub" class="floating-drawer drawer-wide hidden">
+      <div class="drawer-hdr">
+        <h3>All Twins · Consolidated Navigator &amp; Provenance</h3>
+        <button class="icon-close" data-close-drawer="drawer-hub" aria-label="Close">×</button>
+      </div>
+      <div class="inspector-note">
+        <strong>SIMULATED / PREPARE-ONLY HUB:</strong> One-click access to every confirmed twin consolidated in 8092, plus provenance of sibling/legacy apps and Jarvis <code>CONFLICT-01..07</code>. <strong>All 8 holds remain active (₹0 spend, 0 physical units).</strong>
+      </div>
+      <div class="drawer-section">
+        <h4>1. Open Consolidated Twin Views Inside 8092</h4>
+        <div class="toggle-grid">
+          <button class="btn btn-accent" data-jump-drawer="drawer-product">Product Twin (Option C + 6 Bikes)</button>
+          <button id="hub-jump-prod3d" class="btn btn-accent">3D Product &amp; Fiber-Zone Studio</button>
+          <button id="hub-jump-fea" class="btn btn-accent">3D FEA / Aero Streamline Studio</button>
+          <button class="btn" data-jump-drawer="drawer-depts">Factory Twin (17 Depts / 41 Mach)</button>
+          <button class="btn" data-jump-drawer="drawer-des">DES &amp; V28/V29 Baseline</button>
+          <button class="btn" data-jump-drawer="drawer-arch">WP17 Arch + FIS WP32/35/36</button>
+          <button class="btn" data-jump-drawer="drawer-finance">₹2.00 Cr Commercial Twin</button>
+          <button class="btn" data-jump-drawer="drawer-process">Process · Cure · NDT · CFD</button>
+          <button class="btn" data-jump-drawer="drawer-holds">8 Holds · Phase VIII · VAOS</button>
+          <button class="btn" data-jump-drawer="drawer-predictive">Predictive AI &amp; Dry-Run Telemetry</button>
+          <button id="hub-jump-pres" class="btn">Blender PBR Gallery (12 Renders)</button>
+          <button id="hub-jump-v28" class="btn" style="grid-column: span 2;">Focus V28 True Boolean Split Mould Cavity</button>
+        </div>
+      </div>
+      <div class="drawer-section">
+        <h4>2. Sibling &amp; Legacy Twin Apps Provenance (External Ports)</h4>
+        <div style="overflow-x:auto;">
+          <table class="twin-table" style="table-layout:fixed;width:100%;word-break:break-word;font-size:10.5px;">
+            <thead><tr><th style="width:34%;">Twin App</th><th style="width:26%;">Port / File</th><th style="width:40%;">Authority &amp; Status</th></tr></thead>
+            <tbody>
+              <tr><td><strong>WP23 Photoreal Twin</strong></td><td><code>:8091</code></td><td><span class="pill pill-pass">V28 FROZEN (Hold #7)</span></td></tr>
+              <tr><td><strong>FIS Factory Intel</strong></td><td><code>:8095</code></td><td><span class="pill pill-warn">WP32/35/36 live in 8092</span></td></tr>
+              <tr><td><strong>3D Factory Pilot</strong></td><td><code>:8098</code></td><td><span class="pill pill-pass">Legacy standalone</span></td></tr>
+              <tr><td><strong>SPARK Studio</strong></td><td><code>:8787/studio</code></td><td><span class="pill pill-hold">QUARANTINED (V29-D)</span></td></tr>
+              <tr><td><strong>Command Center</strong></td><td><code>START_HERE_TWIN_...html</code></td><td><span class="pill pill-pass">Master static portal</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="drawer-section">
+        <h4>3. VAOS &amp; JARVIS Local Read-Only Bridge</h4>
+        <div id="vaos-jarvis-bridge-body" class="inspector-body" style="overflow-x:auto;">Loading local <code>/api/vaos-bridge-manifest</code>…</div>
+      </div>
+    </aside>
+
+    <!-- Drawer 1: 17 Canonical Departments & Overlays -->
+    <aside id="drawer-depts" class="floating-drawer hidden">
+      <div class="drawer-hdr">
+        <h3>17 Canonical Departments</h3>
+        <button class="icon-close" data-close-drawer="drawer-depts" aria-label="Close">×</button>
+      </div>
+      <div class="zone-key" aria-label="Factory V2 Rev 2 Zones">
+        <span class="zk zk-z1">Z1 Clean</span>
+        <span class="zk zk-z2">Z2 Hot Cure</span>
+        <span class="zk zk-z3d">Z3 Dust (-P)</span>
+        <span class="zk zk-z3v">Z3 VOC</span>
+        <span class="zk zk-z4">Z4 QA/Assy</span>
+        <span class="zk zk-z5">Z5 Entry</span>
+      </div>
+      <div id="dept-directory" class="dept-list"></div>
+
+      <div class="drawer-section">
+        <h4>41 Canonical Machines &amp; Overlays</h4>
+        <select id="sel-machine" class="select"></select>
+        <div class="toggle-grid">
+          <button id="btn-isolate" class="btn">Isolate</button>
+          <button id="btn-cutaway" class="btn active">Auto Cutaway</button>
+          <button id="btn-signage" class="btn active">Signage</button>
+          <button id="btn-flow" class="btn">Flow Lines</button>
+          <button id="btn-heatmap" class="btn">Util Heatmap</button>
+          <button id="btn-mould-open" class="btn">Open Cavity</button>
+          <button id="btn-twin-reveal" class="btn" title="Optional illustrative wireframe-to-3D reveal across documented equipment (not a LiDAR scan)">Wireframe→3D</button>
+          <button id="btn-fault-view" class="btn" title="Optional simulated fault &amp; hold highlight view (not live sensing)">Fault View (Sim)</button>
+          <button id="btn-pilot-scale" class="btn" title="Toggle Day-1 Pilot Capex (₹2.00 Cr, 14–19/mo) vs Full Scale (300–600/mo)">Pilot vs Scale</button>
+          <button id="btn-guided-tour" class="btn" title="Hands-free U-Flow executive plant tour with synchronized captions and optional audio">Guided Tour</button>
+          <button id="btn-reset" class="btn" style="grid-column: span 2;">Reset Camera &amp; Overlays</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Drawer 2: WP17 Curing Architecture Scenarios -->
+    <aside id="drawer-arch" class="floating-drawer hidden">
+      <div class="drawer-hdr">
+        <h3>WP17 Curing Architecture</h3>
+        <button class="icon-close" data-close-drawer="drawer-arch" aria-label="Close">×</button>
+      </div>
+      <select id="sel-arch" class="select"></select>
+      <div id="arch-kpis" class="mini-kpi-grid"></div>
+      <div id="arch-behaviour-note" class="inspector-note"></div>
+      <div class="drawer-section">
+        <h4>FIS Factory Intelligence (WP32 / WP35 / WP36)</h4>
+        <div id="fis-wp-intel-body" class="inspector-body">Loading FIS datasets via <code>/api/unified-data</code>…</div>
+      </div>
+    </aside>
+
+    <!-- Drawer 3: Live DES Queue, Reconciliation & V28 KPIs -->
+    <aside id="drawer-des" class="floating-drawer hidden">
+      <div class="drawer-hdr">
+        <h3>Live DES (3,899 Ops) &amp; V28 KPIs</h3>
+        <button class="icon-close" data-close-drawer="drawer-des" aria-label="Close">×</button>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi"><span class="k">Active Ops</span><span class="v" id="kpi-active-ops">0</span></div>
+        <div class="kpi"><span class="k">Active WIP</span><span class="v" id="kpi-wip">0</span></div>
+        <div class="kpi"><span class="k">Queued Kits</span><span class="v" id="kpi-queue">0</span></div>
+        <div class="kpi"><span class="k">Operators</span><span class="v" id="kpi-ops">0 / 16</span></div>
+        <div class="kpi"><span class="k">Completed</span><span class="v" id="kpi-done">0 / 316</span></div>
+        <div class="kpi"><span class="k">WIP Parity</span><span class="v" id="kpi-parity">1:1</span></div>
+      </div>
+      <div id="wip-reconcile-note" class="inspector-note"></div>
+      <div id="active-ops-list" class="ops-list"></div>
+      <div class="drawer-section">
+        <h4>V28 EK75/FK75 Engineering Baseline</h4>
+        <div id="v28-kpis" class="inspector-body"></div>
+      </div>
+      <div class="drawer-section">
+        <h4>V28 vs V29 Distinction &amp; Clamp RF Reconciliation</h4>
+        <div id="v28-v29-reconciliation" class="inspector-note">Loading V28/V29 baseline reconciliation…</div>
+      </div>
+    </aside>
+
+    <!-- Drawer 4: CONSOLIDATED PRODUCT TWIN (Option C 3-Tier Framesets + 6 Complete Bicycles) -->
+    <aside id="drawer-product" class="floating-drawer drawer-wide hidden">
+      <div class="drawer-hdr">
+        <h3>Product Twin · Option C &amp; 6 Complete Bicycles</h3>
+        <button class="icon-close" data-close-drawer="drawer-product" aria-label="Close">×</button>
+      </div>
+      <div class="kpi-grid-3">
+        <div class="kpi"><span class="k">Blended COGS</span><span class="v">₹78,412</span></div>
+        <div class="kpi"><span class="k">Mix (50/35/15)</span><span class="v v-pass">₹0.00 Var</span></div>
+        <div class="kpi"><span class="k">Master STEP</span><span class="v">V28 Frozen</span></div>
+      </div>
+      <div class="drawer-section">
+        <h4>Three-Tier Carbon Framesets (+ Seatpost, Size M)</h4>
+        <table class="twin-table">
+          <thead><tr><th>Tier / Serial</th><th>Fiber Layup</th><th>Mass / Prepreg</th><th>COGS</th><th>CLT Gate</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Latitude</strong><br/><code>LAT-MMYY</code></td>
+              <td>T300 + T700S + WOV-TW200</td>
+              <td>2,068.6 g<br/>2.310 kg</td>
+              <td>₹68,116</td>
+              <td><span class="pill pill-pass">3/3 PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>Longitude</strong><br/><code>LON-MMYY</code></td>
+              <td>T700S + T800H + WOV-TW200</td>
+              <td>2,085.1 g<br/>2.442 kg</td>
+              <td>₹82,446</td>
+              <td><span class="pill pill-pass">3/3 PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>Altitude</strong><br/><code>ALT-MMYY</code></td>
+              <td>T700S + T800H + 0° M40J</td>
+              <td>2,135.2 g<br/>2.762 kg</td>
+              <td>₹1,03,320</td>
+              <td><span class="pill pill-hold">1/3 HOLD</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="drawer-section">
+        <h4>Six Complete Bicycles (GST-Incl. MRP vs Direct Cost)</h4>
+        <table class="twin-table">
+          <thead><tr><th>Model</th><th>MRP (Incl. GST)</th><th>Unit Cost</th><th>Spread</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Latitude Tiagra</strong></td><td>₹2,14,900</td><td>₹1,63,762</td><td><span class="pill pill-pass">₹51,138</span></td></tr>
+            <tr><td><strong>Latitude 105</strong></td><td>₹2,44,900</td><td>₹1,84,443</td><td><span class="pill pill-pass">₹60,457</span></td></tr>
+            <tr><td><strong>Longitude Rival AXS</strong></td><td>₹3,44,900</td><td>₹2,60,904</td><td><span class="pill pill-pass">₹83,996</span></td></tr>
+            <tr><td><strong>Longitude Ultegra Di2</strong></td><td>₹3,99,900</td><td>₹3,03,453</td><td><span class="pill pill-pass">₹96,447</span></td></tr>
+            <tr><td><strong>Altitude Force AXS</strong></td><td>₹5,19,900</td><td>₹3,67,124</td><td><span class="pill pill-warn">₹1,52,776</span></td></tr>
+            <tr><td><strong>Altitude RED AXS</strong></td><td>₹6,79,900</td><td>₹5,21,110</td><td><span class="pill pill-warn">₹1,58,790</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="inspector-note">
+        <strong>Tier 2C XS–XL Closure (E-K75 / FK75 Locked):</strong> 5/5 sizes <strong>DIGITAL PASS</strong> under 3.20 mm debit (XL governing: 4.13 mm &ge; 4.00 mm min; V29-D single-laminate painted mass basis 1,395–1,606 g quarantined under CONFLICT-01 vs Option C Three-Tier above). <strong>ECN-VEDM-301-BB-MECH-001 CLOSED</strong> (T47i-85.5 standardized + Latitude mech routing verified).
+      </div>
+      <div class="drawer-section">
+        <h4>Tier 2C XS–XL Clearance Closure (Live Artifact)</h4>
+        <div id="tier2c-multisize-body" class="inspector-body">Loading <code>tier2c_multisize_ek75_fk75_closure.json</code>…</div>
+      </div>
+      <div class="drawer-section">
+        <h4>Tier 2 Hardware &amp; Consumables BOM Reconciliation</h4>
+        <div id="tier2-bom-body" class="inspector-body">Loading <code>tier2_complete_bom_reconciliation.json</code>…</div>
+      </div>
+    </aside>
+
+    <!-- Drawer 5: CONSOLIDATED COMMERCIAL & GST-LIQUIDITY TWIN (Interactive ₹2.00 Cr Stress Simulator) -->
+    <aside id="drawer-finance" class="floating-drawer drawer-wide hidden">
+      <div class="drawer-hdr">
+        <h3>₹2.00 Cr Commercial &amp; GST-Liquidity Twin</h3>
+        <button class="icon-close" data-close-drawer="drawer-finance" aria-label="Close">×</button>
+      </div>
+      <div class="kpi-grid-3">
+        <div class="kpi"><span class="k">Total Setup</span><span class="v">₹1.70 Cr</span></div>
+        <div class="kpi"><span class="k">Opening Cash</span><span class="v">₹30.00 L</span></div>
+        <div class="kpi"><span class="k">Annual Profit</span><span class="v v-pass">₹60.89 L</span></div>
+      </div>
+      <div class="drawer-section">
+        <h4>Interactive GST &amp; Collection Stress Test (Case 1: 14 Bikes/mo)</h4>
+        <div class="stress-row" style="margin-bottom:6px;">
+          <span class="stress-label">Input GST:</span>
+          <button class="stress-btn active" data-gst="5">5% (Base)</button>
+          <button class="stress-btn" data-gst="12">12%</button>
+          <button class="stress-btn" data-gst="18">18%</button>
+        </div>
+        <div class="stress-row" style="margin-bottom:8px;">
+          <span class="stress-label">Collections:</span>
+          <button class="stress-btn active" data-days="30">30-Day</button>
+          <button class="stress-btn" data-days="60">60-Day</button>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><span class="k">Minimum Cash</span><span class="v v-pass" id="fin-min-cash">₹6,58,824</span></div>
+          <div class="kpi"><span class="k">Year-End Cash</span><span class="v" id="fin-end-cash">₹74,11,305</span></div>
+          <div class="kpi"><span class="k">₹6L Reserve Gate</span><span class="v v-pass" id="fin-gate">PASS (+₹58.8k)</span></div>
+          <div class="kpi"><span class="k">ROI on ₹2.00 Cr</span><span class="v v-pass">30.45% / yr</span></div>
+        </div>
+      </div>
+      <div class="drawer-section">
+        <h4>Verified Case 1 Unit Economics (168 Bikes/yr: 13 Direct + 1 Dealer @ 18%)</h4>
+        <table class="twin-table">
+          <tbody>
+            <tr><td>Setup Split</td><td><strong>₹85.0 L</strong> Gates 1–3 + <strong>₹85.0 L</strong> Arch A</td></tr>
+            <tr><td>Monthly Net Revenue</td><td><strong>₹47,85,731</strong> / mo</td></tr>
+            <tr><td>Monthly Operating Profit</td><td><strong>₹5,07,445</strong> / mo (10.60% margin)</td></tr>
+            <tr><td>Annual Operating Profit</td><td><strong>₹60,89,338</strong> / yr</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="fin-stress-note" class="inspector-note">
+        <strong>Liquidity Verdict:</strong> Passes ₹6.00 L reserve floor <strong>only</strong> at 5% input GST with 30-day collections (Min Cash ₹6,58,824). Higher input GST or 60-day receivables breach the reserve floor.
+      </div>
+      <div class="drawer-section">
+        <h4>12-Month Working-Capital Trajectory vs. ₹6.00 L Reserve Floor</h4>
+        <div id="finance-cashflow-svg-wrap" class="inspector-body"></div>
+      </div>
+    </aside>
+
+    <!-- Drawer 6: CONSOLIDATED PROCESS, CURE, TOOLING, NDT & CFD TWIN -->
+    <aside id="drawer-process" class="floating-drawer drawer-wide hidden">
+      <div class="drawer-hdr">
+        <h3>Process · Cure · Tooling · NDT · CFD Twin</h3>
+        <button class="icon-close" data-close-drawer="drawer-process" aria-label="Close">×</button>
+      </div>
+      <div class="kpi-grid-3">
+        <div class="kpi"><span class="k">Cure Degree α</span><span class="v v-pass">0.99974</span></div>
+        <div class="kpi"><span class="k">Tg / Pressure</span><span class="v">147.91 °C</span></div>
+        <div class="kpi"><span class="k">CFD CdA</span><span class="v">0.02756 m²</span></div>
+      </div>
+      <div class="drawer-section">
+        <h4>Verified SPARK-06..16 Multiphysics &amp; Manufacturing Metrics</h4>
+        <table class="twin-table">
+          <thead><tr><th>Discipline</th><th>Verified Parameter</th><th>Result / Gate</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Autoclave Cure</strong></td><td>135 °C / 90 min / 6 bar</td><td><span class="pill pill-pass">α 0.99974 · Tg 147.91°C</span></td></tr>
+            <tr><td><strong>Secondary Bond</strong></td><td>45 °C Oven (+4.5 kW, DP490)</td><td><span class="pill pill-pass">Sleeve &gt;10⁹ · BB 6.23M</span></td></tr>
+            <tr><td><strong>P20 Spring-In</strong></td><td>90.64° Compensated Cavity</td><td><span class="pill pill-pass">Cpk 2.14 (vs −5.00)</span></td></tr>
+            <tr><td><strong>PAUT 5 MHz NDT</strong></td><td>4 Critical Bond Interfaces</td><td><span class="pill pill-pass">5.03×–6.20× Margin</span></td></tr>
+            <tr><td><strong>Tolerance Stack</strong></td><td>4 Interfaces (Monte Carlo)</td><td><span class="pill pill-pass">Cpk 1.46–6.00</span></td></tr>
+            <tr><td><strong>OpenFOAM CFD</strong></td><td>3.36M cells · 40 km/h</td><td><span class="pill pill-pass">23.16 W · 4.41% GCI</span></td></tr>
+            <tr><td><strong>Yaw-Weighted Aero</strong></td><td>7-Run Yaw Sweep (SPARK-07)</td><td><span class="pill pill-pass">CdA 0.02962 m²</span></td></tr>
+            <tr><td><strong>Factory V2 Flow</strong></td><td>NE Autoclave · 15-Step U-Flow</td><td><span class="pill pill-pass">116.78 m (−37.5%)</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="inspector-note">
+        <strong>Structural Gates:</strong> Head Tube <strong>K_HT = 145.46 N·m/deg</strong> (+151%), BB <strong>K_BB = 312.33 N/mm</strong>, <strong>f1 = 155.07 Hz</strong>, Fork Crown V29-FK-REINF <strong>3.69M cyc</strong> (D=0.118). Only Seat-Tube Clamp 3D nonlinear contact (<strong>RF = 0.54</strong>) remains on HOLD.
+      </div>
+      <div class="drawer-section">
+        <h4>Autoclave Cure Kinetics Profile (Kamal–Sourour · Live Sync)</h4>
+        <div id="cure-profile-svg-wrap" class="inspector-body"></div>
+      </div>
+      <div class="drawer-section">
+        <h4>PAUT 5 MHz Ultrasonic 4-Joint Bond X-Ray (DP490 @ 45 °C)</h4>
+        <div id="paut-ndt-xray-wrap" class="inspector-body"></div>
+      </div>
+      <div class="drawer-section">
+        <h4>P20 90.64° Cure Spring-In &amp; ±3% FVF Sensitivity (57–63% FVF)</h4>
+        <div id="fvf-springin-body" class="inspector-body">Loading FVF spring-in DOE…</div>
+      </div>
+      <div class="drawer-section">
+        <h4>Serial Frame Genealogy (Digital Traveler · SIMULATED)</h4>
+        <div id="frame-genealogy-body" class="inspector-body">Loading simulated digital traveler…</div>
+      </div>
+      <div class="drawer-section">
+        <h4>Prepreg −18 °C Cold-Chain &amp; Out-Life Tracker (SIMULATED)</h4>
+        <div id="cold-chain-body" class="inspector-body">Loading simulated prepreg cold-chain…</div>
+      </div>
+    </aside>
+
+    <!-- Drawer 7: GOVERNANCE & 8 ACTIVE RELEASE HOLDS TWIN -->
+    <aside id="drawer-holds" class="floating-drawer drawer-wide hidden">
+      <div class="drawer-hdr">
+        <h3>Governance · 8 Active Release Holds</h3>
+        <button class="icon-close" data-close-drawer="drawer-holds" aria-label="Close">×</button>
+      </div>
+      <div class="kpi-grid-3">
+        <div class="kpi"><span class="k">Active Holds</span><span class="v v-hold">8 / 8</span></div>
+        <div class="kpi"><span class="k">ISO 4210 Cert</span><span class="v v-hold">FALSE</span></div>
+        <div class="kpi"><span class="k">Physical Units</span><span class="v v-warn">0 Built</span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;">
+        <div class="hold-item"><strong>1. MATERIAL-01:</strong> Certified prepreg coupon batch testing (T300/T700S/T800H/M40J) pending.</div>
+        <div class="hold-item"><strong>2. HOLD-T800H-VS-T800S-ECA:</strong> Engineering change audit reconciling T800H vs T800S supplier datasheet properties.</div>
+        <div class="hold-item"><strong>3. HOLD-M40J-PRODUCTION:</strong> Altitude 0° M40J CLT 1/3 PASS (SS N=46,924 FAIL, TT N=30,734 FAIL) blocks production release.</div>
+        <div class="hold-item"><strong>4. HOLD-V28-SEAT-TUBE-CLAMP-RF:</strong> 3D nonlinear contact RF = 0.54 (&lt;1.0) requires local ply pad reinforcement before cut.</div>
+        <div class="hold-item"><strong>5. HOLD-TOOLING-RELEASE:</strong> P20 steel mould cutting blocked until V29-B reinforcement &amp; T47i-85.5 reconciliation close.</div>
+        <div class="hold-item"><strong>6. HOLD-PROCUREMENT-PROD:</strong> Production POs locked (`₹0` spend) pending Gate 1–3 closure &amp; 5% GST confirmation.</div>
+        <div class="hold-item"><strong>7. WP23-VISUAL-FREEZE:</strong> Frozen WP23 (:8091), IT12, V28 STEP (`56a5e12b…eab151`) &amp; `.FCStd` remain strictly untouched.</div>
+        <div class="hold-item"><strong>8. VAOS-PREPARE-ONLY:</strong> `productionAuthorized = false` · `iso4210Certified = false` · Prepare-only simulation posture.</div>
+      </div>
+      <div class="inspector-note" style="margin-top:6px;border-left:3px solid #22c55e;">
+        <strong>Stage 1 Digital Closures Ready (₹0):</strong> ECN-VEDM-301-BB-MECH-001 (<strong>T47i-85.5</strong> + Latitude mech routing) <strong>CLOSED</strong> · ALT-V29D-HYB-REV2 <strong>3/3 Digital PASS</strong> (SS 651k / TT 478k) · ECA-T800H/T800S ready for CoA. <strong>Tier 3 Gate-2 RFQ Pack Ready (₹0 spent):</strong> Toray CMA, CSIR-NAL/CIPET/TCR, EFBE ISO 4210-6 + V29-C6 rig, Coimbatore OEMs. Physical Phase VIII lab/CoA evidence still required to lift the 8 holds.
+      </div>
+      <div class="drawer-section">
+        <h4>Tier 2 Execution, Phase VIII Labs &amp; 3D Asset Audit (8/8 Holds Active)</h4>
+        <div id="holds-tier2-readiness" class="inspector-body">Loading <code>tier2_execution_package.json</code>…</div>
+      </div>
+      <div class="drawer-section">
+        <h4>Gate-2 RFQ &amp; Hold-Clearance Evidence Matrix (₹0 Committed · PO Hold)</h4>
+        <div id="gate2-rfq-tracker-body" class="inspector-body">Loading <code>gate2_rfq_pack.json</code>…</div>
+      </div>
+      <div class="drawer-section">
+        <h4>Visual 8-Hold Clearance Dependency DAG (SIMULATED · 8/8 Active)</h4>
+        <div id="holds-dag-svg-wrap" class="inspector-body"></div>
+      </div>
+    </aside>
+
+    <!-- Drawer 8: PREDICTIVE ENGINEERING & AI FAULT ROOT-CAUSE TRACER -->
+    <aside id="drawer-predictive" class="floating-drawer drawer-wide hidden">
+      <div class="drawer-hdr">
+        <h3>Predictive Engineering · Coupled Physics, DES &amp; AI Fault Tracer</h3>
+        <button class="icon-close" data-close-drawer="drawer-predictive" aria-label="Close">×</button>
+      </div>
+      <div class="drawer-section" style="border-top:none;padding-top:0;">
+        <h4>1. Live Cure, Clamp &amp; Bondline Physics Surrogate</h4>
+        <div class="pred-slider-row"><span>Cure Temp (°C)</span><input id="pred-cure-temp" type="range" min="120" max="145" step="1" value="135" /><span id="pred-cure-temp-val" class="pred-val">135 °C</span></div>
+        <div class="pred-slider-row"><span>Cure Dwell (min)</span><input id="pred-cure-dwell" type="range" min="60" max="120" step="5" value="90" /><span id="pred-cure-dwell-val" class="pred-val">90 min</span></div>
+        <div class="pred-slider-row"><span>ST Clamp Wall (mm)</span><input id="pred-clamp-wall" type="range" min="1.4" max="2.6" step="0.1" value="2.2" /><span id="pred-clamp-wall-val" class="pred-val">2.2 mm</span></div>
+        <div class="pred-slider-row"><span>Bond Oven (°C)</span><input id="pred-bond-temp" type="range" min="25" max="65" step="5" value="45" /><span id="pred-bond-temp-val" class="pred-val">45 °C</span></div>
+        <div class="pred-slider-row"><span>Aero Yaw (°)</span><input id="pred-yaw" type="range" min="0" max="15" step="2.5" value="0" /><span id="pred-yaw-val" class="pred-val">0.0°</span></div>
+        <div style="display:flex;gap:6px;margin-top:5px;">
+          <button id="btn-run-rbf-physics" class="btn btn-accent" style="flex:1;">Run scipy RBF Multi-Physics</button>
+        </div>
+        <div class="kpi-grid-3" style="margin-top:6px;">
+          <div class="kpi"><span class="k">Cure α / Tg</span><span class="v v-pass" id="pred-out-cure">0.9997 / 148°C</span></div>
+          <div class="kpi"><span class="k">ST Clamp RF</span><span class="v v-pass" id="pred-out-rf">1.12 PASS</span></div>
+          <div class="kpi"><span class="k">DP490 / Mass</span><span class="v" id="pred-out-dp">6.23M / +26g</span></div>
+        </div>
+        <div id="rbf-physics-out" class="inspector-note" style="margin-top:5px;">Click <strong>Run scipy RBF Multi-Physics</strong> for live LOOCV-bounded structural + SPARK-07 aero prediction.</div>
+      </div>
+      <div class="drawer-section">
+        <h4>2. Live On-Demand DES Engine (POST /api/run-des) + Utilities + Cash</h4>
+        <div class="pred-slider-row"><span>Target Bikes / Mo</span><input id="pred-vol" type="range" min="14" max="600" step="2" value="14" /><span id="pred-vol-val" class="pred-val">14 /mo</span></div>
+        <div class="pred-slider-row"><span>Shifts / Day</span><input id="pred-shifts" type="range" min="1" max="3" step="1" value="1" /><span id="pred-shifts-val" class="pred-val">1 shift</span></div>
+        <div style="display:flex;gap:6px;margin-top:6px;">
+          <button id="btn-run-live-des" class="btn btn-accent" style="flex:1;">Run Live Python DES</button>
+        </div>
+        <div class="kpi-grid-3" style="margin-top:6px;">
+          <div class="kpi"><span class="k">Mould / Cure Util</span><span class="v" id="pred-out-util">0.8% / 5.7%</span></div>
+          <div class="kpi"><span class="k">Power / HVAC</span><span class="v" id="pred-out-kw">116.7 kW / 43 TR</span></div>
+          <div class="kpi"><span class="k">Flow / Cash Gate</span><span class="v v-pass" id="pred-out-flow">6.0h · PASS</span></div>
+        </div>
+        <div id="live-des-result" class="inspector-note" style="margin-top:5px;">Click <strong>Run Live Python DES</strong> to execute a fresh 30-day event-driven simulation on the local backend.</div>
+      </div>
+      <div class="drawer-section">
+        <h4>3. AI Copilot Command Bridge (VAOS / Voice-Ready) &amp; Fault Tracer</h4>
+        <div style="display:flex;gap:5px;margin-bottom:6px;">
+          <input id="copilot-cmd-input" type="text" placeholder="e.g. Run 300 bikes 2 shifts 12% GST or Show clamp stress" style="flex:1;background:#0a1520;color:#e2e8f0;border:1px solid #2b4860;border-radius:5px;padding:5px 7px;font-size:10.5px;" />
+          <button id="btn-copilot-send" class="btn btn-accent">Ask</button>
+        </div>
+        <div class="fault-grid">
+          <button class="fault-btn" data-fault="autoclave_drop">Autoclave Pressure Drop (4.2 bar)</button>
+          <button class="fault-btn" data-fault="cold_room">Cold Room Excursion (+4 °C / 18h)</button>
+          <button class="fault-btn" data-fault="clamp_torque">ST Clamp Over-Torque (8 Nm)</button>
+          <button class="fault-btn" data-fault="gst_cash">GST 18% + 60d Dealer Delay</button>
+        </div>
+        <div id="fault-trace-out" class="fault-trace-box" style="margin-top:6px;">
+          <strong>AI Copilot Ready:</strong> Run a natural-language command or trigger a fault cascade above.
+        </div>
+      </div>
+      <div class="drawer-section">
+        <h4>4. Simulated Dry-Run Telemetry Buffer (Not Live Sensing)</h4>
+        <div id="dryrun-telemetry-body" class="inspector-body">Loading <code>telemetry_buffer.json</code>…</div>
+      </div>
+      <div class="drawer-section">
+        <h4>5. Single Cross-Twin Causal Bus (Product → Process → DES/315kVA → Cash)</h4>
+        <button id="btn-run-causal-bus" class="btn btn-accent" style="width:100%;margin-bottom:5px;">Propagate Cross-Twin Causal Bus (MC + ₹8,120 SKUs)</button>
+        <div id="causal-bus-out" class="inspector-note">Ready to propagate coupled multi-tier Monte Carlo, 315 kVA peak &amp; ₹8,120 SKU cash stress.</div>
+      </div>
+      <div class="drawer-section">
+        <h4>6. Phase VIII 4-Schema CSV Calibration Pipeline (8 Holds Protected)</h4>
+        <div style="display:flex;gap:5px;margin-bottom:5px;">
+          <select id="phase8-schema-sel" class="select" style="flex:1;">
+            <option value="material_01_coupons">1. MATERIAL-01 ASTM Coupons</option>
+            <option value="autoclave_plc">2. Autoclave PLC / TC Log</option>
+            <option value="paut_ndt">3. PAUT 5 MHz NDT Scan</option>
+            <option value="iso4210_clamp_rig">4. V29-C6 Clamp &amp; ISO 4210 Rig</option>
+          </select>
+          <button id="btn-phase8-dryrun" class="btn btn-accent">Validate CSV (Dry-Run)</button>
+        </div>
+        <textarea id="phase8-csv-input" rows="3" style="width:100%;background:#08121c;color:#cbd5e1;border:1px solid #254157;border-radius:5px;font-family:Consolas,monospace;font-size:9.5px;padding:4px 6px;"></textarea>
+        <div id="phase8-ingest-out" class="inspector-note" style="margin-top:4px;">Select a Phase VIII CSV schema and click <strong>Validate CSV (Dry-Run)</strong>. Never auto-lifts holds.</div>
+      </div>
+    </aside>
+
+    <!-- Contextual Floating P2 Machine / Department Engineering Inspector -->
+    <aside id="context-inspector" class="floating-inspector hidden" role="region" aria-label="Engineering Drill-Down Inspector">
+      <div class="drawer-hdr">
+        <h3 id="inspector-title">Engineering Inspector</h3>
+        <button id="btn-close-inspector" class="icon-close" aria-label="Close Inspector">×</button>
+      </div>
+      <div id="machine-inspector" class="inspector-body"></div>
+      <div id="inspector-actions" class="inspector-actions">
+        <button id="btn-insp-isolate" class="btn">Isolate</button>
+        <button id="btn-insp-mould" class="btn btn-accent">Open V28 Cavity</button>
+      </div>
+    </aside>
+
+    <!-- Dual-Fidelity Blender PBR Presentation Gallery Modal (Same Asset Registry) -->
+    <section id="presentation-modal" class="pres-modal hidden" role="dialog" aria-label="Blender PBR Engineering Presentation Mode">
+      <div class="pres-card">
+        <div class="drawer-hdr">
+          <h3>Engineering Presentation Mode · Blender 5.3.1 EEVEE AgX (1920×1080 · Cycles 5–7 &amp; Legacy · Same V28 &amp; Registry Authority)</h3>
+          <button id="btn-close-pres" class="icon-close" aria-label="Close Presentation">×</button>
+        </div>
+        <div id="pres-cycle-tabs" class="pres-cycle-tabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+          <button class="btn active" data-pres-cycle="cycle7">Cycle 7 (Latest)</button>
+          <button class="btn" data-pres-cycle="cycle6">Cycle 6</button>
+          <button class="btn" data-pres-cycle="cycle5">Cycle 5</button>
+          <button class="btn" data-pres-cycle="legacy">Legacy (01–03)</button>
+        </div>
+        <div id="pres-img-tabs" class="pres-tabs">
+          <button class="btn active" data-pres-img="./assets/presentation/cycle7_01_composite_layup_station.png">1. Composite Layup Station</button>
+          <button class="btn" data-pres-img="./assets/presentation/cycle7_02_heated_press_and_v28_mould.png">2. Heated Press &amp; True V28 Cavity</button>
+          <button class="btn" data-pres-img="./assets/presentation/cycle7_03_reference_cell_overview.png">3. Reference Dept Cell Overview</button>
+        </div>
+        <div class="pres-img-wrap">
+          <img id="pres-img" src="./assets/presentation/cycle7_01_composite_layup_station.png" alt="Blender PBR Engineering Presentation Render" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Compact Floating Bottom Operational Dock (Camera Views + DES Playback) -->
+    <div class="bottom-dock">
+      <div class="cam-strip" role="group" aria-label="Camera Presets">
+        <button id="btn-view-overview" class="dock-btn active">Overview</button>
+        <button id="btn-view-top" class="dock-btn">Top</button>
+        <button id="btn-view-walk" class="dock-btn">Walk</button>
+        <button id="btn-view-layup" class="dock-btn">Ref: Layup</button>
+        <button id="btn-view-moulding" class="dock-btn">Ref: Press</button>
+        <button id="btn-view-v28" class="dock-btn dock-accent">V28 True Cavity</button>
+      </div>
+      <div class="dock-divider"></div>
+      <div class="sim-strip">
+        <button id="btn-play" class="dock-btn dock-accent">Pause</button>
+        <select id="sel-speed" class="select select-xs" aria-label="Playback Speed">
+          <option value="1">1×</option>
+          <option value="10">10×</option>
+          <option value="60" selected>60×</option>
+          <option value="300">300×</option>
+        </select>
+        <input id="sim-slider" type="range" min="480" max="31680" value="2000" step="5" aria-label="Simulation Time" />
+        <span class="sim-clock" id="sim-clock">Day 2 · 09:20</span>
+        <span class="dock-telemetry" id="dock-telemetry">Ops 0 · WIP 0/0 · Q 0</span>
+      </div>
+    </div>
+  </main>
+
+  <audio id="tour-audio" preload="none"></audio>
+  <script type="module" src="./factory_twin_v5.mjs?v=25"></script>
+  <script type="module" src="./factory_twin_tier2_bridge.mjs?v=25"></script>
+</body>
+</html>

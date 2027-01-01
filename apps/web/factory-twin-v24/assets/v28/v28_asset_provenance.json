@@ -1,0 +1,24 @@
+{
+  "approved_v28_step_path": "D:\\CodexScratch\\R56-2026-12-12\\v28\\VYNDI_R56_V28_COMPLETE_FRAMESET_EK75_FK75.step",
+  "approved_v28_step_sha256": "56a5e12b2ce8736dd6c38bf877d1f7ea37a0395718433cd46a31cc4a26eab151",
+  "approved_v28_step_unchanged": true,
+  "generated_utc": "2026-12-23T22:20:07.515083+00:00",
+  "derivatives": {
+    "v28_concept_bladder.glb": {
+      "bytes": 47208,
+      "sha256": "b6b81a4ab021d87bf75e4c2e790d12b6a396f31f0fcfdf6e975687e5097823dc"
+    },
+    "v28_concept_fixtures.glb": {
+      "bytes": 15544,
+      "sha256": "9fd64fb099d75ce3f69277125b6632993901610f9d4b0362a0590f145fe9bf95"
+    },
+    "v28_concept_frame_mould.glb": {
+      "bytes": 806632,
+      "sha256": "2543b820799a800a901df12afd6a9e0f25cb0e440957602bcd0d57970ce1b087"
+    },
+    "v28_frameset_ek75_fk75.glb": {
+      "bytes": 1148848,
+      "sha256": "00539196bbd95b1da544f126d4f717a435554c98e674228dda39e4ed1fd504e1"
+    }
+  }
+}

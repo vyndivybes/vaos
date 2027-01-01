@@ -12,7 +12,7 @@ function bucketWith(report){
 const app=env=>createCloudflareApp({apiHandlers:{'/api/agent-exchange':createAgentExchangeHandler()},
  assetFetcher:()=>new Response('not found',{status:404}),runtimeEnv:env});
 test('JARVIS exchange is founder-only, read-only, and validates bounded periods',async()=>{
- assert.equal(typeof DEFAULT_API_HANDLERS['/api/agent-exchange'],'function');
+ assert.equal(typeof DEFAULT_API_HANDLERS['/api/ag-ui/agent-exchange'],'function');
  const worker=app({VAOS_ARTIFACTS:bucketWith()});
  const get=(q='',headers={})=>worker.fetch(new Request(repoOrigin+'/api/agent-exchange'+q,{headers}));
  assert.equal((await get()).status,401);

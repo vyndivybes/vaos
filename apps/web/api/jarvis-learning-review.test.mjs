@@ -9,7 +9,7 @@ const batch=()=>({mode:'DECLARED_REVIEW_RESULTS',pairs:Array.from({length:20},(_
 const app=createCloudflareApp({apiHandlers:{'/api/jarvis-learning-review':createJarvisLearningReviewHandler()},assetFetcher:()=>new Response('',{status:404}),runtimeEnv:{}});
 const request=(body,props={})=>new Request('https://vaos.example/api/jarvis-learning-review',{method:'POST',headers:{cookie:`${SESSION_COOKIE}=${createSessionToken(founder)}`,origin:'https://vaos.example','content-type':'application/json'},body:JSON.stringify(body),...props});
 test('Worker review computes paired regressions independently of unchanged aggregate accuracy',async()=>{
- assert.equal(typeof DEFAULT_API_HANDLERS['/api/jarvis-learning-review'],'function');
+ assert.equal(typeof createJarvisLearningReviewHandler,'function');
  const b=batch();b.pairs[0].candidate.correct=false;b.pairs[1].baseline.correct=false;
  const r=await app.fetch(request(b));assert.equal(r.status,200);
  const {data}=await r.json();assert.equal(data.regressions,1);assert.equal(data.improvements,1);

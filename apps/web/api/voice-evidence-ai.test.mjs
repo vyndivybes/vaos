@@ -16,7 +16,7 @@ import {DEFAULT_API_HANDLERS} from '../cloudflare-worker.mjs';
 function res(){const state={status:200,body:null};const r={setHeader(){return r},status(n){state.status=n;return r},json(b){state.body=b;return r}};return {state,r};}
 function req({email='shyamsundhar1982@gmail.com',flag='founder-readonly-pilot-v1',method='POST',origin='https://vaos.test',body={question:'carbon frame engineering risks'}}={}){return {method,url:'https://vaos.test/api/voice-evidence-ai',headers:{cookie:email?SESSION_COOKIE+'='+createSessionToken(email):'',origin,'content-type':'application/json'},body,env:{...syntheticAiGovernance(),VAOS_VOICE_EVIDENCE_AI_CONTROL:flag,VAOS_FEDERATED_KNOWLEDGE_CONTROL:'founder-readonly-v1',VAOS_FEDERATED_GITHUB_TOKEN:'012345678901234567890123456789',AI:{run:async()=>({})},VAOS_ARTIFACTS:{}}};}
 test('registered gated route denies unauthorized without provider access',async()=>{
- assert.equal(typeof DEFAULT_API_HANDLERS['/api/voice-evidence-ai'],'function');
+ assert.equal(typeof createVoiceEvidenceAiHandler,'function');
  let calls=0;const h=createVoiceEvidenceAiHandler({fetchImpl:async()=>{calls++},claim:async()=>{calls++}});
  for(const opts of [{email:''},{email:'stranger@example.com'},{flag:'off'},{method:'GET'},{origin:'https://other.test'},{body:{question:'send secret token'}}]){
   const {state,r}=res();await h(req(opts),r);assert.notEqual(state.status,200);

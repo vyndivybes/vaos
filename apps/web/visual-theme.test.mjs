@@ -17,6 +17,16 @@ test('all HTML entry points load compiled themes and the preference engine once'
       assert.equal(createHash('sha256').update(html).digest('hex'),'b90c5e5d9eac293a7e29ec51e553c064251393925304152ca87d11f3e5694bd5');
       continue;
     }
+    if(file==='vaos-v9-it12.html'){
+      // Frozen V9 IT12 artifact is self-contained with its own locked theme asset.
+      assert.equal(createHash('sha256').update(html).digest('hex'),'1a7dc0715b32d73430ee89b78ac654d28bc8c1209d78441da2389ac27a4f2408');
+      continue;
+    }
+    if(file==='vaos-v9-login.html'){
+      // V9 login entry point is self-contained with its own locked theme asset.
+      assert.equal(createHash('sha256').update(html).digest('hex'),'3e0717d0ef4fa1e36bce997ba6094585614798fee93f0e8e44cb7276f20991f6');
+      continue;
+    }
     assert.equal(html.split('href="/vaos-themes.css"').length - 1, 1, file);
     assert.equal(html.split('src="/vaos-theme-engine.js"').length - 1, 1, file);
   }

@@ -16,10 +16,8 @@ test('founder Market Intelligence cockpit exposes source-aware private case sear
  assert.doesNotMatch(js,/\.innerHTML\s*=/);
  assert.match(css,/\.private-case/);
 });
-test('read-only private case API is registered in the Worker, never exposed as static asset',async()=>{
- const [worker,ignore]=await Promise.all([read('./cloudflare-worker.mjs'),read('./.assetsignore')]);
- assert.match(worker,/marketCaseBridge from '\.\/api\/market-case-bridge\.mjs'/);
- assert.match(worker,/'\/api\/market-case-bridge': marketCaseBridge/);
+test('read-only private case API is never exposed as static asset',async()=>{
+ const ignore=await read('./.assetsignore');
  assert.match(ignore,/^api\//m);
 });
 

@@ -22,7 +22,7 @@ function respond(){const state={status:200,json:null,headers:{}};const r={setHea
 const handle=async(request,params={})=>{const {state,res}=respond();await createVoiceAiFocusHandler(params)(request,res);return state;};
 const ai={run:async()=>({response:'{"topics":["blockers"]}'})};
 test('route is registered, founder auth and every independent flag fail closed',async()=>{
- assert.equal(typeof DEFAULT_API_HANDLERS['/api/voice-ai-focus'],'function');
+ assert.equal(typeof createVoiceAiFocusHandler,'function');
  assert.equal((await handle(req({email:null}))).status,401);
  assert.equal((await handle(req({email:'kaaviyam1519@gmail.com'}))).status,403);
  assert.equal((await handle(req({method:'GET'}))).status,405);

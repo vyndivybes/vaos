@@ -23,11 +23,11 @@ const provider={enabled:true,capabilityEnabled:{'code.execute':true},
  credentials:{secret:'NEVER_EXPOSE'}};
 const inputs={snapshot,providers:{infisical:provider,windmill:provider}};
 
-test('real autonomy watch reports 16 persisted roles and the exact 30 bridge contracts without granting writes',()=>{
+test('real autonomy watch reports 16 persisted roles and the exact 31 bridge contracts without granting writes',()=>{
  const out=buildJarvisOperationalWatch({...inputs,observedAt:stamp});
  assert.equal(out.schemaVersion,'VAOS_JARVIS_OPERATIONAL_WATCH_V1');
  assert.equal(out.employeeCount,16);assert.equal(out.agents.length,16);
- assert.equal(out.bridge.readReady,15);assert.equal(out.bridge.writePrepared,14);
+ assert.equal(out.bridge.readReady,16);assert.equal(out.bridge.writePrepared,14);
  assert.equal(out.bridge.productionWriteRoutesEnabled,1);
  assert.equal(out.holds.includes('BRIDGE_CONTRACT_DRIFT'),false);
  assert.equal(out.productionWriteAuthorized,false);

@@ -1,0 +1,370 @@
+{
+  "model_id": "VAYUSHASTR-PREDICTIVE-SURROGATE-V1",
+  "status": "CALIBRATED_TO_SIMULATION_PENDING_PHASE8_PHYSICAL",
+  "governance_note": "All 8 release holds remain ACTIVE. Physical calibration requires MATERIAL-01 (112 ASTM coupons) & V29-C6 rig.",
+  "calculix_doe_variants": [
+    {
+      "variant_id": "v29d1_balanced_light",
+      "label": "V29-D1 Balanced Light",
+      "max_bb_disp_mm": 2.7449,
+      "max_ht_disp_mm": 4.1568,
+      "iso_zone_peaks_ue": {
+        "EL_BB_GUSSET": 870.67,
+        "EL_BB_TRANS": 428.91,
+        "EL_HT_CLUST": 245.09,
+        "EL_SC_RD": 1671.08,
+        "EL_MAIN": 1314.1
+      },
+      "peak_overall_ue": 1671.08,
+      "bb_gusset_ue": 870.67,
+      "sc_rd_ue": 1671.08
+    },
+    {
+      "variant_id": "v29d2_ultralight",
+      "label": "V29-D2 Ultralight",
+      "max_bb_disp_mm": 3.1023,
+      "max_ht_disp_mm": 4.5958,
+      "iso_zone_peaks_ue": {
+        "EL_BB_GUSSET": 1041.95,
+        "EL_BB_TRANS": 488.54,
+        "EL_HT_CLUST": 268.77,
+        "EL_SC_RD": 1864.76,
+        "EL_MAIN": 1466.97
+      },
+      "peak_overall_ue": 1864.76,
+      "bb_gusset_ue": 1041.95,
+      "sc_rd_ue": 1864.76
+    },
+    {
+      "variant_id": "v29d3_optimal_1235g",
+      "label": "V29-D3 Optimal 1235g",
+      "max_bb_disp_mm": 3.0639,
+      "max_ht_disp_mm": 4.7307,
+      "iso_zone_peaks_ue": {
+        "EL_BB_GUSSET": 865.23,
+        "EL_BB_TRANS": 565.77,
+        "EL_HT_CLUST": 212.6,
+        "EL_SC_RD": 2421.95,
+        "EL_MAIN": 1673.24
+      },
+      "peak_overall_ue": 2421.95,
+      "bb_gusset_ue": 865.23,
+      "sc_rd_ue": 2421.95
+    },
+    {
+      "variant_id": "v29d4_dt_ht_light",
+      "label": "V29-D4 DT/HT Light",
+      "max_bb_disp_mm": 3.4705,
+      "max_ht_disp_mm": 2.8278,
+      "iso_zone_peaks_ue": {
+        "EL_BB": 930.36,
+        "EL_HT_DT": 341.14,
+        "EL_SC": 1811.31,
+        "EL_MAIN": 1364.67
+      },
+      "peak_overall_ue": 1811.31,
+      "bb_gusset_ue": null,
+      "sc_rd_ue": null
+    },
+    {
+      "variant_id": "v29d5_all_pass_opt",
+      "label": "V29-D5 All-Pass Opt",
+      "max_bb_disp_mm": 3.3432,
+      "max_ht_disp_mm": 2.8464,
+      "iso_zone_peaks_ue": {
+        "EL_BB": 864.65,
+        "EL_HT_DT": 464.81,
+        "EL_SC": 1949.16,
+        "EL_MAIN": 1435.34
+      },
+      "peak_overall_ue": 1949.16,
+      "bb_gusset_ue": null,
+      "sc_rd_ue": null
+    },
+    {
+      "variant_id": "v29d6_all_pass_final",
+      "label": "V29-D6 Approved Candidate (Gate-1)",
+      "max_bb_disp_mm": 2.7114,
+      "max_ht_disp_mm": 3.9861,
+      "iso_zone_peaks_ue": {
+        "EL_BB_GUSSET": 870.2,
+        "EL_BB_TRANS": 434.44,
+        "EL_HT_CLUST": 205.47,
+        "EL_SC_RD": 1654.11,
+        "EL_MAIN": 1321.4
+      },
+      "peak_overall_ue": 1654.11,
+      "bb_gusset_ue": 870.2,
+      "sc_rd_ue": 1654.11
+    }
+  ],
+  "bb_strain_vs_deflection_surrogate": {
+    "slope_ue_per_mm": 258.6,
+    "intercept_ue": 160.62,
+    "r2": 0.3778,
+    "n_doe": 4
+  },
+  "cure_kinetics_anchor": {
+    "temp_c": 135.0,
+    "dwell_min": 90.0,
+    "pressure_bar": 6.0,
+    "alpha": 0.99974,
+    "tg_c": 147.91,
+    "spring_in_deg": 90.64
+  },
+  "clamp_rf_anchor": {
+    "v28_wall_mm": 1.5,
+    "v28_rf": 0.54,
+    "v28_cfrp_vm_mpa": 42.71,
+    "v29d_target_wall_mm": 2.2,
+    "v29d_target_rf": 1.12
+  },
+  "wp32_simpy_curves": {
+    "ARCH-A": [
+      {
+        "vol_mo": 50,
+        "flow_hr": 10.75,
+        "meets_target": true,
+        "mould_util_pct": 2.89,
+        "cure_util_pct": 20.24,
+        "tech_util_pct": 2.07
+      },
+      {
+        "vol_mo": 150,
+        "flow_hr": 10.34,
+        "meets_target": true,
+        "mould_util_pct": 8.24,
+        "cure_util_pct": 30.17,
+        "tech_util_pct": 5.83
+      },
+      {
+        "vol_mo": 300,
+        "flow_hr": 10.13,
+        "meets_target": true,
+        "mould_util_pct": 16.09,
+        "cure_util_pct": 30.17,
+        "tech_util_pct": 11.32
+      },
+      {
+        "vol_mo": 450,
+        "flow_hr": 10.13,
+        "meets_target": true,
+        "mould_util_pct": 24.13,
+        "cure_util_pct": 30.17,
+        "tech_util_pct": 16.8
+      },
+      {
+        "vol_mo": 600,
+        "flow_hr": 10.13,
+        "meets_target": true,
+        "mould_util_pct": 32.17,
+        "cure_util_pct": 30.17,
+        "tech_util_pct": 22.29
+      }
+    ],
+    "ARCH-B": [
+      {
+        "vol_mo": 50,
+        "flow_hr": 5.17,
+        "meets_target": true,
+        "mould_util_pct": 3.53,
+        "cure_util_pct": 2.86,
+        "tech_util_pct": 2.07
+      },
+      {
+        "vol_mo": 150,
+        "flow_hr": 5.17,
+        "meets_target": true,
+        "mould_util_pct": 10.52,
+        "cure_util_pct": 8.53,
+        "tech_util_pct": 6.17
+      },
+      {
+        "vol_mo": 300,
+        "flow_hr": 5.17,
+        "meets_target": true,
+        "mould_util_pct": 21.03,
+        "cure_util_pct": 17.07,
+        "tech_util_pct": 12.34
+      },
+      {
+        "vol_mo": 450,
+        "flow_hr": 5.17,
+        "meets_target": true,
+        "mould_util_pct": 31.55,
+        "cure_util_pct": 25.6,
+        "tech_util_pct": 18.52
+      },
+      {
+        "vol_mo": 600,
+        "flow_hr": 5.17,
+        "meets_target": true,
+        "mould_util_pct": 42.06,
+        "cure_util_pct": 34.14,
+        "tech_util_pct": 24.69
+      }
+    ],
+    "ARCH-C": [
+      {
+        "vol_mo": 50,
+        "flow_hr": 10.75,
+        "meets_target": true,
+        "mould_util_pct": 4.95,
+        "cure_util_pct": 20.24,
+        "tech_util_pct": 2.07
+      },
+      {
+        "vol_mo": 150,
+        "flow_hr": 10.34,
+        "meets_target": true,
+        "mould_util_pct": 14.12,
+        "cure_util_pct": 30.17,
+        "tech_util_pct": 5.83
+      },
+      {
+        "vol_mo": 300,
+        "flow_hr": 10.13,
+        "meets_target": true,
+        "mould_util_pct": 27.58,
+        "cure_util_pct": 30.17,
+        "tech_util_pct": 11.32
+      },
+      {
+        "vol_mo": 450,
+        "flow_hr": 10.13,
+        "meets_target": true,
+        "mould_util_pct": 41.36,
+        "cure_util_pct": 30.17,
+        "tech_util_pct": 16.8
+      },
+      {
+        "vol_mo": 600,
+        "flow_hr": 10.13,
+        "meets_target": true,
+        "mould_util_pct": 55.05,
+        "cure_util_pct": 30.17,
+        "tech_util_pct": 22.29
+      }
+    ],
+    "ARCH-D": [
+      {
+        "vol_mo": 50,
+        "flow_hr": 10.2,
+        "meets_target": true,
+        "mould_util_pct": 5.44,
+        "cure_util_pct": 16.19,
+        "tech_util_pct": 2.07
+      },
+      {
+        "vol_mo": 150,
+        "flow_hr": 8.53,
+        "meets_target": true,
+        "mould_util_pct": 13.16,
+        "cure_util_pct": 24.14,
+        "tech_util_pct": 5.83
+      },
+      {
+        "vol_mo": 300,
+        "flow_hr": 8.86,
+        "meets_target": true,
+        "mould_util_pct": 27.52,
+        "cure_util_pct": 27.81,
+        "tech_util_pct": 11.37
+      },
+      {
+        "vol_mo": 450,
+        "flow_hr": 7.88,
+        "meets_target": true,
+        "mould_util_pct": 35.93,
+        "cure_util_pct": 36.36,
+        "tech_util_pct": 16.97
+      },
+      {
+        "vol_mo": 600,
+        "flow_hr": 7.45,
+        "meets_target": true,
+        "mould_util_pct": 44.77,
+        "cure_util_pct": 48.28,
+        "tech_util_pct": 22.63
+      }
+    ],
+    "ARCH-E": [
+      {
+        "vol_mo": 50,
+        "flow_hr": 5.0,
+        "meets_target": true,
+        "mould_util_pct": 4.5,
+        "cure_util_pct": 3.68,
+        "tech_util_pct": 2.07
+      },
+      {
+        "vol_mo": 150,
+        "flow_hr": 5.0,
+        "meets_target": true,
+        "mould_util_pct": 13.41,
+        "cure_util_pct": 10.97,
+        "tech_util_pct": 6.17
+      },
+      {
+        "vol_mo": 300,
+        "flow_hr": 5.0,
+        "meets_target": true,
+        "mould_util_pct": 26.82,
+        "cure_util_pct": 21.94,
+        "tech_util_pct": 12.34
+      },
+      {
+        "vol_mo": 450,
+        "flow_hr": 5.0,
+        "meets_target": true,
+        "mould_util_pct": 40.23,
+        "cure_util_pct": 32.92,
+        "tech_util_pct": 18.52
+      },
+      {
+        "vol_mo": 600,
+        "flow_hr": 5.0,
+        "meets_target": true,
+        "mould_util_pct": 53.64,
+        "cure_util_pct": 43.89,
+        "tech_util_pct": 24.69
+      }
+    ]
+  },
+  "wp36_utility_totals": {
+    "connected_kw_assumed": 300.0,
+    "diversity_demand_kw_assumed": 189.8,
+    "power_factor_assumed": 0.85,
+    "estimated_transformer_kva_min": 223.3,
+    "recommended_transformer_tier_kva": 315,
+    "compressed_air_cfm_est": 120.0,
+    "hvac_cleanroom_tonnage_est_tr": 43.1
+  },
+  "phase8_telemetry_ingestion_schema": {
+    "autoclave_plc_csv": [
+      "timestamp_utc",
+      "batch_id",
+      "tc1_c",
+      "tc2_c",
+      "tc3_c",
+      "pressure_bar",
+      "vacuum_mbar"
+    ],
+    "astm_coupon_csv": [
+      "lot_id",
+      "fiber_grade",
+      "test_std",
+      "specimen_id",
+      "modulus_gpa",
+      "strength_mpa",
+      "cycles_to_fail"
+    ],
+    "paut_ndt_csv": [
+      "frame_sn",
+      "zone_id",
+      "max_attenuation_db",
+      "void_est_pct",
+      "pass_fail"
+    ]
+  }
+}

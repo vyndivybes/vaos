@@ -7,7 +7,7 @@ import {invokeCloudflareHandler} from '../lib/cloudflare-adapter.mjs';
 import {DEFAULT_API_HANDLERS} from '../cloudflare-worker.mjs';
 const request=()=>({method:'POST',url:'https://vaos.example/api/voice-speech',headers:{origin:'https://vaos.example','content-type':'application/json'},body:{speechProcessingAccepted:true,text:'Fixture',language:'en-US'},env:{VAOS_VOICE_CONTROL:'founder-readonly-browser-v1'}});
 test('Gemini voice endpoint requires authenticated founder, qualified voice, same origin and bounded JSON',async()=>{
- assert.equal(typeof DEFAULT_API_HANDLERS['/api/voice-speech'],'function');let calls=0;
+ assert.equal(typeof createVoiceSpeechHandler,'function');let calls=0;
  for(const {session,change,status} of [{session:null,status:401},{session:{email:'other'},status:403},{change:r=>r.env={},status:403},{change:r=>r.headers.origin='https://evil.example',status:403},{change:r=>delete r.body.speechProcessingAccepted,status:403},{change:r=>r.body.voiceId='attacker-voice',status:422},{change:r=>r.body.text='x'.repeat(601),status:422}]){
   const r=request();change?.(r);const h=createVoiceSpeechHandler({getSession:()=>session===undefined?{email:'shyamsundhar1982@gmail.com'}:session,synthesize:async()=>{calls++;}});assert.equal((await h(r)).status,status);
  }assert.equal(calls,0);

@@ -1,0 +1,56 @@
+{
+  "contract_id": "VAOS-V9-IT17-8092-STAGING-BRIDGE-PREP-2026-12-27",
+  "status": "PREPARED_LOCAL_ONLY_BLOCKED_ON_FOUNDER_STAGING_PR",
+  "posture": "READ_ONLY_PREPARE_ONLY",
+  "governance": {
+    "iso4210Certified": false,
+    "productionAuthorized": false,
+    "toolingReleaseAuthorized": false,
+    "procurementAuthorized": false,
+    "demonstrated_physical_units": 0,
+    "spend_committed_inr": 0,
+    "active_holds_count": 8,
+    "v28_master_step_sha256": "56a5e12b2ce8736dd6c38bf877d1f7ea37a0395718433cd46a31cc4a26eab151",
+    "telemetry_mode": "SIMULATED_DRY_RUN",
+    "conflict_01_reconciliation": "Authoritative baseline is Option C Three-Tier (2,068.6-2,135.2 g) with 8 active holds; supersedes older vaos_it17_phase7_readonly_bundle.json (7 holds, 1,476.4 g V29-D)."
+  },
+  "target_staging_surface": {
+    "url": "https://vaos-staging.vayushastr.workers.dev/v9",
+    "ui_entry": "Application Centre -> Specialist Application Architecture -> Factory (PROPOSED) -> IT17 New Factory & Product Twin (V28 CAD Protected)",
+    "audience": "Founder-authenticated staging users only (verifySessionToken + FOUNDER guard in C:\\Users\\shyam\\vaos-repo\\apps\\web\\api\\factory-vyndi-snapshot.mjs)",
+    "current_staging_state": "HOLD/SCENARIO (503 VYNDI_FACTORY_BRIDGE_HOLD when signed req.env.VYNDI service binding is absent)"
+  },
+  "connection_separation": {
+    "navigation_link": {
+      "status": "BLOCKED_DO_NOT_PUBLISH_LOCALHOST",
+      "reason": "http://127.0.0.1:8092/index.html is a single-workstation HTTP server; publishing it as a shared URL on HTTPS vaos-staging.vayushastr.workers.dev fails for remote users and triggers mixed-content blocking.",
+      "safe_path": "Deploy a Founder-authenticated HTTPS static snapshot of wp23_photoreal_v2_rev2_8092/app/ (or route behind Cloudflare Access) via an authorized IT17 PR, preserving SIMULATED / PROD: HOLD badges."
+    },
+    "read_only_data_bridge": {
+      "status": "PREPARED_LOCAL_CONTRACT",
+      "direction": "ONE_WAY_READ_ONLY (8092 Twin -> VAOS V9 Staging UI; ZERO writes to 8092 or production)",
+      "classification": "Internal Engineering & Commercial Simulation (SIMULATED / PREPARE-ONLY; no PII, no credentials, no live PLC/sensor telemetry)",
+      "local_8092_readonly_endpoints": [
+        "GET /api/vaos-bridge-manifest",
+        "GET /api/unified-data",
+        "GET /api/telemetry/latest"
+      ],
+      "vaos_repo_target_adapters": [
+        "C:\\Users\\shyam\\vaos-repo\\apps\\web\\api\\factory-vyndi-snapshot.mjs",
+        "C:\\Users\\shyam\\vaos-repo\\apps\\web\\api\\factory-digital-thread.mjs",
+        "C:\\Users\\shyam\\vaos-repo\\apps\\web\\api\\engineering-knowledge.mjs"
+      ]
+    }
+  },
+  "required_access_and_deployment_steps": [
+    "1. Founder reviews and approves this contract and authorizes an IT17 PR in C:\\Users\\shyam\\vaos-repo (currently untouched).",
+    "2. Publish the 8092 static/read-only snapshot or Worker service binding (req.env.VYNDI) behind Founder authentication on HTTPS (never raw 127.0.0.1:8092).",
+    "3. Update VAOS V9 Application Centre launcher metadata from PROPOSED/SCENARIO to READ_ONLY_PREPARE_ONLY linked to the authenticated HTTPS twin URL, displaying 8/8 holds and SIMULATED provenance.",
+    "4. Keep all write/actuation routes disabled until Phase VIII physical evidence clears Holds 1-6 and Founder lifts Hold 8."
+  ],
+  "reversible_verification_plan": [
+    "1. Verify Founder auth guard (401 unauthenticated, 403 non-Founder) remains intact on staging.",
+    "2. Verify read-only GET responses return 8/8 holds, iso4210Certified=false, productionAuthorized=false, and V28 SHA-256 56a5e12b...eab151.",
+    "3. Verify rollback by reverting the single IT17 PR in vaos-repo (restores PROPOSED / 503 VYNDI_FACTORY_BRIDGE_HOLD posture cleanly)."
+  ]
+}

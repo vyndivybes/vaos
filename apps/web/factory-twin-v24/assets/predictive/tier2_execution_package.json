@@ -1,0 +1,82 @@
+{
+  "package_id": "VAYUSHASTR-TIER2-PREP-2026-12-26",
+  "status": "READY FOR FOUNDER GATE-2 RFQ RELEASE (₹0 SPEND · ALL 8 HOLDS ACTIVE)",
+  "locked_design_boundaries": [
+    "VAEA 10-Pillar Architecture & Philosophy (VEDM-110 Rev 5.4) — UNCHANGED",
+    "Frame Geometry Authority: VEDM-301 Rev 5.3.9 Candidate E-K75 — UNCHANGED",
+    "Fork / Front-End Freeze: VEDM-302 Rev 5.4 FK75 + V29-FK-REINF / V29-D (v29d6_all_pass_final) — UNCHANGED",
+    "Frozen V28 Master STEP (SHA-256: 56a5e12b...eab151) — UNCHANGED"
+  ],
+  "toray_material_qualification_decision": {
+    "primary_fibers": [
+      {
+        "grade": "Toray T800S (IM High-Strength)",
+        "fiber_tensile_mpa": 5880,
+        "fiber_modulus_gpa": 294,
+        "composite_0deg_tensile_mpa": 3290,
+        "composite_0deg_modulus_gpa": 163,
+        "composite_ilss_mpa": 87.9,
+        "composite_s12_mpa": 135,
+        "resin_ref": "#2592 130°C Epoxy (60% FVF)",
+        "decision": "PRIMARY STRUCTURAL PREPREG (replaces T800H per ECA-T800H-vs-T800S pending CoA)",
+        "source": "Torayca Technical Manual (toraycma.com)"
+      },
+      {
+        "grade": "Toray M40J (High-Modulus)",
+        "fiber_tensile_mpa": 4410,
+        "fiber_modulus_gpa": 377,
+        "composite_0deg_tensile_mpa": 2450,
+        "composite_0deg_modulus_gpa": 230,
+        "composite_comp_mpa": 1270,
+        "decision": "STIFFNESS-CRITICAL ZONES (DT/BB/HT/Fork Crown for Longitude & Altitude)",
+        "source": "Torayca M40J CFA-014 Datasheet"
+      }
+    ],
+    "gate_blocker": "MATERIAL-01 (G3): Require Toray Batch CoA + 112 ASTM coupons before closing ENG: AMBER."
+  },
+  "phase8_accredited_lab_decisions": [
+    {
+      "scope": "MATERIAL-01: 112 Composite Coupons (ASTM D3039, D6641, D3479, D3518, D2344)",
+      "primary_lab": "CSIR-NAL (National Aerospace Laboratories, Bengaluru — NABL Accredited)",
+      "backup_labs": "CIPET Guindy (Chennai, TN — NABL Accredited) & TCR Engineering (Navi Mumbai — NADCAP AC7101 / NABL)",
+      "lead_time": "3–4 weeks post-panel cure",
+      "rationale": "Proximity to Coimbatore, aerospace-grade CFRP coupon fixtures, NABL/NADCAP traceability for G3/G5 closure."
+    },
+    {
+      "scope": "ISO 4210-6:2023 Frame & Fork Fatigue + Static Max Load + Overload (G9)",
+      "primary_lab": "EFBE Prüftechnik GmbH (Waltrop, Germany — ISO/IEC 17025 Accredited; Taichung Taiwan for pre-screening)",
+      "backup_labs": "Zedler-Institut (Ludwigsburg, Germany)",
+      "test_protocol": "ISO 4210-6:2023 + EFBE TRI-TEST® Road/Endurance (Fatigue -> Static Max Load -> Overload on 1 specimen; 3 specimens recommended)",
+      "required_hardware": "Frameset + Ø27.2 actual seatpost + internal wedge clamp + Cane Creek Hellbender 70 headset + SRAM UDH + 12×100/12×142 thru-axles",
+      "lead_time": "2–3 weeks upon sample arrival",
+      "rationale": "Global benchmark for European/export credibility; open-lab live force telemetry correlates directly to CalculiX V29-D FEA."
+    }
+  ],
+  "oem_tooling_and_pilot_strategy": {
+    "track_a_inhouse": "Coimbatore ARCH-D NE Autoclave Pilot (₹2.00 Cr Case 1, 14 frames/mo) — 41/41 OEM machine specs now populated in 8092 Registry.",
+    "track_b_external_benchmark": "8 Asian Carbon OEM RFQ targets already drafted in Google Drive (VPIC, KENSTONE, ACOCA, MK BICYCLE, APRO-TEK, ASTRO, CARBOTEC, MING CYCLE) for parallel prototype mould cost & DFM benchmarking."
+  },
+  "asset_3d_upgrade_audit": {
+    "upgraded_now_on_8092": [
+      "ROBOT-01: Upgraded from 16.1 KB concept mesh to 1,108 KB robot_cell_hero.glb (from Google Drive factory-robot-arm-picker.glb)",
+      "FORK_MOULDING-1: Upgraded from 16.7 KB concept mesh to 65.7 KB fork_press_hero.glb (4× geometry detail)"
+    ],
+    "verified_existing_hero_and_lod350": [
+      "v28_frameset_ek75_fk75.glb (1,122 KB) + v28_open_split_mould_lod350.glb (1,265 KB)",
+      "heated_hydraulic_press_lod350.glb (165 KB) + composite_layup_workbench_lod350.glb (85.8 KB) + industrial_operator_lod350.glb (138.7 KB)",
+      "4 Real CalculiX 2.23 + OpenFOAM 3D Physics GLBs (~1,003 KB each)"
+    ],
+    "drive_and_local_archive_cataloged": [
+      "Drive: VELOXIS_R539_EK75_M_P5_SRAM_UDH_DMU.step (21.1 MB) — UDH + EK75 DMU reference",
+      "Local: VELOXIS_R54_FK75_M_PREMIUM_VAEA_CARBON_MASTER.step (5.4 MB) — FK75 master reference",
+      "Local: D:\\vayu cad\\out\\renders\\VYNDI_ALTITUDE_R56_VAEA.glb (169.5 MB) — ultra-high-poly offline render master (too heavy for WebGL; retained for Blender/Cycles stills)",
+      "Drive: industrial-autoclave-fhaizer-1.snapshot.3.zip (35 MB) & bicycle-factory-layout-by-tomasz-gawronski-1.snapshot.1.zip (563 MB) — Blender PBR offline render references"
+    ]
+  },
+  "reconciled_factory_utilities": {
+    "machines_upgraded": 41,
+    "connected_kw": 300.1,
+    "diversity_kw": 186.8,
+    "wp36_target": "300.0 kW connected / 189.8 kW diversity / 315 kVA / 120 CFM / 43.1 TR HVAC"
+  }
+}

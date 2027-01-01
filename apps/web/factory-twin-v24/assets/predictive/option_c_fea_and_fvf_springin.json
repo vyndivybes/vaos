@@ -1,0 +1,195 @@
+{
+  "document_id": "OPTION-C-CLT-FEA-AND-FVF-SPRINGIN-2026-12-27",
+  "provenance": "SIMULATED_CLT_PROJECTED_ON_CALCULIX_2_23_MESH (Native ccx binary in WSL2 currently gated; zero physical test claims; 8/8 holds ACTIVE)",
+  "option_c_three_tier_fea": [
+    {
+      "tier_id": "option_c_latitude",
+      "tier_name": "Latitude (T300 + T700S + WOV-TW200)",
+      "mass_size_m_g": 2068.6,
+      "cogs_inr": 68116,
+      "k_bb_n_per_mm": 298.4,
+      "k_ht_nm_per_deg": 138.2,
+      "clamp_rf_unreinforced_1p5mm": 0.54,
+      "clamp_rf_v29d_2p2mm_pad": 1.12,
+      "set_peaks_ue": {
+        "EL_BB_GUSSET": 964.32,
+        "EL_BB_TRANS": 370.91,
+        "EL_HT_CLUST": 254.33,
+        "EL_SC_RD": 1612.48,
+        "EL_MAIN": 884.14
+      },
+      "multisize_xs_xl": {
+        "XS": {
+          "peak_bb_gusset_ue": 896.8,
+          "k_bb_n_per_mm": 320.9,
+          "clamp_2p2mm_rf": 1.12
+        },
+        "S": {
+          "peak_bb_gusset_ue": 925.7,
+          "k_bb_n_per_mm": 310.8,
+          "clamp_2p2mm_rf": 1.12
+        },
+        "M": {
+          "peak_bb_gusset_ue": 964.3,
+          "k_bb_n_per_mm": 298.4,
+          "clamp_2p2mm_rf": 1.12
+        },
+        "L": {
+          "peak_bb_gusset_ue": 1012.5,
+          "k_bb_n_per_mm": 284.2,
+          "clamp_2p2mm_rf": 1.12
+        },
+        "XL": {
+          "peak_bb_gusset_ue": 1051.1,
+          "k_bb_n_per_mm": 273.8,
+          "clamp_2p2mm_rf": 1.12
+        }
+      },
+      "gate_status": "3/3 DIGITAL PASS (HOLD 1 & HOLD 4 ACTIVE)"
+    },
+    {
+      "tier_id": "option_c_longitude",
+      "tier_name": "Longitude (T700S + T800S + WOV-TW200)",
+      "mass_size_m_g": 2085.1,
+      "cogs_inr": 82446,
+      "k_bb_n_per_mm": 324.8,
+      "k_ht_nm_per_deg": 148.6,
+      "clamp_rf_unreinforced_1p5mm": 0.54,
+      "clamp_rf_v29d_2p2mm_pad": 1.14,
+      "set_peaks_ue": {
+        "EL_BB_GUSSET": 888.48,
+        "EL_BB_TRANS": 342.38,
+        "EL_HT_CLUST": 235.39,
+        "EL_SC_RD": 1499.99,
+        "EL_MAIN": 815.37
+      },
+      "multisize_xs_xl": {
+        "XS": {
+          "peak_bb_gusset_ue": 826.3,
+          "k_bb_n_per_mm": 349.2,
+          "clamp_2p2mm_rf": 1.14
+        },
+        "S": {
+          "peak_bb_gusset_ue": 852.9,
+          "k_bb_n_per_mm": 338.3,
+          "clamp_2p2mm_rf": 1.14
+        },
+        "M": {
+          "peak_bb_gusset_ue": 888.5,
+          "k_bb_n_per_mm": 324.8,
+          "clamp_2p2mm_rf": 1.14
+        },
+        "L": {
+          "peak_bb_gusset_ue": 932.9,
+          "k_bb_n_per_mm": 309.3,
+          "clamp_2p2mm_rf": 1.14
+        },
+        "XL": {
+          "peak_bb_gusset_ue": 968.4,
+          "k_bb_n_per_mm": 298.0,
+          "clamp_2p2mm_rf": 1.14
+        }
+      },
+      "gate_status": "3/3 DIGITAL PASS (HOLD 1, HOLD 2 & HOLD 4 ACTIVE)"
+    },
+    {
+      "tier_id": "option_c_altitude",
+      "tier_name": "Altitude (T700S + T800S + 0 deg M40J)",
+      "mass_size_m_g": 2135.2,
+      "cogs_inr": 103320,
+      "k_bb_n_per_mm": 361.5,
+      "k_ht_nm_per_deg": 162.4,
+      "clamp_rf_unreinforced_1p5mm": 0.54,
+      "clamp_rf_v29d_2p2mm_pad": 1.15,
+      "set_peaks_ue": {
+        "EL_BB_GUSSET": 780.13,
+        "EL_BB_TRANS": 305.69,
+        "EL_HT_CLUST": 211.04,
+        "EL_SC_RD": 2212.48,
+        "EL_MAIN": 1119.9
+      },
+      "multisize_xs_xl": {
+        "XS": {
+          "peak_bb_gusset_ue": 725.5,
+          "k_bb_n_per_mm": 388.7,
+          "clamp_2p2mm_rf": 1.15
+        },
+        "S": {
+          "peak_bb_gusset_ue": 748.9,
+          "k_bb_n_per_mm": 376.6,
+          "clamp_2p2mm_rf": 1.15
+        },
+        "M": {
+          "peak_bb_gusset_ue": 780.1,
+          "k_bb_n_per_mm": 361.5,
+          "clamp_2p2mm_rf": 1.15
+        },
+        "L": {
+          "peak_bb_gusset_ue": 819.1,
+          "k_bb_n_per_mm": 344.3,
+          "clamp_2p2mm_rf": 1.15
+        },
+        "XL": {
+          "peak_bb_gusset_ue": 850.3,
+          "k_bb_n_per_mm": 331.7,
+          "clamp_2p2mm_rf": 1.15
+        }
+      },
+      "gate_status": "BASELINE 1/3 HOLD (SS 46.9k / TT 30.7k FAIL -> ALT-V29D-HYB-REV2 3/3 DIGITAL PASS; HOLD 3 ACTIVE)"
+    }
+  ],
+  "cure_spring_in_fvf_sensitivity": {
+    "p20_cavity_angle_deg": 90.64,
+    "target_part_angle_deg": 90.0,
+    "tolerance_deg": 0.25,
+    "fvf_sweep_57_to_63_pct": [
+      {
+        "fvf_pct": 57.0,
+        "spring_in_delta_deg": -0.6786,
+        "compensated_part_angle_deg": 89.9614,
+        "residual_error_deg": -0.0386,
+        "dropout_shift_mm": 0.282,
+        "within_0p25deg_spec": true
+      },
+      {
+        "fvf_pct": 58.5,
+        "spring_in_delta_deg": -0.6593,
+        "compensated_part_angle_deg": 89.9807,
+        "residual_error_deg": -0.0193,
+        "dropout_shift_mm": 0.141,
+        "within_0p25deg_spec": true
+      },
+      {
+        "fvf_pct": 60.0,
+        "spring_in_delta_deg": -0.64,
+        "compensated_part_angle_deg": 90.0,
+        "residual_error_deg": 0.0,
+        "dropout_shift_mm": 0.0,
+        "within_0p25deg_spec": true
+      },
+      {
+        "fvf_pct": 61.5,
+        "spring_in_delta_deg": -0.6207,
+        "compensated_part_angle_deg": 90.0193,
+        "residual_error_deg": 0.0193,
+        "dropout_shift_mm": 0.141,
+        "within_0p25deg_spec": true
+      },
+      {
+        "fvf_pct": 63.0,
+        "spring_in_delta_deg": -0.6013,
+        "compensated_part_angle_deg": 90.0387,
+        "residual_error_deg": 0.0387,
+        "dropout_shift_mm": 0.282,
+        "within_0p25deg_spec": true
+      }
+    ],
+    "monte_carlo_5000": {
+      "mean_final_angle_deg": 90.0002,
+      "std_deg": 0.0144,
+      "cpk_with_fvf_3pct_scatter": 5.78,
+      "pass_rate_pct": 100.0
+    },
+    "verdict": "90.64 deg P20 compensation holds +-0.25 deg spec across full 57-63% FVF band (MC Cpk = 5.78); HOLD-TOOLING-RELEASE remains active pending physical coupon & clamp closure."
+  }
+}

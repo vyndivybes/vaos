@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0.0",
+  "generated_utc": "2026-12-26T16:41:19.549111+00:00",
+  "markdown_dossier": "GATE2_RFQ_DISPATCH_PACK.md",
+  "governance": {
+    "spend_committed_inr": 0,
+    "po_status": "HOLD_UNTIL_FOUNDER_RELEASE",
+    "iso4210Certified": false,
+    "productionAuthorized": false,
+    "demonstrated_physical_units": 0,
+    "active_holds_count": 8,
+    "locked_baselines": [
+      "VAEA 10-Pillar Philosophy (VEDM-110 Rev 5.4)",
+      "VEDM-301 Rev 5.3.9 Candidate E-K75 (XS-XL)",
+      "VEDM-302 Rev 5.4 FK75 Fork Freeze",
+      "V29-FK-REINF / V29-D (v29d6_all_pass_final)",
+      "V28 Master STEP SHA-256: 56a5e12b2ce8736dd6c38bf877d1f7ea37a0395718433cd46a31cc4a26eab151"
+    ]
+  },
+  "rfq_packages": [
+    {
+      "rfq_id": "RFQ-G2-01-TORAY",
+      "vendor_primary": "Toray Composite Materials America (Toray CMA) / Toray India Authorized Distributor",
+      "vendor_backup": "Mitsubishi Chemical Carbon Fiber (MR70/TR50S equivalence inquiry only)",
+      "scope": "Batch CoA & prototype prepreg rolls: T800S #2592 (125/150 gsm UD, 135C cure), M40J (125 gsm UD), T700S #2592, T300 3K Twill 200 gsm",
+      "clears_holds": [
+        "HOLD-T800H-VS-T800S-ECA",
+        "MATERIAL-01 (supply prerequisite)"
+      ],
+      "status": "READY_TO_DISPATCH_ZERO_SPEND",
+      "reference_url": "https://www.toraycma.com/wp-content/uploads/Torayca-Technical-Manual_4-28-2020.pdf"
+    },
+    {
+      "rfq_id": "RFQ-G2-02-COUPON-LAB",
+      "vendor_primary": "CSIR-NAL (National Aerospace Laboratories, Bengaluru - ACD/STTD NABL Accredited)",
+      "vendor_backup": "CIPET Chennai / Kochi (NABL) & TCR Engineering Services Mumbai (NADCAP AC7101 + NABL)",
+      "scope": "Phase VIII Material Qualification Coupon Matrix: ASTM D3039 (0/90 tension), D3410 (compression), D2344 (ILSS), D3518 (in-plane shear), D7028 (DMA Tg), D3171 (Vf/void content) for T300/T700S/T800S/M40J + 3M DP490 lap-shear",
+      "clears_holds": [
+        "MATERIAL-01",
+        "HOLD-M40J-PRODUCTION"
+      ],
+      "status": "READY_TO_DISPATCH_ZERO_SPEND",
+      "reference_url": "https://www.tcreng.com/industries/aerospace/"
+    },
+    {
+      "rfq_id": "RFQ-G2-03-EFBE-ISO4210",
+      "vendor_primary": "EFBE Prueftechnik GmbH (Waltrop, Germany ISO/IEC 17025 & Taichung, Taiwan)",
+      "vendor_backup": "Zedler-Institut (Ludwigsburg, Germany)",
+      "scope": "ISO 4210-6 Road Frame & FK75 Fork Fatigue + Impact Certification (pedaling 100k, horizontal 100k, vertical 50k, falling mass/frame, fork fatigue/impact) + V29-C6 Seat-Tube Clamp 5-8 Nm torque-to-failure physical rig validation",
+      "clears_holds": [
+        "HOLD-V28-SEAT-TUBE-CLAMP-RF",
+        "HOLD-TOOLING-RELEASE (cert gate)"
+      ],
+      "estimated_lead_time_weeks": "2-3 weeks upon prototype receipt",
+      "status": "READY_TO_DISPATCH_ZERO_SPEND",
+      "reference_url": "https://www.efbe.de/"
+    },
+    {
+      "rfq_id": "RFQ-G2-04-COIMBATORE-OEMS-BOM",
+      "vendor_primary": "Coimbatore Precision CNC / Tooling & Local Industrial OEM Vendors (P20 Moulds, ASC/Local Autoclave, CMS Kyros 5-Axis via ABS India, Evident OmniScan X3 PAUT)",
+      "vendor_backup": "Bengaluru / Chennai Tier-1 Aerospace Job Shops",
+      "scope": "Prototype P20 steel mould quotes (90.64 deg spring-in compensated, T47i-85.5), 12-SKU small-parts/hardware/consumables/packaging BOM (INR 16,757/frame target), and 41-machine OEM binding quotes",
+      "clears_holds": [
+        "HOLD-TOOLING-RELEASE",
+        "HOLD-PROCUREMENT-PROD"
+      ],
+      "bom_small_parts_target_inr": 16757,
+      "status": "READY_TO_DISPATCH_ZERO_SPEND",
+      "reference_url": "https://www.absindia.in/cms-kyros-5-axis-monobloc-machining-center"
+    }
+  ]
+}

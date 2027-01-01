@@ -27,6 +27,16 @@ test('all existing page entry points have a shared V3 motion path, including log
       assert.equal(createHash('sha256').update(html).digest('hex'),'b90c5e5d9eac293a7e29ec51e553c064251393925304152ca87d11f3e5694bd5');
       continue;
     }
+    if(p==='vaos-v9-it12.html'){
+      // V9 IT12 motion is embedded and independently frozen, not V3 shell motion.
+      assert.equal(createHash('sha256').update(html).digest('hex'),'1a7dc0715b32d73430ee89b78ac654d28bc8c1209d78441da2389ac27a4f2408');
+      continue;
+    }
+    if(p==='vaos-v9-login.html'){
+      // V9 login motion is self-contained, not V3 shell motion.
+      assert.equal(createHash('sha256').update(html).digest('hex'),'3e0717d0ef4fa1e36bce997ba6094585614798fee93f0e8e44cb7276f20991f6');
+      continue;
+    }
     const entry=p==='index.html'||p==='login.html'?'app.mjs':'vaos-shell.mjs';
     assert.ok(html.includes('/'+entry),p);
     assert.match(read(entry),/mountV3Motion\(/,entry);
@@ -59,6 +69,6 @@ test('legacy dashboard entry remains discoverable and points to the V8 redirect'
   assert.match(read('workspace.html'),/<a\b[^>]*href="\/v3\/"[^>]*>V3 dashboard<\/a>/);
   assert.match(read('vaos-shell.mjs'),/\['V3 dashboard',\s*'\/v3\/',\s*'v3'\]/);
   assert.match(read('../../archive/legacy-web/v3/index.html'),/<body\b[^>]*data-vaos-view="v3"/);
-  assert.match(read('cloudflare-worker.mjs'),/\['\/v3\/', '\/v8'\]/);
+  assert.match(read('cloudflare-worker.mjs'),/\['\/v3\/', '\/v9'\]/);
   assert.match(read('vaos-v8.html'),/id="nav"/);
 });

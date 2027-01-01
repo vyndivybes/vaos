@@ -6,7 +6,7 @@ import test from 'node:test';
 import { classifyV9Route, serveV9Home, V9_HOME_CONTROL, V9_LIVE_CSP, V9_LOGIN_CSP } from './v9-home.mjs';
 
 const FOUNDER_SESSION = { authenticated: true, email: 'shyamsundhar1982@gmail.com' };
-const ORIGINAL_SHA256 = 'B0A2DE53424284F136D364A78D792B51A654D4A418C5BE24ABD6A371F8B22489';
+const ORIGINAL_SHA256 = '1A7DC0715B32D73430EE89B78AC654D28BC8C1209D78441DA2389AC27A4F2408';
 const TEST_ORIGIN = 'https://staging.vaos.invalid';
 const SAMPLE_HTML = `<!doctype html><html><head><title>VAOS V9 IT12</title></head><body><script>const P10_SCOPE='https://vaos.vayushastr.workers.dev';</script></body></html>`;
 

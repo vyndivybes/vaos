@@ -1,0 +1,2191 @@
+{
+  "schema_version": "1.0.0-unified-asset-registry",
+  "v28_master_step_sha256": "56a5e12b2ce8736dd6c38bf877d1f7ea37a0395718433cd46a31cc4a26eab151",
+  "factory_envelope_m": {
+    "width": 44.0,
+    "depth": 28.0
+  },
+  "governance": {
+    "wp23_status": "OPEN_PENDING_FOUNDER_VISUAL_ACCEPTANCE",
+    "phase_vi_status": "SUSPENDED",
+    "production_and_tooling_release": "HOLD",
+    "replication_allowed": false,
+    "additional_expenditure_inr": 0
+  },
+  "v28_asset_bboxes": {
+    "v28_concept_bladder.glb": {
+      "min": [
+        -0.5218,
+        0.0093,
+        -0.0839
+      ],
+      "max": [
+        0.3513,
+        0.5947,
+        0.0839
+      ],
+      "size_m": [
+        0.873,
+        0.585,
+        0.168
+      ]
+    },
+    "v28_concept_fixtures.glb": {
+      "min": [
+        -0.6145,
+        -0.0592,
+        -0.16
+      ],
+      "max": [
+        0.5355,
+        0.6133,
+        0.16
+      ],
+      "size_m": [
+        1.15,
+        0.672,
+        0.32
+      ]
+    },
+    "v28_concept_frame_mould.glb": {
+      "min": [
+        -0.5725,
+        -0.055,
+        -0.1342
+      ],
+      "max": [
+        0.4128,
+        0.6487,
+        0.1342
+      ],
+      "size_m": [
+        0.985,
+        0.704,
+        0.268
+      ]
+    },
+    "v28_frameset_ek75_fk75.glb": {
+      "min": [
+        -0.5175,
+        0.0026,
+        -0.0791
+      ],
+      "max": [
+        0.517,
+        0.7783,
+        0.0845
+      ],
+      "size_m": [
+        1.035,
+        0.776,
+        0.164
+      ]
+    },
+    "v28_open_split_mould_lod350.glb": {
+      "min": [
+        -0.58,
+        -0.39,
+        -0.0375
+      ],
+      "max": [
+        0.58,
+        0.39,
+        0.0375
+      ],
+      "size_m": [
+        1.16,
+        0.78,
+        0.075
+      ]
+    }
+  },
+  "machines": {
+    "COLD_STORAGE-1": {
+      "machine_id": "COLD_STORAGE-1",
+      "asset_class": "COLD_ROOM",
+      "department_id": "prepreg-storage",
+      "canonical_coords_m": {
+        "x": -11.8,
+        "z": -11
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/cold_room.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Blue Star / Voltas Walk-In Composite Freezer (-18°C ±2°C) [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "3.00 × 2.40 × 2.60 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 6.5,
+        "reference_source": "WP36 Utility Spec & VEDM-610 Prepreg Storage Control (-18°C)"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "COLD_STORAGE"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 2.0,
+        "total_des_ops": 316
+      },
+      "tooling_allocation": "Toray T800S/M40J prepreg roll racks + 24×7 IoT temp & out-life barcode logger",
+      "energy_consumption": "6.5 kW connected · 3.8 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 0
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 5.3,
+        "busy_minutes": 632.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 24,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Monthly condenser clean & door-gasket check; Quarterly NABL temp-probe calibration (0.9 m clearance verified)",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": -19.5,
+      "z": -5.5
+    },
+    "PLY_CUTTING-1": {
+      "machine_id": "PLY_CUTTING-1",
+      "asset_class": "PLY_CUTTER",
+      "department_id": "prepreg-laser",
+      "canonical_coords_m": {
+        "x": -5.8,
+        "z": -11
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/ply_cutter.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Zünd G3 L-2500 (Alt: Eastman Eagle C135) Digital Prepreg Cutter [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "3.20 × 2.29 × 1.15 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 38.0,
+        "reference_source": "Zünd G3 Technical Data Sheet + VAOS factory-command-v5-equipment-reference.mjs"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "PLY_CUTTING"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 20.0,
+        "total_des_ops": 316
+      },
+      "tooling_allocation": "Vacuum zoned table + rotary/drag carbon prepreg blades + DXF ply-nesting kit",
+      "energy_consumption": "12.6 kW connected · 7.5 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 53.2,
+        "busy_minutes": 6320.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 15,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Daily blade inspection & vacuum-filter clean; Semi-annual X/Y gantry calibration (1,414 mm/s)",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": -13.2,
+      "z": -10.05
+    },
+    "AUTOCLAVE-1": {
+      "machine_id": "AUTOCLAVE-1",
+      "asset_class": "AUTOCLAVE",
+      "department_id": "curing",
+      "canonical_coords_m": {
+        "x": -17.6,
+        "z": -11
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/autoclave_hero_norm.glb",
+        "presentation_blend": null,
+        "is_reference_department": false,
+        "tier2_glb_upgrade": "Upgraded from 25.4 KB concept mesh to 171.4 KB unit-normalized autoclave_hero_norm.glb"
+      },
+      "equipment_spec": {
+        "oem_make_model": "ASC Process Systems Econoclave® EC1.5MX3M (1.5m×3m, 10 bar, 200°C) [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "4.60 × 2.60 × 2.50 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 68.0,
+        "reference_source": "ASC Process Systems EC1.5MX3M + VAOS factory-command-v5-equipment-reference.mjs"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "AUTOCLAVE"
+        ],
+        "max_batch_kits": 12,
+        "avg_cycle_time_min": 165.0,
+        "total_des_ops": 27
+      },
+      "tooling_allocation": "12-mould Batch-6 cure rack + 16-ch K-type TC harness + 8-port vacuum manifold (NE U-Flow)",
+      "energy_consumption": "80.0 kW connected · 50.0 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 37.5,
+        "busy_minutes": 4455.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 17,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Weekly door-seal & vacuum-leak test (<5 mbar/5 min); Annual ASME Sec VIII pressure-vessel & TUS (±3°C) audit",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 14.17,
+      "z": -10.15
+    },
+    "CLEAN-01": {
+      "machine_id": "CLEAN-01",
+      "asset_class": "CLEANROOM",
+      "department_id": "preparation",
+      "canonical_coords_m": {
+        "x": -18.5,
+        "z": -6.5
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/cleanroom.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "ISO Class 8 Modular Positive-Pressure Cleanroom (20°C ±2°C, 50% RH) [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "6.00 × 4.50 × 3.00 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 14.0,
+        "reference_source": "VEDM-610 Layup Cleanroom Spec + WP36 HVAC Envelope"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "Support / Indirect"
+        ],
+        "max_batch_kits": "Unavailable (no direct DES batch)",
+        "avg_cycle_time_min": "Unavailable (non-DES support asset)",
+        "total_des_ops": 0
+      },
+      "tooling_allocation": "HEPA H13 fan-filter units + air-shower pass-through + digital particle/RH monitor",
+      "energy_consumption": "8.5 kW connected · 6.0 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 0
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 0.0,
+        "busy_minutes": 0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 25,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Monthly pre-filter wash; Semi-annual ISO 14644-1 particle-count & differential-pressure verification",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": -13.2,
+      "z": -4.1
+    },
+    "FRAME_LAYUP-1": {
+      "machine_id": "FRAME_LAYUP-1",
+      "asset_class": "LAYUP_STATION",
+      "department_id": "jigs-moulds",
+      "canonical_coords_m": {
+        "x": -18.5,
+        "z": -3.1
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/composite_layup_workbench_lod350.glb",
+        "presentation_blend": "presentation_scenes/ref_dept_presentation.blend",
+        "is_reference_department": true
+      },
+      "equipment_spec": {
+        "oem_make_model": "ESD Composite Layup & Dressing Bench w/ Vacuum & Laser-Ply Guide [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.40 × 1.20 × 0.90 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 1.8,
+        "reference_source": "VEDM-600 Manufacturing Execution Pack + LOD350 Workbench Spec"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "FRAME_LAYUP"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 90.0,
+        "total_des_ops": 79
+      },
+      "tooling_allocation": "V29-D / EK75 & FK75 ply-book jigs, EPS/silicone mandrel rack, debulk vacuum ports",
+      "energy_consumption": "1.8 kW connected · 1.0 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 59.8,
+        "busy_minutes": 7110.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 4,
+        "bottleneck_tier": "PRIMARY BOTTLENECK"
+      },
+      "maintenance_schedule": "Daily surface wipe & vacuum-line check; Quarterly laser-projector / jig alignment check",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": -0.57,
+      "z": -8.67
+    },
+    "FRAME_LAYUP-2": {
+      "machine_id": "FRAME_LAYUP-2",
+      "asset_class": "LAYUP_STATION",
+      "department_id": "jigs-moulds",
+      "canonical_coords_m": {
+        "x": -14.3,
+        "z": -3.1
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/composite_layup_workbench_lod350.glb",
+        "presentation_blend": "presentation_scenes/ref_dept_presentation.blend",
+        "is_reference_department": true
+      },
+      "equipment_spec": {
+        "oem_make_model": "ESD Composite Layup & Dressing Bench w/ Vacuum & Laser-Ply Guide [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.40 × 1.20 × 0.90 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 1.8,
+        "reference_source": "VEDM-600 Manufacturing Execution Pack + LOD350 Workbench Spec"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "FRAME_LAYUP"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 90.0,
+        "total_des_ops": 79
+      },
+      "tooling_allocation": "V29-D / EK75 & FK75 ply-book jigs, EPS/silicone mandrel rack, debulk vacuum ports",
+      "energy_consumption": "1.8 kW connected · 1.0 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 59.8,
+        "busy_minutes": 7110.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 5,
+        "bottleneck_tier": "PRIMARY BOTTLENECK"
+      },
+      "maintenance_schedule": "Daily surface wipe & vacuum-line check; Quarterly laser-projector / jig alignment check",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": -6.12,
+      "z": -5.23
+    },
+    "FORK_LAYUP-1": {
+      "machine_id": "FORK_LAYUP-1",
+      "asset_class": "LAYUP_STATION",
+      "department_id": "jigs-moulds",
+      "canonical_coords_m": {
+        "x": -10.7,
+        "z": 3.4
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/composite_layup_workbench_lod350.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "ESD Composite Layup & Dressing Bench w/ Vacuum & Laser-Ply Guide [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.40 × 1.20 × 0.90 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 1.8,
+        "reference_source": "VEDM-600 Manufacturing Execution Pack + LOD350 Workbench Spec"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "FORK_LAYUP"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 45.0,
+        "total_des_ops": 158
+      },
+      "tooling_allocation": "V29-D / EK75 & FK75 ply-book jigs, EPS/silicone mandrel rack, debulk vacuum ports",
+      "energy_consumption": "1.8 kW connected · 1.0 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 59.8,
+        "busy_minutes": 7110.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 6,
+        "bottleneck_tier": "SECONDARY"
+      },
+      "maintenance_schedule": "Daily surface wipe & vacuum-line check; Quarterly laser-projector / jig alignment check",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": -6.12,
+      "z": -8.67
+    },
+    "KITTING-1": {
+      "machine_id": "KITTING-1",
+      "asset_class": "LAYUP_STATION",
+      "department_id": "preparation",
+      "canonical_coords_m": {
+        "x": -12.9,
+        "z": -6.5
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/composite_layup_workbench_lod350.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "ESD Composite Layup & Dressing Bench w/ Vacuum & Laser-Ply Guide [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.40 × 1.20 × 0.90 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 1.8,
+        "reference_source": "VEDM-600 Manufacturing Execution Pack + LOD350 Workbench Spec"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "KITTING"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 10.0,
+        "total_des_ops": 316
+      },
+      "tooling_allocation": "V29-D / EK75 & FK75 ply-book jigs, EPS/silicone mandrel rack, debulk vacuum ports",
+      "energy_consumption": "1.8 kW connected · 1.0 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 26.6,
+        "busy_minutes": 3160.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 19,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Daily surface wipe & vacuum-line check; Quarterly laser-projector / jig alignment check",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": -11.2,
+      "z": -4.1
+    },
+    "FRAME_LAYUP-3": {
+      "machine_id": "FRAME_LAYUP-3",
+      "asset_class": "LAYUP_STATION",
+      "department_id": "jigs-moulds",
+      "canonical_coords_m": {
+        "x": -10.1,
+        "z": -3.1
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/composite_layup_workbench_lod350.glb",
+        "presentation_blend": "presentation_scenes/ref_dept_presentation.blend",
+        "is_reference_department": true
+      },
+      "equipment_spec": {
+        "oem_make_model": "ESD Composite Layup & Dressing Bench w/ Vacuum & Laser-Ply Guide [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.40 × 1.20 × 0.90 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 1.8,
+        "reference_source": "VEDM-600 Manufacturing Execution Pack + LOD350 Workbench Spec"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "FRAME_LAYUP"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 90.0,
+        "total_des_ops": 79
+      },
+      "tooling_allocation": "V29-D / EK75 & FK75 ply-book jigs, EPS/silicone mandrel rack, debulk vacuum ports",
+      "energy_consumption": "1.8 kW connected · 1.0 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 59.8,
+        "busy_minutes": 7110.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 7,
+        "bottleneck_tier": "SECONDARY"
+      },
+      "maintenance_schedule": "Daily surface wipe & vacuum-line check; Quarterly laser-projector / jig alignment check",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": -3.35,
+      "z": -5.23
+    },
+    "FRAME_LAYUP-4": {
+      "machine_id": "FRAME_LAYUP-4",
+      "asset_class": "LAYUP_STATION",
+      "department_id": "jigs-moulds",
+      "canonical_coords_m": {
+        "x": -5.9,
+        "z": -3.1
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/composite_layup_workbench_lod350.glb",
+        "presentation_blend": "presentation_scenes/ref_dept_presentation.blend",
+        "is_reference_department": true
+      },
+      "equipment_spec": {
+        "oem_make_model": "ESD Composite Layup & Dressing Bench w/ Vacuum & Laser-Ply Guide [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.40 × 1.20 × 0.90 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 1.8,
+        "reference_source": "VEDM-600 Manufacturing Execution Pack + LOD350 Workbench Spec"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "FRAME_LAYUP"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 90.0,
+        "total_des_ops": 79
+      },
+      "tooling_allocation": "V29-D / EK75 & FK75 ply-book jigs, EPS/silicone mandrel rack, debulk vacuum ports",
+      "energy_consumption": "1.8 kW connected · 1.0 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 59.8,
+        "busy_minutes": 7110.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 8,
+        "bottleneck_tier": "SECONDARY"
+      },
+      "maintenance_schedule": "Daily surface wipe & vacuum-line check; Quarterly laser-projector / jig alignment check",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": -0.57,
+      "z": -5.23
+    },
+    "FORK_LAYUP-2": {
+      "machine_id": "FORK_LAYUP-2",
+      "asset_class": "LAYUP_STATION",
+      "department_id": "jigs-moulds",
+      "canonical_coords_m": {
+        "x": -6.7,
+        "z": 3.4
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/composite_layup_workbench_lod350.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "ESD Composite Layup & Dressing Bench w/ Vacuum & Laser-Ply Guide [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.40 × 1.20 × 0.90 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 1.8,
+        "reference_source": "VEDM-600 Manufacturing Execution Pack + LOD350 Workbench Spec"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "FORK_LAYUP"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 45.0,
+        "total_des_ops": 158
+      },
+      "tooling_allocation": "V29-D / EK75 & FK75 ply-book jigs, EPS/silicone mandrel rack, debulk vacuum ports",
+      "energy_consumption": "1.8 kW connected · 1.0 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 59.8,
+        "busy_minutes": 7110.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 9,
+        "bottleneck_tier": "SECONDARY"
+      },
+      "maintenance_schedule": "Daily surface wipe & vacuum-line check; Quarterly laser-projector / jig alignment check",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": -3.35,
+      "z": -8.67
+    },
+    "RCV-01": {
+      "machine_id": "RCV-01",
+      "asset_class": "CONVEYOR",
+      "department_id": "receiving",
+      "canonical_coords_m": {
+        "x": -18.5,
+        "z": 6.2
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/conveyor.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Interroll RM 8110 / Series 1700 Roller Transfer Line (100 kg/m) [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "3.50 × 1.10 × 0.85 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 2.5,
+        "reference_source": "Interroll RM 8110 / Series 1700 + VAOS equipment-reference.mjs"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "Support / Indirect"
+        ],
+        "max_batch_kits": "Unavailable (no direct DES batch)",
+        "avg_cycle_time_min": "Unavailable (non-DES support asset)",
+        "total_des_ops": 0
+      },
+      "tooling_allocation": "50 mm roller bed + barcode/RFID gate scanner for VAOS receiving/dispatch genealogy",
+      "energy_consumption": "1.2 kW connected · 0.7 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 0
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 0.0,
+        "busy_minutes": 0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 26,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Monthly roller bearing & photo-eye inspection; Annual drive-belt service",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": -19.5,
+      "z": -10.05
+    },
+    "FRAME_MOULDING-1": {
+      "machine_id": "FRAME_MOULDING-1",
+      "asset_class": "FRAME_PRESS",
+      "department_id": "jigs-moulds",
+      "canonical_coords_m": {
+        "x": -18.5,
+        "z": 3.4
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/heated_hydraulic_press_lod350.glb",
+        "presentation_blend": "presentation_scenes/ref_dept_presentation.blend",
+        "is_reference_department": true
+      },
+      "equipment_spec": {
+        "oem_make_model": "Wabash Vantage 100-Ton 4-Post Heated Compression Press [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.20 × 1.80 × 2.80 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 22.0,
+        "reference_source": "Wabash MPI Vantage Series + VAOS factory-command-v5-equipment-reference.mjs"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "FRAME_MOULDING"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 46.0,
+        "total_des_ops": 158
+      },
+      "tooling_allocation": "EK75 Size M/L matched P20/H13 steel split-cavity frame mould + 8-bar bladder manifold",
+      "energy_consumption": "24.0 kW connected · 14.5 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 61.2,
+        "busy_minutes": 7268.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 2,
+        "bottleneck_tier": "PRIMARY BOTTLENECK"
+      },
+      "maintenance_schedule": "Weekly platen parallelism & hydraulic pressure check; Semi-annual thermocouple & PID calibration",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 7.63,
+      "z": -10.53
+    },
+    "FRAME_MOULDING-2": {
+      "machine_id": "FRAME_MOULDING-2",
+      "asset_class": "FRAME_PRESS",
+      "department_id": "jigs-moulds",
+      "canonical_coords_m": {
+        "x": -14.6,
+        "z": 3.4
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/heated_hydraulic_press_lod350.glb",
+        "presentation_blend": "presentation_scenes/ref_dept_presentation.blend",
+        "is_reference_department": true
+      },
+      "equipment_spec": {
+        "oem_make_model": "Wabash Vantage 100-Ton 4-Post Heated Compression Press [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.20 × 1.80 × 2.80 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 22.0,
+        "reference_source": "Wabash MPI Vantage Series + VAOS factory-command-v5-equipment-reference.mjs"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "FRAME_MOULDING"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 46.0,
+        "total_des_ops": 158
+      },
+      "tooling_allocation": "EK75 Size M/L matched P20/H13 steel split-cavity frame mould + 8-bar bladder manifold",
+      "energy_consumption": "24.0 kW connected · 14.5 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 61.2,
+        "busy_minutes": 7268.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 3,
+        "bottleneck_tier": "PRIMARY BOTTLENECK"
+      },
+      "maintenance_schedule": "Weekly platen parallelism & hydraulic pressure check; Semi-annual thermocouple & PID calibration",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 5.07,
+      "z": -8.97
+    },
+    "FORK_MOULDING-1": {
+      "machine_id": "FORK_MOULDING-1",
+      "asset_class": "FORK_PRESS",
+      "department_id": "jigs-moulds",
+      "canonical_coords_m": {
+        "x": -13.5,
+        "z": 6.2
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/fork_press_hero.glb",
+        "presentation_blend": "presentation_scenes/ref_dept_presentation.blend",
+        "is_reference_department": true,
+        "tier2_glb_upgrade": "Upgraded from 16.7 KB concept mesh to 65.7 KB fork_press_hero.glb"
+      },
+      "equipment_spec": {
+        "oem_make_model": "Wabash Vantage 50-Ton 4-Post Heated Fork Press [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "1.60 × 1.40 × 2.40 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 14.5,
+        "reference_source": "Wabash MPI Vantage Series + VEDM-302 Rev 5.4 FK75 Lock"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "FORK_MOULDING"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 24.0,
+        "total_des_ops": 316
+      },
+      "tooling_allocation": "FK75 Kamm-crown / V29-FK-REINF matched steel split-cavity fork mould + steerer mandrel",
+      "energy_consumption": "14.0 kW connected · 8.5 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 63.8,
+        "busy_minutes": 7584.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 1,
+        "bottleneck_tier": "PRIMARY BOTTLENECK"
+      },
+      "maintenance_schedule": "Weekly platen parallelism & bladder pressure test; Semi-annual thermal uniformity check",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 5.07,
+      "z": -10.53
+    },
+    "STORE-01": {
+      "machine_id": "STORE-01",
+      "asset_class": "STORAGE_RACK",
+      "department_id": "store01",
+      "canonical_coords_m": {
+        "x": -8.5,
+        "z": -6.5
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/storage_rack.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Godrej / Schaefer Heavy-Duty Cantilever & Mould Storage Rack [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "3.00 × 1.20 × 2.80 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 1.5,
+        "reference_source": "WP32 ARCH-D Storage & Mould Rack Spec"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "Support / Indirect"
+        ],
+        "max_batch_kits": "Unavailable (no direct DES batch)",
+        "avg_cycle_time_min": "Unavailable (non-DES support asset)",
+        "total_des_ops": 0
+      },
+      "tooling_allocation": "2,000 kg/level steel mould & FIFO frameset carton racking + Kanban bin labels",
+      "energy_consumption": "0.2 kW connected · 0.1 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 0
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 0.0,
+        "busy_minutes": 0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 27,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Quarterly rack upright/anchor-bolt safety inspection",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": -19.5,
+      "z": -2.4
+    },
+    "DEMOULDING-1": {
+      "machine_id": "DEMOULDING-1",
+      "asset_class": "LAYUP_STATION",
+      "department_id": "frame-dressing",
+      "canonical_coords_m": {
+        "x": 4.8,
+        "z": -11
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/composite_layup_workbench_lod350.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "ESD Composite Layup & Dressing Bench w/ Vacuum & Laser-Ply Guide [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.40 × 1.20 × 0.90 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 1.8,
+        "reference_source": "VEDM-600 Manufacturing Execution Pack + LOD350 Workbench Spec"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "DEMOULDING"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 6.0,
+        "total_des_ops": 158
+      },
+      "tooling_allocation": "V29-D / EK75 & FK75 ply-book jigs, EPS/silicone mandrel rack, debulk vacuum ports",
+      "energy_consumption": "1.8 kW connected · 1.0 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 8.0,
+        "busy_minutes": 948.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 22,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Daily surface wipe & vacuum-line check; Quarterly laser-projector / jig alignment check",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 13.25,
+      "z": -4.93
+    },
+    "UTIL-01": {
+      "machine_id": "UTIL-01",
+      "asset_class": "UTILITY_SKID",
+      "department_id": "tool-booth",
+      "canonical_coords_m": {
+        "x": 3.5,
+        "z": -3.1
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/utility_skid.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Atlas Copco GA 22 VSD+ (120 CFM @ 8 bar) + 43.1 TR Chiller Skid [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "3.20 × 2.20 × 2.10 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 26.0,
+        "reference_source": "WP36 Canonical Utilities (315 kVA, 120 CFM, 43.1 TR HVAC)"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "Support / Indirect"
+        ],
+        "max_batch_kits": "Unavailable (no direct DES batch)",
+        "avg_cycle_time_min": "Unavailable (non-DES support asset)",
+        "total_des_ops": 0
+      },
+      "tooling_allocation": "Oil-free ISO 8573-1 Class 1 air dryer, 1,000 L receiver, 315 kVA transformer & APFC panel",
+      "energy_consumption": "26.0 kW connected · 20.0 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 0
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 0.0,
+        "busy_minutes": 0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 28,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Weekly condensate drain & dew-point check; Every 4,000 hr compressor oil/filter service",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 7.63,
+      "z": -3.75
+    },
+    "TOOLS-01": {
+      "machine_id": "TOOLS-01",
+      "asset_class": "STORAGE_RACK",
+      "department_id": "tool-booth",
+      "canonical_coords_m": {
+        "x": -2.9,
+        "z": 3.4
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/storage_rack.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Godrej / Schaefer Heavy-Duty Cantilever & Mould Storage Rack [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "3.00 × 1.20 × 2.80 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 1.5,
+        "reference_source": "WP32 ARCH-D Storage & Mould Rack Spec"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "Support / Indirect"
+        ],
+        "max_batch_kits": "Unavailable (no direct DES batch)",
+        "avg_cycle_time_min": "Unavailable (non-DES support asset)",
+        "total_des_ops": 0
+      },
+      "tooling_allocation": "2,000 kg/level steel mould & FIFO frameset carton racking + Kanban bin labels",
+      "energy_consumption": "0.2 kW connected · 0.1 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 0
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 0.0,
+        "busy_minutes": 0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 29,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Quarterly rack upright/anchor-bolt safety inspection",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 5.07,
+      "z": -3.75
+    },
+    "STORE-02": {
+      "machine_id": "STORE-02",
+      "asset_class": "STORAGE_RACK",
+      "department_id": "receiving",
+      "canonical_coords_m": {
+        "x": -8.5,
+        "z": 6.2
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/storage_rack.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Godrej / Schaefer Heavy-Duty Cantilever & Mould Storage Rack [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "3.00 × 1.20 × 2.80 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 1.5,
+        "reference_source": "WP32 ARCH-D Storage & Mould Rack Spec"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "Support / Indirect"
+        ],
+        "max_batch_kits": "Unavailable (no direct DES batch)",
+        "avg_cycle_time_min": "Unavailable (non-DES support asset)",
+        "total_des_ops": 0
+      },
+      "tooling_allocation": "2,000 kg/level steel mould & FIFO frameset carton racking + Kanban bin labels",
+      "energy_consumption": "0.2 kW connected · 0.1 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 0
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 0.0,
+        "busy_minutes": 0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 30,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Quarterly rack upright/anchor-bolt safety inspection",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": -17.5,
+      "z": -10.05
+    },
+    "PPE-01": {
+      "machine_id": "PPE-01",
+      "asset_class": "PERSONNEL_SAFETY",
+      "department_id": "office-room",
+      "canonical_coords_m": {
+        "x": -4.7,
+        "z": -6.5
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/personnel_safety.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "EHS Carbon-Dust PPE Airlock, Eyewash & Emergency Shower Station [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "1.80 × 1.20 × 2.20 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 0.9,
+        "reference_source": "OSHA/Factories Act Carbon Composite EHS Protocol"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "Support / Indirect"
+        ],
+        "max_batch_kits": "Unavailable (no direct DES batch)",
+        "avg_cycle_time_min": "Unavailable (non-DES support asset)",
+        "total_des_ops": 0
+      },
+      "tooling_allocation": "P100/FFP3 respirators, antistatic coveralls, Class-D/CO2 fire extinguishers, ANSI Z358.1 eyewash",
+      "energy_consumption": "0.3 kW connected · 0.2 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 0
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 0.0,
+        "busy_minutes": 0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 31,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Weekly eyewash flush test; Monthly fire-extinguisher & PPE stock audit",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": -18.15,
+      "z": 8.35
+    },
+    "DEMOULDING-2": {
+      "machine_id": "DEMOULDING-2",
+      "asset_class": "LAYUP_STATION",
+      "department_id": "frame-dressing",
+      "canonical_coords_m": {
+        "x": 8,
+        "z": -3.1
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/composite_layup_workbench_lod350.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "ESD Composite Layup & Dressing Bench w/ Vacuum & Laser-Ply Guide [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.40 × 1.20 × 0.90 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 1.8,
+        "reference_source": "VEDM-600 Manufacturing Execution Pack + LOD350 Workbench Spec"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "DEMOULDING"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 6.0,
+        "total_des_ops": 158
+      },
+      "tooling_allocation": "V29-D / EK75 & FK75 ply-book jigs, EPS/silicone mandrel rack, debulk vacuum ports",
+      "energy_consumption": "1.8 kW connected · 1.0 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 8.0,
+        "busy_minutes": 948.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 23,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Daily surface wipe & vacuum-line check; Quarterly laser-projector / jig alignment check",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 16.0,
+      "z": -4.93
+    },
+    "MACHINING-1": {
+      "machine_id": "MACHINING-1",
+      "asset_class": "CNC_TRIM",
+      "department_id": "frame-dressing",
+      "canonical_coords_m": {
+        "x": 18.5,
+        "z": -11
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/cnc_trim_hero_norm.glb",
+        "presentation_blend": null,
+        "is_reference_department": false,
+        "tier2_glb_upgrade": "Upgraded from 23.3 KB concept mesh to 105.4 KB unit-normalized cnc_trim_hero_norm.glb"
+      },
+      "equipment_spec": {
+        "oem_make_model": "CMS Kyros 5-Axis Monobloc (Alt: Haas VF-2) CFRP CNC Trimmer [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "3.60 × 2.80 × 2.60 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 42.0,
+        "reference_source": "CMS Kyros (ABS India) / Haas VF-2 + VAOS equipment-reference.mjs"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "MACHINING"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 22.0,
+        "total_des_ops": 316
+      },
+      "tooling_allocation": "24 kW 24,000 rpm HSK-63A spindle + PCD diamond CFRP tooling + HEPA carbon-dust extractor",
+      "energy_consumption": "18.0 kW connected · 11.0 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 58.5,
+        "busy_minutes": 6952.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 10,
+        "bottleneck_tier": "SECONDARY"
+      },
+      "maintenance_schedule": "Daily HEPA dust-bin empty & spindle warm-up; Quarterly ballbar accuracy & T47i/IS52 datum check",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 18.75,
+      "z": -4.93
+    },
+    "ROBOT-01": {
+      "machine_id": "ROBOT-01",
+      "asset_class": "ROBOT_CELL",
+      "department_id": "frame-dressing",
+      "canonical_coords_m": {
+        "x": 13.7,
+        "z": -11
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/robot_cell_hero.glb",
+        "presentation_blend": null,
+        "is_reference_department": false,
+        "tier2_glb_upgrade": "Upgraded from 16.1 KB concept mesh to 1,108 KB Drive factory-robot-arm-picker.glb"
+      },
+      "equipment_spec": {
+        "oem_make_model": "ABB IRB 1600-10/1.45 6-Axis Tending & Deflashing Robot [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.40 × 2.40 × 2.20 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 18.0,
+        "reference_source": "ABB IRB 1600 Datasheet + Drive robot_cell_hero.glb (1.13 MB)"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "Support / Indirect"
+        ],
+        "max_batch_kits": "Unavailable (no direct DES batch)",
+        "avg_cycle_time_min": "Unavailable (non-DES support asset)",
+        "total_des_ops": 0
+      },
+      "tooling_allocation": "1.45 m reach, 10 kg payload + compliant pneumatic sander & optical safety light-curtain",
+      "energy_consumption": "4.5 kW connected · 2.8 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 0
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 0.0,
+        "busy_minutes": 0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 32,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Monthly cable-dress & E-stop test; Annual gearbox oil & zero-position mastering",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 13.25,
+      "z": -3.37
+    },
+    "INSPECTION-1": {
+      "machine_id": "INSPECTION-1",
+      "asset_class": "NDT_METROLOGY",
+      "department_id": "frame-qa",
+      "canonical_coords_m": {
+        "x": 9.2,
+        "z": -11
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/ndt_metrology.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Evident OmniScan X3 64 PAUT (5 MHz TFM/FMC) + FARO ScanArm CMM [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.20 × 1.60 × 1.80 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 28.0,
+        "reference_source": "Evident Scientific OmniScan X3 64 Datasheet + SPARK-14 NDT Protocol"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "INSPECTION"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 18.0,
+        "total_des_ops": 316
+      },
+      "tooling_allocation": "5 MHz 64-element phased-array roller probe + CFRP stepped reference block (SPARK-14 BVID)",
+      "energy_consumption": "1.2 kW connected · 0.8 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 47.9,
+        "busy_minutes": 5688.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 16,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Daily couplant & reference-block TCG check; Annual ISO 18563-1 & ISO 10360 CMM calibration",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 10.4,
+      "z": 5.0
+    },
+    "TEST-01": {
+      "machine_id": "TEST-01",
+      "asset_class": "TEST_LAB",
+      "department_id": "iso-lab",
+      "canonical_coords_m": {
+        "x": 4.5,
+        "z": 3.4
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/test_lab.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Instron 8872 (±25 kN) + EFBE ISO 4210-6 Frame/Fork Fatigue Rig [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.00 × 1.80 × 2.30 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 16.0,
+        "reference_source": "Instron 8872 + EFBE Prüftechnik ISO 4210-6 Test Stand Reference"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "Support / Indirect"
+        ],
+        "max_batch_kits": "Unavailable (no direct DES batch)",
+        "avg_cycle_time_min": "Unavailable (non-DES support asset)",
+        "total_des_ops": 0
+      },
+      "tooling_allocation": "ISO 4210-6 pedalling, horizontal & vertical fatigue fixtures + fork braking/impact drop rig",
+      "energy_consumption": "5.5 kW connected · 3.2 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 0
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 0.0,
+        "busy_minutes": 0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 33,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Pre-test load-cell zero & shunt check; Annual ISO 7500-1 Class 0.5 force-transducer calibration",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 10.4,
+      "z": 10.17
+    },
+    "PAINTING-1": {
+      "machine_id": "PAINTING-1",
+      "asset_class": "PAINT_BOOTH",
+      "department_id": "paint-booth",
+      "canonical_coords_m": {
+        "x": 18.8,
+        "z": 11.3
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/paint_booth.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Downdraft Spray Booth + FANUC P-40iA Paint Robot (1.3m Reach) [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "4.20 × 3.20 × 2.80 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 19.0,
+        "reference_source": "FANUC P-40iA Datasheet + VAOS equipment-reference.mjs"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "PAINTING"
+        ],
+        "max_batch_kits": 8,
+        "avg_cycle_time_min": 96.0,
+        "total_des_ops": 40
+      },
+      "tooling_allocation": "HVLP low-VOC 2K primer/base/clear gun + ATEX exhaust filtration + rotating frame jig",
+      "energy_consumption": "18.0 kW connected · 11.0 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 32.3,
+        "busy_minutes": 3840.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 18,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Weekly intake/exhaust filter pressure-drop check; Quarterly VOC/ATEX interlock audit",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 19.17,
+      "z": 8.35
+    },
+    "DRYING-1": {
+      "machine_id": "DRYING-1",
+      "asset_class": "DRYING_OVEN",
+      "department_id": "paint-booth",
+      "canonical_coords_m": {
+        "x": 14.2,
+        "z": 11.3
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/drying_oven.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "45°C–80°C Precision Composite Bake & DP490 Bonding Oven [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.60 × 2.00 × 2.20 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 7.5,
+        "reference_source": "SPARK-13 45°C Secondary-Bonding Cure Mandate"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "DRYING"
+        ],
+        "max_batch_kits": 8,
+        "avg_cycle_time_min": 60.0,
+        "total_des_ops": 40
+      },
+      "tooling_allocation": "45°C DP490 T47i BB secondary-bonding jig + 60°C paint flash-off rack (SPARK-13 mandate)",
+      "energy_consumption": "15.0 kW connected · 9.0 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 0
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 20.2,
+        "busy_minutes": 2400.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 21,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Monthly airflow & damper check; Semi-annual ±2°C thermal uniformity survey",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 16.83,
+      "z": 8.35
+    },
+    "TEST-02": {
+      "machine_id": "TEST-02",
+      "asset_class": "TEST_LAB",
+      "department_id": "iso-lab",
+      "canonical_coords_m": {
+        "x": 8.5,
+        "z": 3.4
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/test_lab.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Instron 8872 (±25 kN) + EFBE ISO 4210-6 Frame/Fork Fatigue Rig [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.00 × 1.80 × 2.30 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 16.0,
+        "reference_source": "Instron 8872 + EFBE Prüftechnik ISO 4210-6 Test Stand Reference"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "Support / Indirect"
+        ],
+        "max_batch_kits": "Unavailable (no direct DES batch)",
+        "avg_cycle_time_min": "Unavailable (non-DES support asset)",
+        "total_des_ops": 0
+      },
+      "tooling_allocation": "ISO 4210-6 pedalling, horizontal & vertical fatigue fixtures + fork braking/impact drop rig",
+      "energy_consumption": "5.5 kW connected · 3.2 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 0
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 0.0,
+        "busy_minutes": 0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 34,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Pre-test load-cell zero & shunt check; Annual ISO 7500-1 Class 0.5 force-transducer calibration",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 12.3,
+      "z": 10.17
+    },
+    "TEST-03": {
+      "machine_id": "TEST-03",
+      "asset_class": "TEST_LAB",
+      "department_id": "iso-lab",
+      "canonical_coords_m": {
+        "x": 12.5,
+        "z": 3.4
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/test_lab.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Instron 8872 (±25 kN) + EFBE ISO 4210-6 Frame/Fork Fatigue Rig [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.00 × 1.80 × 2.30 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 16.0,
+        "reference_source": "Instron 8872 + EFBE Prüftechnik ISO 4210-6 Test Stand Reference"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "Support / Indirect"
+        ],
+        "max_batch_kits": "Unavailable (no direct DES batch)",
+        "avg_cycle_time_min": "Unavailable (non-DES support asset)",
+        "total_des_ops": 0
+      },
+      "tooling_allocation": "ISO 4210-6 pedalling, horizontal & vertical fatigue fixtures + fork braking/impact drop rig",
+      "energy_consumption": "5.5 kW connected · 3.2 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 0
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 0.0,
+        "busy_minutes": 0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 35,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Pre-test load-cell zero & shunt check; Annual ISO 7500-1 Class 0.5 force-transducer calibration",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 10.4,
+      "z": 11.83
+    },
+    "ASSEMBLY-1": {
+      "machine_id": "ASSEMBLY-1",
+      "asset_class": "ASSEMBLY_BAY",
+      "department_id": "production",
+      "canonical_coords_m": {
+        "x": 4.5,
+        "z": -6.7
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/assembly_bay.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Park Tool PRS-3.3-2 Pro Stand + Digital Torque & Di2/AXS Bench [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.00 × 1.50 × 1.80 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 1.2,
+        "reference_source": "Park Tool PRS-3.3-2 + VAOS equipment-reference.mjs"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "ASSEMBLY"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 85.0,
+        "total_des_ops": 79
+      },
+      "tooling_allocation": "100-3D Micro-Adjust clamp, 2–24 N·m digital torque wrench, hydraulic bleed & wheel-truing stand",
+      "energy_consumption": "0.5 kW connected · 0.3 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 56.5,
+        "busy_minutes": 6715.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 11,
+        "bottleneck_tier": "SECONDARY"
+      },
+      "maintenance_schedule": "Monthly torque-wrench verification; Semi-annual ISO 6789 torque calibration",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 3.07,
+      "z": 6.63
+    },
+    "ASSEMBLY-2": {
+      "machine_id": "ASSEMBLY-2",
+      "asset_class": "ASSEMBLY_BAY",
+      "department_id": "production",
+      "canonical_coords_m": {
+        "x": 9.2,
+        "z": -6.7
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/assembly_bay.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Park Tool PRS-3.3-2 Pro Stand + Digital Torque & Di2/AXS Bench [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.00 × 1.50 × 1.80 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 1.2,
+        "reference_source": "Park Tool PRS-3.3-2 + VAOS equipment-reference.mjs"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "ASSEMBLY"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 85.0,
+        "total_des_ops": 79
+      },
+      "tooling_allocation": "100-3D Micro-Adjust clamp, 2–24 N·m digital torque wrench, hydraulic bleed & wheel-truing stand",
+      "energy_consumption": "0.5 kW connected · 0.3 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 56.5,
+        "busy_minutes": 6715.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 12,
+        "bottleneck_tier": "SECONDARY"
+      },
+      "maintenance_schedule": "Monthly torque-wrench verification; Semi-annual ISO 6789 torque calibration",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 5.63,
+      "z": 6.63
+    },
+    "ASSEMBLY-3": {
+      "machine_id": "ASSEMBLY-3",
+      "asset_class": "ASSEMBLY_BAY",
+      "department_id": "production",
+      "canonical_coords_m": {
+        "x": 13.6,
+        "z": -6.7
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/assembly_bay.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Park Tool PRS-3.3-2 Pro Stand + Digital Torque & Di2/AXS Bench [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.00 × 1.50 × 1.80 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 1.2,
+        "reference_source": "Park Tool PRS-3.3-2 + VAOS equipment-reference.mjs"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "ASSEMBLY"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 85.0,
+        "total_des_ops": 79
+      },
+      "tooling_allocation": "100-3D Micro-Adjust clamp, 2–24 N·m digital torque wrench, hydraulic bleed & wheel-truing stand",
+      "energy_consumption": "0.5 kW connected · 0.3 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 56.5,
+        "busy_minutes": 6715.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 13,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Monthly torque-wrench verification; Semi-annual ISO 6789 torque calibration",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 3.07,
+      "z": 10.07
+    },
+    "ASSEMBLY-4": {
+      "machine_id": "ASSEMBLY-4",
+      "asset_class": "ASSEMBLY_BAY",
+      "department_id": "production",
+      "canonical_coords_m": {
+        "x": 18,
+        "z": -6.7
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/assembly_bay.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Park Tool PRS-3.3-2 Pro Stand + Digital Torque & Di2/AXS Bench [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.00 × 1.50 × 1.80 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 1.2,
+        "reference_source": "Park Tool PRS-3.3-2 + VAOS equipment-reference.mjs"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "ASSEMBLY"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 85.0,
+        "total_des_ops": 79
+      },
+      "tooling_allocation": "100-3D Micro-Adjust clamp, 2–24 N·m digital torque wrench, hydraulic bleed & wheel-truing stand",
+      "energy_consumption": "0.5 kW connected · 0.3 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 56.5,
+        "busy_minutes": 6715.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 14,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Monthly torque-wrench verification; Semi-annual ISO 6789 torque calibration",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 5.63,
+      "z": 10.07
+    },
+    "FINAL-QA-01": {
+      "machine_id": "FINAL-QA-01",
+      "asset_class": "NDT_METROLOGY",
+      "department_id": "quality",
+      "canonical_coords_m": {
+        "x": 17,
+        "z": -3.1
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/ndt_metrology.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Evident OmniScan X3 64 PAUT (5 MHz TFM/FMC) + FARO ScanArm CMM [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.20 × 1.60 × 1.80 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 28.0,
+        "reference_source": "Evident Scientific OmniScan X3 64 Datasheet + SPARK-14 NDT Protocol"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "Support / Indirect"
+        ],
+        "max_batch_kits": "Unavailable (no direct DES batch)",
+        "avg_cycle_time_min": "Unavailable (non-DES support asset)",
+        "total_des_ops": 0
+      },
+      "tooling_allocation": "5 MHz 64-element phased-array roller probe + CFRP stepped reference block (SPARK-14 BVID)",
+      "energy_consumption": "1.2 kW connected · 0.8 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 0
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 0.0,
+        "busy_minutes": 0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 36,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Daily couplant & reference-block TCG check; Annual ISO 18563-1 & ISO 10360 CMM calibration",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": -3.6,
+      "z": 5.3
+    },
+    "FINISHED-01": {
+      "machine_id": "FINISHED-01",
+      "asset_class": "STORAGE_RACK",
+      "department_id": "finished",
+      "canonical_coords_m": {
+        "x": 4.5,
+        "z": 7.2
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/storage_rack.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Godrej / Schaefer Heavy-Duty Cantilever & Mould Storage Rack [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "3.00 × 1.20 × 2.80 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 1.5,
+        "reference_source": "WP32 ARCH-D Storage & Mould Rack Spec"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "Support / Indirect"
+        ],
+        "max_batch_kits": "Unavailable (no direct DES batch)",
+        "avg_cycle_time_min": "Unavailable (non-DES support asset)",
+        "total_des_ops": 0
+      },
+      "tooling_allocation": "2,000 kg/level steel mould & FIFO frameset carton racking + Kanban bin labels",
+      "energy_consumption": "0.2 kW connected · 0.1 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 0
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 0.0,
+        "busy_minutes": 0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 37,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Quarterly rack upright/anchor-bolt safety inspection",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": -2.65,
+      "z": 11.3
+    },
+    "DISPATCH-1": {
+      "machine_id": "DISPATCH-1",
+      "asset_class": "PACK_DISPATCH",
+      "department_id": "dispatch",
+      "canonical_coords_m": {
+        "x": 9,
+        "z": 7.2
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/pack_dispatch.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Export Carton Packing, Weigh-Scale & QR Traceability Station [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.80 × 1.60 × 1.10 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 1.5,
+        "reference_source": "VEDM-610 Final Dispatch & Genealogy Traveller"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "Support / Indirect"
+        ],
+        "max_batch_kits": "Unavailable (no direct DES batch)",
+        "avg_cycle_time_min": "Unavailable (non-DES support asset)",
+        "total_des_ops": 0
+      },
+      "tooling_allocation": "5-ply die-cut bike carton jig, 1 g precision frameset scale, thermal UID/serial printer",
+      "energy_consumption": "0.8 kW connected · 0.4 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 0
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 0.0,
+        "busy_minutes": 0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 38,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Quarterly weigh-scale calibration & thermal printhead clean",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": -11.6,
+      "z": 8.35
+    },
+    "OUT-01": {
+      "machine_id": "OUT-01",
+      "asset_class": "CONVEYOR",
+      "department_id": "dispatch",
+      "canonical_coords_m": {
+        "x": 14,
+        "z": 7.2
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/conveyor.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Interroll RM 8110 / Series 1700 Roller Transfer Line (100 kg/m) [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "3.50 × 1.10 × 0.85 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 2.5,
+        "reference_source": "Interroll RM 8110 / Series 1700 + VAOS equipment-reference.mjs"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "Support / Indirect"
+        ],
+        "max_batch_kits": "Unavailable (no direct DES batch)",
+        "avg_cycle_time_min": "Unavailable (non-DES support asset)",
+        "total_des_ops": 0
+      },
+      "tooling_allocation": "50 mm roller bed + barcode/RFID gate scanner for VAOS receiving/dispatch genealogy",
+      "energy_consumption": "1.2 kW connected · 0.7 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 0
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 0.0,
+        "busy_minutes": 0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 39,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Monthly roller bearing & photo-eye inspection; Annual drive-belt service",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": -8.7,
+      "z": 8.35
+    },
+    "TEST-04": {
+      "machine_id": "TEST-04",
+      "asset_class": "TEST_LAB",
+      "department_id": "iso-lab",
+      "canonical_coords_m": {
+        "x": 16.5,
+        "z": 3.4
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/test_lab.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "Instron 8872 (±25 kN) + EFBE ISO 4210-6 Frame/Fork Fatigue Rig [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.00 × 1.80 × 2.30 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 16.0,
+        "reference_source": "Instron 8872 + EFBE Prüftechnik ISO 4210-6 Test Stand Reference"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "Support / Indirect"
+        ],
+        "max_batch_kits": "Unavailable (no direct DES batch)",
+        "avg_cycle_time_min": "Unavailable (non-DES support asset)",
+        "total_des_ops": 0
+      },
+      "tooling_allocation": "ISO 4210-6 pedalling, horizontal & vertical fatigue fixtures + fork braking/impact drop rig",
+      "energy_consumption": "5.5 kW connected · 3.2 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 0
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 0.0,
+        "busy_minutes": 0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 40,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Pre-test load-cell zero & shunt check; Annual ISO 7500-1 Class 0.5 force-transducer calibration",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 12.3,
+      "z": 11.83
+    },
+    "SURFACE_PREP-1": {
+      "machine_id": "SURFACE_PREP-1",
+      "asset_class": "LAYUP_STATION",
+      "department_id": "frame-dressing",
+      "canonical_coords_m": {
+        "x": 12.4,
+        "z": -3.1
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/composite_layup_workbench_lod350.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "ESD Composite Layup & Dressing Bench w/ Vacuum & Laser-Ply Guide [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "2.40 × 1.20 × 0.90 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 1.8,
+        "reference_source": "VEDM-600 Manufacturing Execution Pack + LOD350 Workbench Spec"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "SURFACE_PREP"
+        ],
+        "max_batch_kits": 1,
+        "avg_cycle_time_min": 10.0,
+        "total_des_ops": 316
+      },
+      "tooling_allocation": "V29-D / EK75 & FK75 ply-book jigs, EPS/silicone mandrel rack, debulk vacuum ports",
+      "energy_consumption": "1.8 kW connected · 1.0 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 1
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 26.6,
+        "busy_minutes": 3160.0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 20,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Daily surface wipe & vacuum-line check; Quarterly laser-projector / jig alignment check",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": 16.0,
+      "z": -3.37
+    },
+    "PPE-02": {
+      "machine_id": "PPE-02",
+      "asset_class": "PERSONNEL_SAFETY",
+      "department_id": "quality",
+      "canonical_coords_m": {
+        "x": 19,
+        "z": 7.2
+      },
+      "representation": {
+        "operational_glb": "./assets/machines/personnel_safety.glb",
+        "presentation_blend": null,
+        "is_reference_department": false
+      },
+      "equipment_spec": {
+        "oem_make_model": "EHS Carbon-Dust PPE Airlock, Eyewash & Emergency Shower Station [TIER-2 OEM REF — PO HOLD]",
+        "footprint_m": "1.80 × 1.20 × 2.20 m (W×D×H)",
+        "maintenance_clearance_m": 0.9,
+        "capex_ref_inr_lakh": 0.9,
+        "reference_source": "OSHA/Factories Act Carbon Composite EHS Protocol"
+      },
+      "capacity_and_cycle": {
+        "des_stages": [
+          "Support / Indirect"
+        ],
+        "max_batch_kits": "Unavailable (no direct DES batch)",
+        "avg_cycle_time_min": "Unavailable (non-DES support asset)",
+        "total_des_ops": 0
+      },
+      "tooling_allocation": "P100/FFP3 respirators, antistatic coveralls, Class-D/CO2 fire extinguishers, ANSI Z358.1 eyewash",
+      "energy_consumption": "0.3 kW connected · 0.2 kW avg (WP36 Tier-2 OEM Ref)",
+      "operator_allocation": {
+        "peak_operators_required": 0
+      },
+      "utilisation_and_bottleneck": {
+        "des_utilisation_pct": 0.0,
+        "busy_minutes": 0,
+        "shift_window_minutes": 11880,
+        "bottleneck_rank": 41,
+        "bottleneck_tier": "NON-BOTTLENECK"
+      },
+      "maintenance_schedule": "Weekly eyewash flush test; Monthly fire-extinguisher & PPE stock audit",
+      "engineering_source_and_qualification": {
+        "layout_authority": "VAOS Canonical 44x28m Layout (0.000 m delta)",
+        "des_authority": "WP10/WP17 3,899-Operation Reconciled DES Trace",
+        "qualification_status": "SIMULATED — ENG: AMBER (MATERIAL-01) · PROD & TOOLING: HOLD"
+      },
+      "x": -1.7,
+      "z": 5.3
+    }
+  },
+  "cycle5_presentation": {
+    "updated_at_utc": "2026-12-24T08:03:51.705626+00:00",
+    "render_engine": "Blender 5.3.1 EEVEE AgX (24-64 TAA samples, GTAO, shadows, 2K Poly Haven HDRI)",
+    "render_resolution": "1920x1080",
+    "operational_app_frozen": "app/factory_twin_v5.mjs (36.8 FPS verified baseline, unmodified)",
+    "v28_master_step_sha256_verified": "56a5e12b2ce8736dd6c38bf877d1f7ea37a0395718433cd46a31cc4a26eab151",
+    "asset_provenance_manifest": "sourced_assets_cc0/asset_provenance_manifest.json",
+    "total_cc0_ccby_assets": 12,
+    "freecad_validation_json": "presentation_scenes/v28_brep_export/v28_freecad_validation.json",
+    "freecad_validation_sheet": "presentation_scenes/task3_freecad_v28_cavity_validation.png",
+    "freecad_lower_vs_upper_interference_mm3": 0.0,
+    "blend_scene": "presentation_scenes/ref_dept_cycle5_presentation.blend",
+    "renders_1080p": [
+      "presentation_scenes/cycle5_01_composite_layup_station.png",
+      "presentation_scenes/cycle5_02_heated_press_and_v28_mould.png",
+      "presentation_scenes/cycle5_03_reference_cell_overview.png"
+    ],
+    "comparison_sheet": "presentation_scenes/cycle5_side_by_side_comparison.png"
+  },
+  "workstation_verified": {
+    "hostname": "vaayu",
+    "total_ram_gb": 15.7,
+    "cpu": "12th Gen Intel(R) Core(TM) i3-1215U (8 logical processors)",
+    "verified_at_utc": "2026-12-24T08:40:53.129652+00:00"
+  },
+  "independent_engineering_holds": [
+    {
+      "id": "HOLD-V28-SEAT-TUBE-CLAMP-RF",
+      "component": "V28 seat tube clamp",
+      "displayed_reserve_factor": 0.73,
+      "threshold": 1.0,
+      "status": "REINFORCEMENT_REQUIRED",
+      "independent_of_visual_acceptance": true,
+      "note": "Zero mould interference (0.0 mm3) does NOT establish structural safety, mould manufacturability, or production readiness."
+    }
+  ],
+  "cycle6_presentation": {
+    "updated_at_utc": "2026-12-24T08:40:53.129652+00:00",
+    "render_engine": "Blender 5.3.1 EEVEE AgX (64 TAA samples, GTAO, raytraced reflections/shadows, 2K Poly Haven HDRI)",
+    "render_resolution": "1920x1080",
+    "operational_app_preserved": "app/factory_twin_v5.mjs (36.8 FPS verified baseline)",
+    "wip_counter_note": "dock-telemetry reports 'Carriers visWip/activeKitSet.size kits' explaining multi-kit autoclave batch aggregation (e.g., 15/12 or 16/31).",
+    "v28_master_step_sha256_verified": "56a5e12b2ce8736dd6c38bf877d1f7ea37a0395718433cd46a31cc4a26eab151",
+    "freecad_lower_vs_upper_interference_mm3": 0.0,
+    "blend_scene": "presentation_scenes/ref_dept_cycle6_presentation.blend",
+    "renders_1080p": [
+      "presentation_scenes/cycle6_01_composite_layup_station.png",
+      "presentation_scenes/cycle6_02_heated_press_and_v28_mould.png",
+      "presentation_scenes/cycle6_03_reference_cell_overview.png"
+    ],
+    "comparison_sheet": "presentation_scenes/cycle6_side_by_side_comparison.png",
+    "corrections_applied": [
+      "T01: Removed wooden Poly Haven shelves from cleanroom bay; replaced with anodized aluminium racks + ESD bins",
+      "T02: Replaced blank white RiggedFigure.glb with articulated dressed cleanroom technicians (Tyvek suit, hood, blue mask, goggles, blue nitrile gloves)",
+      "T03: Removed diamond-plate metal_plate texture from V28 moulds & platens; applied smooth CNC-machined brushed 7075 billet / P20 steel + dowel pins + M12 bolts",
+      "T04: Upgraded layup station with 4080 aluminium frame, green laser ply-projection crosshairs, blue release film, 5-ply prepreg stack, breather roll, tacky tape, roller & HMI arm",
+      "T07: Bright cleanroom epoxy floor, insulated white walls, observation glass window, high-bay LED troffers",
+      "T09: Verified V28 STEP master SHA-256 unchanged and preserved V28 seat tube clamp RF=0.73 independent hold"
+    ]
+  },
+  "tier2_oem_readiness": {
+    "updated_at": "2026-12-26T21:34:10",
+    "machines_upgraded": 41,
+    "total_connected_kw_reconciled": 300.1,
+    "total_diversity_kw_reconciled": 186.8,
+    "wp36_canonical_envelope": "300.0 kW connected / 189.8 kW diversity / 315 kVA / 120 CFM / 43.1 TR HVAC",
+    "procurement_authority": "HOLD — Tier-2 Reference Specs for RFQ/Budgeting Only (₹0 Spend)",
+    "glb_upgrades_applied": [
+      "ROBOT-01 -> robot_cell_hero.glb (1,108 KB from Drive)",
+      "AUTOCLAVE-1 -> autoclave_hero_norm.glb (171.4 KB unit-normalized)",
+      "MACHINING-1 -> cnc_trim_hero_norm.glb (105.4 KB unit-normalized)",
+      "FORK_MOULDING-1 -> fork_press_hero.glb (65.7 KB)"
+    ]
+  }
+}

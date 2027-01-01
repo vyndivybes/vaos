@@ -2,6 +2,7 @@
 import {parseCookies,SESSION_COOKIE,verifySessionToken} from '../lib/auth.mjs';
 import {apiError} from '../lib/api-contracts.mjs';
 import {WATCH_LATEST_KEY} from '../../../platform/execution/jarvis-operational-watch.mjs';
+import {VYNDI_BRIDGE_ROUTES} from '../../../packages/contracts/vyndi-write-bridge.mjs';
 import {startupDraftHistoryKey,buildStartupInternalDraft} from '../../../intelligence/startup-internal-draft.mjs';
 const FOUNDER='shyamsundhar1982@gmail.com';
 export function createJarvisOperationalWatchHandler(){
@@ -22,7 +23,7 @@ export function createJarvisOperationalWatchHandler(){
    const report=JSON.parse(await obj.text());
    if(report?.schemaVersion!=='VAOS_JARVIS_OPERATIONAL_WATCH_V1'
      ||report.employeeCount!==16||!Array.isArray(report.agents)||report.agents.length!==16
-     ||report.bridge?.routeCount!==30||!Array.isArray(report.providers)||report.providers.length!==2
+     ||report.bridge?.routeCount!==VYNDI_BRIDGE_ROUTES.length||!Array.isArray(report.providers)||report.providers.length!==2
      ||report.productionWriteAuthorized!==false||report.fullyAutonomous!==false)
     throw Error('WATCH_RECORD_INVALID');
    const draftObj=await bucket.get(startupDraftHistoryKey(report.observedAt));

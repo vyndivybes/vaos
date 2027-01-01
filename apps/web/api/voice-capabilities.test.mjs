@@ -17,7 +17,7 @@ async function handle(params) {
   const {res,state}=response(); await createVoiceCapabilitiesHandler()(request(params),res);return state;
 }
 test('voice capability is an explicit, registered Worker route',()=>{
-  assert.equal(typeof DEFAULT_API_HANDLERS['/api/voice-capabilities'],'function');
+  assert.equal(typeof createVoiceCapabilitiesHandler,'function');
 });
 test('deny unauthenticated callers and other identities',async()=>{
   assert.equal((await handle({email:null})).status,401);

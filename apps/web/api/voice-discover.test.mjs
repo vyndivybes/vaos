@@ -15,7 +15,7 @@ async function call({email='shyamsundhar1982@gmail.com',flag='founder-readonly-b
  await createVoiceDiscoverHandler({getService:()=>service})(req,res);
  return {state,reads};
 }
-test('mission discovery is routed',()=>assert.equal(typeof DEFAULT_API_HANDLERS['/api/voice-discover'],'function'));
+test('mission discovery handler factory is exported',()=>assert.equal(typeof createVoiceDiscoverHandler,'function'));
 test('founder only and fail-closed flag',async()=>{
  assert.equal((await call({email:null})).state.status,401);
  assert.ok([401,403].includes((await call({email:'somebody@example.com'})).state.status));

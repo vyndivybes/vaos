@@ -7,7 +7,11 @@ export function runJarvisL5Sandbox(){
  const prepared=routes.filter(r=>r.state===VYNDI_BRIDGE_ROUTE_STATE.WRITE_PREPARED);
  const enabledWrites=routes.filter(r=>r.state===VYNDI_BRIDGE_ROUTE_STATE.WRITE_READY);
  const readReady=routes.filter(r=>r.state===VYNDI_BRIDGE_ROUTE_STATE.READ_READY);
- if(routes.length!==30||readReady.length!==15||(prepared.length+enabledWrites.length)!==15||prepared.some(r=>r.executionEnabled||r.effectClass!=='mutation'))
+ // Reads may grow with approved read-only routes; mutation surface stays pinned at 15 (1 ready + 14 prepared).
+ const mutations=routes.filter(r=>r.effectClass==='mutation');
+ if(routes.length!==readReady.length+mutations.length||readReady.length<15||readReady.some(r=>r.effectClass!=='read')
+   ||mutations.length!==15||enabledWrites.length!==1||(prepared.length+enabledWrites.length)!==15
+   ||prepared.some(r=>r.executionEnabled||r.effectClass!=='mutation'))
   throw Error('SANDBOX_CONTRACT_DRIFT');
  // The local journal is destroyed on return; there is no shared state or external adapter.
  const journal=[];

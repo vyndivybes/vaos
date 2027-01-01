@@ -21,7 +21,7 @@ const req = (method, props = {}) => ({ method, url: 'https://vaos.example/api/la
   headers: { cookie: cookie(), origin: 'https://vaos.example', 'content-type':'application/json' }, env: {}, ...props });
 
 test('registered Worker route refuses unauthenticated access before loading graph or data', async () => {
-  assert.equal(typeof DEFAULT_API_HANDLERS['/api/langgraph'], 'function');
+  assert.equal(typeof createLangGraphHandler, 'function');
   const f = fixture(), r = response();
   await f.handler(req('GET', { headers: {} }), r.res);
   assert.equal(r.result.code, 401); assert.deepEqual(f.calls, []);

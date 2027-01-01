@@ -11,12 +11,12 @@ import { createVyndiWriteBridgeAdapter, prepareVyndiBridgeEnvelope } from './vyn
 
 const expectedEmployees=new Set([
   'commercial','procurement','inventory','production',
-  'maintenance','finance','people','engineering-configuration','project','orchestrator',
+  'maintenance','finance','people','engineering-configuration','project','orchestrator','knowledge',
 ]);
 
-test('bridge retains original routes plus signed read-only knowledge graph authority',()=>{
-  assert.equal(VYNDI_BRIDGE_ROUTES.length,30);
-  assert.equal(new Set(VYNDI_BRIDGE_ROUTES.map(r=>r.actionType)).size,30);
+test('bridge retains original routes plus signed read-only knowledge graph and ViBPE copilot authority',()=>{
+  assert.equal(VYNDI_BRIDGE_ROUTES.length,31);
+  assert.equal(new Set(VYNDI_BRIDGE_ROUTES.map(r=>r.actionType)).size,31);
   assert.deepEqual(new Set(VYNDI_BRIDGE_ROUTES.map(r=>r.employeeId)),expectedEmployees);
   for(const route of VYNDI_BRIDGE_ROUTES){
     assert.ok(route.verificationRefs.length>0,route.actionType);
@@ -36,14 +36,14 @@ test('bridge retains original routes plus signed read-only knowledge graph autho
 test('Stage-4 keeps fifteen reads live, opens one approved write, and leaves fourteen mutations disabled',()=>{
   const readiness=getVyndiBridgeReadiness();
   assert.equal(readiness.executionEnabled,true);
-  assert.equal(readiness.routeCount,30);
-  assert.equal(readiness.readReady,15);
+  assert.equal(readiness.routeCount,31);
+  assert.equal(readiness.readReady,16);
   assert.equal(readiness.writePrepared,14);
   assert.equal(readiness.writeReady,1);
   assert.deepEqual(readiness.gaps,[]);
   const reads=VYNDI_BRIDGE_ROUTES.filter(r=>r.effectClass===VYNDI_BRIDGE_EFFECT.READ);
   const writes=VYNDI_BRIDGE_ROUTES.filter(r=>r.effectClass===VYNDI_BRIDGE_EFFECT.MUTATION);
-  assert.equal(reads.length,15);
+  assert.equal(reads.length,16);
   assert.ok(reads.every(r=>r.state===VYNDI_BRIDGE_ROUTE_STATE.READ_READY && r.executionEnabled===true));
   const knowledge=getVyndiBridgeRoute('KNOWLEDGE.OBSERVE_VEDM_GRAPH');
   assert.equal(knowledge.effectClass,VYNDI_BRIDGE_EFFECT.READ);

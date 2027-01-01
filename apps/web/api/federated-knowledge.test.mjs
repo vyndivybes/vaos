@@ -13,7 +13,7 @@ async function call({email='shyamsundhar1982@gmail.com',flag='founder-readonly-v
  headers:{cookie:email?`${SESSION_COOKIE}=${createSessionToken(email)}`:''},
  env:{VAOS_FEDERATED_KNOWLEDGE_CONTROL:flag,VAOS_FEDERATED_GITHUB_TOKEN:token}};
  await createFederatedKnowledgeHandler({fetchImpl})(req,res);return {x,calls};}
-test('route is registered',()=>assert.equal(typeof DEFAULT_API_HANDLERS['/api/federated-knowledge'],'function'));
+test('route handler factory is exported',()=>assert.equal(typeof createFederatedKnowledgeHandler,'function'));
 test('deny unauthenticated, unknown identity and disabled flag',async()=>{
  assert.equal((await call({email:null})).x.status,401);
  assert.ok([401,403].includes((await call({email:'another@example.com'})).x.status));

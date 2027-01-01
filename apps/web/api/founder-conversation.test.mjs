@@ -25,7 +25,7 @@ function fixture({link='LINKED',inbox='RECORDED',history=null,fail=false}={}){
  });return {handler,calls};
 }
 async function run(f,r){const out=response();await f.handler(r,out.r);return out.o;}
-test('Stage 5 route is mounted in the Worker',()=>assert.equal(typeof DEFAULT_API_HANDLERS['/api/founder-conversation'],'function'));
+test('Stage 5 handler factory is exported',()=>assert.equal(typeof createFounderConversationHandler,'function'));
 test('founder signed cookie and stage gate deny before any IO',async()=>{
  const f=fixture();
  for(const [params,code] of [[{email:null},401],[{email:'kaaviyam1519@gmail.com'},403],

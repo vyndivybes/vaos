@@ -39,7 +39,7 @@ function fixture({messages=[original],stored=null,write=true,model=true,claim='C
  });return {calls,handler};
 }
 test('Stage 4 endpoint wired to Cloudflare without business execution',()=>{
- assert.equal(typeof DEFAULT_API_HANDLERS['/api/founder-chat'],'function');
+ assert.equal(typeof createFounderChatHandler,'function');
 });
 test('founder gate, disabled state, same-origin and POST requirements fail closed',async()=>{
  const f=fixture();

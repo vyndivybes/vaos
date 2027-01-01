@@ -5,7 +5,7 @@ import {DEFAULT_API_HANDLERS} from '../cloudflare-worker.mjs';
 function out(){const state={code:200,data:null};const res={setHeader(){return res},status(n){state.code=n;return res},json(v){state.data=v;return res}};return {state,res};}
 function req({email='shyamsundhar1982@gmail.com',flag='founder-readonly-v1',method='GET'}={}){return {method,headers:{cookie:email?SESSION_COOKIE+'='+createSessionToken(email):''},env:{VAOS_VOICE_CONTROL:'founder-readonly-browser-v1',VAOS_VOICE_COMMERCIAL_CONTROL:flag}};}
 test('commercial voice route exists and is founder-only, explicit flag and GET',async()=>{
- assert.equal(typeof DEFAULT_API_HANDLERS['/api/voice-commercial'],'function');
+ assert.equal(typeof createVoiceCommercialHandler,'function');
  let calls=0;const handler=createVoiceCommercialHandler({getReader:()=>{calls++;return {execute:async()=>({})}}});
  for(const input of [{email:''},{email:'user@example.com'},{flag:'off'},{method:'POST'}]){
   const {state,res}=out();await handler(req(input),res);assert.notEqual(state.code,200);

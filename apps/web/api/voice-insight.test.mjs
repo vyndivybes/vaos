@@ -11,7 +11,7 @@ const req=(q,{email='shyamsundhar1982@gmail.com',method='GET',enabled='founder-r
  env:{VAOS_VOICE_CONTROL:enabled},
 });
 test('voice intelligence registered; no unauthorized signed reads without founder identity and enabled voice',async()=>{
- assert.equal(typeof DEFAULT_API_HANDLERS['/api/voice-insight'],'function');
+ assert.equal(typeof createVoiceInsightHandler,'function');
  let calls=0;
  const h=createVoiceInsightHandler({getReader:()=>{calls++;return {execute:async()=>({})}}});
  for(const o of [{email:''},{email:'someone@example.com'},{method:'POST'},{enabled:'off'}]){

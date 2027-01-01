@@ -1,6 +1,6 @@
 import { parseCookies, SESSION_COOKIE, verifySessionToken } from '../lib/auth.mjs';
 import { apiError } from '../lib/api-contracts.mjs';
-import { inspectGeminiAdmission } from '../lib/ai-model-gateway.mjs';
+import { createSentinelModelGateway, inspectGeminiAdmission } from '../lib/ai-model-gateway.mjs';
 import { makeCommercialReader } from './voice-commercial.mjs';
 import { proposeStage2Draft } from '../../../platform/execution/stage2-maker-checker-canary.mjs';
 import { getWorkforceBridgeMatrix } from '../../../agents/workforce/vyndi-bridge-adapter.mjs';
@@ -37,6 +37,26 @@ async function readObsidianSnapshotFromR2(env) {
  *   - Obsidian VUIV read-only R2 snapshot (obsidian/vuiv-context-snapshot.json)
  *   - Stage 2 maker-checker draft proposals (never autonomous production writes)
  */
+function makeDefaultGeminiReasoner(env, inspectAdmission) {
+  return async ({ employeeId, question, obsidianNotes, vyndiActionType, vyndiData }) => {
+    const admission = await inspectAdmission({ env, speech: false });
+    if (!admission?.providerEvidenceReady) return null;
+    const { gateway } = createSentinelModelGateway({ env });
+    const context = JSON.stringify({
+      employeeId,
+      vyndiActionType,
+      vyndiData,
+      obsidianNotes: (obsidianNotes || []).map((n) => ({ path: n.path, excerpt: n.excerpt })),
+    }).slice(0, 3500);
+    const out = await gateway.generate({
+      prompt: `You are VAOS canonical digital employee "${employeeId}" (READ_ONLY / PREPARE_ONLY, zero fabricated actuals).\nContext: ${context}\nFounder Question: ${question}\nRespond concisely in 2-4 sentences grounded strictly in the provided context.`,
+      maxOutputTokens: 280,
+    });
+    const text = String(out?.text || out?.output || '').trim();
+    return text ? { mode: 'GEMINI_GOVERNED', summary: text } : null;
+  };
+}
+
 export function createAgentDispatchHandler({
   sessionVerifier = verifySessionToken,
   getReader = makeCommercialReader,
@@ -100,7 +120,9 @@ export function createAgentDispatchHandler({
         vyndiReader: reader,
         submitDraft: submitDraftFactory(req.env, session.email),
         obsidianLoader: () => loadObsidian(req.env),
-        geminiReasoner: geminiReasonerFactory ? geminiReasonerFactory(req.env) : undefined,
+        geminiReasoner: geminiReasonerFactory
+          ? geminiReasonerFactory(req.env)
+          : makeDefaultGeminiReasoner(req.env, inspectAdmission),
       });
       const result = await runner.run({
         employeeId: String(body.employeeId || '').trim(),

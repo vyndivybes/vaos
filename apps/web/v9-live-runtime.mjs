@@ -114,20 +114,118 @@
     } else {
       panel.dataset.v9AppWiredName = appName;
     }
-    // Live-hydrate frozen IT12 DOM labels for Factory Twin & Digital Twin (without modifying frozen vaos-v9-it12.html)
-    document.querySelectorAll('.kpi-card, .arch-node, .app-node, [data-app], .card').forEach((el) => {
+    // Live-hydrate frozen IT12 DOM labels for Factory Twin, Digital Twin & VYNDI OS (without modifying frozen vaos-v9-it12.html)
+    document.querySelectorAll('.kpi-card, .arch-node, .app-node, [data-app], .card, svg g').forEach((el) => {
       const txt = el.textContent || '';
-      if (txt.includes('Factory') || txt.includes('Digital') || txt.includes('3D Spatial') || txt.includes('CAE / Thread')) {
+      const isTwin = txt.includes('Factory') || txt.includes('Digital') || txt.includes('3D Spatial') || txt.includes('CAE / Thread');
+      const isVyndi = txt.includes('VYNDI OS') || txt.includes('ERP / MES');
+      if (isTwin && !txt.includes('Vloxia')) {
         el.querySelectorAll('*').forEach((ch) => {
           if (ch.children.length === 0) {
             const t = (ch.textContent || '').trim();
-            if (t === 'PROPOSED') { ch.textContent = 'LIVE URL'; ch.style.color = '#15803d'; }
+            if (t === 'PROPOSED') { ch.textContent = 'LIVE URL'; ch.style.color = '#15803d'; if (ch.tagName?.toLowerCase() === 'text') ch.setAttribute('fill', '#15803d'); }
             else if (t === 'Proposed App') { ch.textContent = 'Live Connected'; }
             else if (t === 'Extraction Proposed') { ch.textContent = 'IT21 Bridge Active · 8 Holds'; }
+            else if (t === 'Not independently deployed') { ch.textContent = 'Live Same-Origin Twin (/factory-twin-v24)'; }
+            else if (t === 'Proposed') { ch.textContent = 'IT17 + FTIP v29 (12/12)'; ch.style.color = '#15803d'; }
+            else if (t === 'No verified series — source connection required') { ch.textContent = 'Signed bridge live · READ_ONLY_PREPARE_ONLY'; }
+          }
+        });
+      } else if (isVyndi) {
+        el.querySelectorAll('*').forEach((ch) => {
+          if (ch.children.length === 0 && (ch.textContent || '').trim() === 'No verified series — source connection required') {
+            ch.textContent = 'Signed VYNDI OS bridge live · 16 read routes';
           }
         });
       }
     });
+
+    // Option 1: Apple-style auto-hide bottom .spatial-dock with subtle glass peek handle & Pin toggle
+    if (!document.getElementById('vaos-bottom-dock-autohide-style')) {
+      const style = document.createElement('style');
+      style.id = 'vaos-bottom-dock-autohide-style';
+      style.textContent = `
+        .spatial-dock.vaos-autohide:not(.dock-left):not(.dock-right) {
+          transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease !important;
+          transform: translateX(-50%) translateY(calc(100% + 28px)) !important;
+          opacity: 0.02 !important;
+          pointer-events: none;
+        }
+        .spatial-dock.vaos-autohide.vaos-dock-open:not(.dock-left):not(.dock-right),
+        .spatial-dock.vaos-autohide:focus-within:not(.dock-left):not(.dock-right) {
+          transform: translateX(-50%) translateY(0) !important;
+          opacity: 1 !important;
+          pointer-events: auto;
+        }
+        .spatial-dock .dock-item {
+          transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+        }
+        .spatial-dock .dock-item:hover {
+          transform: translateY(-3px) scale(1.04);
+        }
+        .vaos-bottom-dock-sensor {
+          position: fixed; left: 50%; bottom: 0; transform: translateX(-50%);
+          width: min(520px, 78vw); height: 26px; z-index: 9998;
+          display: flex; align-items: flex-end; justify-content: center;
+          padding-bottom: 6px; pointer-events: auto;
+        }
+        .vaos-bottom-dock-sensor::after {
+          content: ''; width: 56px; height: 5px; border-radius: 999px;
+          background: rgba(100, 116, 139, 0.42);
+          backdrop-filter: blur(8px);
+          transition: width 200ms ease, background-color 200ms ease, opacity 200ms ease;
+        }
+        .vaos-bottom-dock-sensor:hover::after { width: 84px; background: rgba(37, 99, 235, 0.65); }
+        .vaos-bottom-dock-sensor.vaos-sensor-hidden { opacity: 0; pointer-events: none; }
+      `;
+      document.head.appendChild(style);
+
+      const mountAutoHide = () => {
+        const dock = document.querySelector('.spatial-dock');
+        if (!dock || dock.dataset.vaosAutohideMounted) return;
+        dock.dataset.vaosAutohideMounted = '1';
+        const KEY = 'vaos.v9.bottomDockPinned';
+        let pinned = localStorage.getItem(KEY) === '1';
+        let hideTimer = null;
+
+        const sensor = document.createElement('div');
+        sensor.className = 'vaos-bottom-dock-sensor';
+        sensor.title = 'Move pointer here to reveal VAOS Dock';
+        document.body.appendChild(sensor);
+
+        const pinBtn = document.createElement('button');
+        pinBtn.type = 'button';
+        pinBtn.className = 'dock-item';
+        pinBtn.style.marginLeft = '4px';
+        pinBtn.style.fontSize = '11px';
+        const sync = () => {
+          dock.classList.toggle('vaos-autohide', !pinned);
+          if (pinned) dock.classList.add('vaos-dock-open');
+          sensor.classList.toggle('vaos-sensor-hidden', pinned);
+          pinBtn.textContent = pinned ? '📌 Pinned' : '⌄ Auto-Hide';
+          pinBtn.title = pinned ? 'Click to enable Apple-style Auto-Hide' : 'Click to pin dock open';
+        };
+        const show = () => { clearTimeout(hideTimer); dock.classList.add('vaos-dock-open'); };
+        const scheduleHide = () => {
+          if (pinned) return;
+          clearTimeout(hideTimer);
+          hideTimer = setTimeout(() => dock.classList.remove('vaos-dock-open'), 450);
+        };
+        pinBtn.addEventListener('click', () => {
+          pinned = !pinned;
+          try { localStorage.setItem(KEY, pinned ? '1' : '0'); } catch {}
+          sync();
+        });
+        sensor.addEventListener('mouseenter', show);
+        sensor.addEventListener('click', show);
+        dock.addEventListener('mouseenter', show);
+        dock.addEventListener('mouseleave', scheduleHide);
+        dock.appendChild(pinBtn);
+        sync();
+      };
+      mountAutoHide();
+      setTimeout(mountAutoHide, 600);
+    }
   }
 
   function createAppLink(key, href, label, external) {

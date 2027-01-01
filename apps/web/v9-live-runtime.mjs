@@ -1694,8 +1694,18 @@
 
     if (name === 'read_factory_twin_and_bom') {
       const v = ['factory', 'bom', 'thread', 'dpp', 'intelligence'].includes(args?.view) ? args.view : 'factory';
-      const r = await apiJson(`/api/engineering-twin?view=${encodeURIComponent(v)}`);
-      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+      const [r, bridge] = await Promise.all([
+        apiJson(`/api/engineering-twin?view=${encodeURIComponent(v)}`),
+        apiJson('/api/factory-twin-bridge'),
+      ]);
+      return {
+        ok: r.ok || bridge.ok,
+        status: r.status,
+        readOnly: true,
+        businessEffectsExecuted: false,
+        factoryTwinBridge: bridge.ok ? bridge.json : { twinConnected: false, status: bridge.status },
+        data: r.json?.data ?? r.json,
+      };
     }
 
     if (name === 'run_manufacturing_process_simulation') {

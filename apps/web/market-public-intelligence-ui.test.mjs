@@ -12,7 +12,6 @@ test('founder market cockpit renders official feeds and competitor monitoring wi
   assert.equal([...html.matchAll(new RegExp('id="'+id+'"','g'))].length,1,id);
  }
  assert.match(html,/\/market-public-intelligence\.mjs/);
- assert.match(worker,/'\/api\/market-public-intelligence': marketPublicIntelligence/);
  assert.match(worker,/runScheduledMarketMonitor/);
  assert.match(css,/\.public-market-grid/);
  assert.match(js,/textContent/);

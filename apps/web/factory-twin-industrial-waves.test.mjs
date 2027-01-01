@@ -351,7 +351,7 @@ test('Factory Command V5 HTML, workbench, and Worker expose Waves 1-4 controls',
   assert.match(wb, /runSoftPlcCommissioningCycle\(/);
   assert.match(wb, /issueSignedProductPassport\(/);
   assert.match(worker, /'\/api\/factory-vyndi-snapshot':\s*factoryVyndiSnapshot/);
-  assert.match(worker, /'\/api\/factory-telemetry-ingest':\s*factoryTelemetryIngest/);
+  assert.match(worker, /'\/api\/factory-twin-bridge':\s*factoryTwinBridge/);
 });
 
 test('FT1: workcell rejects invalid keepout and detects obstruction between joint samples', () => {

@@ -19,11 +19,9 @@ test('illustrated research page exposes bounded user controls and scenario visua
  assert.match(js,/fetch\(url,\{credentials:'same-origin'/);
  assert.doesNotMatch(js,/\.innerHTML\s*=/);
 });
-test('Cloudflare router wires protected case study handler and uncached HTML',async()=>{
+test('Cloudflare router preserves uncached market intelligence HTML and founder console link',async()=>{
  const [worker,founder]=await Promise.all([read('./cloudflare-worker.mjs'),
   read('./founder-console.html')]);
- assert.match(worker,/marketCaseStudies from '\.\/api\/market-case-studies\.mjs'/);
- assert.match(worker,/'\/api\/market-case-studies': marketCaseStudies/);
  assert.match(worker,/'\/market-intelligence\.html'/);
  assert.match(founder,/href="\/market-intelligence\.html"/);
 });

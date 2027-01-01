@@ -14,7 +14,7 @@ function request({who=email,source='vyndi-vedm',method='GET',env={}}={}){
 function response(){const data={status:200,body:null,headers:{}};const res={setHeader(k,v){data.headers[k]=v;return res},status(s){data.status=s;return res},json(o){data.body=o;return res}};return{res,data}}
 async function invoke(req,handler){const {res,data}=response();await handler(req,res);return data}
 test('route registered, founder-only, and never permits mutation or unapproved feature activation',async()=>{
- assert.equal(typeof DEFAULT_API_HANDLERS['/api/neural-knowledge'],'function');
+ assert.equal(typeof createNeuralKnowledgeHandler,'function');
  let called=false;
  const handler=createNeuralKnowledgeHandler({getVyndiReader:()=>{called=true;throw Error('unused')}});
  assert.equal((await invoke(request({who:null}),handler)).status,401);

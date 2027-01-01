@@ -150,6 +150,7 @@ export function classifyWorkerRoute(routePath) {
     '/api/ag-ui/agent-exchange',
     '/api/engineering-knowledge',
     '/api/vibpe-copilot',
+    '/api/agent-dispatch',
     '/api/factory-dpp-sign',
     '/api/factory-digital-thread',
     '/api/factory-vyndi-snapshot',

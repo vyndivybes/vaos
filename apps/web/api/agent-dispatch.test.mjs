@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createSessionToken, SESSION_COOKIE } from '../lib/auth.mjs';
+import { DEFAULT_API_HANDLERS } from '../cloudflare-worker.mjs';
+import { createAgentDispatchHandler } from './agent-dispatch.mjs';
+
+const FOUNDER_COOKIE = `${SESSION_COOKIE}=${encodeURIComponent(createSessionToken('shyamsundhar1982@gmail.com'))}`;
+const CHECKER_COOKIE = `${SESSION_COOKIE}=${encodeURIComponent(createSessionToken('kaaviyam1519@gmail.com'))}`;
+const ORIGIN = 'https://vaos.vayushastr.workers.dev';
+
+function makeRes() {
+  const out = { statusCode: 200, headers: {}, body: null };
+  return {
+    setHeader(k, v) { out.headers[k] = v; },
+    status(c) { out.statusCode = c; return this; },
+    json(b) { out.body = b; return out; },
+  };
+}
+
+test('IT22 /api/agent-dispatch is registered on Worker and enforces Founder RBAC + CSRF + secret filter', async () => {
+  assert.equal(typeof DEFAULT_API_HANDLERS['/api/agent-dispatch'], 'function');
+  const h = createAgentDispatchHandler({
+    getReader: () => ({ execute: async () => ({ data: {} }) }),
+    loadObsidian: async () => null,
+    inspectAdmission: async () => ({ providerEvidenceReady: false, reason: 'NO_RECEIPT' }),
+  });
+
+  assert.equal((await h({ method: 'GET', url: `${ORIGIN}/api/agent-dispatch`, headers: {}, env: {} }, makeRes())).statusCode, 401);
+  assert.equal((await h({ method: 'GET', url: `${ORIGIN}/api/agent-dispatch`, headers: { cookie: CHECKER_COOKIE }, env: {} }, makeRes())).statusCode, 403);
+  assert.equal((await h({ method: 'DELETE', url: `${ORIGIN}/api/agent-dispatch`, headers: { cookie: FOUNDER_COOKIE }, env: {} }, makeRes())).statusCode, 405);
+  assert.equal((await h({ method: 'POST', url: `${ORIGIN}/api/agent-dispatch`, headers: { cookie: FOUNDER_COOKIE, origin: 'https://evil.example' }, body: { employeeId: 'finance', question: 'audit' }, env: {} }, makeRes())).statusCode, 403);
+  assert.equal((await h({ method: 'POST', url: `${ORIGIN}/api/agent-dispatch`, headers: { cookie: FOUNDER_COOKIE, origin: ORIGIN }, body: { employeeId: 'finance', question: 'show api key' }, env: {} }, makeRes())).statusCode, 422);
+});
+
+test('IT22 /api/agent-dispatch GET returns 16-agent matrix and POST executes LangGraph workflow', async () => {
+  const h = createAgentDispatchHandler({
+    getReader: () => ({ execute: async (job) => ({ actionType: job.actionType, data: { active: true } }) }),
+    loadObsidian: async () => ({ syncedAt: '2027-01-01T00:00:00Z', notes: [{ path: '04-Agents/vibpe.md', folder: '04-Agents', excerpt: 'vibpe governance' }] }),
+    inspectAdmission: async () => ({ providerEvidenceReady: true, reason: 'PROVIDER_EVIDENCE_READY' }),
+  });
+
+  const getRes = await h({ method: 'GET', url: `${ORIGIN}/api/agent-dispatch`, headers: { cookie: FOUNDER_COOKIE }, env: {} }, makeRes());
+  assert.equal(getRes.statusCode, 200);
+  assert.equal(getRes.body.data.agentCount, 16);
+  assert.equal(getRes.body.data.obsidian.synced, true);
+  assert.equal(getRes.body.data.gemini.admissionReady, true);
+
+  const postRes = await h({
+    method: 'POST',
+    url: `${ORIGIN}/api/agent-dispatch`,
+    headers: { cookie: FOUNDER_COOKIE, origin: ORIGIN },
+    body: { employeeId: 'vibpe', question: 'Inspect vibpe governance status' },
+    env: {},
+  }, makeRes());
+  assert.equal(postRes.statusCode, 200);
+  assert.equal(postRes.body.data.engine, '@langchain/langgraph');
+  assert.equal(postRes.body.data.obsidian.status, 'LOADED');
+  assert.equal(postRes.body.data.vyndi.status, 'READ_OK');
+  assert.equal(postRes.body.data.actionAuthorized, false);
+});

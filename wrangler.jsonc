@@ -52,7 +52,8 @@
   },
   "triggers": {
     "crons": [
-      "7,22,37,52 * * * *",
+      // Paused until full launch (~3 months) to avoid 96x/day Neon DB wake-ups.
+      // Post-launch target: 4x/day during IST working hours (e.g. "7 4,7,10,13 * * 1-6").
       "*/5 * * * *"
     ]
   },

@@ -55,7 +55,7 @@ test('scheduler rejects unsupported mission discovery payload and unbounded requ
 test('Cloudflare schedules bounded worker execution without exposing a public runner route', async () => {
   const { readFile } = await import('node:fs/promises');
   const wrangler = JSON.parse(await readFile(new URL('../../wrangler.jsonc', import.meta.url), 'utf8'));
-  assert.deepEqual(wrangler.triggers.crons,[CRONS.a01,CRONS.health]);
+  assert.deepEqual(wrangler.triggers.crons,[CRONS.health]);
   assert.deepEqual(planScheduledRoutes({cron:CRONS.health,scheduledTime:Date.UTC(2026,11,10,0,0)}),[CRONS.health,CRONS.hourly]);
   for(const minute of [7,22,37,52])assert.deepEqual(planScheduledRoutes({cron:CRONS.a01,scheduledTime:Date.UTC(2026,11,10,0,minute)}),[CRONS.a01]);
   const worker = await readFile(new URL('../../apps/web/cloudflare-worker.mjs', import.meta.url), 'utf8');

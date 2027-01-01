@@ -60,7 +60,7 @@ test('Independent database watchdog schedules every 60 minutes, without credenti
 });
 test('Native Cloudflare cron is scheduled and legacy GitHub job is manual emergency-only',()=>{
   const y=workflow();
-  assert.deepEqual(cloudflareConfig().triggers.crons,[CRONS.a01,CRONS.health]);
+  assert.deepEqual(cloudflareConfig().triggers.crons,[CRONS.health]);
   assert.deepEqual(planScheduledRoutes({cron:CRONS.health,scheduledTime:Date.UTC(2026,11,10,0,0)}),[CRONS.health,CRONS.hourly]);
   assert.match(cloudflareWorker(),/runCloudflareInfisicalHealth/);
   assert.doesNotMatch(y,/^  schedule:/m);

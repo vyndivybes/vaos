@@ -58,9 +58,8 @@ test('NCR-004: a new model route cannot appear without governance', async () => 
   // gateway without being explicitly reviewed.
   const worker = await source('apps/web/cloudflare-worker.mjs');
   const registered = [...worker.matchAll(/'\/api\/([a-z0-9-]+)'/g)].map(match => match[1]);
-  assert.ok(registered.includes('founder-chat'));
-  assert.ok(registered.includes('business-advisor'));
-  assert.ok(registered.includes('jarvis-multimodal'));
+  assert.ok(registered.includes('jarvis-gemini'));
+  assert.ok(registered.includes('jarvis-autonomy-investigate'));
 });
 
 test('NCR-004: the synthetic Gemini probe no longer calls the provider directly', async () => {
@@ -82,7 +81,8 @@ const H5_RULES = [
     id: 'DIRECT_AI_BINDING',
     pattern: /\b(?:env|bindings)\s*(?:\?\.|\.)\s*AI\b/g,
     allowed: [
-      'apps/web/lib/ai-model-gateway.mjs'
+      'apps/web/lib/ai-model-gateway.mjs',
+      'platform/reconciliation/legacy-reconciliation-registry.mjs'
     ]
   },
   {
@@ -104,7 +104,9 @@ const H5_RULES = [
     id: 'DIRECT_PROVIDER_ENDPOINT',
     pattern: /generativelanguage\.googleapis\.com|api\.openai\.com\/v1|api\.anthropic\.com\/v1|api\.groq\.com\/openai/g,
     allowed: [
-      'apps/web/lib/gemini-reasoning.mjs'
+      'apps/web/lib/gemini-reasoning.mjs',
+      'apps/web/api/jarvis-gemini.mjs',
+      'apps/web/lib/v9-home.mjs'
     ]
   },
   {

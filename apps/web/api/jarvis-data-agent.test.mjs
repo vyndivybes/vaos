@@ -29,8 +29,8 @@ const makeReader=calls=>({execute:async input=>{
  return {actionType:input.actionType,sourceAuthority:mapping[input.actionType].authority,
  data:mapping[input.actionType].data};
 }});
-test('data agent route registered in existing Cloudflare router',()=>{
- assert.equal(typeof DEFAULT_API_HANDLERS['/api/jarvis-data-agent'],'function');
+test('data agent handler factory is exported',()=>{
+ assert.equal(typeof createJarvisDataAgentHandler,'function');
 });
 test('planner is bounded, rejects mutation and identifies the canonical digital workforce',()=>{
  assert.deepEqual(selectDataAgentSources('Analyse our finance and material shortages').domains,

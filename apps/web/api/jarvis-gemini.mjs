@@ -58,7 +58,7 @@ export const CUSTOM_VOCABULARY=Object.freeze([
 export const GEMINI_CAPABILITY_MANIFEST=Object.freeze({
   totalIntegrated:49,
   excluded:Object.freeze(['live_avatars_mp4']),
-  liveToolsCount:67,
+  liveToolsCount:68,
   enterpriseMemoryIT13:true,
   workforceIntelligenceIT14:true,
   workforceOrchestrationIT15:true,
@@ -810,6 +810,11 @@ function liveToolDeclarations(){
       name:'query_vibpe_copilot',
       description:'Query VYNDI OS ViBPE Co-Pilot 2.0 (governed-record priority controls, operational audits, live specialist queries, and optimizer checks) over the HMAC-signed read-only bridge (COPILOT.QUERY_VIBPE). Zero writes, zero fabricated answers.',
       parameters:{type:'OBJECT',properties:{question:{type:'STRING',description:'Bounded non-secret engineering, ERP, or operational control question (3-1800 chars).'}},required:['question']},
+    },
+    {
+      name:'dispatch_digital_employee',
+      description:'Dispatch any of the 16 canonical VAOS LangGraph digital employees (security, orchestrator, project, vibpe, qa, risk, knowledge, release, commercial, procurement, inventory, production, maintenance, finance, people, engineering-configuration) to read live Obsidian VUIV + VYNDI OS data, reason with governed Gemini, and optionally prepare a Stage 2 Maker-Checker draft (zero autonomous production writes).',
+      parameters:{type:'OBJECT',properties:{employeeId:{type:'STRING',description:'One of the 16 canonical agent IDs.'},question:{type:'STRING',description:'Bounded non-secret task or question (3-1800 chars).'},draftActionType:{type:'STRING',description:'Optional Stage 2 draft actionType (e.g., PROCUREMENT.CREATE_PO, MAINTENANCE.OPEN_WORK_ORDER, FINANCE.PREPARE_PAYMENT, ENGINEERING.CONFIGURATION_CHANGE).'}},required:['employeeId','question']},
     },
   ];
 }

@@ -1828,6 +1828,31 @@
       return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
     }
 
+    if (name === 'query_vibpe_copilot') {
+      const r = await apiJson('/api/vibpe-copilot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: String(args?.question || '').trim() }),
+      });
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
+    if (name === 'dispatch_digital_employee') {
+      const payload = {
+        employeeId: String(args?.employeeId || 'orchestrator').trim(),
+        question: String(args?.question || '').trim(),
+      };
+      if (args?.draftActionType) {
+        payload.draftRequest = { actionType: String(args.draftActionType).trim(), payload: {} };
+      }
+      const r = await apiJson('/api/agent-dispatch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      return { ok: r.ok, status: r.status, readOnly: true, businessEffectsExecuted: false, data: r.json?.data ?? r.json };
+    }
+
     if (name === 'read_factory_twin_and_bom') {
       const v = ['factory', 'bom', 'thread', 'dpp', 'intelligence'].includes(args?.view) ? args.view : 'factory';
       const [r, bridge] = await Promise.all([

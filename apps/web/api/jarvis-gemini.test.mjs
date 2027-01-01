@@ -195,21 +195,21 @@ test('LIVE_TOKEN binds 35 read-only autonomous UI/telemetry/Gemini/IT13-memory t
     'read_operational_commissioning_status','read_release_gates_and_rollback_playbook','run_commissioning_readiness_drill',
     'read_federated_engineering_os','record_veloxis_studio_handoff','run_federated_vyndi_sync',
     'read_startup_investor_bank_kpis','compute_bank_cma_and_unit_economics','run_governed_rsi_improvement_cycle',
-    'query_vibpe_copilot',
+    'query_vibpe_copilot','dispatch_digital_employee',
   ]){
     assert.ok(declNames.includes(expected),`missing tool ${expected}`);
   }
-  assert.equal(declNames.length,67);
+  assert.equal(declNames.length,68);
   assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',context:'x'.repeat(6001)}))).status,422);
   assert.equal((await h(req({operation:'LIVE_TOKEN',voice:'Kore',tools:'yes'}))).status,422);
 });
 
-test('GET status exposes 49 integrated Gemini capabilities, 67 Live tools (IT13-IT21), and excludes Live Avatars (#3)',async()=>{
+test('GET status exposes 49 integrated Gemini capabilities, 68 Live tools (IT13-IT22), and excludes Live Avatars (#3)',async()=>{
   const h=make(async()=>ok({}));
   const d=(await body(await h({...req(undefined),method:'GET'}))).data;
   assert.equal(d.capabilities.totalIntegrated,49);
   assert.deepEqual(d.capabilities.excluded,['live_avatars_mp4']);
-  assert.equal(d.capabilities.liveToolsCount,67);
+  assert.equal(d.capabilities.liveToolsCount,68);
   assert.equal(d.capabilities.enterpriseMemoryIT13,true);
   assert.equal(d.capabilities.workforceIntelligenceIT14,true);
   assert.equal(d.capabilities.workforceOrchestrationIT15,true);

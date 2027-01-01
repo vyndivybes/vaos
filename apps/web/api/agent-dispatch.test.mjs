@@ -57,4 +57,10 @@ test('IT22 /api/agent-dispatch GET returns 16-agent matrix and POST executes Lan
   assert.equal(postRes.body.data.obsidian.status, 'LOADED');
   assert.equal(postRes.body.data.vyndi.status, 'READ_OK');
   assert.equal(postRes.body.data.actionAuthorized, false);
+
+  const briefRes = await h({ method: 'GET', url: `${ORIGIN}/api/agent-dispatch?brief=morning`, headers: { cookie: FOUNDER_COOKIE }, env: {} }, makeRes());
+  assert.equal(briefRes.statusCode, 200);
+  assert.equal(briefRes.body.data.schemaVersion, 'VAOS_MORNING_FOUNDER_BRIEF_V1');
+  assert.equal(briefRes.body.data.cards.length, 3);
+  assert.equal(briefRes.body.data.actionAuthorized, false);
 });

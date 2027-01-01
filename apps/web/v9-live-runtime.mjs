@@ -263,6 +263,74 @@
       };
       mountAutoHide();
       setTimeout(mountAutoHide, 600);
+
+      // IT23: 1-Click Morning Founder Brief button + theme-aware modal
+      const mountMorningBrief = () => {
+        if (document.getElementById('vaos-morning-brief-btn')) return;
+        const anchor = [...document.querySelectorAll('button')].find((b) => (b.textContent || '').includes('KPIs·Bank·RSI'));
+        if (!anchor || !anchor.parentElement) return;
+        const btn = document.createElement('button');
+        btn.id = 'vaos-morning-brief-btn';
+        btn.type = 'button';
+        btn.className = anchor.className;
+        btn.textContent = '☀ Morning Brief';
+        btn.title = 'Run 1-Click LangGraph Morning Founder Brief (Obsidian + VYNDI + Stage 2)';
+        btn.addEventListener('click', async () => {
+          let overlay = document.getElementById('vaos-morning-brief-modal');
+          if (!overlay) {
+            overlay = document.createElement('div');
+            overlay.id = 'vaos-morning-brief-modal';
+            overlay.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,0.52);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px;';
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+            document.body.appendChild(overlay);
+          }
+          const box = document.createElement('div');
+          box.style.cssText = 'width:min(760px,94vw);max-height:86vh;overflow:auto;border-radius:18px;padding:22px 24px;background:var(--surface,#fff);color:var(--ink,#0f172a);border:1px solid var(--border,rgba(15,23,42,0.12));box-shadow:0 24px 60px rgba(0,0,0,0.28);';
+          box.textContent = 'Running LangGraph Morning Founder Brief across Orchestrator, Finance, Procurement & Security…';
+          overlay.replaceChildren(box);
+          try {
+            const resp = await fetch('/api/agent-dispatch?brief=morning', { cache: 'no-store' });
+            const json = await resp.json();
+            const d = json?.data;
+            if (!resp.ok || !d) throw new Error(json?.error?.message || 'Brief unavailable');
+            box.textContent = '';
+            const hdr = document.createElement('div');
+            hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;';
+            const h = document.createElement('h3');
+            h.style.margin = '0';
+            h.textContent = '☀ Morning Founder Brief — LangGraph 16-Agent Sweep';
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'btn-pill';
+            close.textContent = 'Close';
+            close.onclick = () => overlay.remove();
+            hdr.append(h, close);
+            const meta = document.createElement('div');
+            meta.style.cssText = 'font-size:12px;opacity:0.75;margin-bottom:14px;';
+            meta.textContent = `Obsidian VUIV: ${d.obsidianSynced ? `${d.obsidianNoteCount} notes synced` : 'Not synced'} · Gemini Admission: ${d.geminiAdmissionReady ? 'READY' : 'DETERMINISTIC FALLBACK'} · Advisory Only (0 autonomous writes)`;
+            box.append(hdr, meta);
+            for (const c of d.cards || []) {
+              const card = document.createElement('div');
+              card.style.cssText = 'padding:14px 16px;border-radius:12px;margin-bottom:10px;border:1px solid var(--border,rgba(15,23,42,0.12));background:var(--surface-2,rgba(148,163,184,0.08));';
+              const top = document.createElement('div');
+              top.style.cssText = 'display:flex;justify-content:space-between;font-weight:600;margin-bottom:6px;';
+              const t = document.createElement('span'); t.textContent = c.title;
+              const s = document.createElement('span'); s.style.cssText = 'font-size:11px;color:var(--accent,#2563eb);'; s.textContent = c.status;
+              top.append(t, s);
+              const p = document.createElement('p');
+              p.style.cssText = 'margin:0;font-size:13px;line-height:1.5;';
+              p.textContent = c.summary;
+              card.append(top, p);
+              box.appendChild(card);
+            }
+          } catch (err) {
+            box.textContent = `Could not load Morning Brief: ${err?.message || 'error'}`;
+          }
+        });
+        anchor.parentElement.insertBefore(btn, anchor);
+      };
+      mountMorningBrief();
+      setTimeout(mountMorningBrief, 800);
     }
   }
 

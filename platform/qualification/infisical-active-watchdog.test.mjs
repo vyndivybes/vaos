@@ -26,7 +26,7 @@ test('temporary commissioning lease is promoted and revoked',()=>{
   assert.match(assertion,/last_authenticated_at/);
 });
 test('Cloudflare native watchdog supersedes GitHub schedule, preserving manual disable',()=>{
-  assert.deepEqual(cloudflareConfig.triggers.crons,[CRONS.a01,CRONS.health]);
+  assert.deepEqual(cloudflareConfig.triggers.crons,[CRONS.health]);
   assert.deepEqual(planScheduledRoutes({cron:CRONS.health,scheduledTime:Date.UTC(2026,11,10,0,0)}),[CRONS.health,CRONS.hourly]);
   assert.match(worker,/runCloudflareInfisicalHealth/);
   assert.match(worker,/isCloudflareInfisicalHealthEnabled/);

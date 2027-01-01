@@ -65,6 +65,7 @@ import agUiExchange from './api/ag-ui-exchange.mjs';
 import {runScheduledAgentExchange} from '../../platform/execution/jarvis-agent-exchange.mjs';
 import engineeringKnowledge from './api/engineering-knowledge.mjs';
 import vibpeCopilot from './api/vibpe-copilot.mjs';
+import agentDispatch from './api/agent-dispatch.mjs';
 import groupPortfolio from './api/group-portfolio.mjs';
 import historicalKnowledgeIndex from './api/historical-knowledge-index.mjs';
 import historicalKnowledgeSearch from './api/historical-knowledge-search.mjs';
@@ -192,6 +193,7 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   // IT17 Read-Only Engineering, VEDM & Digital Product Passport Feeds (V28 CAD Protected)
   '/api/engineering-knowledge': engineeringKnowledge,
   '/api/vibpe-copilot': vibpeCopilot,
+  '/api/agent-dispatch': agentDispatch,
   '/api/factory-dpp-sign': factoryDppSign,
   '/api/factory-digital-thread': factoryDigitalThread,
   '/api/factory-vyndi-snapshot': factoryVyndiSnapshot,

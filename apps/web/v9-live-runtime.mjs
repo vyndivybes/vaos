@@ -149,6 +149,18 @@
       });
     });
 
+    // Hydrate direct sibling SVG <text> nodes for Factory & Digital in Specialist Architecture diagram
+    document.querySelectorAll('svg text').forEach((t) => {
+      const lbl = (t.textContent || '').trim();
+      if (lbl === 'Factory' || lbl === 'Digital') {
+        const sub = t.nextElementSibling;
+        if (sub && (sub.textContent || '').trim() === 'PROPOSED') {
+          sub.textContent = 'LIVE URL';
+          sub.setAttribute('fill', 'var(--ok, #15803d)');
+        }
+      }
+    });
+
     // Live-probe JARVIS Gemini admission on load so #jwEngineBadge & #jwGeminiConnStatus reflect real readiness
     if (!window.__VAOS_GEMINI_BADGE_PROBED__) {
       window.__VAOS_GEMINI_BADGE_PROBED__ = true;

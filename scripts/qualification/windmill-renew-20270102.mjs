@@ -73,6 +73,11 @@ async function renew(stores,approval){
  const fresh=runs.map(([checkId,id,aid])=>({checkId,evidenceClass:'live',authorityRef:'github-actions:'+id,
   evidenceRefs:['https://github.com/vyndivybes/vaos/actions/runs/'+id,'github:artifact:'+aid]}));
  fresh.push({checkId:'owner-scoped-renewal-20270102',evidenceClass:'manual',authorityRef:approval,evidenceRefs:[approval]});
+ // Check existing gates before appending any new records.
+ const pending=new Set(fresh.map(row=>row.checkId));
+ for(const [id,check] of Object.entries(engine.assess(providerId,capability).checks)){
+  if(!pending.has(id))assert.equal(check.status,'PASSED','Unmet prerequisite: '+id);
+ }
  for(const row of fresh)await engine.recordEvidence({...target,...row,outcome:'pass'});
  await restore();
  const result=engine.assess(providerId,capability);
@@ -82,12 +87,36 @@ async function renew(stores,approval){
 }
 
 const env=process.env;
-assert.equal(env.GITHUB_REPOSITORY,'vyndivybes/vaos');
-assert.equal(env.GITHUB_REF,'refs/heads/main');
-assert.equal(env.GITHUB_EVENT_NAME,'workflow_dispatch');
-assert.equal(env.GITHUB_ACTOR,'vyndivybes');
-assert.match(env.GITHUB_RUN_ID,/^\d+$/);
-assert.equal(env.CONFIRM,'RENEW_PING_ONLY_365');
-await verify();
-await renew(createAutomationFabricSupabaseStores({url:'https://jjzycduoujbmiegqfiud.supabase.co',serverSecret:env.WINDMILL_RENEWAL_RPC_SECRET}),
- 'https://github.com/vyndivybes/vaos/actions/runs/'+env.GITHUB_RUN_ID);
+const mode=process.argv[2];
+const workflow='.github/workflows/windmill-renew-20270102.yml';
+if(mode==='--verify'){
+ assert.equal(env.GITHUB_REPOSITORY,'vyndivybes/vaos');
+ assert.equal(env.GITHUB_REF,'refs/heads/main');
+ assert.equal(env.GITHUB_EVENT_NAME,'workflow_dispatch');
+ assert.equal(env.GITHUB_ACTOR,'vyndivybes');
+ assert.equal(env.CONFIRM,'RENEW_PING_ONLY_365');
+ await verify();
+ console.log('Reviewed three live evidence runs. No database access.');
+}else{
+ assert.equal(mode,'--apply');
+ const id=process.argv[3];
+ assert.match(id||'',/^\d+$/);
+ const approval=await github('runs/'+id);
+ assert.equal(approval.path,workflow);
+ assert.equal(approval.head_repository.full_name,'vyndivybes/vaos');
+ assert.equal(approval.head_branch,'main');
+ assert.equal(approval.event,'workflow_dispatch');
+ assert.equal(approval.actor.login,'vyndivybes');
+ assert.equal(approval.run_attempt,1);
+ assert.equal(approval.conclusion,'success');
+ const jobs=await github('runs/'+id+'/jobs');
+ assert.ok(jobs.jobs.some(j=>j.name==='verify-renewal'&&j.conclusion==='success'&&
+  j.steps.some(step=>step.name==='Verify renewal evidence'&&step.conclusion==='success')));
+ await verify();
+ assert.ok(env.VAOS_DB_RPC_SECRET,'Authorized VAOS operator environment required');
+ const stores=createAutomationFabricSupabaseStores({
+  url:'https://jjzycduoujbmiegqfiud.supabase.co',serverSecret:env.VAOS_DB_RPC_SECRET,
+  fetchImpl:(url,options)=>fetch(url,{...options,redirect:'error'})
+ });
+ await renew(stores,'https://github.com/vyndivybes/vaos/actions/runs/'+id);
+}

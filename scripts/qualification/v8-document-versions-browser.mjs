@@ -1,16 +1,16 @@
-// Browser qualification for the V8-native engineering source document manager.
+// V9 browser parity qualification for the retained engineering source document manager.
 import assert from 'node:assert/strict';
 import {mkdir,readFile} from 'node:fs/promises';
 import {resolve,sep,extname} from 'node:path';
 import {chromium} from 'playwright';
-import {serveV8Home,V8_LIVE_PARITY_CONTROL} from '../../apps/web/lib/v8-home.mjs';
+import {serveV9Home,V9_HOME_CONTROL} from '../../apps/web/lib/v9-home.mjs';
 
 const root=resolve('apps/web'),base='https://vaos.vayushastr.workers.dev';
-const output=resolve('qualification-evidence/v8-document-versions');
+const output=resolve('qualification-evidence/v9-document-versions');
 await mkdir(output,{recursive:true});
-const html=await readFile(resolve(root,'vaos-v8.html'));
-const shell=await serveV8Home({request:new Request(base+'/v8'),kind:'preview',
- env:{VAOS_V8_HOME_CONTROL:V8_LIVE_PARITY_CONTROL},
+const html=await readFile(resolve(root,'vaos-v9-it12.html'));
+const shell=await serveV9Home({request:new Request(base+'/v9'),kind:'v9',
+ env:{VAOS_V9_HOME_CONTROL:V9_HOME_CONTROL},
  readSession:async()=>({authenticated:true,email:'shyamsundhar1982@gmail.com'}),
  assetFetcher:async()=>new Response(html,{headers:{'content-type':'text/html'}})});
 assert.equal(shell.status,200);
@@ -18,6 +18,46 @@ const shellHtml=await shell.text(),csp=shell.headers.get('content-security-polic
 const mime={'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml',
  '.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.html':'text/html','.wasm':'application/wasm','.json':'application/json'};
 const browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{})});
+// Exercise the native KPI drawer on the same authenticated V9 shell as engineering.
+// All summary reads are intercepted. No model writes, provider calls or RSI cycles.
+async function qualifyKpiDrawer(page,width,height){
+ const metric=value=>({value});
+ const summary={
+  compositeEnterpriseIndex:71,
+  dynamicIndices:Object.fromEntries(['SI','IRI','MRI','FVI','ERGI','WOI','BCRI','UEI'].map((key,i)=>[key,{score:70+i}])),
+  stakeholderModelPack:{
+   bankMetrics:{dscr:{value:1.62,status:'MODEL'},icr:metric(3),currentRatio:metric(2),debtToEquity:metric(1),facr:metric(2)},
+   investorMetrics:{unitEconomics:{contributionMarginPct:metric(32)},growth:{ltvToCac:metric(4)}},
+   analystMetrics:{manufacturing:{oeePct:metric(81),firstPassYieldPct:metric(93)},capitalEfficiency:{rocePct:metric(15)}}
+  },
+  liveTelemetry:{vyndiObservedCount:2,vyndiTotalDomains:15,vyndiStatus:'PARTIAL'},
+  vyndiLiveActuals:{financeStatements:{status:'HOLD'},financeLedger:{postedEntriesCount:0},
+   commercialPipeline:{salesOrdersCount:4},openPurchaseOrders:{openPosCount:1},workforceAuthority:{peopleCount:3}},
+  rsi:{mode:'REVIEW_ONLY',persistedCyclesCount:0},statutoryCompliance:{verifiedCount:1,total:7},
+  governance:{fabricatedRecords:0,autoApplyToProduction:false}
+ };
+ let unavailable=false;
+ const endpoint=base+'/api/enterprise-kpis-rsi?view=summary';
+ const respond=route=>route.fulfill(unavailable?json({error:'unavailable'},503):json({data:summary}));
+ await page.route(endpoint,respond);
+ const open=page.locator('#v9KpiRsiBtn'),body=page.locator('#v9KpiRsiDrawerBody'),close=page.locator('#v9KpiRsiCloseBtn');
+ await open.click();
+ await body.getByText(/Composite 71/).waitFor({state:'visible'});
+ const displayed=await body.textContent();
+ for(const value of ['SI:70','UEI:77','1.62x','32%','81%','2/15','GL: 0','Orders: 4','REVIEW_ONLY','autoApplyToProduction: false'])
+  assert.ok(displayed.includes(value),'missing KPI evidence: '+value);
+ assert.deepEqual(await body.locator('a[download]').evaluateAll(links=>links.map(a=>new URL(a.href).searchParams.get('pack')).sort()),
+  ['analyst','cma','investor','statutory']);
+ await close.click();
+ unavailable=true;
+ await open.click();
+ await body.getByText(/unavailable .*503/).waitFor({state:'visible'});
+ assert.doesNotMatch(await body.innerText(),/Composite 71|1\.62x/);
+ await close.click();
+ await page.unroute(endpoint,respond);
+ console.log('V9 KPI BROWSER PASS (synthetic summary and outage)',width,height);
+}
+
 const docs=[];
 const json=(data,status=200)=>({status,contentType:'application/json',body:JSON.stringify(data)});
 try{
@@ -29,7 +69,7 @@ try{
   await page.route('**/*',async route=>{
    const url=new URL(route.request().url());
    if(url.origin!==base)return route.abort();
-   if(url.pathname==='/v8')return route.fulfill({status:200,contentType:'text/html',
+   if(url.pathname==='/v9')return route.fulfill({status:200,contentType:'text/html',
     headers:{'content-security-policy':csp},body:shellHtml});
    if(url.pathname==='/api/session')return route.fulfill(json({authenticated:true,email:'shyamsundhar1982@gmail.com'}));
    if(url.pathname==='/api/v8/document-versions'&&route.request().method()!=='DELETE'){
@@ -67,7 +107,9 @@ try{
     return route.fulfill({status:200,contentType:mime[extname(file)]||'application/octet-stream',body:await readFile(file)});
    }catch{return route.fulfill({status:404,body:'Fixture asset unavailable'});}
   });
-  await page.goto(base+'/v8#tool/product-engineering',{waitUntil:'domcontentloaded'});
+  await page.goto(base+'/v9',{waitUntil:'domcontentloaded'});
+  await qualifyKpiDrawer(page,width,height);
+  await page.locator('#v9EngineeringTwinBtn').click();
   await page.getByRole('heading',{name:'Product Twin & Engineering Control',exact:true}).waitFor({state:'visible'});
 
   await page.getByRole('heading',{name:'Engineering BOM & Manufacturing Evidence',exact:true}).waitFor({state:'visible'});
@@ -95,13 +137,15 @@ try{
   const picker=page.locator('input[type=file][accept=".step,.stp,.xlsx"]');
   await picker.setInputFiles({name:'frame.step',mimeType:'application/step',buffer:Buffer.from('ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;')});
   await page.getByRole('button',{name:'Upload selected files'}).click();
-  await page.getByText(/V1/).waitFor({state:'visible'});
+  const versions=page.locator('.v8-document-version-row');
+  await versions.getByText('V1',{exact:true}).waitFor({state:'visible'});
   await picker.setInputFiles({name:'frame.step',mimeType:'application/step',buffer:Buffer.from("ISO-10303-21;\\nHEADER;\\nFILE_NAME('frame-v2');\\nENDSEC;\\nDATA;\\nENDSEC;\\nEND-ISO-10303-21;")});
   await page.getByRole('button',{name:'Upload selected files'}).click();
-  await page.getByText(/V2/).waitFor({state:'visible'});
+  await versions.getByText('V2',{exact:true}).waitFor({state:'visible'});
   assert.equal(docs[0].versions.length,2);
   assert.equal(docs[0].activeVersionId,null,'new upload must not silently replace active version');
-  await page.getByRole('button',{name:'Set active'}).last().click();
+  await versions.filter({has:page.getByText('V2',{exact:true})}).getByRole('button',{name:'Set active'}).click();
+  await versions.getByText('V2 · ACTIVE',{exact:true}).waitFor({state:'visible'});
   assert.equal(docs[0].activeVersionId,docs[0].versions[1].versionId);
   const download=page.waitForEvent('download');
   await page.getByRole('button',{name:'Download'}).first().click();
@@ -120,6 +164,6 @@ try{
   assert.ok(await page.locator('.v8-document-versions').evaluate(n=>n.getBoundingClientRect().right<=innerWidth+2),'document manager must fit the viewport');
   await page.screenshot({path:resolve(output,'product-engineering-documents-'+width+'.png'),fullPage:true});
   await page.close();
-  console.log('V8 DOCUMENT VERSION BROWSER PASS',width,height);
+  console.log('V9 DOCUMENT VERSION BROWSER PASS',width,height);
  }
 }finally{await browser.close()}

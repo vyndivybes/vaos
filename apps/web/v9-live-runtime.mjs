@@ -298,7 +298,7 @@
             hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;';
             const h = document.createElement('h3');
             h.style.margin = '0';
-            h.textContent = '☀ Morning Founder Brief — LangGraph 16-Agent Sweep';
+            h.textContent = '☀ Morning Founder Brief — 4-Agent Briefing';
             const close = document.createElement('button');
             close.type = 'button';
             close.className = 'btn-pill';
@@ -2554,8 +2554,19 @@
           <button type="button" id="v9TwinCloseBtn" class="btn-pill" style="font-size:12px;">✕ Close</button>
         </div>
         <div id="v9TwinDrawerBody" style="font-size:13px;line-height:1.5;">Loading live IT17 Engineering & Factory Twin summary…</div>
+        <section id="v9EngineeringWorkspace" style="min-width:0;max-width:100%;overflow-wrap:anywhere;"></section>
       </div>`;
       document.body.appendChild(modal);
+      const engineeringHost = modal.querySelector('#v9EngineeringWorkspace');
+      try {
+        const { mountV8ProductEngineering, PRODUCT_ENGINEERING_LINKS } = await import('./v8-product-engineering.mjs');
+        mountV8ProductEngineering(engineeringHost, { onOpen: (id) => {
+          const link = PRODUCT_ENGINEERING_LINKS.find(item => item.id === id);
+          if (link) window.open(link.href, '_blank', 'noopener');
+        } });
+      } catch {
+        engineeringHost.textContent = 'Engineering workspace unavailable.';
+      }
       modal.querySelector('#v9TwinCloseBtn')?.addEventListener('click', () => { modal.style.display = 'none'; });
       modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
     } else {

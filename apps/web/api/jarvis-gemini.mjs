@@ -895,7 +895,8 @@ export function createJarvisGeminiHandler({
     if(!session)return json(401,{error:'UNAUTHENTICATED'});
     const role=roleFor(session);
     if(!role)return json(403,{error:'ROLE_DENIED'});
-    if(req.env?.VAOS_JARVIS_GEMINI_CONTROL!==JARVIS_GEMINI_CONTROL)return json(409,{error:'JARVIS_GEMINI_DISABLED'});
+    const jarvisCtrl=req.env?.VAOS_JARVIS_GEMINI_CONTROL||(()=>{try{return JSON.parse(req.env?.VAOS_FEATURE_FLAGS||'{}')?.VAOS_JARVIS_GEMINI_CONTROL;}catch{return null;}})();
+    if(jarvisCtrl!==JARVIS_GEMINI_CONTROL)return json(409,{error:'JARVIS_GEMINI_DISABLED'});
 
     const identity=inferenceIdentity(session);
 

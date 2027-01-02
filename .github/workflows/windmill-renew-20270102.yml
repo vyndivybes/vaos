@@ -13,7 +13,7 @@ concurrency:
   group: windmill-scoped-renewal
   cancel-in-progress: false
 jobs:
-  renew:
+  verify-renewal:
     if: github.ref == 'refs/heads/main' && github.actor == 'vyndivybes' && inputs.confirm == 'RENEW_PING_ONLY_365'
     environment: windmill-renewal
     runs-on: ubuntu-latest
@@ -25,9 +25,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
-      - name: Verify evidence and qualify through the VAOS control plane
+      - name: Verify renewal evidence
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          WINDMILL_RENEWAL_RPC_SECRET: ${{ secrets.WINDMILL_RENEWAL_RPC_SECRET }}
           CONFIRM: ${{ inputs.confirm }}
-        run: node scripts/qualification/windmill-renew-20270102.mjs
+        run: node scripts/qualification/windmill-renew-20270102.mjs --verify

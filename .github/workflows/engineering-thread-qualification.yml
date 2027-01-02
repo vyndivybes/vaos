@@ -2,6 +2,10 @@ name: Canonical engineering thread qualification
 on:
   pull_request:
     paths:
+      - 'scripts/qualification/v8-document-versions-browser.mjs'
+      - 'apps/web/lib/v9-home.mjs'
+      - 'apps/web/v9-live-runtime.mjs'
+      - 'apps/web/vaos-v9-it12.html'
       - 'apps/web/engineering-thread*'
       - 'apps/web/factory-twin-clt-engine.mjs'
       - 'packages/composite-laminate/**'
@@ -27,6 +31,10 @@ on:
   push:
     branches: [main]
     paths:
+      - 'scripts/qualification/v8-document-versions-browser.mjs'
+      - 'apps/web/lib/v9-home.mjs'
+      - 'apps/web/v9-live-runtime.mjs'
+      - 'apps/web/vaos-v9-it12.html'
       - 'apps/web/engineering-thread*'
       - 'apps/web/factory-twin-clt-engine.mjs'
       - 'packages/composite-laminate/**'

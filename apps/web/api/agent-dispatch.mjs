@@ -2,7 +2,7 @@ import { parseCookies, SESSION_COOKIE, verifySessionToken } from '../lib/auth.mj
 import { apiError } from '../lib/api-contracts.mjs';
 import { createSentinelModelGateway, inspectGeminiAdmission } from '../lib/ai-model-gateway.mjs';
 import { makeCommercialReader } from './voice-commercial.mjs';
-import { getStage2CanaryStatus, proposeStage2Draft } from '../../../platform/execution/stage2-maker-checker-canary.mjs';
+import { STAGE2_STATE_KEY, proposeStage2Draft } from '../../../platform/execution/stage2-maker-checker-canary.mjs';
 import { getWorkforceBridgeMatrix } from '../../../agents/workforce/vyndi-bridge-adapter.mjs';
 import {
   createLangGraph16AgentRunner,
@@ -37,6 +37,20 @@ async function readObsidianSnapshotFromR2(env) {
  *   - Obsidian VUIV read-only R2 snapshot (obsidian/vuiv-context-snapshot.json)
  *   - Stage 2 maker-checker draft proposals (never autonomous production writes)
  */
+async function readVerifiedPendingDrafts(env) {
+  try {
+    const bucket = env?.VAOS_ARTIFACTS;
+    if (typeof bucket?.get !== 'function') return null;
+    const obj = await bucket.get(STAGE2_STATE_KEY);
+    if (!obj) return null;
+    const state = await obj.json();
+    if (!Array.isArray(state?.proposals) || state.proposals.some(p => !p || typeof p.status !== 'string')) return null;
+    return state.proposals.filter(p => p.status === 'PENDING_CHECKER_APPROVAL');
+  } catch {
+    return null;
+  }
+}
+
 function makeDefaultGeminiReasoner(env, inspectAdmission) {
   return async ({ employeeId, question, obsidianNotes, vyndiActionType, vyndiData }) => {
     const admission = await inspectAdmission({ env, speech: false });
@@ -90,14 +104,13 @@ export function createAgentDispatchHandler({
             ? geminiReasonerFactory(req.env)
             : makeDefaultGeminiReasoner(req.env, inspectAdmission),
         });
-        const [orch, fin, proc, sec, stage2] = await Promise.all([
+        const [orch, fin, proc, sec, pendingDrafts] = await Promise.all([
           runner.run({ employeeId: 'orchestrator', question: 'Summarize live enterprise BI and top operational priority.' }),
           runner.run({ employeeId: 'finance', question: 'Summarize accounting workbench and seed capital posture.' }),
           runner.run({ employeeId: 'procurement', question: 'Summarize open material shortages and PO readiness.' }),
           runner.run({ employeeId: 'security', question: 'Summarize statutory P0 governance clocks and identity posture.' }),
-          getStage2CanaryStatus(req.env).catch(() => ({ proposals: [], receipts: [] })),
+          readVerifiedPendingDrafts(req.env),
         ]);
-        const pendingDrafts = (stage2?.proposals || []).filter((p) => p.status === 'PENDING_CHECKER_APPROVAL');
         return res.status(200).json({
           data: {
             schemaVersion: 'VAOS_MORNING_FOUNDER_BRIEF_V1',
@@ -127,11 +140,13 @@ export function createAgentDispatchHandler({
                 id: 'stage2_approvals',
                 title: '3. Pending Stage 2 Maker-Checker Drafts',
                 agent: 'stage2-maker-checker',
-                status: pendingDrafts.length > 0 ? `${pendingDrafts.length} PENDING` : '0 PENDING',
-                summary: pendingDrafts.length > 0
+                status: pendingDrafts === null ? 'UNKNOWN' : `${pendingDrafts.length} PENDING`,
+                summary: pendingDrafts === null
+                  ? 'Stage 2 approval state unavailable or unverified. Check the approval queue directly.'
+                  : pendingDrafts.length > 0
                   ? `${pendingDrafts.length} prepare-only draft(s) awaiting your checker review in Stage 2.`
-                  : 'Zero pending Stage 2 drafts. All 7 permanent human-only locks remain active.',
-                pendingDrafts: pendingDrafts.slice(0, 5).map((d) => ({ draftId: d.draftId, actionType: d.actionType, status: d.status })),
+                  : 'Zero pending Stage 2 drafts in the retrieved approval state.',
+                pendingDrafts: pendingDrafts === null ? null : pendingDrafts.slice(0, 5).map((d) => ({ draftId: d.draftId, actionType: d.actionType, status: d.status })),
               },
             ],
             actionAuthorized: false,

@@ -1,4 +1,4 @@
-﻿import {featureControl} from './lib/feature-flags.mjs';
+import {featureControl} from './lib/feature-flags.mjs';
 import {runScheduledKpiRsiSnapshot} from '../../platform/kpi/enterprise-kpi-bank-investor-rsi.mjs';
 import {runKpiAnomalyMissionTrigger} from '../../platform/workforce/kpi-anomaly-mission-trigger.mjs';
 import {runFounderWorkspaceDigest} from '../../platform/execution/google-founder-daily-brief.mjs';
@@ -88,6 +88,7 @@ import { readMissionDepartment } from './lib/mission-department-reader.mjs';
 import { invokeCloudflareHandler } from './lib/cloudflare-adapter.mjs';
 import {runSlackFounderAgent} from '../../platform/execution/slack-founder-agent.mjs';
 import {handleSlackEvent} from './api/slack-events.mjs';
+import {handleVyndiEventHook} from './api/vyndi-event-hook.mjs';
 import enterpriseOntology from './api/enterprise-ontology.mjs';
 import tenantsApi from './api/tenants.mjs';
 import v8DocumentVersions from './api/v8-document-versions.mjs';
@@ -656,6 +657,9 @@ const logicalWorker = {
   async fetch(request, env, ctx) {
     if (new URL(request.url).pathname === '/api/slack/events') {
       return handleSlackEvent(request, env, ctx);
+    }
+    if (new URL(request.url).pathname === '/api/vyndi-event-hook') {
+      return handleVyndiEventHook(request, env);
     }
     if (!env?.ASSETS || typeof env.ASSETS.fetch !== 'function') {
       return jsonError(503, 'ASSET_BINDING_UNAVAILABLE', 'Static asset binding is unavailable');

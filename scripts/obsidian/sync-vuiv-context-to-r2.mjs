@@ -70,8 +70,8 @@ function main() {
   console.log(`Built Obsidian VUIV snapshot: ${notes.length} notes -> ${OUT_FILE}`);
   if (upload) {
     execFileSync(process.platform === 'win32' ? 'npx.cmd' : 'npx', [
-      'wrangler', 'r2', 'object', 'put', R2_OBJECT, '--file', OUT_FILE, '--content-type', 'application/json',
-    ], { stdio: 'inherit' });
+      'wrangler', 'r2', 'object', 'put', R2_OBJECT, '--file', OUT_FILE, '--content-type', 'application/json', '--remote',
+    ], { stdio: 'inherit', shell: process.platform === 'win32', cwd: path.resolve(path.dirname(OUT_FILE), '..') });
     console.log(`Uploaded read-only Obsidian snapshot to R2: ${R2_OBJECT}`);
   } else {
     console.log('Dry-run complete. Re-run with --upload-r2 to sync to Cloudflare R2.');

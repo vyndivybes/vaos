@@ -2,7 +2,7 @@ import { parseCookies, SESSION_COOKIE, verifySessionToken } from '../lib/auth.mj
 import { apiError } from '../lib/api-contracts.mjs';
 import { createSentinelModelGateway, inspectGeminiAdmission } from '../lib/ai-model-gateway.mjs';
 import { makeCommercialReader } from './voice-commercial.mjs';
-import { proposeStage2Draft } from '../../../platform/execution/stage2-maker-checker-canary.mjs';
+import { getStage2CanaryStatus, proposeStage2Draft } from '../../../platform/execution/stage2-maker-checker-canary.mjs';
 import { getWorkforceBridgeMatrix } from '../../../agents/workforce/vyndi-bridge-adapter.mjs';
 import {
   createLangGraph16AgentRunner,
@@ -79,6 +79,66 @@ export function createAgentDispatchHandler({
       try { snapshot = await loadObsidian(req.env); } catch {}
       let admission = null;
       try { admission = await inspectAdmission({ env: req.env, speech: false }); } catch {}
+      const reqUrl = URL.canParse(req.url) ? new URL(req.url) : null;
+      if (reqUrl?.searchParams.get('brief') === 'morning') {
+        const reader = getReader(req.env);
+        const runner = createLangGraph16AgentRunner({
+          vyndiReader: reader,
+          submitDraft: submitDraftFactory(req.env, session.email),
+          obsidianLoader: async () => snapshot,
+          geminiReasoner: geminiReasonerFactory
+            ? geminiReasonerFactory(req.env)
+            : makeDefaultGeminiReasoner(req.env, inspectAdmission),
+        });
+        const [orch, fin, proc, sec, stage2] = await Promise.all([
+          runner.run({ employeeId: 'orchestrator', question: 'Summarize live enterprise BI and top operational priority.' }),
+          runner.run({ employeeId: 'finance', question: 'Summarize accounting workbench and seed capital posture.' }),
+          runner.run({ employeeId: 'procurement', question: 'Summarize open material shortages and PO readiness.' }),
+          runner.run({ employeeId: 'security', question: 'Summarize statutory P0 governance clocks and identity posture.' }),
+          getStage2CanaryStatus(req.env).catch(() => ({ proposals: [], receipts: [] })),
+        ]);
+        const pendingDrafts = (stage2?.proposals || []).filter((p) => p.status === 'PENDING_CHECKER_APPROVAL');
+        return res.status(200).json({
+          data: {
+            schemaVersion: 'VAOS_MORNING_FOUNDER_BRIEF_V1',
+            generatedAt: new Date().toISOString(),
+            engine: '@langchain/langgraph',
+            obsidianSynced: Boolean(snapshot && Array.isArray(snapshot.notes)),
+            obsidianNoteCount: Array.isArray(snapshot?.notes) ? snapshot.notes.length : 0,
+            geminiAdmissionReady: Boolean(admission?.providerEvidenceReady),
+            cards: [
+              {
+                id: 'statutory_p0',
+                title: '1. Statutory P0 & Governance Clocks',
+                agent: 'security',
+                status: sec.vyndi.status,
+                summary: sec.reasoning.summary,
+                obsidianRefs: sec.obsidian.matchedNotes.map((n) => n.path),
+              },
+              {
+                id: 'operations_and_twin',
+                title: '2. VYNDI OS Operations, Procurement & Finance',
+                agent: 'orchestrator+procurement+finance',
+                status: `${orch.vyndi.status} / ${proc.vyndi.status} / ${fin.vyndi.status}`,
+                summary: `${proc.reasoning.summary} ${fin.reasoning.summary}`,
+                obsidianRefs: [...new Set([...orch.obsidian.matchedNotes, ...proc.obsidian.matchedNotes].map((n) => n.path))].slice(0, 4),
+              },
+              {
+                id: 'stage2_approvals',
+                title: '3. Pending Stage 2 Maker-Checker Drafts',
+                agent: 'stage2-maker-checker',
+                status: pendingDrafts.length > 0 ? `${pendingDrafts.length} PENDING` : '0 PENDING',
+                summary: pendingDrafts.length > 0
+                  ? `${pendingDrafts.length} prepare-only draft(s) awaiting your checker review in Stage 2.`
+                  : 'Zero pending Stage 2 drafts. All 7 permanent human-only locks remain active.',
+                pendingDrafts: pendingDrafts.slice(0, 5).map((d) => ({ draftId: d.draftId, actionType: d.actionType, status: d.status })),
+              },
+            ],
+            actionAuthorized: false,
+            productionWriteAuthorized: false,
+          },
+        });
+      }
       return res.status(200).json({
         data: {
           engine: '@langchain/langgraph',

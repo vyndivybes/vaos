@@ -1,7 +1,5 @@
 name: Windmill one-time scoped renewal
 on:
-  push:
-    branches: [fix/windmill-scoped-renewal-20270102]
   workflow_dispatch:
     inputs:
       confirm:
@@ -15,27 +13,6 @@ concurrency:
   group: windmill-scoped-renewal
   cancel-in-progress: false
 jobs:
-  verify-access:
-    if: github.event_name == 'push' && github.repository == 'vyndivybes/vaos' && github.actor == 'vyndivybes'
-    permissions: {}
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    steps:
-      - name: Check authenticated Windmill state read without checkout or writes
-        env:
-          KEY: ${{ secrets.VAOS_DB_RPC_SECRET }}
-        run: |
-          node --input-type=module <<'NODE'
-          if (!process.env.KEY) throw Error('Missing credential');
-          const r=await fetch('https://jjzycduoujbmiegqfiud.supabase.co/functions/v1/vaos-control',{
-            method:'POST',redirect:'error',headers:{'Content-Type':'application/json','x-vaos-server-key':process.env.KEY},
-            body:JSON.stringify({operation:'providerStateGet',payload:{providerId:'windmill'}})
-          });
-          if(!r.ok)throw Error('Windmill access denied HTTP '+r.status);
-          const s=await r.json();
-          if(s.providerId!=='windmill'||s.activation?.authorized!==false||s.qualificationScope?.businessWritesAllowed!==false)throw Error('Scope mismatch');
-          console.log('Windmill state read verified, production and business writes denied');
-          NODE
   renew:
     if: github.ref == 'refs/heads/main' && github.actor == 'vyndivybes' && inputs.confirm == 'RENEW_PING_ONLY_365'
     environment: windmill-renewal
@@ -51,6 +28,6 @@ jobs:
       - name: Verify evidence and qualify through the VAOS control plane
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          WINDMILL_RENEWAL_RPC_SECRET: ${{ secrets.VAOS_DB_RPC_SECRET }}
+          WINDMILL_RENEWAL_RPC_SECRET: ${{ secrets.WINDMILL_RENEWAL_RPC_SECRET }}
           CONFIRM: ${{ inputs.confirm }}
         run: node scripts/qualification/windmill-renew-20270102.mjs

@@ -328,6 +328,70 @@
           }
         });
         anchor.parentElement.insertBefore(btn, anchor);
+
+        // IT24: Drop-a-PDF Auto-Verification + CFO What-If Modeling triggers
+        const mkToolBtn = (id, label, title, onClick) => {
+          const b = document.createElement('button');
+          b.id = id; b.type = 'button'; b.className = anchor.className;
+          b.textContent = label; b.title = title; b.addEventListener('click', onClick);
+          anchor.parentElement.insertBefore(b, anchor);
+        };
+        const openIntelModal = (title, builder) => {
+          const ov = document.createElement('div');
+          ov.style.cssText = 'position:fixed;inset:0;z-index:10055;background:rgba(15,23,42,0.52);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px;';
+          ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
+          const box = document.createElement('div');
+          box.style.cssText = 'width:min(680px,94vw);max-height:86vh;overflow:auto;border-radius:18px;padding:22px 24px;background:var(--surface,#fff);color:var(--ink,#0f172a);border:1px solid var(--border,rgba(15,23,42,0.12));box-shadow:0 24px 60px rgba(0,0,0,0.28);';
+          const hdr = document.createElement('div');
+          hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;';
+          const h = document.createElement('h3'); h.style.margin = '0'; h.textContent = title;
+          const cl = document.createElement('button'); cl.type = 'button'; cl.className = 'btn-pill'; cl.textContent = 'Close'; cl.onclick = () => ov.remove();
+          hdr.append(h, cl); box.appendChild(hdr);
+          builder(box); ov.appendChild(box); document.body.appendChild(ov);
+        };
+
+        mkToolBtn('vaos-pdf-verify-btn', '📄 Verify PDF', 'SHA-256 + Governed Gemini PDF/Document Auto-Verification', () => {
+          openIntelModal('📄 Drop-a-PDF Auto-Verification (SHA-256 + R2 Receipt)', (box) => {
+            const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.pdf,.png,.jpg,.jpeg,.txt'; inp.style.marginBottom = '12px';
+            const out = document.createElement('pre'); out.style.cssText = 'white-space:pre-wrap;font-size:12px;padding:12px;border-radius:10px;background:rgba(148,163,184,0.12);'; out.textContent = 'Select an MCA filing, CA trial balance, supplier quote, or ISO 4210 report (max 4 MB). Raw bytes are never stored.';
+            inp.addEventListener('change', async () => {
+              const f = inp.files?.[0]; if (!f) return;
+              out.textContent = `Hashing & verifying ${f.name}…`;
+              const buf = await f.arrayBuffer();
+              let bin = ''; const u8 = new Uint8Array(buf); for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+              const r = await fetch('/api/founder-intel-tools', {
+                method: 'POST', headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ action: 'verify_document_pdf', fileName: f.name, mimeType: f.type || 'application/pdf', documentType: 'mca_filing', base64: btoa(bin) }),
+              });
+              const j = await r.json();
+              out.textContent = JSON.stringify(j?.data ?? j, null, 2);
+            });
+            box.append(inp, out);
+          });
+        });
+
+        mkToolBtn('vaos-cfo-whatif-btn', '📊 CFO What-If', 'Deterministic 12-Month Seed Runway & Prepreg Sensitivity Model', () => {
+          openIntelModal('📊 CFO & Plant What-If Model (₹2 Cr Seed Plan)', (box) => {
+            const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;';
+            const prepreg = document.createElement('input'); prepreg.type = 'number'; prepreg.value = '12'; prepreg.style.width = '70px'; prepreg.title = 'Prepreg cost delta %';
+            const units = document.createElement('input'); units.type = 'number'; units.value = '6'; units.style.width = '60px'; units.title = 'Units/month';
+            const run = document.createElement('button'); run.type = 'button'; run.className = 'btn-pill btn-primary'; run.textContent = 'Run 12-Mo Model';
+            const out = document.createElement('pre'); out.style.cssText = 'white-space:pre-wrap;font-size:12px;padding:12px;border-radius:10px;background:rgba(148,163,184,0.12);'; out.textContent = 'Adjust Prepreg Δ% and Units/mo, then click Run 12-Mo Model.';
+            run.onclick = async () => {
+              out.textContent = 'Computing deterministic 12-month cash runway…';
+              const r = await fetch('/api/founder-intel-tools', {
+                method: 'POST', headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ action: 'run_cfo_whatif_model', prepregCostDeltaPct: Number(prepreg.value), unitsPerMonth: Number(units.value), secondAutoclaveMonth: 6 }),
+              });
+              const j = await r.json();
+              const d = j?.data;
+              out.textContent = d ? JSON.stringify({ classification: d.classification, summary: d.summary, reasoningMode: d.reasoningMode, commentary: d.commentary }, null, 2) : JSON.stringify(j, null, 2);
+            };
+            const l1 = document.createElement('label'); l1.style.fontSize = '12px'; l1.textContent = 'Prepreg Δ%: '; l1.appendChild(prepreg);
+            const l2 = document.createElement('label'); l2.style.fontSize = '12px'; l2.textContent = 'Units/mo: '; l2.appendChild(units);
+            row.append(l1, l2, run); box.append(row, out);
+          });
+        });
       };
       mountMorningBrief();
       setTimeout(mountMorningBrief, 800);

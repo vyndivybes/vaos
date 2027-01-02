@@ -65,6 +65,7 @@ import {runScheduledAgentExchange} from '../../platform/execution/jarvis-agent-e
 import engineeringKnowledge from './api/engineering-knowledge.mjs';
 import vibpeCopilot from './api/vibpe-copilot.mjs';
 import agentDispatch from './api/agent-dispatch.mjs';
+import founderIntelTools from './api/founder-intel-tools.mjs';
 import groupPortfolio from './api/group-portfolio.mjs';
 import historicalKnowledgeIndex from './api/historical-knowledge-index.mjs';
 import historicalKnowledgeSearch from './api/historical-knowledge-search.mjs';
@@ -193,6 +194,7 @@ export const DEFAULT_API_HANDLERS = Object.freeze({
   '/api/engineering-knowledge': engineeringKnowledge,
   '/api/vibpe-copilot': vibpeCopilot,
   '/api/agent-dispatch': agentDispatch,
+  '/api/founder-intel-tools': founderIntelTools,
   '/api/factory-dpp-sign': factoryDppSign,
   '/api/factory-digital-thread': factoryDigitalThread,
   '/api/factory-vyndi-snapshot': factoryVyndiSnapshot,

@@ -96,13 +96,15 @@ try{
   const picker=page.locator('input[type=file][accept=".step,.stp,.xlsx"]');
   await picker.setInputFiles({name:'frame.step',mimeType:'application/step',buffer:Buffer.from('ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;')});
   await page.getByRole('button',{name:'Upload selected files'}).click();
-  await page.locator('.v8-document-version-row').filter({hasText:/\bV1\b/}).waitFor({state:'visible'});
+  const versions=page.locator('.v8-document-version-row');
+  await versions.getByText('V1',{exact:true}).waitFor({state:'visible'});
   await picker.setInputFiles({name:'frame.step',mimeType:'application/step',buffer:Buffer.from("ISO-10303-21;\\nHEADER;\\nFILE_NAME('frame-v2');\\nENDSEC;\\nDATA;\\nENDSEC;\\nEND-ISO-10303-21;")});
   await page.getByRole('button',{name:'Upload selected files'}).click();
-  await page.locator('.v8-document-version-row').filter({hasText:/\bV2\b/}).waitFor({state:'visible'});
+  await versions.getByText('V2',{exact:true}).waitFor({state:'visible'});
   assert.equal(docs[0].versions.length,2);
   assert.equal(docs[0].activeVersionId,null,'new upload must not silently replace active version');
-  await page.getByRole('button',{name:'Set active'}).last().click();
+  await versions.filter({has:page.getByText('V2',{exact:true})}).getByRole('button',{name:'Set active'}).click();
+  await versions.getByText('V2 · ACTIVE',{exact:true}).waitFor({state:'visible'});
   assert.equal(docs[0].activeVersionId,docs[0].versions[1].versionId);
   const download=page.waitForEvent('download');
   await page.getByRole('button',{name:'Download'}).first().click();

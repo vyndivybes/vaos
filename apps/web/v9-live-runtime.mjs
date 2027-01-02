@@ -298,7 +298,7 @@
             hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;';
             const h = document.createElement('h3');
             h.style.margin = '0';
-            h.textContent = '☀ Morning Founder Brief — LangGraph 16-Agent Sweep';
+            h.textContent = '☀ Morning Founder Brief — 4-Agent Briefing';
             const close = document.createElement('button');
             close.type = 'button';
             close.className = 'btn-pill';

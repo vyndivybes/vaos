@@ -151,6 +151,7 @@ export function classifyWorkerRoute(routePath) {
     '/api/engineering-knowledge',
     '/api/vibpe-copilot',
     '/api/agent-dispatch',
+    '/api/founder-intel-tools',
     '/api/factory-dpp-sign',
     '/api/factory-digital-thread',
     '/api/factory-vyndi-snapshot',

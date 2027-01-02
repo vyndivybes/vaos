@@ -67,7 +67,8 @@ try{
     return route.fulfill({status:200,contentType:mime[extname(file)]||'application/octet-stream',body:await readFile(file)});
    }catch{return route.fulfill({status:404,body:'Fixture asset unavailable'});}
   });
-  await page.goto(base+'/v9#tool/product-engineering',{waitUntil:'domcontentloaded'});
+  await page.goto(base+'/v9',{waitUntil:'domcontentloaded'});
+  await page.locator('#v9EngineeringTwinBtn').click();
   await page.getByRole('heading',{name:'Product Twin & Engineering Control',exact:true}).waitFor({state:'visible'});
 
   await page.getByRole('heading',{name:'Engineering BOM & Manufacturing Evidence',exact:true}).waitFor({state:'visible'});

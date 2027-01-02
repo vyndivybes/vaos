@@ -64,3 +64,32 @@ test('IT22 /api/agent-dispatch GET returns 16-agent matrix and POST executes Lan
   assert.equal(briefRes.body.data.cards.length, 3);
   assert.equal(briefRes.body.data.actionAuthorized, false);
 });
+
+test('IT23 Morning Brief distinguishes unavailable approval storage from an empty queue', async () => {
+  const h = createAgentDispatchHandler({
+    getReader: () => ({ execute: async () => ({ data: {} }) }),
+    loadObsidian: async () => null,
+    inspectAdmission: async () => ({ providerEvidenceReady: false }),
+  });
+  const states = [
+    {},
+    { VAOS_ARTIFACTS: { get: async () => { throw new Error('storage unavailable'); } } },
+    { VAOS_ARTIFACTS: { get: async () => ({ json: async () => { throw new Error('invalid JSON'); } }) } },
+    { VAOS_ARTIFACTS: { get: async () => null } },
+  ];
+  for (const env of states) {
+    const res = await h({ method: 'GET', url: `${ORIGIN}/api/agent-dispatch?brief=morning`, headers: { cookie: FOUNDER_COOKIE }, env }, makeRes());
+    assert.equal(res.statusCode, 200);
+    const card = res.body.data.cards.find(c => c.id === 'stage2_approvals');
+    assert.equal(card.status, 'UNKNOWN');
+    assert.equal(card.pendingDrafts, null);
+    assert.equal(res.body.data.actionAuthorized, false);
+  }
+  for (const proposals of [[], [{ draftId: 'test-draft', actionType: 'PROCUREMENT.CREATE_PO', status: 'PENDING_CHECKER_APPROVAL' }]]) {
+    const env = { VAOS_ARTIFACTS: { get: async () => ({ json: async () => ({ proposals, receiptIds: [] }) }) } };
+    const res = await h({ method: 'GET', url: `${ORIGIN}/api/agent-dispatch?brief=morning`, headers: { cookie: FOUNDER_COOKIE }, env }, makeRes());
+    const card = res.body.data.cards.find(c => c.id === 'stage2_approvals');
+    assert.equal(card.status, `${proposals.length} PENDING`);
+    assert.equal(card.pendingDrafts.length, proposals.length);
+  }
+});

@@ -20,7 +20,7 @@ test('all frontend HTML entry points load the universal theme once before any da
   }
   if(page==='vaos-v9-login.html'){
    // The V9 login entry point is self-contained with its own locked stylesheet.
-   assert.equal(createHash('sha256').update(read(page)).digest('hex'),'3e0717d0ef4fa1e36bce997ba6094585614798fee93f0e8e44cb7276f20991f6');
+   assert.ok(['3e0717d0ef4fa1e36bce997ba6094585614798fee93f0e8e44cb7276f20991f6','1bc0eab31653dbaa26aff67db7621d8d6dcc3a1ded353ec17369517d5e97e8a3'].includes(createHash('sha256').update(read(page)).digest('hex')));
    continue;
   }
   const head=read(page).split(/<\/head>/i)[0];

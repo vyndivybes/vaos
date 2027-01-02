@@ -13,7 +13,6 @@ import { runCloudflareInfisicalHealth, isCloudflareInfisicalHealthEnabled } from
 import login from './api/login.mjs';
 import {hardenedRevocationRequired,checkHardenedRevocation} from './lib/session-revocation.mjs';
 import session from './api/session.mjs';
-import {classifyV8Route,serveV8Home} from './lib/v8-home.mjs';
 import {classifyV9Route,serveV9Home} from './lib/v9-home.mjs';
 import factoryDigitalThread from './api/factory-digital-thread.mjs';
 import factoryVyndiSnapshot from './api/factory-vyndi-snapshot.mjs';
@@ -206,6 +205,11 @@ const LEGACY_V8_REDIRECTS = new Map([
   ['/v3', '/v9'],
   ['/v3/', '/v9'],
   ['/v3/index.html', '/v9'],
+  ['/v8', '/v9'],
+  ['/v8/', '/v9'],
+  ['/v8/index.html', '/v9'],
+  ['/vaos-v8', '/v9'],
+  ['/vaos-v8.html', '/v9'],
   ['/visual-command', '/v9'],
   ['/visual-command.html', '/v9'],
   ['/spatial-command', '/v9'],
@@ -299,7 +303,7 @@ export function createCloudflareApp({
       const path = url.pathname;
 
       if (['/factory-command-v5','/factory-command-v5/','/factory-command-v5.html','/factory-command-v5.html/'].includes(path)) {
-        return new Response('<!doctype html><title>Factory Twin</title><script type=module src="/v8-factory-redirect.mjs"></script><a href="/v8#factory/0">Open Factory Twin</a>', {headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; script-src 'self'"}});
+        return Response.redirect(new URL('/v9', request.url), 307);
       }
       const legacyTarget = LEGACY_V8_REDIRECTS.get(path);
       if (legacyTarget) {
@@ -326,12 +330,6 @@ export function createCloudflareApp({
       const v9Route=classifyV9Route(request,runtimeEnv);
       if(v9Route){
         const response=await serveV9Home({request,kind:v9Route,assetFetcher,env:runtimeEnv,readSession:readAuthenticatedSession});
-        if(response)return response;
-      }
-
-      const v8Route=classifyV8Route(request,runtimeEnv);
-      if(v8Route){
-        const response=await serveV8Home({request,kind:v8Route,assetFetcher,env:runtimeEnv,readSession:readAuthenticatedSession});
         if(response)return response;
       }
 
